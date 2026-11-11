@@ -1,0 +1,70 @@
+# Estúdio de vídeos do COIR
+
+Vídeos semanais de divulgação, sem rosto e sem voz: legendas animadas sobre telas do COIR com o
+**banco de demonstração fictício** (o mesmo do manual). Nada da pasta de dados real entra aqui.
+
+Por semana saem dois vídeos:
+
+| Arquivo | Formato | Onde postar |
+|---|---|---|
+| `reel.mp4` | vertical 1080×1920, 30–60 s | Instagram Reels e YouTube Shorts |
+| `tutorial.mp4` | horizontal 1920×1080, 3–5 min | YouTube (vídeo comum, com capítulos) |
+| `capa-reel.jpg`, `capa-tutorial.jpg` | capas | capa do Reel e miniatura do YouTube |
+| `post.md` | textos | legenda, hashtags, títulos, descrição e capítulos |
+
+Os MP4 saem com faixa de áudio muda: a música é escolhida na biblioteca do Instagram/YouTube ao postar
+(sem risco de direitos autorais).
+
+## Como gerar
+
+```bash
+uv sync --group videos
+uv run --group videos python -m tools.videos.estudio semana-01
+```
+
+- `--formato reel` ou `--formato tutorial`: só um dos vídeos.
+- `--sem-captura`: reaproveita as capturas já feitas (para ajustar só a montagem).
+- Saída: `COIR_VIDEOS` (padrão: pasta `COIR-videos` ao lado do repositório), fora do Git.
+
+Como funciona: `estudio.py` abre o COIR de demonstração (`tools.capturas.app_demonstracao`), fotografa
+as telas em escala 2 e guarda a posição dos elementos citados no roteiro; `palco.html` desenha cada
+quadro (câmera, cursor, moldura, legendas) e o Playwright fotografa quadro a quadro para o ffmpeg.
+
+## Roteiro (`roteiros/semana-NN.yaml`)
+
+- `capturas`: nome → `rota` do app (ou `pagina` do site), `acoes` (`linha`, `clicar`, `rolar`, `esperar`), `altura`.
+- `reel` e `tutorial`: listas de cenas.
+  - `abertura`: `titulo` (use `\n` para quebrar linha), `sub`.
+  - `tela`: `captura`, `legenda`, `sub`, `foco` (onde a câmera chega), `de` (de onde parte),
+    `zoom`, `cursor` (clique animado), `destaque` (moldura), `capitulo` (só no tutorial), `dur`.
+  - `texto`: `titulo`, `itens`, `nota`.
+  - `final`: `texto`, `sub`, `aviso`.
+- Alvos: texto contido na tela, `=texto exato` ou `css:seletor`. Se o alvo não aparecer, a captura falha
+  com a mensagem.
+- `*palavra*` fica em verde.
+
+## Regras de conteúdo
+
+- Só dados fictícios; nada de nomes de outros sistemas de IR.
+- Afirmação fiscal nas legendas: conferir em `docs/regras-fiscais.md` (e com o especialista fiscal) antes
+  de gerar. Toda capa final traz "Telas com dados fictícios. Não é recomendação de investimento."
+- Publicação é sempre feita pelo mantenedor.
+
+## Pauta
+
+| Semana | Tema do Reel | Tutorial do YouTube |
+|---|---|---|
+| 1 | Conheça o COIR | Primeiros passos: do download à DARF |
+| 2 | Importar notas de várias corretoras de uma vez | Importar notas e planilhas da B3; conferência ao centavo |
+| 3 | Preço médio sem erro (compras, vendas, eventos) | Carteira e preço médio: posição numa data e trilha do PM |
+| 4 | Isenção de R$ 20 mil: o que entra e o que não entra | Apuração mensal e memória de cálculo |
+| 5 | DARF atrasada: multa e juros calculados | DARF: gerar, pagar em atraso e registrar o pagamento |
+| 6 | Day trade separado do swing, automaticamente | Day trade: marcação da corretora, IRRF de 1% e prejuízo |
+| 7 | Opções e exercício sem dor de cabeça | Opções: séries, exercício e preço médio do ativo-objeto |
+| 8 | Minicontratos (WIN/WDO) no IR | Futuros: ajustes diários e apuração |
+| 9 | Dividendos, JCP e rendimentos de FII | Proventos e a declaração anual |
+| 10 | Desdobramento, grupamento e bonificação | Eventos corporativos e o preço médio |
+| 11 | Declaração anual: fichas prontas para copiar | Declaração anual ficha a ficha |
+| 12 | Seus dados não saem do seu PC | Vários titulares, backups e privacidade |
+
+Os temas fiscais (semanas 4 a 11) passam pelo especialista fiscal antes da gravação.
