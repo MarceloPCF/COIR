@@ -36,7 +36,7 @@ reel:
     foco: ["=Mês", "=FII", "Dezembro"]
   - tipo: tela
     captura: darf
-    legenda: "*DARF pronta*, com multa e juros se atrasou"
+    legenda: "*DARF pronta*, com os acréscimos se atrasou"
     foco: ["DARF de outubro/2025", "Valor total"]
   - tipo: tela
     captura: declaracao
@@ -110,7 +110,7 @@ tutorial:
     captura: carteira
     capitulo: Carteira e preço médio
     legenda: "Carteira e *preço médio* de cada ativo"
-    foco: ["=Ativo", "MXRF11", "2 posições em"]
+    foco: ["=Ativo", "MXRF11", "3 posições em"]
   - tipo: tela
     captura: carteira
     legenda: "A trilha mostra *como o preço médio foi calculado*"
@@ -136,7 +136,7 @@ tutorial:
     destaque: "Código da receita"
   - tipo: tela
     captura: darf
-    legenda: "Atrasou? *Multa e juros* calculados até hoje"
+    legenda: "Atrasou? Acréscimos calculados *como no Sicalc da Receita*"
     foco: ["Multa: 320 dia(s)", "Juros: 12,26%"]
   - tipo: tela
     captura: darf
@@ -188,7 +188,8 @@ post:
     descricao: |
       Neste vídeo você vê o COIR do download à DARF: importar as notas de corretagem em PDF,
       conferir cada nota ao centavo, acompanhar carteira e preço médio, apurar o imposto do mês,
-      gerar a DARF (com multa e juros, se atrasou) e preencher as fichas da declaração anual.
+      gerar a DARF (com os acréscimos calculados como no Sicalc, se atrasou) e preencher as
+      fichas da declaração anual.
 
       O COIR é gratuito, de código aberto (AGPL) e roda no seu computador: nenhum dado da sua
       carteira sai dele.

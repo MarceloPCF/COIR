@@ -46,7 +46,7 @@ reel:
   - tipo: texto
     titulo: "Também ficam\n*fora da isenção*"
     itens: ["FII, ETF e BDR", "Opções e futuros", "Venda por exercício de opção"]
-    nota: "Isenção só para ações à vista (Lei 11.033/2004 art. 3º I; IN RFB 1.585/2015 art. 59 §2º)."
+    nota: "Isenção só para ações à vista (Lei 11.033/2004 art. 3º I; IN RFB 1.585/2015 art. 59 §2º; SC Cosit 39/2022)."
   - tipo: tela
     captura: apuracao_ago
     legenda: "Prejuízo de mês isento *continua valendo*"
@@ -64,7 +64,7 @@ tutorial:
     sub: "De onde vem cada valor do imposto da bolsa"
   - tipo: texto
     capitulo: As categorias
-    titulo: "Três categorias, três contas"
+    titulo: "Três categorias de apuração"
     itens:
       - "Operações comuns (swing trade): *15%*"
       - "Day trade: *20%*"
@@ -123,7 +123,7 @@ tutorial:
   - tipo: tela
     captura: apuracao
     legenda: "FII: 20%, *sem* a isenção dos R$ 20 mil"
-    sub: "Julho: R$ 690,49 × 20% = R$ 138,09 (centavos truncados)"
+    sub: "Julho: lucro de R$ 690,49, a 20%"
     foco: ["=Julho", "138,09"]
   - tipo: tela
     capitulo: Prejuízo a compensar
@@ -134,7 +134,7 @@ tutorial:
   - tipo: tela
     captura: apuracao_ago
     legenda: "O prejuízo de mês isento *continua compensável*"
-    sub: "Agosto: R$ 2.586,62 − R$ 1.557,69 = R$ 1.028,93 × 15% = R$ 154,33 (centavos truncados)"
+    sub: "Agosto: R$ 2.586,62 − R$ 1.557,69 = base de R$ 1.028,93, a 15%"
     foco: ["2. Operações comuns", "Base de cálculo", "15,00%"]
     destaque: "Prejuízo de meses anteriores"
   - tipo: texto
@@ -144,7 +144,7 @@ tutorial:
       - "O limite é sobre as *vendas*, não sobre o lucro"
       - "Day trade, exercício, FII, ETF, BDR, opções e futuros: fora da isenção"
       - "Prejuízo comum compensa ganho comum, mesmo de mês isento"
-    nota: "Lei 11.033/2004 arts. 2º e 3º; Lei 8.981/1995 art. 72 §4º; IN RFB 1.585/2015 art. 59."
+    nota: "Lei 11.033/2004 arts. 2º e 3º; Lei 8.981/1995 art. 72 §4º; IN RFB 1.585/2015 arts. 59 e 64; P&R IRPF 2026 pergunta 729."
   - tipo: final
     texto: "Baixe *grátis*"
     aviso: "Telas com dados fictícios. Não é recomendação de investimento nem consultoria tributária."
@@ -179,7 +179,7 @@ post:
       memória de cálculo.
 
       Base: Lei 11.033/2004 arts. 2º e 3º I; Lei 8.668/1993 arts. 18 e 20-D; Lei 8.981/1995
-      art. 72 §4º; IN RFB 1.585/2015 art. 59.
+      art. 72 §4º; IN RFB 1.585/2015 arts. 59 e 64; P&R IRPF 2026 pergunta 729.
 
       O COIR é gratuito, de código aberto (AGPL) e roda no seu computador: nenhum dado da sua
       carteira sai dele.

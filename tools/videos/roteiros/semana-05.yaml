@@ -1,0 +1,170 @@
+# Semana 5 — DARF: gerar, pagar em atraso e registrar o pagamento.
+# Números do banco de demonstração (DARF de outubro/2025, "hoje" = 16/10/2026), conferidos à mão:
+#   principal 43,90; vencimento 28/11/2025 (último dia útil de novembro)
+#   multa: 0,33% ao dia, teto de 20% (passou de ~61 dias): 43,90 x 20% = 8,78
+#   juros: Selic de 12/2025 a 09/2026 + 1% no mês do pagamento = 12,26%; 43,90 x 12,26% = 5,38
+#   total 58,06. Base: Lei 9.430/1996 art. 61 (caput, §§2º e 3º); IN RFB 1.500/2014 art. 106.
+# Fora do vídeo (sem norma clara ou em disputa): contagem pelo 1º dia útil (Sicalc), centavos
+# truncados, denúncia espontânea / LC 236/2026, acúmulo abaixo de R$ 10 atravessando o ano.
+titulo: DARF em dia e em atraso
+
+capturas:
+  darf: {rota: /darf, esperar: 2000}
+  darf_out: {rota: /darf, altura: 1800, esperar: 2000, acoes: [{linha: "10/2025"}]}
+
+reel:
+  - tipo: abertura
+    titulo: "DARF\n*atrasada*?"
+    sub: "O COIR calcula os acréscimos como o Sicalc da Receita"
+  - tipo: tela
+    captura: darf
+    legenda: "Cada mês com imposto a pagar vira uma *DARF*"
+    sub: "Abaixo de R$ 10, soma com os meses seguintes"
+    foco: ["Competên", "1 DARF(s) em atraso"]
+  - tipo: tela
+    captura: darf_out
+    legenda: "Código *6015*, vencimento no último dia útil do mês seguinte"
+    foco: ["DARF de outubro/2025", "Valor total"]
+    destaque: "Data de vencimento"
+  - tipo: tela
+    captura: darf_out
+    legenda: "Atrasou: multa de *0,33% por dia*, até 20%"
+    sub: "R$ 43,90 de imposto → multa de R$ 8,78 (o teto)"
+    foco: ["DARF de outubro/2025", "Valor total"]
+    destaque: "Valor da multa"
+  - tipo: tela
+    captura: darf_out
+    legenda: "Mais juros pela *Selic*, mês a mês"
+    sub: "12,26% até outubro/2026 = R$ 5,38"
+    foco: ["Valor dos juros", "Juros: 12,26%"]
+    destaque: "Juros: 12,26%"
+  - tipo: tela
+    captura: darf_out
+    legenda: "Pagou? *Registre*, e a DARF fica marcada como paga"
+    foco: ["Registrar o pagamento", "Valor pago"]
+  - tipo: final
+    texto: "Baixe *grátis*"
+    aviso: "Telas com dados fictícios. Não é recomendação de investimento nem consultoria tributária."
+
+tutorial:
+  - tipo: abertura
+    capitulo: Abertura
+    titulo: "DARF da bolsa:\n*em dia e em atraso*"
+    sub: "Gerar, pagar com multa e juros e registrar o pagamento"
+  - tipo: texto
+    capitulo: Quando pagar
+    titulo: "A DARF da bolsa"
+    itens:
+      - "Código *6015*"
+      - "Quem paga é você, não a corretora"
+      - "Vence no *último dia útil* do mês seguinte"
+      - "Abaixo de R$ 10: soma com os meses seguintes"
+    nota: "IN RFB 1.585/2015 art. 56 §5º; Lei 9.430/1996 art. 68; P&R IRPF 2026 pergunta 730."
+  - tipo: tela
+    capitulo: A tela DARF
+    captura: darf
+    legenda: "Todas as DARFs do ano, com vencimento e situação"
+    foco: ["Competên", "1 DARF(s) em atraso"]
+  - tipo: tela
+    captura: darf
+    legenda: "Pagas em dia: sem multa"
+    foco: ["03/2025", "08/2025"]
+  - tipo: tela
+    captura: darf
+    legenda: "Em atraso: o COIR avisa e calcula os acréscimos *até hoje*"
+    foco: ["10/2025", "1 DARF(s) em atraso"]
+    destaque: "1 DARF(s) em atraso"
+  - tipo: tela
+    captura: darf_out
+    legenda: "Clique numa DARF: os campos para preencher"
+    foco: ["DARF de outubro/2025", "Valor total"]
+    cursor: "=10/2025"
+  - tipo: tela
+    captura: darf_out
+    legenda: "Período de apuração, código *6015* e vencimento"
+    foco: ["DARF de outubro/2025", "Valor total"]
+    destaque: "Código da receita"
+  - tipo: texto
+    capitulo: Pagar em atraso
+    titulo: "Pagou depois do vencimento?"
+    itens:
+      - "Multa de *0,33% por dia*, até 20%"
+      - "Com cerca de 61 dias, chega ao teto de 20%"
+      - "Juros: Selic de cada mês, do mês seguinte ao vencimento até o anterior ao pagamento"
+      - "Mais *1%* no mês do pagamento"
+    nota: "Lei 9.430/1996 art. 61 (caput, §§2º e 3º); IN RFB 1.500/2014 art. 106."
+  - tipo: tela
+    captura: darf_out
+    legenda: "Outubro/2025: R$ 43,90 de imposto, vencido em 28/11/2025"
+    foco: ["DARF de outubro/2025", "Valor total"]
+    destaque: "Valor do principal"
+  - tipo: tela
+    captura: darf_out
+    legenda: "Multa: chegou ao teto de *20%* = R$ 8,78"
+    foco: ["DARF de outubro/2025", "Valor total"]
+    destaque: "Valor da multa"
+  - tipo: tela
+    captura: darf_out
+    legenda: "Juros: a Selic acumulada de cada mês, mais 1% no mês do pagamento"
+    sub: "12,26% de 43,90 = R$ 5,38; total de R$ 58,06"
+    foco: ["Valor dos juros", "Juros: 12,26%"]
+    destaque: "Juros: 12,26%"
+  - tipo: tela
+    capitulo: Registrar o pagamento
+    captura: darf_out
+    legenda: "Pagou? Informe a data e o valor pago"
+    foco: ["Registrar o pagamento", "Valor pago"]
+    cursor: "Valor pago"
+  - tipo: tela
+    captura: darf_out
+    legenda: "A DARF passa a constar como *paga*"
+    foco: ["Registrar o pagamento", "Valor pago"]
+  - tipo: texto
+    capitulo: Resumo
+    titulo: "Para não esquecer"
+    itens:
+      - "DARF *6015*, paga por você"
+      - "Último dia útil do mês seguinte"
+      - "Atrasou: multa até 20% e juros pela Selic"
+      - "Registre o pagamento no COIR"
+    nota: "Lei 9.430/1996 arts. 61 e 68; IN RFB 1.585/2015 art. 56 §5º."
+  - tipo: final
+    texto: "Baixe *grátis*"
+    aviso: "Telas com dados fictícios. Não é recomendação de investimento nem consultoria tributária."
+
+post:
+  instagram: |
+    DARF da bolsa atrasada? Multa e juros calculados 🧾
+
+    O imposto da bolsa sai na DARF código 6015, paga por você até o último dia útil do mês
+    seguinte. Atrasou: multa de 0,33% por dia, até 20%, mais juros pela Selic de cada mês
+    e 1% no mês do pagamento (Lei 9.430/1996 art. 61).
+    No COIR, cada DARF aparece com os campos para preencher, os acréscimos calculados como no
+    Sicalc da Receita e o registro do pagamento.
+
+    ✅ Grátis e código aberto
+    ✅ Roda no seu computador
+
+    Baixe pelo link na bio.
+    Telas com dados fictícios. Não é recomendação de investimento nem consultoria tributária.
+  hashtags: ["#darf", "#impostoderenda", "#bolsadevalores", "#investimentos", "#acoes",
+             "#irpf", "#b3", "#daytrade", "#codigoaberto", "#financaspessoais"]
+  shorts: "DARF da bolsa atrasada: multa de 0,33% ao dia até 20% e juros Selic #shorts"
+  youtube:
+    titulo: "DARF da bolsa (código 6015): vencimento, multa e juros por atraso e registro do pagamento"
+    descricao: |
+      Como o COIR mostra a DARF do imposto de renda em bolsa: código 6015, vencimento no último
+      dia útil do mês seguinte, valor abaixo de R$ 10 somado aos meses seguintes, a DARF paga
+      em atraso (multa de 0,33% por dia até 20% e juros pela Selic acumulada mais 1% no mês do
+      pagamento), com um exemplo conferido à mão, e o registro do pagamento.
+
+      Base: Lei 9.430/1996 arts. 61 e 68; IN RFB 1.500/2014 art. 106; IN RFB 1.585/2015 art. 56
+      §5º; P&R IRPF 2026 pergunta 730.
+
+      O COIR é gratuito, de código aberto (AGPL) e roda no seu computador: nenhum dado da sua
+      carteira sai dele.
+
+      Baixe: https://coir.com.br
+      Suporte: suporte.coir@gmail.com
+
+      As telas usam dados fictícios. Este vídeo não é recomendação de investimento nem consultoria tributária.

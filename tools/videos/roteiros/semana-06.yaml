@@ -1,0 +1,183 @@
+# Semana 6 — Day trade: identificação, 20%, IRRF de 1% e prejuízo.
+# Números do banco de demonstração (2025), conferidos à mão:
+#   abr: VALE3 500 a 54,00 (27.000 + 8,10) e 55,20 (27.600 - 8,28): 583,62; 20% = 116,724 -> 116,72
+#        IRRF de 1% impresso na nota: 6,00; DARF 116,72 - 6,00 = 110,72
+#   set: WINV25 3 contratos 141.000 -> 140.600: -400 x 0,20 x 3 = -240,00 - 2,10 = -242,10
+#   out: BBAS3 1.000 a 22,00/22,50: 486,64 - 242,10 = base 244,54 a 20% (produto com fração de
+#        centavo: o vídeo mostra a base e a alíquota, não a conta)
+# Base: Lei 9.959/2000 art. 8º; Lei 11.033/2004 art. 2º I; IN RFB 1.585/2015 arts. 59 §2º I, 64 e
+# 65; P&R IRPF 2026 perguntas 705, 709, 712, 714 e 715.
+# Fora do vídeo: se o 1% abate o imposto comum (divergência de orientação da RFB), day trade na
+# soma dos R$ 20 mil, identificação pela marcação D (só "o COIR identifica").
+titulo: Day trade
+
+capturas:
+  operacoes: {rota: /operacoes, esperar: 2000}
+  operacoes_dt: {rota: /operacoes, esperar: 2000, acoes: [{clicar: "Só day trade"}, {esperar: 1500}]}
+  apuracao: {rota: /apuracao}
+  apuracao_abr: {rota: /apuracao, altura: 1560, acoes: [{linha: Abril}]}
+  apuracao_out: {rota: /apuracao, altura: 1560, acoes: [{linha: Outubro}]}
+
+reel:
+  - tipo: abertura
+    titulo: "Day trade\n*separado* do swing"
+    sub: "Mesmo ativo, mesmo dia, mesma corretora"
+  - tipo: tela
+    captura: operacoes
+    legenda: "O COIR identifica o *day trade* nas suas notas"
+    foco: ["08/04/2025", "=Day trade"]
+    destaque: "=Day trade"
+  - tipo: tela
+    captura: apuracao_abr
+    legenda: "Day trade: *20%* sobre o ganho do mês"
+    sub: "Abril: lucro de R$ 583,62 → imposto de R$ 116,72"
+    foco: 'css:.coir-folha:has-text("3. Day trade")'
+  - tipo: tela
+    captura: apuracao_abr
+    legenda: "O *1% retido* pela corretora desconta do imposto"
+    sub: "R$ 116,72 − R$ 6,00 = DARF de R$ 110,72"
+    foco: 'css:.coir-folha:has-text("5. IRRF e DARF")'
+    destaque: "=IRRF retido no mês"
+  - tipo: tela
+    captura: apuracao_out
+    legenda: "Prejuízo de day trade só abate *ganho de day trade*"
+    sub: "O de setembro (mini-índice) abate o lucro de outubro"
+    foco: 'css:.coir-folha:has-text("3. Day trade")'
+    destaque: 'css:.coir-folha:has-text("3. Day trade") >> text="-242,10"'
+  - tipo: texto
+    titulo: "No day trade"
+    itens: ["20% sobre o ganho", "1% retido na fonte", "Nunca tem a isenção de R$ 20 mil"]
+    nota: "Lei 11.033/2004 art. 2º I; Lei 9.959/2000 art. 8º; IN RFB 1.585/2015 arts. 59 §2º I e 65."
+  - tipo: final
+    texto: "Baixe *grátis*"
+    aviso: "Telas com dados fictícios. Não é recomendação de investimento nem consultoria tributária."
+
+tutorial:
+  - tipo: abertura
+    capitulo: Abertura
+    titulo: "Day trade\n*no COIR*"
+    sub: "Identificação, 20%, IRRF de 1% e prejuízo"
+  - tipo: texto
+    capitulo: O que é day trade
+    titulo: "O que é day trade"
+    itens:
+      - "Compra e venda do *mesmo ativo*"
+      - "No *mesmo dia*"
+      - "Na *mesma corretora*"
+      - "Comprou numa e vendeu em outra: não é day trade"
+    nota: "Lei 9.959/2000 art. 8º §1º I; IN RFB 1.585/2015 art. 65 §1º; P&R IRPF 2026 pergunta 705."
+  - tipo: tela
+    captura: operacoes
+    legenda: "Cada operação com o tipo: comum ou *day trade*"
+    foco: ["=Data", "=Tipo", "08/04/2025"]
+  - tipo: tela
+    captura: operacoes
+    legenda: "Filtre só o day trade"
+    foco: ["Só day trade", "Todos os anos"]
+    cursor: "Só day trade"
+  - tipo: tela
+    captura: operacoes_dt
+    legenda: "Ações e mini-índice: os day trades do ano"
+    foco: ["=Data", "14/10/2025"]
+  - tipo: texto
+    titulo: "Day trade não usa o preço médio"
+    itens:
+      - "A compra e a venda do dia são casadas entre si"
+      - "O 1º negócio de compra com o 1º de venda"
+      - "O que sobra do dia segue como *operação comum*"
+    nota: "Lei 9.959/2000 art. 8º §1º II; IN RFB 1.585/2015 art. 65 §§1º a 3º."
+  - tipo: tela
+    capitulo: O imposto
+    captura: apuracao
+    legenda: "Na apuração, uma coluna só de *day trade*"
+    foco: ["=Mês", "=Day trade", "=Dezembro"]
+  - tipo: tela
+    captura: apuracao_abr
+    legenda: "Abril: lucro de R$ 583,62, a *20%*"
+    sub: "Imposto de R$ 116,72"
+    foco: 'css:.coir-folha:has-text("3. Day trade")'
+  - tipo: tela
+    captura: apuracao_abr
+    legenda: "O 1% retido desconta do imposto do mês"
+    sub: "R$ 116,72 − R$ 6,00 = DARF de R$ 110,72"
+    foco: 'css:.coir-folha:has-text("5. IRRF e DARF")'
+    destaque: "=IRRF retido no mês"
+  - tipo: texto
+    capitulo: IRRF de 1%
+    titulo: "O IRRF de 1%"
+    itens:
+      - "A corretora retém 1% do resultado positivo do dia"
+      - "Desconta do imposto do mês"
+      - "Se sobrar, dos meses seguintes, até dezembro"
+      - "Sobrou em dezembro: pedido de *restituição*"
+    nota: "Lei 9.959/2000 art. 8º §§4º e 5º; IN RFB 1.585/2015 art. 65 §§8º e 9º; P&R IRPF 2026 perguntas 712, 714 e 715."
+  - tipo: tela
+    capitulo: Prejuízo
+    captura: apuracao
+    legenda: "Setembro: day trade com *prejuízo* no mini-índice"
+    sub: "−R$ 242,10"
+    foco: ["=Agosto", "=Outubro", "-242,10"]
+    destaque: "-242,10"
+  - tipo: tela
+    captura: apuracao_out
+    legenda: "Outubro: o prejuízo abate o lucro do day trade em BBAS3"
+    sub: "R$ 486,64 − R$ 242,10 = base de R$ 244,54, a 20%"
+    foco: 'css:.coir-folha:has-text("3. Day trade")'
+    destaque: 'css:.coir-folha:has-text("3. Day trade") >> text="-242,10"'
+  - tipo: texto
+    titulo: "Prejuízo de day trade"
+    itens:
+      - "Só compensa *ganho de day trade*"
+      - "No mês e nos seguintes, mesmo em outro ano"
+      - "Prejuízo comum não abate day trade"
+    nota: "Lei 9.959/2000 art. 8º §§6º e 7º; IN RFB 1.585/2015 art. 64 parágrafo único e art. 65 §§10 e 11; P&R IRPF 2026 perguntas 709 e 711."
+  - tipo: texto
+    capitulo: Resumo
+    titulo: "Para não errar"
+    itens:
+      - "Mesmo ativo, mesmo dia, mesma corretora"
+      - "20%, sem a isenção de R$ 20 mil"
+      - "O 1% retido desconta do imposto"
+      - "Prejuízo só com ganho de day trade"
+    nota: "Lei 9.959/2000 art. 8º; Lei 11.033/2004 art. 2º I; IN RFB 1.585/2015 arts. 59 §2º I e 65."
+  - tipo: final
+    texto: "Baixe *grátis*"
+    aviso: "Telas com dados fictícios. Não é recomendação de investimento nem consultoria tributária."
+
+post:
+  instagram: |
+    Day trade separado do swing, automaticamente ⚡
+
+    Day trade é a compra e a venda do mesmo ativo, no mesmo dia, na mesma corretora. O ganho
+    paga 20%, a corretora retém 1% (que desconta do imposto do mês) e não há a isenção de
+    R$ 20 mil. Prejuízo de day trade só compensa ganho de day trade.
+    No COIR, o day trade é identificado nas notas e apurado à parte, mês a mês.
+
+    ✅ Grátis e código aberto
+    ✅ Roda no seu computador
+
+    Baixe pelo link na bio.
+    Telas com dados fictícios. Não é recomendação de investimento nem consultoria tributária.
+  hashtags: ["#daytrade", "#impostoderenda", "#bolsadevalores", "#investimentos", "#acoes",
+             "#minindice", "#irpf", "#darf", "#b3", "#codigoaberto"]
+  shorts: "Day trade no imposto de renda: 20%, IRRF de 1% e prejuízo só com day trade #shorts"
+  youtube:
+    titulo: "Day trade no imposto de renda: o que é, 20%, IRRF de 1% e prejuízo (com exemplos)"
+    descricao: |
+      Como o COIR trata o day trade: a definição (mesmo ativo, mesmo dia, mesma corretora), o
+      filtro no livro de operações, a alíquota de 20% sem a isenção de R$ 20 mil, o IRRF de 1%
+      que desconta do imposto do mês (e o que sobra em dezembro, que pode ser pedido em
+      restituição) e o
+      prejuízo de day trade, que só compensa ganho de day trade, com exemplos conferidos à mão
+      em ações e mini-índice.
+
+      Base: Lei 9.959/2000 art. 8º; Lei 11.033/2004 art. 2º I; IN RFB 1.585/2015 arts. 59, 64 e
+      65; P&R IRPF 2026 perguntas 705, 709, 712, 714 e 715.
+
+      O COIR é gratuito, de código aberto (AGPL) e roda no seu computador: nenhum dado da sua
+      carteira sai dele.
+
+      Baixe: https://coir.com.br
+      Suporte: suporte.coir@gmail.com
+
+      As telas usam dados fictícios. Este vídeo não é recomendação de investimento nem consultoria tributária.

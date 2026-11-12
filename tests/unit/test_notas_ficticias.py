@@ -8,7 +8,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from coir.domain.fiscal import Apuracao, Categoria
+from coir.domain.fiscal import Apuracao, Categoria, Visao
 from coir.parsing.extrair import extrair_pdf
 from coir.servicos.darf import Situacao
 from coir.servicos.estado import Estado
@@ -72,6 +72,15 @@ def test_banco_de_demonstracao_apura_o_ano(estado: Estado) -> None:
     assert sorted(darfs) == [3, 4, 6, 7, 8, 10]
     assert {m for m, d in darfs.items() if d.situacao is Situacao.PAGA} == {3, 4, 6, 7, 8}
     assert darfs[10].situacao is Situacao.EM_ATRASO and darfs[10].principal > D(10)
+
+
+def test_bonificacao_da_demonstracao_entra_sozinha(estado: Estado) -> None:
+    """ITSA4: 500 compradas em 20/10/2025 a 11,20 (custo 5.601,68 com as taxas) e a bonificação
+    real de 2% (data com 18/12/2025, custo atribuído R$ 11,370033972): 10 ações a 113,70, lançadas
+    sozinhas como na importação pela tela; posição 510 com custo 5.715,38."""
+    posicoes, _ = estado.carteira(date(2025, 12, 31), Visao.TITULAR)
+    [itsa] = [p for p in posicoes if p.ticker == "ITSA4"]
+    assert (itsa.quantidade, itsa.custo) == (D(510), D("5715.38"))
 
 
 def test_opcoes_e_proventos_da_demonstracao(estado: Estado) -> None:

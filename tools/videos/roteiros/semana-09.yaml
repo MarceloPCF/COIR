@@ -1,0 +1,154 @@
+# Semana 9 — Dividendos, JCP e rendimentos de FII; a declaração anual.
+# Números do banco de demonstração (2025, planilha de movimentação da B3):
+#   dividendos 625,00 (PETR4 450,00 em 20/03 e 175,00 em 20/08); JCP de BBAS3 líquido 145,61
+#   (bruto real 500 x 0,3426 = 171,30; a tela estima 171,31 pelo líquido: vale o informe); rendimentos de FII 650,00 (HGLG11 550,00; MXRF11 100,00)
+# Base: Lei 9.249/1995 arts. 9º e 10; Lei 9.250/1995 art. 6º-A (Lei 15.270/2025); LC 224/2025
+# art. 8º; Lei 11.033/2004 art. 3º III e §1º (Lei 14.754/2023); IN SRF 41/1998 art. 3º;
+# P&R IRPF 2026 perguntas 276 e 738. Fichas e códigos: programa IRPF 2026 (09, 10, 99).
+# Fora do vídeo: compensação dos 10% (IR mínimo), bonificação com lucros no limite de R$ 50 mil,
+# data do crédito do JCP pela data com, reembolso de BTC (critérios do COIR ou sem programa).
+titulo: Proventos e a declaração anual
+
+capturas:
+  proventos: {rota: /proventos, altura: 2000, esperar: 6000}
+  declaracao_isentos: {rota: /declaracao, altura: 1600, acoes: [{esperar: 6000}, {clicar: "=Rendimentos isentos"}, {esperar: 1500}]}
+  declaracao_exclusiva: {rota: /declaracao, altura: 1600, acoes: [{esperar: 6000}, {clicar: "=Tributação exclusiva"}, {esperar: 1500}]}
+
+reel:
+  - tipo: abertura
+    titulo: "Dividendos, JCP\n*e rendimentos de FII*"
+    sub: "Cada um no seu lugar na declaração"
+  - tipo: tela
+    captura: proventos
+    legenda: "Os proventos do ano, *separados* como no IRPF"
+    foco: ["Dividendos · isentos", "Rendimentos de FII · isentos"]
+  - tipo: tela
+    captura: proventos
+    legenda: "Dividendos: *isentos*"
+    sub: "Desde 2026, acima de R$ 50 mil no mês da mesma empresa: 10% sobre o total"
+    foco: "Dividendos · isentos"
+  - tipo: tela
+    captura: proventos
+    legenda: "JCP: imposto *retido na fonte*"
+    sub: "15% até 2025; 17,5% desde 2026"
+    foco: "JCP · exclusiva"
+  - tipo: tela
+    captura: proventos
+    legenda: "FII: isento para pessoa física, *cumpridas as condições*"
+    foco: "Rendimentos de FII · isentos"
+  - tipo: tela
+    captura: declaracao_isentos
+    legenda: "Na declaração, cada um na *ficha certa*"
+    foco: ["PETROLEO BRASILEIRO S.A. PETROBRAS", "PÁTRIA LOG"]
+  - tipo: final
+    texto: "Baixe *grátis*"
+    aviso: "Telas com dados fictícios. Não é recomendação de investimento nem consultoria tributária."
+
+tutorial:
+  - tipo: abertura
+    capitulo: Abertura
+    titulo: "Proventos e a\n*declaração anual*"
+    sub: "Dividendos, JCP e rendimentos de FII"
+  - tipo: tela
+    capitulo: A tela Proventos
+    captura: proventos
+    legenda: "Os proventos vêm da planilha de movimentação da B3"
+    foco: ["css:.coir-titulo-pagina", "Bruto e IRRF do JCP"]
+  - tipo: tela
+    captura: proventos
+    legenda: "Totais do ano, separados como no IRPF"
+    foco: ["Dividendos · isentos", "Rendimentos de FII · isentos"]
+  - tipo: tela
+    captura: proventos
+    legenda: "Mês a mês, por tipo"
+    foco: ["Dividendos · isentos", "Todos os meses do ano"]
+  - tipo: tela
+    captura: proventos
+    legenda: "Cada pagamento, com líquido, bruto e IRRF"
+    foco: ["=Pagamento", "=Observação", "15/05/2025"]
+  - tipo: tela
+    captura: proventos
+    legenda: "JCP de BBAS3: R$ 145,61 líquido, com 15% retido na fonte"
+    sub: "O bruto e o IRRF exatos estão no informe da empresa"
+    foco: ["=JCP", "creditado em"]
+  - tipo: texto
+    capitulo: As regras
+    titulo: "Como cada um é tributado"
+    itens:
+      - "Dividendos de empresa brasileira: *isentos*"
+      - "Desde 2026: acima de R$ 50 mil/mês da mesma empresa, 10% retidos sobre o total"
+      - "JCP: 15% retidos até 2025; *17,5%* desde 2026"
+      - "Rendimento de FII: isento, cumpridas as condições"
+    nota: "Lei 9.249/1995 arts. 9º e 10; Lei 9.250/1995 art. 6º-A; LC 224/2025 art. 8º; Lei 11.033/2004 art. 3º III."
+  - tipo: texto
+    titulo: "Isenção do rendimento de FII"
+    itens:
+      - "Cotas negociadas só em bolsa ou balcão organizado"
+      - "Fundo com 100 cotistas ou mais (desde 2024)"
+      - "Cotista com menos de 10% das cotas e dos rendimentos"
+      - "Pessoas ligadas, juntas, abaixo de 30%"
+    nota: "Lei 11.033/2004 art. 3º III e §1º (Lei 14.754/2023); P&R IRPF 2026 pergunta 738."
+  - tipo: tela
+    capitulo: Na declaração
+    captura: declaracao_isentos
+    legenda: "Rendimentos isentos: dividendos e FII"
+    sub: "Com o CNPJ da fonte pagadora e o valor para copiar"
+    foco: ["PETROLEO BRASILEIRO S.A. PETROBRAS", "PÁTRIA LOG"]
+  - tipo: tela
+    captura: declaracao_isentos
+    legenda: "Copie e marque o que já lançou"
+    foco: ["33.000.167/0001-01", "625,00"]
+    cursor: "625,00"
+  - tipo: tela
+    captura: declaracao_exclusiva
+    legenda: "Tributação exclusiva: o JCP, pelo líquido"
+    foco: ["=Tributação exclusiva", "145,61"]
+  - tipo: texto
+    capitulo: Resumo
+    titulo: "Para não esquecer"
+    itens:
+      - "Dividendos: rendimentos isentos"
+      - "JCP: tributação exclusiva, pelo líquido"
+      - "FII: isento, se cumpridas as condições"
+    nota: "Programa IRPF 2026 (rendimentos isentos 09 e 99; exclusiva 10); IN SRF 41/1998 art. 3º; Lei 11.033/2004 art. 3º III."
+  - tipo: final
+    texto: "Baixe *grátis*"
+    aviso: "Telas com dados fictícios. Não é recomendação de investimento nem consultoria tributária."
+
+post:
+  instagram: |
+    Dividendos, JCP e rendimentos de FII: cada um no seu lugar 💰
+
+    Dividendos de empresa brasileira são isentos (desde 2026, acima de R$ 50 mil no mês da
+    mesma empresa há retenção de 10%). JCP tem imposto retido na fonte: 15% até 2025 e 17,5%
+    desde 2026. Rendimento de FII é isento para pessoa física, cumpridas as condições da lei.
+    No COIR, os proventos vêm da planilha da B3 e já saem separados nas fichas da declaração.
+
+    ✅ Grátis e código aberto
+    ✅ Roda no seu computador
+
+    Baixe pelo link na bio.
+    Telas com dados fictícios. Não é recomendação de investimento nem consultoria tributária.
+  hashtags: ["#dividendos", "#jcp", "#fii", "#impostoderenda", "#irpf", "#bolsadevalores",
+             "#investimentos", "#declaracao", "#b3", "#codigoaberto"]
+  shorts: "Dividendos, JCP e FII no imposto de renda: o que é isento e o que é retido #shorts"
+  youtube:
+    titulo: "Dividendos, JCP e rendimentos de FII no imposto de renda e na declaração anual"
+    descricao: |
+      Como o COIR organiza os proventos: a planilha de movimentação da B3, os totais do ano
+      separados como no IRPF, os dividendos isentos (e a retenção de 10% desde 2026 acima de
+      R$ 50 mil por mês da mesma empresa), o JCP com imposto retido na fonte (15% até 2025 e
+      17,5% desde 2026), as condições da isenção do rendimento de FII e onde cada um vai na
+      declaração anual.
+
+      Base: Lei 9.249/1995 arts. 9º e 10; Lei 9.250/1995 art. 6º-A (Lei 15.270/2025); LC
+      224/2025 art. 8º; Lei 11.033/2004 art. 3º III (Lei 14.754/2023); IN SRF 41/1998 art. 3º;
+      P&R IRPF 2026 perguntas 276 e 738; programa IRPF 2026.
+
+      O COIR é gratuito, de código aberto (AGPL) e roda no seu computador: nenhum dado da sua
+      carteira sai dele.
+
+      Baixe: https://coir.com.br
+      Suporte: suporte.coir@gmail.com
+
+      As telas usam dados fictícios. Este vídeo não é recomendação de investimento nem consultoria tributária.

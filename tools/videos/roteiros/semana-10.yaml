@@ -1,0 +1,171 @@
+# Semana 10 — Desdobramento e bonificação; eventos corporativos e o preço médio.
+# Números do banco de demonstração (2025), conferidos à mão:
+#   ITSA4: 500 compradas em 20/10/2025 a 11,20 = 5.600,00 + 1,68 de taxas = 5.601,68
+#   bonificação real de 2% (data com 18/12/2025; custo atribuído R$ 11,370033972 por ação,
+#   CVM IPE 007617IPE151220250188903071-83): 10 ações x 11,370033972 = 113,70 em 19/12/2025
+#   posição 510, custo 5.715,38, PM 5.715,38 / 510 = 11,20662745
+# Base: Lei 9.249/1995 art. 10 §1º; IN RFB 1.585/2015 art. 58 §§1º e 7º II; P&R IRPF 2026
+# perguntas 721 e 722; programa IRPF 2026 (rendimentos isentos, código 18).
+# Fora do vídeo: grupamento (sem dispositivo), Lei 15.270 na bonificação desde 2026, fração e
+# leilão, direito não exercido, data ex como data do evento (critérios do COIR).
+titulo: Eventos e o preço médio
+
+capturas:
+  eventos: {rota: /eventos, esperar: 3000}
+  eventos_lancados: {rota: /eventos, acoes: [{esperar: 3000}, {clicar: "=Lançados"}, {esperar: 2000}]}
+  carteira: {rota: /carteira, acoes: [{linha: ITSA4}]}
+  declaracao: {rota: /declaracao, altura: 1600, esperar: 8000}
+  declaracao_isentos: {rota: /declaracao, altura: 1600, acoes: [{esperar: 6000}, {clicar: "=Rendimentos isentos"}, {esperar: 1500}]}
+
+reel:
+  - tipo: abertura
+    titulo: "Desdobramento\n*e bonificação*"
+    sub: "O preço médio certo, sem conta à mão"
+  - tipo: tela
+    captura: eventos
+    legenda: "Eventos com custo publicado *entram sozinhos*"
+    foco: ["css:.q-tab", "Desdobramentos, grupamentos e bonificações"]
+  - tipo: tela
+    captura: eventos_lancados
+    legenda: "Bonificação de ITSA4: *2%*"
+    sub: "500 ações → 10 ações novas"
+    foco: ["Eventos lançados (1)", "113,70"]
+  - tipo: tela
+    captura: carteira
+    legenda: "As novas entram com o *custo atribuído* pela empresa"
+    sub: "10 × R$ 11,370033972 = R$ 113,70"
+    foco: ["Trilha do PM: ITSA4", "19/12/2025"]
+    destaque: "113,70"
+  - tipo: tela
+    captura: carteira
+    legenda: "Novo preço médio: custo total ÷ quantidade"
+    sub: "(R$ 5.601,68 + R$ 113,70) ÷ 510 = R$ 11,2066"
+    foco: ["Trilha do PM: ITSA4", "19/12/2025"]
+    destaque: "Posição: 510"
+  - tipo: texto
+    titulo: "E no desdobramento?"
+    itens: ["Mais ações, *mesmo custo total*", "O preço médio cai na proporção"]
+    nota: "IN RFB 1.585/2015 art. 58 §7º II; P&R IRPF 2026 pergunta 722."
+  - tipo: final
+    texto: "Baixe *grátis*"
+    aviso: "Telas com dados fictícios. Não é recomendação de investimento nem consultoria tributária."
+
+tutorial:
+  - tipo: abertura
+    capitulo: Abertura
+    titulo: "Eventos corporativos\n*e o preço médio*"
+    sub: "Desdobramento, bonificação e subscrição"
+  - tipo: tela
+    capitulo: A tela Eventos
+    captura: eventos
+    legenda: "O que muda a posição *sem nota de corretagem*"
+    foco: ["css:.q-tab", "Ofertas (IPO)"]
+  - tipo: tela
+    captura: eventos
+    legenda: "Os publicados com custo *entram sozinhos*"
+    sub: "Pelas tabelas da B3, para as ações em carteira"
+    foco: "Desdobramentos, grupamentos e bonificações"
+  - tipo: tela
+    captura: eventos_lancados
+    legenda: "Os lançados, com data, ações e valor"
+    foco: ["Eventos lançados (1)", "113,70"]
+  - tipo: tela
+    captura: eventos_lancados
+    legenda: "O que faltar, você lança à mão"
+    foco: ["Outro evento", "Gravar"]
+  - tipo: texto
+    capitulo: Bonificação
+    titulo: "Bonificação"
+    itens:
+      - "Ações novas com o *custo atribuído* pela empresa"
+      - "Preço médio = custo total ÷ quantidade nova"
+      - "No programa IRPF: rendimentos isentos (código 18)"
+    nota: "Lei 9.249/1995 art. 10 §1º; IN RFB 1.585/2015 art. 58 §1º; P&R IRPF 2026 pergunta 721; programa IRPF 2026."
+  - tipo: tela
+    captura: carteira
+    legenda: "ITSA4: 500 ações compradas em outubro"
+    sub: "Custo de R$ 5.601,68"
+    foco: ["Trilha do PM: ITSA4", "19/12/2025"]
+    destaque: "20/10/2025"
+  - tipo: tela
+    captura: carteira
+    legenda: "Bonificação de 2% (data com 18/12/2025): *10 ações*, R$ 113,70"
+    sub: "10 × R$ 11,370033972, o custo atribuído pela empresa"
+    foco: ["Trilha do PM: ITSA4", "19/12/2025"]
+    destaque: "113,70"
+  - tipo: tela
+    captura: carteira
+    legenda: "Novo preço médio: R$ 5.715,38 ÷ 510"
+    sub: "= R$ 11,20662745"
+    foco: ["Trilha do PM: ITSA4", "19/12/2025"]
+    destaque: "Posição: 510"
+  - tipo: tela
+    captura: declaracao_isentos
+    legenda: "No programa IRPF: rendimentos isentos (código 18)"
+    foco: ["ITAUSA S.A.", "113,70"]
+  - tipo: tela
+    captura: declaracao
+    legenda: "E nos Bens e Direitos, o custo novo"
+    foco: ["código ITSA4", "11,20662745"]
+  - tipo: texto
+    capitulo: Desdobramento
+    titulo: "Desdobramento"
+    itens:
+      - "Mais ações, *mesmo custo total*"
+      - "O preço médio cai na proporção"
+      - "Ex.: 100 ações com PM de R$ 20 → 1 para 2 → 200 com PM de R$ 10 (custo de R$ 2.000)"
+    nota: "IN RFB 1.585/2015 art. 58 §7º II; P&R IRPF 2026 pergunta 722."
+  - tipo: texto
+    capitulo: Subscrição
+    titulo: "Subscrição"
+    itens:
+      - "Ações subscritas entram pelo *valor pago*"
+      - "Vendeu o direito de subscrição: ganho a 15%, sem a isenção de R$ 20 mil"
+    nota: "Lei 7.713/1988 art. 16 caput; IN RFB 1.585/2015 art. 58 caput; SC Cosit 166/2021."
+  - tipo: texto
+    capitulo: Resumo
+    titulo: "Para não errar"
+    itens:
+      - "Desdobramento: mesmo custo, mais ações"
+      - "Bonificação: soma o custo atribuído"
+      - "Subscrição: entra pelo valor pago"
+    nota: "IN RFB 1.585/2015 art. 58 §§1º e 7º II; P&R IRPF 2026 perguntas 721 e 722."
+  - tipo: final
+    texto: "Baixe *grátis*"
+    aviso: "Telas com dados fictícios. Não é recomendação de investimento nem consultoria tributária."
+
+post:
+  instagram: |
+    Desdobramento e bonificação no preço médio 🔁
+
+    Desdobramento: mais ações, o mesmo custo total, e o preço médio cai na proporção.
+    Bonificação: as ações novas entram com o custo atribuído pela empresa, e o novo preço médio
+    é o custo total dividido pela quantidade nova. Subscrição: entra pelo valor pago.
+    No COIR, os eventos publicados pela B3 com custo entram sozinhos na carteira.
+
+    ✅ Grátis e código aberto
+    ✅ Roda no seu computador
+
+    Baixe pelo link na bio.
+    Telas com dados fictícios. Não é recomendação de investimento nem consultoria tributária.
+  hashtags: ["#precomedio", "#bonificacao", "#desdobramento", "#impostoderenda", "#bolsadevalores",
+             "#investimentos", "#acoes", "#irpf", "#b3", "#codigoaberto"]
+  shorts: "Desdobramento e bonificação: como fica o preço médio das ações #shorts"
+  youtube:
+    titulo: "Desdobramento, bonificação e subscrição: eventos corporativos e o preço médio"
+    descricao: |
+      Como o COIR trata os eventos corporativos: a tela Eventos, os eventos publicados pela B3
+      com custo que entram sozinhos, a bonificação (ações novas com o custo atribuído pela
+      empresa e o novo preço médio, num exemplo real conferido à mão), onde ela vai na
+      declaração, o desdobramento (mesmo custo total) e a subscrição (pelo valor pago).
+
+      Base: Lei 9.249/1995 art. 10 §1º; Lei 7.713/1988 art. 16; IN RFB 1.585/2015 art. 58 §§1º
+      e 7º II; P&R IRPF 2026 perguntas 721 e 722; SC Cosit 166/2021; programa IRPF 2026.
+
+      O COIR é gratuito, de código aberto (AGPL) e roda no seu computador: nenhum dado da sua
+      carteira sai dele.
+
+      Baixe: https://coir.com.br
+      Suporte: suporte.coir@gmail.com
+
+      As telas usam dados fictícios. Este vídeo não é recomendação de investimento nem consultoria tributária.

@@ -10,7 +10,8 @@
 #
 # O que o ano mostra: compras à vista, venda isenta (abaixo de R$ 20 mil), venda coberta de CALL
 # com exercício (venda tributável), day trade de ações e de mini-índice, PUT que vira pó, prejuízo
-# compensado meses depois, FII com lucro (20%) e rendimentos, dividendos e JCP, DARF a pagar.
+# compensado meses depois, FII com lucro (20%) e rendimentos, dividendos e JCP, DARF a pagar, e a
+# bonificação real de ITSA4 (2%, data com 18/12/2025), que entra pelas tabelas da B3.
 
 titular: Titular de Demonstração
 corretora: XP
@@ -84,12 +85,18 @@ notas:
     negocios:
       - C BBAS3 1000 22,00 D
       - V BBAS3 1000 22,50 D
+  - data: 2025-10-20
+    negocios:
+      - C ITSA4 500 11,20
   - data: 2025-11-04
     negocios:
       - C MXRF11 1000 9,60
   - data: 2025-12-05
     negocios:
       - V PETR4 300 33,50
+  - data: 2025-12-22
+    negocios:
+      - C MXRF11 200 9,50
 
 # DARFs pagas em dia (competência -> data do pagamento, pelo valor apurado); a de 10/2025 fica em
 # aberto para a tela mostrar multa e juros de mora.

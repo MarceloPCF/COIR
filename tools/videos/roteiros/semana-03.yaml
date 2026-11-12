@@ -20,7 +20,7 @@ reel:
   - tipo: tela
     captura: carteira
     legenda: "A carteira com o *preço médio* de cada ativo"
-    foco: ["=Ativo", "2 posições"]
+    foco: ["=Ativo", "3 posições"]
   - tipo: tela
     captura: carteira
     legenda: "Na compra, os *custos da nota* entram no preço médio"
@@ -40,7 +40,7 @@ reel:
     foco: ["css:.q-tab", "Desdobramentos, grupamentos e bonificações"]
   - tipo: texto
     titulo: "Um preço médio\n*por ativo*"
-    itens: ["Somando corretoras e contas", "Day trade não mexe nele", "O mesmo na apuração e na declaração"]
+    itens: ["Somando corretoras e contas", "A parte em day trade não mexe nele", "O mesmo na apuração e na declaração"]
   - tipo: final
     texto: "Baixe *grátis*"
 
@@ -57,23 +57,23 @@ tutorial:
       - "Os *custos da nota* entram no custo da compra"
       - "A venda *não muda* o preço médio"
       - "Um só por ativo, somando corretoras e contas"
-    nota: "IN RFB 1.585/2015 arts. 56 e 58."
+    nota: "IN RFB 1.585/2015 arts. 56 e 58; P&R IRPF 2026 perguntas 708 e 720."
   - tipo: tela
     capitulo: A carteira
     captura: carteira
     legenda: "Escolha a data: a posição de *qualquer dia*"
-    foco: ["Posição em", "2 posições em"]
+    foco: ["Posição em", "3 posições em"]
     destaque: "Posição em"
   - tipo: tela
     captura: carteira
     legenda: "Visão *Titular (fiscal)*: a que vale para o IR"
     sub: "As visões por corretora e conta servem para conferir a custódia"
-    foco: ["Posição em", "2 posições em"]
+    foco: ["Posição em", "3 posições em"]
     destaque: "Titular (fiscal)"
   - tipo: tela
     captura: carteira
     legenda: "Quantidade, preço médio e custo de cada ativo"
-    foco: ["=Ativo", "2 posições"]
+    foco: ["=Ativo", "3 posições"]
     cursor: "=PETR4"
   - tipo: tela
     capitulo: A trilha do preço médio
@@ -110,7 +110,7 @@ tutorial:
   - tipo: tela
     captura: carteira
     legenda: "E exporte a posição para planilha"
-    foco: ["2 posições em", "Exportar esta posição"]
+    foco: ["3 posições em", "Exportar esta posição"]
     cursor: "Exportar esta posição"
   - tipo: tela
     captura: carteira_mxrf
@@ -129,10 +129,9 @@ tutorial:
   - tipo: texto
     titulo: "Como cada evento mexe no preço médio"
     itens:
-      - "Desdobramento e grupamento: muda a quantidade, o custo fica"
+      - "Desdobramento: mais ações, *mesmo custo total*"
       - "Bonificação: soma ações com o *custo atribuído*"
-      - "Transferência entre corretoras: *nada muda*"
-    nota: "IN RFB 1.585/2015 art. 58 §§1º e 7º."
+    nota: "IN RFB 1.585/2015 art. 58 §§1º e 7º II; P&R IRPF 2026 perguntas 721 e 722."
   - tipo: texto
     capitulo: Resumo
     titulo: "Um preço médio\n*por ativo*"
@@ -167,9 +166,10 @@ post:
       pela quantidade, com os custos da nota; a venda não muda o preço médio), a carteira numa data,
       a visão fiscal por titular, a trilha do preço médio com exemplos conferidos à mão (compra,
       venda por exercício de opção, posição zerada, venda), a exportação e os eventos corporativos
-      (desdobramento, grupamento, bonificação e transferência).
+      (desdobramento e bonificação).
 
-      Base: IN RFB 1.585/2015, arts. 56 e 58.
+      Base: IN RFB 1.585/2015, arts. 56, 58 e 60 II b; P&R IRPF 2026 perguntas 708, 720, 721,
+      722 e 725.
 
       O COIR é gratuito, de código aberto (AGPL) e roda no seu computador: nenhum dado da sua
       carteira sai dele.

@@ -88,7 +88,7 @@ tutorial:
     capitulo: Conferir cada nota
     captura: notas
     legenda: "As notas do ano, com filtros por mês, corretora e número"
-    foco: ["=Data", "15 notas", "05/12/2025"]
+    foco: ["=Data", "17 notas", "22/12/2025"]
   - tipo: tela
     captura: notas
     legenda: "Escolha uma nota"
@@ -123,7 +123,7 @@ tutorial:
     foco: ["=Data", "Só day trade"]
   - tipo: tela
     captura: operacoes
-    legenda: "Day trade *marcado sozinho*: compra e venda no mesmo dia"
+    legenda: "Day trade identificado: mesmo ativo, mesmo dia, *mesma corretora*"
     foco: ["08/04/2025", "=Day trade"]
     destaque: "=Day trade"
   - tipo: tela

@@ -1,0 +1,153 @@
+# Semana 8 — Minicontratos (WIN/WDO): ajustes diários e apuração.
+# Números do banco de demonstração (2025), conferidos à mão:
+#   jun: WINM25, 2 contratos, compra 137.500 e venda 138.250 no mesmo dia (day trade):
+#        750 pontos x R$ 0,20 x 2 = 300,00 - 1,40 de custos = 298,60; 20% = 59,72
+#   set: WINV25, 3 contratos, 141.000 -> 140.600: -400 x 0,20 x 3 = -240,00 - 2,10 = -242,10
+#   out: o prejuízo de setembro abate o day trade de outubro (só day trade com day trade)
+# Multiplicadores: especificação da B3 (WIN R$ 0,20 por ponto; WDO R$ 10,00 por ponto, em reais).
+# Base: Lei 11.051/2004 art. 32; Lei 11.033/2004 arts. 2º e 3º I; Lei 9.959/2000 art. 8º;
+# IN RFB 1.585/2015 arts. 56 §3º, 61, 64 e 65; P&R IRPF 2026 perguntas 708, 709 e 728.
+# Fora do vídeo: encerramento parcial pelo preço médio e rateio de custos (critérios do COIR).
+titulo: Minicontratos no IR
+
+capturas:
+  futuros: {rota: /futuros, esperar: 6000}
+  futuros_win: {rota: /futuros, acoes: [{esperar: 6000}, {clicar: "WINM25"}, {esperar: 2000}]}
+  apuracao: {rota: /apuracao}
+  apuracao_jun: {rota: /apuracao, altura: 1560, acoes: [{linha: Junho}]}
+  apuracao_out: {rota: /apuracao, altura: 1560, acoes: [{linha: Outubro}]}
+
+reel:
+  - tipo: abertura
+    titulo: "Mini-índice e minidólar\n*no imposto de renda*"
+    sub: "WIN e WDO no COIR"
+  - tipo: tela
+    captura: futuros
+    legenda: "O resultado de cada contrato, mês a mês"
+    foco: ["Resultado de 2025", "2 contratos"]
+  - tipo: tela
+    captura: futuros_win
+    legenda: "WIN: *R$ 0,20* por ponto"
+    sub: "750 pontos × R$ 0,20 × 2 contratos = R$ 300,00"
+    foco: ["Ajustes de WINM25", "2 linhas"]
+  - tipo: tela
+    captura: apuracao_jun
+    legenda: "Day trade no mini: *20%* e 1% retido"
+    sub: "R$ 300,00 − R$ 1,40 de custos = R$ 298,60 → R$ 59,72"
+    foco: 'css:.coir-folha:has-text("3. Day trade")'
+  - tipo: texto
+    titulo: "Futuros no IR"
+    itens: ["Ganho = soma dos ajustes diários", "Tributado quando a posição é encerrada ou liquidada", "15%; em day trade, 20%", "Sem a isenção de R$ 20 mil"]
+    nota: "Lei 11.051/2004 art. 32; Lei 11.033/2004 arts. 2º e 3º I; IN RFB 1.585/2015 art. 61."
+  - tipo: final
+    texto: "Baixe *grátis*"
+    aviso: "Telas com dados fictícios. Não é recomendação de investimento nem consultoria tributária."
+
+tutorial:
+  - tipo: abertura
+    capitulo: Abertura
+    titulo: "Futuros\n*no COIR*"
+    sub: "Ajustes diários, day trade e apuração"
+  - tipo: texto
+    capitulo: Como o ganho é apurado
+    titulo: "Como o ganho é apurado"
+    itens:
+      - "O resultado é a *soma dos ajustes diários*"
+      - "Da abertura até o encerramento da posição"
+      - "Tributado no mês do encerramento ou da liquidação, não dia a dia"
+    nota: "Lei 11.051/2004 art. 32 §§1º e 2º II; IN RFB 1.585/2015 art. 61; P&R IRPF 2026 pergunta 728."
+  - tipo: tela
+    capitulo: A tela Futuros
+    captura: futuros
+    legenda: "Posições abertas, com os ajustes acumulados"
+    foco: ["Posições abertas", "Nenhum contrato em aberto"]
+  - tipo: tela
+    captura: futuros
+    legenda: "O resultado do ano por contrato"
+    foco: ["Resultado de 2025", "2 contratos"]
+  - tipo: tela
+    captura: futuros
+    legenda: "Day trade e operação comum em colunas separadas"
+    foco: ["=Day trade", "=Comum", "2 contratos"]
+  - tipo: tela
+    captura: futuros_win
+    legenda: "Clique num contrato para ver os ajustes dia a dia"
+    foco: ["Ajustes de WINM25", "2 linhas"]
+    cursor: "WINM25"
+  - tipo: texto
+    titulo: "Quanto vale um ponto"
+    itens:
+      - "WIN (mini-índice): *R$ 0,20* por ponto"
+      - "WDO (minidólar): *R$ 10,00* por ponto"
+    nota: "Especificações dos contratos da B3."
+  - tipo: tela
+    captura: futuros_win
+    legenda: "Junho: 750 pontos × R$ 0,20 × 2 contratos = R$ 300,00"
+    foco: ["Ajustes de WINM25", "2 linhas"]
+  - tipo: tela
+    capitulo: Day trade e prejuízo
+    captura: apuracao_jun
+    legenda: "Menos os custos da nota: lucro de R$ 298,60"
+    sub: "Day trade: 20% = R$ 59,72"
+    foco: 'css:.coir-folha:has-text("3. Day trade")'
+  - tipo: tela
+    captura: apuracao
+    legenda: "Setembro: prejuízo de R$ 242,10 no mini"
+    foco: ["=Agosto", "=Outubro", "-242,10"]
+    destaque: "-242,10"
+  - tipo: tela
+    captura: apuracao_out
+    legenda: "Abatido do day trade de outubro"
+    sub: "Prejuízo de day trade só compensa ganho de day trade"
+    foco: 'css:.coir-folha:has-text("3. Day trade")'
+    destaque: 'css:.coir-folha:has-text("3. Day trade") >> text="-242,10"'
+  - tipo: texto
+    capitulo: Resumo
+    titulo: "Para não errar"
+    itens:
+      - "Ganho = ajustes diários, no encerramento"
+      - "15%; em day trade, 20% e 1% retido"
+      - "Sem a isenção de R$ 20 mil"
+      - "Custos da nota reduzem o ganho"
+    nota: "Lei 11.051/2004 art. 32; Lei 11.033/2004 arts. 2º e 3º I; IN RFB 1.585/2015 arts. 56 §3º e 61; P&R IRPF 2026 pergunta 708."
+  - tipo: final
+    texto: "Baixe *grátis*"
+    aviso: "Telas com dados fictícios. Não é recomendação de investimento nem consultoria tributária."
+
+post:
+  instagram: |
+    Minicontratos (WIN e WDO) no imposto de renda 📉📈
+
+    Em futuros, o ganho é a soma dos ajustes diários, tributado no mês em que a posição é
+    encerrada ou liquidada: 15%, ou 20% em day trade (com 1% retido), sem a isenção de R$ 20 mil. No
+    mini-índice cada ponto vale R$ 0,20; no minidólar, R$ 10,00. Prejuízo de day trade só
+    compensa ganho de day trade.
+    No COIR, cada contrato mostra os ajustes dia a dia e o resultado do mês.
+
+    ✅ Grátis e código aberto
+    ✅ Roda no seu computador
+
+    Baixe pelo link na bio.
+    Telas com dados fictícios. Não é recomendação de investimento nem consultoria tributária.
+  hashtags: ["#minindice", "#minidolar", "#daytrade", "#impostoderenda", "#bolsadevalores",
+             "#investimentos", "#irpf", "#darf", "#b3", "#codigoaberto"]
+  shorts: "Mini-índice e minidólar no imposto de renda: ajustes, 20% e prejuízo #shorts"
+  youtube:
+    titulo: "Mini-índice (WIN) e minidólar (WDO) no imposto de renda: ajustes diários e apuração"
+    descricao: |
+      Como o COIR apura os contratos futuros: o ganho pela soma dos ajustes diários, tributado
+      no mês do encerramento, o valor do ponto do WIN e do WDO, o day trade no mini-índice (20%
+      e 1% retido), os custos da nota e o prejuízo de day trade compensado no mês seguinte, com
+      exemplos conferidos à mão.
+
+      Base: Lei 11.051/2004 art. 32; Lei 11.033/2004 arts. 2º e 3º I; Lei 9.959/2000 art. 8º;
+      IN RFB 1.585/2015 arts. 56, 61, 64 e 65; P&R IRPF 2026 perguntas 708, 709 e 728;
+      especificações dos contratos da B3.
+
+      O COIR é gratuito, de código aberto (AGPL) e roda no seu computador: nenhum dado da sua
+      carteira sai dele.
+
+      Baixe: https://coir.com.br
+      Suporte: suporte.coir@gmail.com
+
+      As telas usam dados fictícios. Este vídeo não é recomendação de investimento nem consultoria tributária.

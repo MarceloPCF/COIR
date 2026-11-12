@@ -99,10 +99,15 @@ def _do_roteiro(banco: Path, roteiro: notas_ficticias.Roteiro) -> Path:
         destino = pasta / "planilhas-b3"
         destino.mkdir(exist_ok=True)
         importar_planilhas(banco, [planilha.replace(destino / planilha.name)], id_titular, AGORA)
+    estado = Estado(banco)
+    estado.preparar(AGORA)
+    estado.titular = id_titular
+    # como a importação pela tela: desdobramentos, grupamentos e bonificações com custo publicado
+    # entram sozinhos (a bonificação de ITSA4 de dezembro de 2025, no roteiro)
+    lote = estado.lancar_eventos_automaticos(todos=True)
+    if lote.recusadas:
+        raise RuntimeError(f"eventos automáticos recusados: {lote.recusadas}")
     if roteiro.darfs_pagas:
-        estado = Estado(banco)
-        estado.preparar(AGORA)
-        estado.titular = id_titular
         for linha in estado.darfs_todos_os_anos():
             pago_em = roteiro.darfs_pagas.get((linha.ano, linha.mes))
             if pago_em is not None:
