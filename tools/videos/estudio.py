@@ -207,16 +207,20 @@ def linha_do_tempo(roteiro: dict[str, Any], formato: str, pasta: Path) -> dict[s
         t += dur
     return {"largura": largura, "altura": altura, "fps": FPS, "total": round(t, 3),
             "simbolo": SIMBOLO.read_text(encoding="utf-8"), "cenas": cenas,
-            "site": roteiro.get("site", "marcelopcf.github.io/COIR")}  # fmt: skip
+            "site": roteiro.get("site", "coir.com.br")}  # fmt: skip
 
 
 def estilo_da_trilha(roteiro: dict[str, Any], nome: str, formato: str) -> int:
-    """O estilo da trilha: o do roteiro ('trilha: {reel: 1}') ou um por semana, alternando."""
+    """O estilo da trilha: o do roteiro ('trilha: {reel: lofi}') ou um por semana, alternando
+    entre os de trilha.ROTACAO."""
+    from tools.videos import trilha  # numpy só no grupo videos
+
     pedido = roteiro.get("trilha", {}).get(formato)
     if pedido is not None:
-        return int(pedido)
+        return trilha.indice(str(pedido))
     numero = int(re.sub(r"\D", "", nome) or 0)
-    return numero - 1 + (1 if formato == "tutorial" else 0)
+    vez = numero - 1 + (1 if formato == "tutorial" else 0)
+    return trilha.ROTACAO[vez % len(trilha.ROTACAO)]
 
 
 def renderizar(tempo: dict[str, Any], destino: Path, trilha: Path,
@@ -337,7 +341,7 @@ def main(argv: list[str]) -> None:
             musica = pasta / f"trilha-{formato}.wav"
             estilo = estilo_da_trilha(roteiro, opcoes.roteiro, formato)
             trilha.gravar_wav(musica, trilha.compor(tempo["total"], estilo))
-            print(f"  trilha {formato}: estilo {trilha.ESTILOS[estilo % len(trilha.ESTILOS)].nome}")
+            print(f"  trilha {formato}: estilo {trilha.ESTILOS[estilo].nome}")
             renderizar(tempo, pasta / f"{formato}.mp4", musica, capa=pasta / f"capa-{formato}.jpg")
     caps = capitulos(linha_do_tempo(roteiro, "tutorial", fotos)) if roteiro.get("tutorial") else []
     escrever_post(roteiro, pasta, caps)

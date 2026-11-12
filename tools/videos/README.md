@@ -15,9 +15,20 @@ Por semana saem dois vídeos:
 Cada MP4 sai com **trilha sonora original**, composta pelo próprio estúdio (`trilha.py`, síntese em
 Python: piano elétrico em arpejo, acordes, baixo e bateria leve; perfil sóbrio e tecnológico). Não usa
 música de terceiros, então não há reivindicação de direitos autorais nem bloqueio de áudio. A sonoridade
-fica perto de −14 LUFS, o padrão do YouTube e do Instagram. Há quatro estilos (claro, firme, calmo, leve) que
-se alternam por semana; para fixar um, use `trilha: {reel: 0, tutorial: 2}` no roteiro.
-Para ouvir uma trilha sozinha: `uv run --group videos python -m tools.videos.trilha 45 0 teste.wav`.
+fica perto de −14 LUFS, o padrão do YouTube e do Instagram. Estilos:
+
+| Nome | Arranjo |
+|---|---|
+| `claro`, `firme`, `calmo`, `leve` | piano elétrico em arpejo, acordes, baixo e bateria leve (quatro variações) |
+| `lofi` | lo-fi: piano elétrico em acordes, batida lenta com swing e vinil |
+| `synth` | synthwave: sintetizadores, baixo pulsante e batida eletrônica |
+| `ambiente` | piano suave com cordas sintéticas, sem bateria |
+| `marimba` | corporativo animado: marimba, palmas e shaker |
+| `bossa` | bossa nova: violão de náilon, baixo e percussão leve |
+
+Sem indicação no roteiro, os estilos de `trilha.ROTACAO` se alternam por semana; para fixar um, use
+`trilha: {reel: lofi, tutorial: ambiente}` no roteiro.
+Para ouvir uma trilha sozinha: `uv run --group videos python -m tools.videos.trilha 45 lofi teste.wav`.
 
 ## Como gerar
 
