@@ -26,7 +26,8 @@ fica perto de −14 LUFS, o padrão do YouTube e do Instagram. Estilos:
 | `marimba` | corporativo animado: marimba, palmas e shaker |
 | `bossa` | bossa nova: violão de náilon, baixo e percussão leve |
 
-Sem indicação no roteiro, os estilos de `trilha.ROTACAO` se alternam por semana; para fixar um, use
+Sem indicação no roteiro, synth e marimba (`trilha.ROTACAO`) se alternam: numa semana o Reel sai com um e o
+tutorial com o outro, na seguinte o inverso. Para fixar um estilo, use
 `trilha: {reel: lofi, tutorial: ambiente}` no roteiro.
 Para ouvir uma trilha sozinha: `uv run --group videos python -m tools.videos.trilha 45 lofi teste.wav`.
 

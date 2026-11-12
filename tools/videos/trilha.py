@@ -53,7 +53,7 @@ ESTILOS = (
     Estilo("bossa", 132, 38, ((0, 4, 7, 11, 14), (2, 5, 9, 12), (7, 11, 14, 17), (0, 4, 7, 11)),
            (), "bossa", "bossa nova: violão de náilon, baixo e percussão leve"),
 )  # fmt: skip
-ROTACAO = (0, 1, 2, 3)  # estilos que se alternam por semana quando o roteiro não fixa um
+ROTACAO = ("synth", "marimba")  # alternam por semana quando o roteiro não fixa um estilo
 
 
 def indice(estilo: int | str) -> int:

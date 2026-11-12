@@ -220,7 +220,7 @@ def estilo_da_trilha(roteiro: dict[str, Any], nome: str, formato: str) -> int:
         return trilha.indice(str(pedido))
     numero = int(re.sub(r"\D", "", nome) or 0)
     vez = numero - 1 + (1 if formato == "tutorial" else 0)
-    return trilha.ROTACAO[vez % len(trilha.ROTACAO)]
+    return trilha.indice(trilha.ROTACAO[vez % len(trilha.ROTACAO)])
 
 
 def renderizar(tempo: dict[str, Any], destino: Path, trilha: Path,
