@@ -102,7 +102,7 @@ tutorial:
   - tipo: tela
     captura: declaracao_exclusiva
     legenda: "Tributação exclusiva: o JCP, pelo líquido"
-    foco: ["=Tributação exclusiva", "145,61"]
+    foco: ["BCO BRASIL S.A.", "145,61"]
   - tipo: texto
     capitulo: Resumo
     titulo: "Para não esquecer"

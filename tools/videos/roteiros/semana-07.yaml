@@ -26,7 +26,7 @@ reel:
     captura: opcoes_exerc
     legenda: "Lançou uma call e foi *exercido*?"
     sub: "O prêmio sai da opção e vai para a venda das ações"
-    foco: ["Trilha de PETRC380", "opção exercida"]
+    foco: "opção exercida"
   - tipo: tela
     captura: carteira
     legenda: "Venda das ações = exercício + *prêmio*"
@@ -37,7 +37,7 @@ reel:
     captura: opcoes_po
     legenda: "Comprou e *virou pó*: o prêmio é perda"
     sub: "Put de VALE3: −R$ 400,12 no vencimento"
-    foco: ["Trilha de VALEQ550", "titular perde o prêmio"]
+    foco: "titular perde o prêmio"
     destaque: "titular perde o prêmio"
   - tipo: texto
     titulo: "Opções no IR"

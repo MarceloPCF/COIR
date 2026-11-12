@@ -24,7 +24,7 @@ reel:
   - tipo: tela
     captura: eventos
     legenda: "Eventos com custo publicado *entram sozinhos*"
-    foco: ["css:.q-tab", "Desdobramentos, grupamentos e bonificações"]
+    foco: "Desdobramentos, grupamentos e bonificações"
   - tipo: tela
     captura: eventos_lancados
     legenda: "Bonificação de ITSA4: *2%*"

@@ -41,7 +41,7 @@ reel:
     captura: apuracao
     legenda: "Day trade *nunca* é isento"
     sub: "Qualquer que seja o valor do mês"
-    foco: ["=Abril", "116,72"]
+    foco: ["=Abril", "=583,62"]
     destaque: "=Abril"
   - tipo: texto
     titulo: "Também ficam\n*fora da isenção*"

@@ -25,7 +25,7 @@ reel:
   - tipo: tela
     captura: operacoes
     legenda: "O COIR identifica o *day trade* nas suas notas"
-    foco: ["08/04/2025", "=Day trade"]
+    foco: ["VALE3", "=Day trade"]
     destaque: "=Day trade"
   - tipo: tela
     captura: apuracao_abr
