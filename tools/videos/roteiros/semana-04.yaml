@@ -4,10 +4,10 @@
 #   ago: vendas 23.600,00 (ITSA4, > 20 mil) -> ganho 2.586,62 tributado; menos o prejuízo de maio
 #        1.557,69 = 1.028,93 x 15% = 154,3395 -> 154,33 (imposto com centavos truncados)
 #   mar: venda por exercício de opção -> ganho nunca isento (IN RFB 1.585/2015 art. 59 §2º IV):
-#        2.627,49 x 15% = 394,12. Que o exercício entre na soma do mês é critério do COIR (R4): o
-#        vídeo não afirma isso.
+#        2.627,49 x 15% = 394,12. O exercício também entra na soma do mês (mesma leitura, R4).
 #   abr: day trade nunca é isento (IN 1.585 art. 59 §2º I e art. 65 §15): 583,62 x 20% = 116,72.
-#        "Fora da soma" é critério do COIR (parâmetro day_trade_na_soma_limite): dito como tal.
+#        A venda (27.600,00, toda em day trade) entra na soma do limite: Lei 11.033 art. 3º I e
+#        IN 1.585 art. 59 I, leitura literal (critério do COIR, parecer de 12/11/2026).
 #   mai: -1.557,69 = 1.157,57 da venda de BBAS3 (mês isento) + 400,12 da put VALEQ550 que virou pó;
 #        prejuízo comum compensa só ganho comum (Lei 8.981/1995 art. 72 §4º; IN 1.585 art. 59 §1º)
 #   jul: FII 690,49 x 20% = 138,098 -> 138,09 (Lei 8.668/1993 art. 18 II; sem a isenção)
@@ -40,7 +40,7 @@ reel:
   - tipo: tela
     captura: apuracao
     legenda: "Day trade *nunca* é isento"
-    sub: "Qualquer que seja o valor do mês"
+    sub: "Mas a venda entra na soma dos R$ 20 mil"
     foco: ["=Mês", "Vendas de", "=Abril"]
     destaque: "=Abril"
   - tipo: texto
@@ -88,10 +88,10 @@ tutorial:
     titulo: "A regra dos *R$ 20 mil*"
     itens:
       - "Soma das *vendas* de ações à vista no mês"
-      - "Todas as corretoras juntas"
+      - "Todas as corretoras juntas, com day trade e exercício"
       - "Até R$ 20 mil: ganho isento"
       - "Acima: o ganho *todo* é tributado"
-    nota: "Lei 11.033/2004 art. 3º I; IN RFB 1.585/2015 art. 59."
+    nota: "Lei 11.033/2004 art. 3º I; IN RFB 1.585/2015 art. 59 I. Day trade e exercício na soma: critério do COIR (leitura literal)."
   - tipo: tela
     captura: apuracao_fev
     legenda: "Clique num mês para ver a *memória de cálculo*"
@@ -118,7 +118,7 @@ tutorial:
   - tipo: tela
     captura: apuracao
     legenda: "Day trade *nunca* é isento, qualquer que seja o valor"
-    sub: "No COIR, a venda em day trade nem entra na soma do mês"
+    sub: "Abril: R$ 27.600 em day trade entram na soma, mas o ganho não fica isento"
     foco: ["=Mês", "Vendas de", "=Maio"]
     destaque: "=Abril"
   - tipo: tela
@@ -147,7 +147,7 @@ tutorial:
     capitulo: Resumo
     titulo: "Para não errar"
     itens:
-      - "O limite é sobre as *vendas*, não sobre o lucro"
+      - "O limite é sobre *todas* as vendas de ações, não sobre o lucro"
       - "Day trade, exercício, FII, ETF, BDR, opções e futuros: fora da isenção"
       - "Prejuízo comum compensa ganho comum, mesmo de mês isento"
     nota: "Lei 11.033/2004 arts. 2º e 3º; Lei 8.981/1995 art. 72 §4º; IN RFB 1.585/2015 art. 59."
@@ -159,8 +159,9 @@ post:
   instagram: |
     Isenção de R$ 20 mil em ações: o que entra e o que não entra 💡
 
-    O limite é sobre as VENDAS de ações no mercado à vista no mês (todas as corretoras juntas),
-    não sobre o lucro. Até R$ 20 mil, o ganho é isento; acima, o ganho todo é tributado.
+    O limite é sobre as VENDAS de ações no mercado à vista no mês (todas as corretoras juntas,
+    inclusive day trade e exercício de opção), não sobre o lucro. Até R$ 20 mil, o ganho das
+    vendas comuns é isento; acima, o ganho todo é tributado.
     Day trade, venda por exercício de opção, FII, ETF, BDR, opções e futuros ficam fora da isenção.
     E o prejuízo de um mês isento continua valendo para abater ganhos de operações comuns depois.
 
@@ -179,7 +180,8 @@ post:
     descricao: |
       Como funciona a apuração mensal do imposto de renda em bolsa no COIR: as três categorias
       (comum 15%, day trade 20%, FII e Fiagro 20%), a regra da isenção de R$ 20 mil (soma das
-      vendas de ações à vista no mês, todas as corretoras), o que nunca é isento (day trade, venda
+      vendas de ações à vista no mês, todas as corretoras, com day trade e exercício de opção), o
+      que nunca é isento (day trade, venda
       por exercício de opção, FII, ETF, BDR, opções e futuros) e o prejuízo de mês isento, que
       continua compensável com ganhos de operações comuns, com exemplos conferidos à mão na
       memória de cálculo.
