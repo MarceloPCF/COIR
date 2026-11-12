@@ -1,0 +1,182 @@
+# Semana 2 — importar e conferir as notas de corretagem.
+# O banco de demonstração tem uma corretora (XP) e não traz planilha de posição da B3: o vídeo
+# mostra o que existe nele (ver tools/roteiros/demonstracao.yaml).
+titulo: Importar e conferir as notas de corretagem
+
+capturas:
+  importar: {rota: /importar}
+  importar_b3: {rota: /importar, acoes: [{clicar: "Planilhas da B3 (xlsx)"}]}
+  notas: {rota: /notas, acoes: [{linha: "41004"}]}
+  operacoes: {rota: /operacoes}
+  suporte: {rota: /suporte}
+
+reel:
+  - tipo: abertura
+    titulo: "Chega de digitar\n*nota de corretagem*"
+    sub: "O COIR lê o PDF e confere cada nota sozinho"
+  - tipo: tela
+    captura: importar
+    legenda: "Escolha os PDFs ou *a pasta inteira*"
+    de: ["Escolher PDFs ou arrastar", "Importar a pasta das notas"]
+    foco: "Importar a pasta das notas"
+    cursor: "Importar a pasta das notas"
+  - tipo: tela
+    captura: notas
+    legenda: "Negócios, custos e líquido conferidos *ao centavo*"
+    foco: ["Conciliada", "Custos (sem IRRF)"]
+    destaque: "Conciliada"
+  - tipo: tela
+    captura: operacoes
+    legenda: "Cada operação vai para o *livro do ano*"
+    foco: ["=Data", "PETRC380"]
+  - tipo: tela
+    captura: operacoes
+    legenda: "Day trade *identificado sozinho*"
+    foco: ["VALE3", "=Day trade"]
+    destaque: "=Day trade"
+  - tipo: texto
+    titulo: "Importou de novo?\n*Não duplica.*"
+    itens: ["Mesmo arquivo: ignorado", "Nota que não fecha: não entra", "E o motivo aparece na lista"]
+  - tipo: final
+    texto: "Baixe *grátis*"
+
+tutorial:
+  - tipo: abertura
+    capitulo: Abertura
+    titulo: "Importar e conferir\nas *notas de corretagem*"
+    sub: "PDF, senha, reprocessamento e a conferência ao centavo"
+  - tipo: texto
+    capitulo: Antes de começar
+    titulo: "Antes de começar"
+    itens:
+      - "Baixe as notas em PDF no site da corretora"
+      - "Guarde todas numa pasta, de qualquer ano"
+      - "Notas no padrão *SINACOR* (Bovespa e BM&F)"
+    nota: "Um PDF pode ter várias notas e várias folhas."
+  - tipo: tela
+    capitulo: Importar
+    captura: importar
+    legenda: "Duas abas: *notas em PDF* e planilhas da B3"
+    foco: ["Notas de corretagem (PDF)", "Planilhas da B3 (xlsx)"]
+  - tipo: tela
+    captura: importar
+    legenda: "Escolha os PDFs ou arraste para cá"
+    foco: "Escolher PDFs ou arrastar"
+    cursor: "Escolher PDFs ou arrastar"
+  - tipo: tela
+    captura: importar
+    legenda: "Ou importe *a pasta das notas* inteira"
+    foco: ["Escolher PDFs ou arrastar", "Importar a pasta das notas"]
+    cursor: "Importar a pasta das notas"
+  - tipo: tela
+    captura: importar
+    legenda: "PDF com senha? O COIR tenta o *começo do CPF*"
+    sub: "Se for outra, digite aqui: vale para o lote e não é gravada"
+    foco: ["css:input[type=password]", "Reprocessar notas já importadas"]
+    destaque: "css:input[type=password]"
+  - tipo: tela
+    captura: importar
+    legenda: "Corretora corrigiu a nota? *Reprocesse*"
+    sub: "Com backup antes e a versão anterior guardada"
+    foco: ["css:input[type=password]", "Reprocessar notas já importadas"]
+    destaque: "Reprocessar notas já importadas"
+  - tipo: tela
+    captura: importar
+    legenda: "Importar de novo o mesmo arquivo *não duplica nada*"
+    foco: "Escolha os PDFs das notas"
+  - tipo: tela
+    capitulo: Conferir cada nota
+    captura: notas
+    legenda: "As notas do ano, com filtros por mês, corretora e número"
+    foco: ["=Data", "15 notas", "05/12/2025"]
+  - tipo: tela
+    captura: notas
+    legenda: "Escolha uma nota"
+    foco: ["=Data", "10/01/2025"]
+    cursor: "21/03/2025"
+  - tipo: tela
+    captura: notas
+    legenda: "Valor *impresso* na nota ao lado do *calculado* pelo COIR"
+    foco: ["=Impresso", "=Calculado", "Valor das operações"]
+  - tipo: tela
+    captura: notas
+    legenda: "Fechou ao centavo: *nota conciliada*"
+    sub: "Centavos de arredondamento viram a linha \"Ajuste de arredondamento\""
+    foco: ["Conciliada", "Custos (sem IRRF)"]
+    destaque: "Conciliada"
+  - tipo: tela
+    captura: notas
+    legenda: "Os custos da nota, item a item"
+    foco: ["Custos (itens zerados omitidos)", "Emolumentos"]
+  - tipo: tela
+    captura: notas
+    legenda: "As operações lidas e o *PDF original* para comparar"
+    foco: ["Operações (1)", "xp_2025_03_21_bovespa_41004.pdf"]
+  - tipo: tela
+    capitulo: Livro de operações
+    captura: operacoes
+    legenda: "Operações: o livro do ano, como lido das notas"
+    foco: ["=Data", "=Mercado", "07/02/2025"]
+  - tipo: tela
+    captura: operacoes
+    legenda: "Filtre por ativo, corretora, mercado e mês"
+    foco: ["=Data", "Só day trade"]
+  - tipo: tela
+    captura: operacoes
+    legenda: "Day trade *marcado sozinho*: compra e venda no mesmo dia"
+    foco: ["08/04/2025", "=Day trade"]
+    destaque: "=Day trade"
+  - tipo: tela
+    captura: operacoes
+    legenda: "Custos da nota *rateados* pelo valor de cada operação"
+    foco: ["=Custos", "=Total", "10,86"]
+  - tipo: tela
+    capitulo: Planilhas da B3
+    captura: importar_b3
+    legenda: "Planilhas da Área do Investidor B3: *proventos*, eventos e posição"
+    foco: ["Planilhas da B3 (xlsx)", "Escolher planilhas"]
+  - tipo: texto
+    capitulo: Se a nota não fechar
+    titulo: "E se uma nota *não fechar*?"
+    itens:
+      - "Ela não entra no banco"
+      - "O motivo aparece na lista da importação"
+      - "Corretora nova? Envie a nota *anonimizada*"
+  - tipo: tela
+    captura: suporte
+    legenda: "Na tela *Suporte*, o COIR tarja seus dados antes do envio"
+    foco: ["css:.coir-titulo-pagina", "Dados para ocultar"]
+  - tipo: final
+    texto: "Baixe *grátis*"
+
+post:
+  instagram: |
+    Chega de digitar nota de corretagem 🧾
+
+    No COIR você escolhe os PDFs (ou a pasta inteira) e ele lê cada nota, confere negócios,
+    custos e líquido ao centavo e monta o livro de operações do ano, com o day trade
+    identificado sozinho. Importou de novo? Não duplica nada.
+
+    ✅ Grátis e código aberto
+    ✅ Roda no seu computador: suas notas não saem dele
+
+    Baixe pelo link na bio.
+    Telas com dados fictícios. Não é recomendação de investimento.
+  hashtags: ["#notadecorretagem", "#impostoderenda", "#bolsadevalores", "#investimentos", "#daytrade",
+             "#irpf", "#b3", "#acoes", "#codigoaberto", "#financaspessoais"]
+  shorts: "Nota de corretagem sem digitar nada: o COIR lê o PDF e confere ao centavo #shorts"
+  youtube:
+    titulo: "Como importar e conferir notas de corretagem no COIR (PDF, senha e conferência ao centavo)"
+    descricao: |
+      Passo a passo da importação de notas de corretagem no COIR: escolher os PDFs ou a pasta
+      inteira, PDF com senha, reprocessar uma nota corrigida, conferir cada nota (negócios, custos
+      e líquido ao centavo), ver as operações lidas e o PDF original, o livro de operações do ano
+      com o day trade identificado e os custos rateados, e as planilhas da Área do Investidor B3.
+
+      O COIR é gratuito, de código aberto (AGPL) e roda no seu computador: nenhum dado da sua
+      carteira sai dele.
+
+      Baixe: https://marcelopcf.github.io/COIR/
+      Suporte: suporte.coir@gmail.com
+
+      As telas usam dados fictícios. Este vídeo não é recomendação de investimento nem consultoria tributária.

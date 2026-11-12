@@ -12,8 +12,12 @@ Por semana saem dois vídeos:
 | `capa-reel.jpg`, `capa-tutorial.jpg` | capas | capa do Reel e miniatura do YouTube |
 | `post.md` | textos | legenda, hashtags, títulos, descrição e capítulos |
 
-Os MP4 saem com faixa de áudio muda: a música é escolhida na biblioteca do Instagram/YouTube ao postar
-(sem risco de direitos autorais).
+Cada MP4 sai com **trilha sonora original**, composta pelo próprio estúdio (`trilha.py`, síntese em
+Python: piano elétrico em arpejo, acordes, baixo e bateria leve; perfil sóbrio e tecnológico). Não usa
+música de terceiros, então não há reivindicação de direitos autorais nem bloqueio de áudio. A sonoridade
+fica perto de −14 LUFS, o padrão do YouTube e do Instagram. Há quatro estilos (claro, firme, calmo, leve) que
+se alternam por semana; para fixar um, use `trilha: {reel: 0, tutorial: 2}` no roteiro.
+Para ouvir uma trilha sozinha: `uv run --group videos python -m tools.videos.trilha 45 0 teste.wav`.
 
 ## Como gerar
 
@@ -24,6 +28,7 @@ uv run --group videos python -m tools.videos.estudio semana-01
 
 - `--formato reel` ou `--formato tutorial`: só um dos vídeos.
 - `--sem-captura`: reaproveita as capturas já feitas (para ajustar só a montagem).
+- `--so-captura`: só fotografa as telas (para conferir os alvos antes de montar).
 - Saída: `COIR_VIDEOS` (padrão: pasta `COIR-videos` ao lado do repositório), fora do Git.
 
 Como funciona: `estudio.py` abre o COIR de demonstração (`tools.capturas.app_demonstracao`), fotografa
@@ -55,7 +60,7 @@ quadro (câmera, cursor, moldura, legendas) e o Playwright fotografa quadro a qu
 | Semana | Tema do Reel | Tutorial do YouTube |
 |---|---|---|
 | 1 | Conheça o COIR | Primeiros passos: do download à DARF |
-| 2 | Importar notas de várias corretoras de uma vez | Importar notas e planilhas da B3; conferência ao centavo |
+| 2 | Importar e conferir as notas de corretagem | Importar (PDF, senha, reprocessar) e conferir ao centavo; livro de operações |
 | 3 | Preço médio sem erro (compras, vendas, eventos) | Carteira e preço médio: posição numa data e trilha do PM |
 | 4 | Isenção de R$ 20 mil: o que entra e o que não entra | Apuração mensal e memória de cálculo |
 | 5 | DARF atrasada: multa e juros calculados | DARF: gerar, pagar em atraso e registrar o pagamento |

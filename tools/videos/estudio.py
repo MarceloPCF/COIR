@@ -210,8 +210,18 @@ def linha_do_tempo(roteiro: dict[str, Any], formato: str, pasta: Path) -> dict[s
             "site": roteiro.get("site", "marcelopcf.github.io/COIR")}  # fmt: skip
 
 
-def renderizar(tempo: dict[str, Any], destino: Path, capa: Path | None = None) -> None:
-    """Fotografa cada quadro do palco e envia ao ffmpeg (MP4 H.264 + áudio mudo)."""
+def estilo_da_trilha(roteiro: dict[str, Any], nome: str, formato: str) -> int:
+    """O estilo da trilha: o do roteiro ('trilha: {reel: 1}') ou um por semana, alternando."""
+    pedido = roteiro.get("trilha", {}).get(formato)
+    if pedido is not None:
+        return int(pedido)
+    numero = int(re.sub(r"\D", "", nome) or 0)
+    return numero - 1 + (1 if formato == "tutorial" else 0)
+
+
+def renderizar(tempo: dict[str, Any], destino: Path, trilha: Path,
+               capa: Path | None = None) -> None:  # fmt: skip
+    """Fotografa cada quadro do palco e envia ao ffmpeg (MP4 H.264 + trilha em AAC)."""
     import imageio_ffmpeg
     from playwright.sync_api import Browser, sync_playwright
 
@@ -219,10 +229,9 @@ def renderizar(tempo: dict[str, Any], destino: Path, capa: Path | None = None) -
     quadros = round(tempo["total"] * fps)
     comando = [imageio_ffmpeg.get_ffmpeg_exe(), "-y", "-loglevel", "error",
                "-f", "image2pipe", "-framerate", str(fps), "-c:v", "mjpeg", "-i", "-",
-               "-f", "lavfi", "-i", "anullsrc=channel_layout=stereo:sample_rate=48000",
-               "-map", "0:v", "-map", "1:a", "-shortest",
+               "-i", str(trilha), "-map", "0:v", "-map", "1:a", "-shortest",
                "-c:v", "libx264", "-preset", "slow", "-crf", "18", "-pix_fmt", "yuv420p",
-               "-r", str(fps), "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart",
+               "-r", str(fps), "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart",
                str(destino)]  # fmt: skip
     inicio = time.monotonic()
     with sync_playwright() as p:
@@ -295,7 +304,8 @@ def escrever_post(roteiro: dict[str, Any], pasta: Path, caps: list[str] | None =
         if caps:
             partes += ["Capítulos:", "", *caps, ""]
     partes += ["## Ao postar", "",
-               "- Música: escolha na biblioteca do Instagram/YouTube (o MP4 vai sem som).",
+               "- Trilha: original, composta pelo estúdio (já está no MP4; não precisa"
+               " escolher música na plataforma).",
                "- Capas: capa-reel.jpg (Reels) e capa-tutorial.jpg (miniatura do YouTube).",
                ""]  # fmt: skip
     (pasta / "post.md").write_text("\n".join(partes), encoding="utf-8")
@@ -307,17 +317,28 @@ def main(argv: list[str]) -> None:
     args.add_argument("--formato", choices=[*FORMATOS, "todos"], default="todos")
     args.add_argument("--sem-captura", action="store_true",
                       help="reaproveita as capturas já feitas")  # fmt: skip
+    args.add_argument("--so-captura", action="store_true",
+                      help="só fotografa as telas (para conferir os alvos)")  # fmt: skip
     opcoes = args.parse_args(argv)
     roteiro = carregar(opcoes.roteiro)
     pasta = SAIDA / opcoes.roteiro
     fotos = pasta / "capturas"
     if not (opcoes.sem_captura and (fotos / "caixas.json").exists()):
         capturar(roteiro, fotos)
+    if opcoes.so_captura:
+        print(f"capturas: {fotos}")
+        return
     formatos = list(FORMATOS) if opcoes.formato == "todos" else [opcoes.formato]
     for formato in formatos:
         if roteiro.get(formato):
+            from tools.videos import trilha
+
             tempo = linha_do_tempo(roteiro, formato, fotos)
-            renderizar(tempo, pasta / f"{formato}.mp4", capa=pasta / f"capa-{formato}.jpg")
+            musica = pasta / f"trilha-{formato}.wav"
+            estilo = estilo_da_trilha(roteiro, opcoes.roteiro, formato)
+            trilha.gravar_wav(musica, trilha.compor(tempo["total"], estilo))
+            print(f"  trilha {formato}: estilo {trilha.ESTILOS[estilo % len(trilha.ESTILOS)].nome}")
+            renderizar(tempo, pasta / f"{formato}.mp4", musica, capa=pasta / f"capa-{formato}.jpg")
     caps = capitulos(linha_do_tempo(roteiro, "tutorial", fotos)) if roteiro.get("tutorial") else []
     escrever_post(roteiro, pasta, caps)
     print(f"pronto: {pasta}")
