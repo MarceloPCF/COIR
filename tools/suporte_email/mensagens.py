@@ -1,0 +1,196 @@
+"""Leitura de uma mensagem (visão mascarada para o agente) e montagem do rascunho de resposta."""
+
+from __future__ import annotations
+
+import html
+import re
+from dataclasses import dataclass
+from email import message_from_bytes, policy
+from email.message import EmailMessage
+from email.utils import formatdate, getaddresses, make_msgid, parseaddr, parsedate_to_datetime
+
+from tools.suporte_email.mascara import mascarar, mascarar_endereco, primeiro_nome
+
+LIMITE_TEXTO = 4000  # caracteres do corpo mostrados ao agente
+LIMITE_ASSUNTO = 200
+LIMITE_CITACAO = 3000  # caracteres do original citados no rascunho
+_REMETENTE_AUTOMATICO = re.compile(
+    r"^(no-?reply|do-?not-?reply|nao-?responda|mailer-daemon|postmaster|bounce)", re.IGNORECASE
+)
+
+
+@dataclass(frozen=True)
+class Anexo:
+    nome: str
+    tipo: str
+    tamanho: int
+
+
+@dataclass(frozen=True)
+class Mensagem:
+    """Mensagem lida do Gmail. Os campos ``real_*`` nunca saem da máquina."""
+
+    real_remetente: str
+    #: Reply-To diferente do From (golpe comum); a resposta vai sempre ao From.
+    responder_para_difere: bool
+    real_nome: str
+    real_assunto: str
+    real_texto: str
+    message_id: str
+    referencias: str
+    data_iso: str
+    descadastrar: bool
+    envio_em_massa: bool
+    resposta_automatica: bool
+    anexos: tuple[Anexo, ...]
+
+
+def _html_para_texto(conteudo: str) -> str:
+    conteudo = re.sub(r"(?is)<(script|style|head|template).*?</\1>", " ", conteudo)
+    # Texto escondido (display:none, hidden) é um caminho conhecido de instrução disfarçada.
+    conteudo = re.sub(
+        r"(?is)<(\w+)[^>]*(?:display\s*:\s*none|visibility\s*:\s*hidden|\shidden[\s>])[^>]*>"
+        r".*?</\1>",
+        " ",
+        conteudo,
+    )
+    conteudo = re.sub(r"(?i)<br\s*/?>|</p>|</div>|</li>|</tr>", "\n", conteudo)
+    conteudo = re.sub(r"<[^>]+>", " ", conteudo)
+    return html.unescape(conteudo)
+
+
+def _sem_citacao(texto: str) -> str:
+    """Corta o histórico citado ("Em ..., Fulano escreveu:" e linhas com ">")."""
+    linhas: list[str] = []
+    for linha in texto.splitlines():
+        if re.match(r"^\s*(Em .+ escreveu:|On .+ wrote:|-----\s*Original Message)", linha):
+            break
+        if linha.lstrip().startswith(">"):
+            continue
+        linhas.append(linha.rstrip())
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(linhas)).strip()
+
+
+def _conteudo(parte: EmailMessage) -> str:
+    """Texto da parte; charset desconhecido ou bytes inválidos não derrubam a rodada."""
+    try:
+        return str(parte.get_content())
+    except (LookupError, UnicodeError, ValueError, KeyError):
+        carga = parte.get_payload(decode=True)
+        return carga.decode("utf-8", "replace") if isinstance(carga, bytes) else ""
+
+
+def _cabecalho(msg: EmailMessage, nome: str) -> str:
+    try:
+        return str(msg.get(nome, "") or "")
+    except (ValueError, TypeError, IndexError):
+        return ""
+
+
+def ler(bruto: bytes) -> Mensagem:
+    msg = message_from_bytes(bruto, policy=policy.default)
+    if not isinstance(msg, EmailMessage):
+        raise TypeError("message_from_bytes com policy.default devolve EmailMessage")
+    nome, remetente = parseaddr(_cabecalho(msg, "From"))
+    responder = getaddresses([_cabecalho(msg, "Reply-To")])
+    responder_para = responder[0][1].lower() if responder and responder[0][1] else ""
+
+    texto = ""
+    corpo = msg.get_body(preferencelist=("plain", "html"))
+    if isinstance(corpo, EmailMessage):
+        conteudo = _conteudo(corpo)
+        texto = conteudo if corpo.get_content_subtype() == "plain" else _html_para_texto(conteudo)
+
+    anexos: list[Anexo] = []
+    for parte in msg.iter_attachments():
+        if not isinstance(parte, EmailMessage):
+            continue
+        try:
+            carga = parte.get_payload(decode=True)
+        except (ValueError, LookupError):
+            carga = None
+        anexos.append(
+            Anexo(
+                nome=str(parte.get_filename() or "(sem nome)"),
+                tipo=parte.get_content_type(),
+                tamanho=len(carga) if isinstance(carga, bytes) else 0,
+            )
+        )
+
+    data = _cabecalho(msg, "Date")
+    try:
+        data_iso = parsedate_to_datetime(data).isoformat() if data else ""
+    except (TypeError, ValueError, IndexError):
+        data_iso = ""
+
+    precedencia = _cabecalho(msg, "Precedence").lower()
+    auto = (_cabecalho(msg, "Auto-Submitted") or "no").lower()
+    automatica = (
+        auto != "no"
+        or bool(_cabecalho(msg, "X-Autoreply") or _cabecalho(msg, "X-Autorespond"))
+        or bool(_cabecalho(msg, "X-Auto-Response-Suppress"))
+        or bool(_REMETENTE_AUTOMATICO.match(remetente))
+    )
+    remetente = remetente.lower()
+    return Mensagem(
+        real_remetente=remetente,
+        responder_para_difere=bool(responder_para) and responder_para != remetente,
+        real_nome=nome,
+        real_assunto=_cabecalho(msg, "Subject"),
+        real_texto=texto,
+        message_id=_cabecalho(msg, "Message-ID").strip(),
+        referencias=_cabecalho(msg, "References").strip(),
+        data_iso=data_iso,
+        descadastrar=msg.get("List-Unsubscribe") is not None,
+        envio_em_massa=precedencia in ("bulk", "list", "junk"),
+        resposta_automatica=automatica,
+        anexos=tuple(anexos),
+    )
+
+
+def visao_mascarada(m: Mensagem, *, conta: str, limite: int = LIMITE_TEXTO) -> dict[str, object]:
+    """O que o agente pode ver da mensagem."""
+    manter = frozenset({conta.lower()})
+    texto = mascarar(_sem_citacao(m.real_texto), manter_emails=manter)
+    cortado = len(texto) > limite
+    return {
+        "remetente": mascarar_endereco(m.real_remetente),
+        "primeiro_nome": primeiro_nome(m.real_nome),
+        "assunto": mascarar(m.real_assunto, manter_emails=manter)[:LIMITE_ASSUNTO],
+        "data": m.data_iso,
+        "texto": texto[:limite] + ("\n[... texto cortado ...]" if cortado else ""),
+        "anexos": [
+            {"nome": mascarar(a.nome), "tipo": a.tipo, "kb": round(a.tamanho / 1024)}
+            for a in m.anexos
+        ],
+        "resposta_automatica": m.resposta_automatica,
+        "responder_para_difere": m.responder_para_difere,
+    }
+
+
+def montar_rascunho(original: Mensagem, *, conta: str, texto: str, assinatura: str) -> bytes:
+    """Resposta no mesmo fio (In-Reply-To/References), com o original citado no fim.
+
+    Vai sempre para o From: um Reply-To diferente (que o remetente controla) não é seguido.
+    """
+    resposta = EmailMessage()
+    resposta["From"] = f"COIR <{conta}>"
+    resposta["To"] = original.real_remetente
+    assunto = original.real_assunto.strip()
+    if not re.match(r"(?i)^(re|res|resp)\s*:", assunto):
+        assunto = f"Re: {assunto}"
+    resposta["Subject"] = assunto
+    resposta["Date"] = formatdate(localtime=True)
+    resposta["Message-ID"] = make_msgid(domain=conta.rsplit("@", 1)[-1])
+    if original.message_id:
+        resposta["In-Reply-To"] = original.message_id
+        resposta["References"] = f"{original.referencias} {original.message_id}".strip()
+
+    trecho = _sem_citacao(original.real_texto)
+    if len(trecho) > LIMITE_CITACAO:
+        trecho = trecho[:LIMITE_CITACAO] + "\n[...]"
+    citado = "\n".join(f"> {linha}" for linha in trecho.splitlines())
+    cabecalho = f"{original.real_nome or original.real_remetente} escreveu:"
+    corpo = f"{texto.strip()}\n\n{assinatura.strip()}\n\n{cabecalho}\n{citado}\n"
+    resposta.set_content(corpo)
+    return resposta.as_bytes(policy=policy.SMTP)
