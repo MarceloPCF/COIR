@@ -748,7 +748,16 @@ def rodada_concluida() -> None:
     typer.echo(f"Rodada concluída em {agora}.")
 
 
+def _saida_utf8() -> None:
+    """O console do Windows usa cp1252; e-mails trazem emoji e outros caracteres fora dele."""
+    for fluxo in (sys.stdout, sys.stderr):
+        reconfigurar = getattr(fluxo, "reconfigure", None)
+        if callable(reconfigurar):
+            reconfigurar(encoding="utf-8", errors="replace")
+
+
 def main() -> None:
+    _saida_utf8()
     try:
         app()
     except ErroSuporteEmail as erro:
