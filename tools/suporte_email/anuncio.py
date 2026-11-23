@@ -127,8 +127,6 @@ def montar_rascunhos(
         msg["Date"] = formatdate(localtime=True)
         msg["Message-ID"] = make_msgid(domain=conta.rsplit("@", 1)[-1])
         msg.set_content(f"{corpo}\n\n{assinatura.em_texto()}\n")
-        msg.add_alternative(
-            f"<div>{paragrafos_html(corpo)}{assinatura.em_html()}</div>", subtype="html"
-        )
+        assinatura.anexar_html(msg, f"<div>{paragrafos_html(corpo)}{assinatura.em_html()}</div>")
         saida.append(msg.as_bytes(policy=policy.SMTP))
     return saida

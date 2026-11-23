@@ -176,17 +176,51 @@ class Assinatura:
     logo_url: str = ""
     largura: int = 96
     altura: int = 25
+    #: PNG embutido no e-mail (Content-ID); tem prioridade sobre ``logo_url``.
+    logo_png: bytes | None = None
+    #: Link mostrado abaixo do logo (vazio: nenhum).
+    site: str = ""
 
     def em_texto(self) -> str:
         return f"-- \n{self.texto.strip()}"
 
     def em_html(self) -> str:
-        if not self.logo_url.startswith("https://"):
+        if self.logo_png:
+            fonte = f"cid:{CID_LOGO}"
+        elif self.logo_url.startswith("https://"):
+            fonte = html.escape(self.logo_url, quote=True)
+        else:
             return f"<div>-- <br>{paragrafos_html(self.texto)}</div>"
+        link = ""
+        if self.site.startswith("https://"):
+            rotulo = html.escape(self.site.removeprefix("https://").rstrip("/"))
+            link = (
+                f'<br><a href="{html.escape(self.site, quote=True)}" '
+                f'style="color:#1B5DA8;text-decoration:none;font-size:13px">{rotulo}</a>'
+            )
         return (
-            f'<div>-- <br><img src="{html.escape(self.logo_url, quote=True)}" '
-            f'width="{self.largura}" height="{self.altura}" alt="COIR"></div>'
+            f'<div>-- <br><img src="{fonte}" width="{self.largura}" height="{self.altura}" '
+            f'alt="COIR">{link}</div>'
         )
+
+    def anexar_html(self, msg: EmailMessage, corpo_html: str) -> None:
+        """Acrescenta a versão HTML e, se houver, o logo embutido (multipart/related)."""
+        msg.add_alternative(corpo_html, subtype="html")
+        if self.logo_png:
+            parte = msg.get_body(preferencelist=("html",))
+            if not isinstance(parte, EmailMessage):
+                raise TypeError("a parte HTML acabou de ser criada")
+            parte.add_related(
+                self.logo_png,
+                maintype="image",
+                subtype="png",
+                cid=f"<{CID_LOGO}>",
+                filename="coir.png",
+                disposition="inline",
+            )
+
+
+CID_LOGO = "logo-coir@coir.com.br"
 
 
 def paragrafos_html(texto: str) -> str:
@@ -228,11 +262,11 @@ def montar_rascunho(original: Mensagem, *, conta: str, texto: str, assinatura: A
     cabecalho = f"{original.real_nome or original.real_remetente} escreveu:"
     corpo = f"{texto.strip()}\n\n{assinatura.em_texto()}\n\n{cabecalho}\n{citado}\n"
     resposta.set_content(corpo)
-    resposta.add_alternative(
+    assinatura.anexar_html(
+        resposta,
         f"<div>{paragrafos_html(texto)}{assinatura.em_html()}<br>"
         f"<div>{html.escape(cabecalho)}</div>"
         '<blockquote style="margin:0 0 0 .8ex;border-left:1px solid #ccc;padding-left:1ex">'
         f"{paragrafos_html(trecho)}</blockquote></div>",
-        subtype="html",
     )
     return resposta.as_bytes(policy=policy.SMTP)

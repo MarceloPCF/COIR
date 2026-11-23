@@ -57,9 +57,26 @@ def _json(dados: object) -> None:
     typer.echo(json.dumps(dados, ensure_ascii=False, indent=1))
 
 
+LOGO_PADRAO = Path(__file__).resolve().parent / "assinatura-logo.png"
+
+
 def _assinatura(config: cfg.Config) -> Assinatura:
     largura, altura = config.assinatura_logo_tamanho
-    return Assinatura(config.assinatura, config.assinatura_logo_url, largura, altura)
+    arquivo = config.assinatura_logo_arquivo
+    png: bytes | None = None
+    if arquivo != "nenhum":
+        caminho = Path(arquivo) if arquivo else LOGO_PADRAO
+        if not caminho.exists():
+            raise ErroSuporteEmail(f"Logo da assinatura não encontrado: {caminho}")
+        png = caminho.read_bytes()
+    return Assinatura(
+        config.assinatura,
+        config.assinatura_logo_url,
+        largura,
+        altura,
+        logo_png=png,
+        site=config.assinatura_site,
+    )
 
 
 def _conectar(config: cfg.Config) -> Gmail:
