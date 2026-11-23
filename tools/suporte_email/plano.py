@@ -5,8 +5,9 @@ TUDO antes de executar qualquer coisa. Travas:
 
 - só mensagens do último ``novos`` (o agente não age sobre o que não viu);
 - categorias da lista fechada de ``regras.CATEGORIAS``;
-- lixeira/spam nunca para remetente protegido, nunca com rascunho e nunca para quem está
-  "para você";
+- spam nunca para remetente protegido; lixeira para remetente protegido só quando o próprio
+  Gmail pôs a mensagem na aba Promoções (newsletter/propaganda da plataforma); lixeira/spam
+  nunca com rascunho e nunca para quem está "para você";
 - rascunho nunca em resposta automática/lista de envio e nunca com marcas da máscara
   ("[CPF]", "[E-MAIL]"...): o agente não viu esses dados e não pode inventá-los;
 - mensagem com rascunho ou "para você" fica na caixa de entrada.
@@ -42,6 +43,8 @@ class ItemLote(BaseModel):
     grande: bool = False
     #: Inscrição no aviso de versões vinda do formulário do site.
     inscricao_site: bool = False
+    #: O Gmail pôs a mensagem na aba Promoções (libera a lixeira mesmo de remetente protegido).
+    promocao: bool = False
 
 
 class Registro(BaseModel):
@@ -147,8 +150,11 @@ def validar(plano: Plano, estado: Estado) -> None:
             continue
         descartar = acao.destino in ("lixeira", "spam")
         if descartar:
-            if item.protegido:
-                problemas.append(f"{rotulo}: remetente protegido não vai para {acao.destino}")
+            if item.protegido and (acao.destino == "spam" or not item.promocao):
+                problemas.append(
+                    f"{rotulo}: remetente protegido não vai para {acao.destino}"
+                    + ("" if acao.destino == "spam" else " (só propaganda da aba Promoções)")
+                )
             if acao.rascunho or acao.para_voce:
                 problemas.append(f"{rotulo}: {acao.destino} não combina com rascunho/para você")
         else:

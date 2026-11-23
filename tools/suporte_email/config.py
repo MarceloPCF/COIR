@@ -32,7 +32,11 @@ class ErroSuporteEmail(Exception):
 class Config:
     conta: str = CONTA_PADRAO
     assinatura: str = ASSINATURA_PADRAO
-    #: Remetentes (endereço completo ou domínio) que nunca vão para a lixeira nem para o spam.
+    #: Imagem da assinatura em HTML (a mesma da assinatura do Gmail). Vazio: só texto.
+    assinatura_logo_url: str = ""
+    assinatura_logo_tamanho: tuple[int, int] = (96, 25)
+    #: Remetentes (endereço completo ou domínio) que nunca vão para o spam; para a lixeira,
+    #: só quando o Gmail os pôs na aba Promoções.
     remetentes_protegidos: tuple[str, ...] = field(default_factory=tuple)
     #: Dias sem resposta para um e-mail de usuário aparecer como atrasado.
     dias_atraso: int = 3
@@ -87,6 +91,11 @@ def carregar_config(pasta: Path) -> Config:
     return Config(
         conta=str(dados.get("conta", CONTA_PADRAO)),
         assinatura=str(dados.get("assinatura", ASSINATURA_PADRAO)),
+        assinatura_logo_url=str(dados.get("assinatura_logo_url", "")),
+        assinatura_logo_tamanho=(
+            int(dados.get("assinatura_logo_largura", 96)),
+            int(dados.get("assinatura_logo_altura", 25)),
+        ),
         remetentes_protegidos=tuple(p.lower() for p in protegidos),
         dias_atraso=int(dados.get("dias_atraso", 3)),
         horarios_rodada=tuple(int(h) for h in dados.get("horarios_rodada", [8, 18])),

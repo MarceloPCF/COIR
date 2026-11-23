@@ -20,7 +20,7 @@ from tools.suporte_email.gmail import (
     decodificar_mutf7,
 )
 from tools.suporte_email.mascara import contem_marca, mascarar, mascarar_endereco, primeiro_nome
-from tools.suporte_email.mensagens import ler, montar_rascunho, visao_mascarada
+from tools.suporte_email.mensagens import Assinatura, ler, montar_rascunho, visao_mascarada
 from tools.suporte_email.plano import Estado, ItemLote, ler_plano, registrar, validar
 from tools.suporte_email.regras import CATEGORIAS, dicas, protegido
 
@@ -222,7 +222,10 @@ def test_mensagem_automatica_e_lista() -> None:
 def test_rascunho_responde_no_mesmo_fio() -> None:
     original = ler(_email(cabecalhos={"Reply-To": "golpe@exemplo.net"}))
     bruto = montar_rascunho(
-        original, conta=CONTA, texto="Olá, Maria!\n\nVeja a tela DARF.", assinatura="Equipe COIR"
+        original,
+        conta=CONTA,
+        texto="Olá, Maria!\n\nVeja a tela DARF.",
+        assinatura=Assinatura("Equipe COIR"),
     )
     resposta = message_from_bytes(bruto, policy=policy.default)
     assert original.responder_para_difere
@@ -231,8 +234,37 @@ def test_rascunho_responde_no_mesmo_fio() -> None:
     assert resposta["In-Reply-To"] == "<abc123@exemplo.com>"
     assert "<abc123@exemplo.com>" in str(resposta["References"])
     assert isinstance(resposta, EmailMessage)
-    corpo = str(resposta.get_content())
+    texto = resposta.get_body(preferencelist=("plain",))
+    assert isinstance(texto, EmailMessage)
+    corpo = str(texto.get_content())
     assert corpo.index("Veja a tela DARF") < corpo.index("Equipe COIR") < corpo.index("> Olá,")
+
+
+def test_rascunho_html_com_logo_da_assinatura() -> None:
+    original = ler(_email())
+    logo = "https://imagens.exemplo/assinatura.png"
+    bruto = montar_rascunho(
+        original,
+        conta=CONTA,
+        texto="Olá!\n\nVeja https://coir.com.br <agora>",
+        assinatura=Assinatura("Suporte COIR", logo, 96, 25),
+    )
+    resposta = message_from_bytes(bruto, policy=policy.default)
+    assert isinstance(resposta, EmailMessage)
+    parte_html = resposta.get_body(preferencelist=("html",))
+    assert isinstance(parte_html, EmailMessage)
+    html = str(parte_html.get_content())
+    assert f'<img src="{logo}" width="96" height="25" alt="COIR">' in html
+    assert '<a href="https://coir.com.br">' in html
+    assert "&lt;agora&gt;" in html  # texto do agente é escapado
+    assert html.index("<img") < html.index("<blockquote")
+    parte_texto = resposta.get_body(preferencelist=("plain",))
+    assert isinstance(parte_texto, EmailMessage)
+    assert "-- \nSuporte COIR" in str(parte_texto.get_content()).replace("\r\n", "\n")
+
+
+def test_assinatura_sem_logo_valido_fica_em_texto() -> None:
+    assert "<img" not in Assinatura("Suporte COIR", "javascript:alert(1)").em_html()
 
 
 # ------------------------------------------------------------------ plano
@@ -250,6 +282,13 @@ def _estado() -> Estado:
             "3": ItemLote(
                 thrid="30", data="2026-11-12T12:00:00-03:00", protegido=False, automatica=True
             ),
+            "4": ItemLote(
+                thrid="40",
+                data="2026-11-12T13:00:00-03:00",
+                protegido=True,
+                automatica=True,
+                promocao=True,
+            ),
         }
     )
 
@@ -265,6 +304,7 @@ def test_plano_valido() -> None:
             ' "rascunho": "Olá! Veja a tela DARF."}',
             '{"id": "2", "destino": "arquivar", "categoria": "conta", "resumo": "Alerta de login"}',
             '{"id": "3", "destino": "lixeira", "resumo": "Propaganda de curso"}',
+            '{"id": "4", "destino": "lixeira", "resumo": "Newsletter da plataforma"}',
         )
     )
     estado = _estado()
@@ -279,6 +319,7 @@ def test_plano_valido() -> None:
     [
         ('{"id": "9", "destino": "manter", "categoria": "uso", "resumo": "x"}', "último 'novos'"),
         ('{"id": "2", "destino": "lixeira", "resumo": "x"}', "protegido"),
+        ('{"id": "4", "destino": "spam", "resumo": "x"}', "protegido"),
         (
             '{"id": "1", "destino": "manter", "categoria": "inexistente", "resumo": "x"}',
             "fora da lista",

@@ -102,8 +102,15 @@ class FakeImap:
         if comando == "SEARCH":
             if args[0] == "X-GM-RAW":
                 consulta = args[1].strip('"')
-                if "category:" in consulta:
-                    return "OK", [b""]
+                aba = re.search(r"category:(\w+)", consulta)
+                if aba:
+                    achados = [
+                        u
+                        for u, m in vis.items()
+                        if m.get("aba") == aba.group(1)
+                        and ("in:inbox" not in consulta or r"\Inbox" in m["rotulos"])
+                    ]
+                    return "OK", [" ".join(achados).encode()]
                 achados = [u for u, m in vis.items() if "\\Inbox" in m["rotulos"]]
             elif args[0] == "X-GM-MSGID":
                 achados = [u for u, m in vis.items() if m["msgid"] == args[1]]
@@ -253,6 +260,41 @@ def test_remetente_protegido_nao_vai_para_lixeira(ambiente: FakeImap) -> None:
     codigo, _, erro = _rodar("aplicar", "-", entrada=json.dumps(plano))
     assert codigo != 0 and "protegido" in erro
     assert ambiente.msgs["13"]["pasta"] == "\\All"
+
+
+def test_propaganda_de_plataforma_na_aba_promocoes_vai_para_a_lixeira(ambiente: FakeImap) -> None:
+    ambiente.adicionar(
+        "14",
+        "1004",
+        _email(
+            "news@formspree.io",
+            "Novidades do mês",
+            "Conheça o plano Pro",
+            List_Unsubscribe="<mailto:sair@formspree.io>",
+        ),
+    )
+    ambiente.msgs["14"]["aba"] = "promotions"
+    codigo, saida, erro = _rodar("novos")
+    assert codigo == 0, erro
+    vistos = {n["id"]: n for n in json.loads(saida)["novos"]}
+    assert vistos["1004"]["remetente_protegido"] is True
+    assert vistos["1004"]["aba_promocoes"] is True
+    assert vistos["1003"]["aba_promocoes"] is False
+
+    # Protegido fora da aba Promoções continua sem poder ir para a lixeira.
+    plano = {"acoes": [{"id": "1003", "destino": "lixeira", "resumo": "x"}]}
+    codigo, _, erro = _rodar("aplicar", "-", entrada=json.dumps(plano))
+    assert codigo != 0 and "protegido" in erro
+    # Nem propaganda de plataforma vai para o spam.
+    plano = {"acoes": [{"id": "1004", "destino": "spam", "resumo": "x"}]}
+    codigo, _, erro = _rodar("aplicar", "-", entrada=json.dumps(plano))
+    assert codigo != 0 and "protegido" in erro
+
+    plano = {"acoes": [{"id": "1004", "destino": "lixeira", "resumo": "Newsletter"}]}
+    codigo, _, erro = _rodar("aplicar", "-", entrada=json.dumps(plano))
+    assert codigo == 0, erro
+    assert ambiente.msgs["14"]["pasta"] == r"\Trash"
+    assert ambiente.msgs["13"]["pasta"] == r"\All"
 
 
 def test_falha_no_meio_nao_repete_o_que_foi_feito(ambiente: FakeImap) -> None:

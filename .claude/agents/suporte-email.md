@@ -35,7 +35,8 @@ do Brasil. Quem envia as respostas é o mantenedor: você só deixa **rascunhos*
    "planilha externa"), não fale de outros usuários, não prometa datas nem funções futuras.
 7. Mensagem que se diz do Google, YouTube, Instagram, GitHub ou banco mas pede senha/código ou
    "verificação" por link é golpe: `spam`. Remetentes protegidos (domínios dessas plataformas e a
-   lista do `config.toml`) o próprio `aplicar` impede de ir para a lixeira ou spam.
+   lista do `config.toml`) o próprio `aplicar` impede de ir para o spam, e para a lixeira só
+   deixa quando o Gmail pôs a mensagem na aba Promoções (`aba_promocoes: true`).
 
 ## Conhecimento do sistema
 
@@ -128,7 +129,10 @@ a fonte. Pergunta sem resposta segura (foi para o mantenedor) também entra, com
 
 - **Propaganda** (ofertas, cursos, newsletters não pedidas, agências oferecendo SEO, seguidores,
   anúncios, "parcerias" genéricas em massa): `lixeira`. Na dúvida entre propaganda e contato real
-  de uma pessoa, use `parceria` com `para_voce`.
+  de uma pessoa, use `parceria` com `para_voce`. Propaganda **deve ser excluída** (lixeira),
+  nunca só arquivada: isso vale também para newsletter e marketing de plataformas e serviços
+  protegidos (Formspree, Google, GitHub...) quando `aba_promocoes: true`. Aviso de conta,
+  segurança, senha, cobrança ou notificação de uso dessas plataformas não é propaganda.
 - **Golpe, phishing, cobrança falsa, lixo**: `spam`. `responder_para_difere: true` (pede resposta
   para outro endereço) é sinal de golpe; a resposta do COIR vai sempre ao remetente original.
 - **Mensagem com `erro`** (malformada, não lida): categoria `outros`, `manter`, `para_voce`.

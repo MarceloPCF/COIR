@@ -168,7 +168,42 @@ def visao_mascarada(m: Mensagem, *, conta: str, limite: int = LIMITE_TEXTO) -> d
     }
 
 
-def montar_rascunho(original: Mensagem, *, conta: str, texto: str, assinatura: str) -> bytes:
+@dataclass(frozen=True)
+class Assinatura:
+    """Texto (versão sem HTML) e, opcionalmente, a imagem da assinatura em HTML."""
+
+    texto: str
+    logo_url: str = ""
+    largura: int = 96
+    altura: int = 25
+
+    def em_texto(self) -> str:
+        return f"-- \n{self.texto.strip()}"
+
+    def em_html(self) -> str:
+        if not self.logo_url.startswith("https://"):
+            return f"<div>-- <br>{paragrafos_html(self.texto)}</div>"
+        return (
+            f'<div>-- <br><img src="{html.escape(self.logo_url, quote=True)}" '
+            f'width="{self.largura}" height="{self.altura}" alt="COIR"></div>'
+        )
+
+
+def paragrafos_html(texto: str) -> str:
+    """Texto simples -> HTML: parágrafos por linha em branco, <br> nas quebras, links clicáveis."""
+
+    def _linha(linha: str) -> str:
+        escapada = html.escape(linha)
+        return re.sub(r"(https?://[^\s<]+)", r'<a href="\1">\1</a>', escapada)
+
+    blocos = [b for b in re.split(r"\n\s*\n", texto.strip()) if b.strip()]
+    return "".join(
+        "<p>" + "<br>".join(_linha(linha) for linha in bloco.splitlines()) + "</p>"
+        for bloco in blocos
+    )
+
+
+def montar_rascunho(original: Mensagem, *, conta: str, texto: str, assinatura: Assinatura) -> bytes:
     """Resposta no mesmo fio (In-Reply-To/References), com o original citado no fim.
 
     Vai sempre para o From: um Reply-To diferente (que o remetente controla) não é seguido.
@@ -191,6 +226,13 @@ def montar_rascunho(original: Mensagem, *, conta: str, texto: str, assinatura: s
         trecho = trecho[:LIMITE_CITACAO] + "\n[...]"
     citado = "\n".join(f"> {linha}" for linha in trecho.splitlines())
     cabecalho = f"{original.real_nome or original.real_remetente} escreveu:"
-    corpo = f"{texto.strip()}\n\n{assinatura.strip()}\n\n{cabecalho}\n{citado}\n"
+    corpo = f"{texto.strip()}\n\n{assinatura.em_texto()}\n\n{cabecalho}\n{citado}\n"
     resposta.set_content(corpo)
+    resposta.add_alternative(
+        f"<div>{paragrafos_html(texto)}{assinatura.em_html()}<br>"
+        f"<div>{html.escape(cabecalho)}</div>"
+        '<blockquote style="margin:0 0 0 .8ex;border-left:1px solid #ccc;padding-left:1ex">'
+        f"{paragrafos_html(trecho)}</blockquote></div>",
+        subtype="html",
+    )
     return resposta.as_bytes(policy=policy.SMTP)

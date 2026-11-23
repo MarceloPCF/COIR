@@ -63,7 +63,7 @@ datas, contagens, versão do COIR, corretoras citadas e a situação do aviso.
 `config.toml` (opcional):
 
 ```toml
-# Remetentes que nunca vão para a lixeira nem para o spam (endereço ou domínio).
+# Remetentes que nunca vão para o spam (lixeira só da aba Promoções) (endereço ou domínio).
 remetentes_protegidos = ["seu.email.pessoal@gmail.com", "suacorretora.com.br"]
 assinatura = "Equipe COIR\nhttps://coir.com.br"
 dias_atraso = 3
@@ -144,8 +144,9 @@ numa sessão normal e publica pelo fluxo de sempre.
 - A resposta vai sempre para o remetente (From); um Reply-To diferente não é seguido e aparece
   para o agente como sinal de golpe.
 - Plataformas (Google, YouTube, Instagram, GitHub, Registro.br, Anthropic) e os remetentes do
-  `config.toml` (endereço ou `@dominio`) nunca vão para a lixeira nem para o spam; o remetente
-  real é conferido de novo antes de executar. `google.com` protege também convites e grupos do
+  `config.toml` (endereço ou `@dominio`) nunca vão para o spam, e para a lixeira só quando o
+  próprio Gmail pôs a mensagem na aba Promoções (newsletter/propaganda da plataforma); o
+  remetente real e a aba são conferidos de novo antes de executar. `google.com` protege também convites e grupos do
   Google, que às vezes trazem spam: esses ficam para você apagar.
 - Nada de rascunho para mensagem automática (no-reply, resposta automática, lista de envio),
   para mensagem grande (só o cabeçalho foi lido) nem com marcas da máscara.

@@ -20,6 +20,7 @@ from pathlib import Path
 from pydantic import BaseModel, Field
 
 from tools.suporte_email.config import ErroSuporteEmail
+from tools.suporte_email.mensagens import Assinatura, paragrafos_html
 
 API_ULTIMA = "https://api.github.com/repos/MarceloPCF/COIR/releases/latest"
 SITE = "https://coir.com.br/"
@@ -97,7 +98,7 @@ def _notas_em_texto(markdown: str) -> str:
     return texto
 
 
-def corpo_anuncio(versao: Versao, assinatura: str) -> str:
+def corpo_anuncio(versao: Versao) -> str:
     numero = versao.tag.lstrip("vV")
     return (
         "Olá!\n\n"
@@ -107,16 +108,15 @@ def corpo_anuncio(versao: Versao, assinatura: str) -> str:
         f"O que mudou:\n\n{_notas_em_texto(versao.notas) or NOVIDADES}\n\n"
         f"Todas as novidades: {NOVIDADES}\n\n"
         "Você recebe este aviso porque pediu. Para não receber mais, responda este e-mail com a "
-        "palavra SAIR.\n\n"
-        f"{assinatura.strip()}\n"
+        "palavra SAIR."
     )
 
 
 def montar_rascunhos(
-    versao: Versao, destinatarios: list[str], *, conta: str, assinatura: str
+    versao: Versao, destinatarios: list[str], *, conta: str, assinatura: Assinatura
 ) -> list[bytes]:
     numero = versao.tag.lstrip("vV")
-    corpo = corpo_anuncio(versao, assinatura)
+    corpo = corpo_anuncio(versao)
     saida: list[bytes] = []
     for inicio in range(0, len(destinatarios), POR_RASCUNHO):
         msg = EmailMessage()
@@ -126,6 +126,9 @@ def montar_rascunhos(
         msg["Subject"] = f"COIR {numero} disponível"
         msg["Date"] = formatdate(localtime=True)
         msg["Message-ID"] = make_msgid(domain=conta.rsplit("@", 1)[-1])
-        msg.set_content(corpo)
+        msg.set_content(f"{corpo}\n\n{assinatura.em_texto()}\n")
+        msg.add_alternative(
+            f"<div>{paragrafos_html(corpo)}{assinatura.em_html()}</div>", subtype="html"
+        )
         saida.append(msg.as_bytes(policy=policy.SMTP))
     return saida

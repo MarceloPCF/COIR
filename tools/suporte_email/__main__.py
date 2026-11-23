@@ -16,7 +16,13 @@ from tools.suporte_email.config import ErroSuporteEmail
 from tools.suporte_email.duvidas import Memoria, perguntas_do_site, sugestoes_para_o_site
 from tools.suporte_email.gmail import LIMITE_CORPO, Gmail, Metadados
 from tools.suporte_email.mascara import mascarar, primeiro_nome
-from tools.suporte_email.mensagens import Mensagem, ler, montar_rascunho, visao_mascarada
+from tools.suporte_email.mensagens import (
+    Assinatura,
+    Mensagem,
+    ler,
+    montar_rascunho,
+    visao_mascarada,
+)
 from tools.suporte_email.plano import (
     Estado,
     ItemLote,
@@ -49,6 +55,11 @@ ERROS_DE_MENSAGEM = (MessageError, LookupError, UnicodeError, ValueError, TypeEr
 
 def _json(dados: object) -> None:
     typer.echo(json.dumps(dados, ensure_ascii=False, indent=1))
+
+
+def _assinatura(config: cfg.Config) -> Assinatura:
+    largura, altura = config.assinatura_logo_tamanho
+    return Assinatura(config.assinatura, config.assinatura_logo_url, largura, altura)
 
 
 def _conectar(config: cfg.Config) -> Gmail:
@@ -180,6 +191,7 @@ def novos(
                         "mensagens_no_fio": len(fio),
                         "ja_respondemos_neste_fio": ja_respondemos,
                         "remetente_protegido": eh_protegido,
+                        "aba_promocoes": aba_de.get(meta.uid) == "promotions",
                         "pode_responder": not automatica and not grande,
                         "dicas": dicas(
                             msg.real_remetente,
@@ -210,6 +222,7 @@ def novos(
                     automatica=automatica,
                     grande=grande,
                     inscricao_site=inscricao,
+                    promocao=aba_de.get(meta.uid) == "promotions",
                 )
         estado.ultimo_lote = lote
         estado.salvar(pasta)
@@ -305,6 +318,7 @@ def aplicar(
             gmail.selecionar("\\All")
             # 1) Confere tudo antes de mexer em qualquer mensagem.
             alvos: dict[str, tuple[str, Mensagem]] = {}
+            promocoes: set[str] | None = None  # uids da aba Promoções, buscados só se preciso
             for acao in plano.acoes:
                 uid = gmail.uid_do_msgid(acao.id)
                 if uid is None:
@@ -316,8 +330,12 @@ def aplicar(
                     if descartar or acao.rascunho:
                         raise ErroSuporteEmail(f"Mensagem {acao.id} ilegível: só rotular/manter.")
                 elif descartar and protegido(msg.real_remetente, config.remetentes_protegidos):
-                    # Segunda trava: o remetente real é conferido de novo, não só o do lote.
-                    raise ErroSuporteEmail(f"Mensagem {acao.id}: remetente protegido.")
+                    # Segunda trava: o remetente real e a aba Promoções são conferidos de novo,
+                    # não só o que ficou no lote. Propaganda de plataforma pode ir à lixeira.
+                    if acao.destino == "lixeira" and promocoes is None:
+                        promocoes = set(gmail.buscar("category:promotions"))
+                    if acao.destino == "spam" or uid not in (promocoes or set()):
+                        raise ErroSuporteEmail(f"Mensagem {acao.id}: remetente protegido.")
                 if acao.rascunho and grande:
                     raise ErroSuporteEmail(f"Mensagem {acao.id}: só o cabeçalho foi lido.")
                 alvos[acao.id] = (uid, msg or _vazia())
@@ -402,7 +420,7 @@ def aplicar(
                             original,
                             conta=config.conta,
                             texto=acao.rascunho,
-                            assinatura=config.assinatura,
+                            assinatura=_assinatura(config),
                         )
                     )
                 anotar_acao(
@@ -680,7 +698,7 @@ def anunciar_versao() -> None:
             return
         inscritos = [u.email for u in Cadastro.carregar(pasta).inscritos()]
         rascunhos = montar_rascunhos(
-            versao, inscritos, conta=config.conta, assinatura=config.assinatura
+            versao, inscritos, conta=config.conta, assinatura=_assinatura(config)
         )
         if rascunhos:
             with _conectar(config) as gmail:
