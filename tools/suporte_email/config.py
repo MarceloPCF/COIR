@@ -34,10 +34,6 @@ class Config:
     assinatura: str = ASSINATURA_PADRAO
     #: Imagem da assinatura em HTML (a mesma da assinatura do Gmail). Vazio: só texto.
     assinatura_logo_url: str = ""
-    #: PNG embutido na assinatura (tem prioridade sobre a URL). Vazio: o logo padrão do COIR,
-    #: ``tools/suporte_email/assinatura-logo.png``; "nenhum": não embute.
-    assinatura_logo_arquivo: str = ""
-    assinatura_site: str = "https://coir.com.br"
     assinatura_logo_tamanho: tuple[int, int] = (96, 25)
     #: Remetentes (endereço completo ou domínio) que nunca vão para o spam; para a lixeira,
     #: só quando o Gmail os pôs na aba Promoções.
@@ -96,8 +92,6 @@ def carregar_config(pasta: Path) -> Config:
         conta=str(dados.get("conta", CONTA_PADRAO)),
         assinatura=str(dados.get("assinatura", ASSINATURA_PADRAO)),
         assinatura_logo_url=str(dados.get("assinatura_logo_url", "")),
-        assinatura_logo_arquivo=str(dados.get("assinatura_logo_arquivo", "")),
-        assinatura_site=str(dados.get("assinatura_site", "https://coir.com.br")),
         assinatura_logo_tamanho=(
             int(dados.get("assinatura_logo_largura", 96)),
             int(dados.get("assinatura_logo_altura", 25)),

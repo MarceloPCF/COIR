@@ -416,22 +416,3 @@ def test_protegido_aceita_arroba_dominio() -> None:
 
 def test_categorias_tem_rotulos_unicos() -> None:
     assert len(set(CATEGORIAS.values())) == len(CATEGORIAS)
-
-
-def test_logo_embutido_na_assinatura() -> None:
-    from tools.suporte_email.mensagens import CID_LOGO
-
-    png = b"\x89PNG\r\n\x1a\nfalso"
-    assinatura = Assinatura("Suporte COIR", "", 210, 60, logo_png=png, site="https://coir.com.br")
-    bruto = montar_rascunho(ler(_email()), conta=CONTA, texto="Olá!", assinatura=assinatura)
-    resposta = message_from_bytes(bruto, policy=policy.default)
-    assert isinstance(resposta, EmailMessage)
-    parte_html = resposta.get_body(preferencelist=("html",))
-    assert isinstance(parte_html, EmailMessage)
-    html = str(parte_html.get_content())
-    assert f'src="cid:{CID_LOGO}" width="210" height="60"' in html
-    assert ">coir.com.br</a>" in html
-    imagens = [p for p in resposta.walk() if p.get_content_type() == "image/png"]
-    assert len(imagens) == 1
-    assert imagens[0]["Content-ID"] == f"<{CID_LOGO}>"
-    assert imagens[0].get_payload(decode=True) == png
