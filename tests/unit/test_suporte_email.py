@@ -267,6 +267,15 @@ def test_assinatura_sem_logo_valido_fica_em_texto() -> None:
     assert "<img" not in Assinatura("Suporte COIR", "javascript:alert(1)").em_html()
 
 
+def test_assinatura_so_texto_nome_em_negrito_e_site_curto() -> None:
+    corpo = Assinatura("Suporte COIR\nhttps://coir.com.br").em_html()
+    assert "font-weight:bold" in corpo
+    assert "Suporte COIR</span>" in corpo
+    assert '<a href="https://coir.com.br"' in corpo
+    assert ">coir.com.br</a>" in corpo
+    assert "<img" not in corpo
+
+
 # ------------------------------------------------------------------ plano
 
 

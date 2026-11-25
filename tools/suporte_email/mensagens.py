@@ -182,11 +182,36 @@ class Assinatura:
 
     def em_html(self) -> str:
         if not self.logo_url.startswith("https://"):
-            return f"<div>-- <br>{paragrafos_html(self.texto)}</div>"
+            return _assinatura_texto_html(self.texto)
         return (
             f'<div>-- <br><img src="{html.escape(self.logo_url, quote=True)}" '
             f'width="{self.largura}" height="{self.altura}" alt="COIR"></div>'
         )
+
+
+COR_NOME = "#102A43"  # marinho do COIR (coir/ui/tema.py, lateral/topo)
+COR_LINHA = "#52606D"  # cinza-azulado (tinta_suave)
+
+
+def _assinatura_texto_html(texto: str) -> str:
+    """Assinatura só de texto: 1ª linha (o nome) em negrito marinho; as demais menores, em
+    cinza-azulado, com o site como link curto ("coir.com.br")."""
+    linhas = [linha.strip() for linha in texto.strip().splitlines() if linha.strip()]
+    if not linhas:
+        return ""
+    nome = f'<span style="font-weight:bold;color:{COR_NOME}">{html.escape(linhas[0])}</span>'
+    partes = [nome]
+    for linha in linhas[1:]:
+        if re.fullmatch(r"https?://\S+", linha):
+            curto = re.sub(r"^https?://(www\.)?", "", linha).rstrip("/")
+            conteudo = (
+                f'<a href="{html.escape(linha, quote=True)}" '
+                f'style="color:{COR_LINHA};text-decoration:none">{html.escape(curto)}</a>'
+            )
+        else:
+            conteudo = html.escape(linha)
+        partes.append(f'<span style="font-size:13px;color:{COR_LINHA}">{conteudo}</span>')
+    return f"<div>-- <br>{'<br>'.join(partes)}</div>"
 
 
 def paragrafos_html(texto: str) -> str:
