@@ -82,6 +82,34 @@ CORES_GRAFICO = (
     "#5B8DC9", "#8A9A2B", "#B83280", "#486581", "#9AA5B1",
 )  # fmt: skip
 
+# Os gráficos (ECharts) desenham em canvas e não leem as variáveis CSS do tema: a cor vai como
+# expressão, avaliada no navegador a cada desenho (chave com ":" nas opções do ui.echart), e
+# preferencias.escolher_tema redesenha os gráficos da janela quando o tema muda.
+_ESCURO_ATIVO = "document.body.classList.contains('body--dark')"
+
+
+def cor_js(nome: str) -> str:
+    """A cor ``nome`` da paleta (``"eixo"``, ``"caneta"``...) no tema que a janela mostra, como
+    expressão JavaScript para uma chave ``":color"`` do gráfico."""
+    return f"{_ESCURO_ATIVO} ? '{getattr(ESCURO, nome)}' : '{getattr(CLARO, nome)}'"
+
+
+def numero_js(claro: float, escuro: float) -> str:
+    """Um número que muda com o tema (a transparência de uma série), como expressão."""
+    return f"{_ESCURO_ATIVO} ? {escuro} : {claro}"
+
+
+def texto_grafico() -> dict[str, str]:
+    """Rótulos de eixo, legenda e notas do gráfico: a cor de eixo do tema."""
+    return {":color": cor_js("eixo")}
+
+
+def dica_grafico() -> dict[str, object]:
+    """A caixa da dica (tooltip) com o fundo, a borda e o texto do tema."""
+    return {":backgroundColor": cor_js("superficie"), ":borderColor": cor_js("linha"),
+            "textStyle": {":color": cor_js("tinta")}}  # fmt: skip
+
+
 FONTE_TITULO = "Bahnschrift, 'DIN Alternate', 'Segoe UI Variable Display', 'Segoe UI', sans-serif"
 FONTE_TEXTO = "'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif"
 

@@ -279,7 +279,8 @@ def montar(estado: Estado) -> None:
         olho()
         sino()
         ui.button(icon="contrast", on_click=preferencias.alternar_tema).props(
-            "flat round color=white").tooltip("Tema claro ou escuro")  # fmt: skip
+            "flat round color=white").tooltip("Tema claro ou escuro").mark(
+            "alternar-tema")  # fmt: skip
 
     with (
         ui.left_drawer(value=True, fixed=True, bordered=False)

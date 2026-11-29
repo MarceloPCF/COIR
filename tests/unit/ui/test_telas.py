@@ -3,6 +3,7 @@
 import asyncio
 import base64
 import json
+import re
 import threading
 from collections.abc import Callable
 from datetime import date, datetime
@@ -21,12 +22,13 @@ from coir import auditoria
 from coir.config import VERSAO
 from coir.db.modelos import Operacao
 from coir.db.sessao import conectar
-from coir.domain.fiscal import Apuracao, Visao
+from coir.domain.fiscal import Apuracao, PosicaoAtivo, TipoAtivo, Visao
 from coir.parsing.extrair import ResultadoExtracao
 from coir.servicos import manutencao
 from coir.servicos.cadastros import adicionar_titular
 from coir.servicos.estado import Estado, Pendencia
 from coir.servicos.notas import listar
+from coir.ui import tema
 from coir.ui.app import montar
 from tests.apoio import cpf_de_teste
 from tools import notas_ficticias
@@ -411,6 +413,99 @@ async def test_carteira_mostra_a_distribuicao_pelo_custo(demo: Path) -> None:
         assert nomes and not nomes & tickers  # tipos ("Ação", "FII/Fiagro"), não tickers
         user.find(marker="agrupar-distribuicao").elements.pop().set_value("corretora")  # type: ignore[attr-defined]
         await user.should_see("vale o custo médio de cada uma", retries=ESPERA)
+
+
+@pytest.mark.asyncio
+async def test_carteira_conta_na_nota_as_posicoes_com_custo_zero(demo: Path) -> None:
+    """Uma posição comprada sem custo (direito recebido, bonificação sem valor) não tem fatia:
+    a nota de baixo da rosca a conta, sem valor, junto com as vendidas e os termos."""
+    estado = _estado(demo)
+    carteira = estado.carteira
+
+    def com_direito(ate: date, visao: Any) -> Any:
+        posicoes, contas = carteira(ate, visao)
+        titular = estado.titular or 1
+        direito = PosicaoAtivo(titular=titular, corretora=None, conta=None, ativo=999_999,
+                               ticker="ZZZZ12", tipo=TipoAtivo.DIREITO, vencimento=None,
+                               quantidade=Decimal(10), custo=Decimal(0))  # fmt: skip
+        lancada = PosicaoAtivo(titular=titular, corretora=None, conta=None, ativo=999_998,
+                               ticker="ZZZZA10", tipo=TipoAtivo.OPCAO, vencimento=None,
+                               quantidade=Decimal(-100), custo=Decimal("-50.00"))  # fmt: skip
+        return [*posicoes, direito, lancada], contas
+
+    estado.carteira = com_direito  # type: ignore[method-assign]
+    async with user_simulation(lambda: montar(estado)) as user:
+        await user.open("/carteira")
+        await user.should_see("1 posição com custo zero", retries=ESPERA)
+        nota = user.find(marker="nota-distribuicao").elements.pop()
+        assert isinstance(nota, ui.label)
+        # as vendidas do banco de teste somam com a opção lançada daqui (termos, se houver)
+        fim = r"Fora do gráfico: \d+ posições vendidas(, \d+ termos? a liquidar)? e 1 posição "
+        assert re.search(fim + r"com custo zero\.$", nota.text)
+        assert "R$" not in nota.text.split("Fora do gráfico")[1]
+        rosca = user.find(marker="grafico-distribuicao").elements.pop()
+        assert isinstance(rosca, ui.echart)
+        assert all(not f["name"].startswith("ZZZZ12") for f in rosca.options["series"][0]["data"])
+
+
+def _cores_fixas(opcoes: object) -> list[str]:
+    """As chaves de cor com valor fixo (sem o ":" da expressão avaliada no navegador)."""
+    if isinstance(opcoes, list):
+        return [c for item in opcoes for c in _cores_fixas(item)]
+    if not isinstance(opcoes, dict):
+        return []
+    return [
+        *(
+            str(k)
+            for k in opcoes
+            if str(k).lower().endswith("color") and not str(k).startswith(":")
+        ),
+        *(c for v in opcoes.values() for c in _cores_fixas(v)),
+    ]
+
+
+@pytest.mark.asyncio
+async def test_graficos_seguem_o_tema_da_janela(
+    demo: Path, configuracao_temporaria: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Os gráficos desenham em canvas, que não lê as variáveis CSS: textos, eixos, dica e séries
+    pegam a cor do tema que a janela mostra (tema.cor_js), e trocar o tema no topo redesenha os
+    gráficos abertos."""
+    estado = _estado(demo)
+    redesenhados: list[ui.echart] = []
+    atualizar = ui.echart.update
+
+    def espiar(self: ui.echart) -> None:
+        redesenhados.append(self)
+        atualizar(self)
+
+    monkeypatch.setattr(ui.echart, "update", espiar)
+    async with user_simulation(lambda: montar(estado)) as user:
+        await user.open("/")
+        await user.should_see("Desde o início", retries=ESPERA)
+        grafico = user.find(marker="grafico-resultado").elements.pop()
+        assert isinstance(grafico, ui.echart)
+        o = grafico.options
+        eixo = tema.cor_js("eixo")
+        assert tema.CLARO.eixo in eixo and tema.ESCURO.eixo in eixo
+        assert o["legend"]["textStyle"][":color"] == eixo
+        assert o["xAxis"]["axisLabel"][":color"] == o["yAxis"]["axisLabel"][":color"] == eixo
+        assert o["tooltip"][":backgroundColor"] == tema.cor_js("superficie")
+        assert o["tooltip"]["textStyle"][":color"] == tema.cor_js("tinta")
+        cores = ("caneta", "caneta", "carimbo", "positivo", "eixo")
+        assert [s["itemStyle"][":color"] for s in o["series"]] == [tema.cor_js(c) for c in cores]
+        assert not _cores_fixas(o)  # nenhuma cor solta, que valeria só para um dos temas
+        redesenhados.clear()
+        user.find(marker="alternar-tema").click()
+        assert grafico in redesenhados
+        await user.open("/carteira")
+        await user.should_see("Pelo custo de aquisição", retries=ESPERA)
+        rosca = user.find(marker="grafico-distribuicao").elements.pop()
+        assert isinstance(rosca, ui.echart)
+        assert rosca.options["title"]["textStyle"][":color"] == tema.cor_js("tinta")
+        assert rosca.options["legend"]["textStyle"][":color"] == eixo
+        assert rosca.options["tooltip"][":borderColor"] == tema.cor_js("linha")
+    assert json.loads(configuracao_temporaria.read_text(encoding="utf-8"))["tema"] == "escuro"
 
 
 @pytest.mark.asyncio

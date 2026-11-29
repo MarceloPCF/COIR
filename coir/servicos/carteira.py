@@ -128,23 +128,27 @@ class Distribuicao:
     total: Decimal  # custo das posições que entram
     vendidas: int  # posições vendidas (quantidade negativa): fora da rosca
     termos: int  # compras e vendas a termo a liquidar: fora da rosca
+    custo_zero: int  # compradas sem custo (direito recebido, bonificação sem valor): fora da rosca
 
 
 def distribuicao(
     linhas: Iterable[LinhaPosicao], agrupar: Agrupamento, maximo: int = 10
 ) -> Distribuicao:
     """A carteira repartida pelo custo de aquisição (o mesmo da grade; sem cotação de mercado).
-    Entram só as posições compradas com custo: a vendida (receita, quantidade negativa) e o termo
-    a liquidar (ainda fora da posição, ou já comprometido com a entrega) ficam de fora e são
-    contados à parte. Mais de ``maximo`` grupos: os menores viram "Outros"."""
+    Entram só as posições compradas com custo: a vendida (receita, quantidade negativa), o termo
+    a liquidar (ainda fora da posição, ou já comprometido com a entrega) e a comprada sem custo
+    (direito recebido, bonificação sem valor atribuído: não teria fatia) ficam de fora e são
+    contadas à parte. Mais de ``maximo`` grupos: os menores viram "Outros"."""
     grupos: dict[str, Decimal] = defaultdict(lambda: Decimal(0))
-    vendidas = termos = 0
+    vendidas = termos = custo_zero = 0
     for p in linhas:
         if p.liquidacao is not None:
             termos += 1
         elif p.quantidade < 0:
             vendidas += 1
-        elif p.custo > 0:
+        elif p.custo <= 0:  # o motor não deixa custo negativo na comprada (eventos._acima_do_custo)
+            custo_zero += 1
+        else:
             nome = {Agrupamento.ATIVO: p.ticker, Agrupamento.TIPO: p.tipo,
                     Agrupamento.CORRETORA: p.corretora or "Sem corretora"}[agrupar]  # fmt: skip
             grupos[nome] += p.custo
@@ -155,7 +159,7 @@ def distribuicao(
         ordem = [*ordem[:maximo], (f"Outros ({len(resto)})", outros)]
     total = sum(grupos.values(), Decimal(0))
     fatias = [Fatia(nome, custo, custo / total) for nome, custo in ordem]
-    return Distribuicao(fatias, total, vendidas, termos)
+    return Distribuicao(fatias, total, vendidas, termos, custo_zero)
 
 
 def trilha(movimentos: list[Movimento], titular: int | None, posicao: LinhaPosicao,
