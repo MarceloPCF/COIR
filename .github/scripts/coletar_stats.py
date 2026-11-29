@@ -5,21 +5,26 @@ Uso: coletar_stats.py <pasta-de-saida>
 Variáveis: GITHUB_REPOSITORY (owner/repo), STATS_TOKEN (PAT com acesso ao tráfego).
 Grava CSVs idempotentes (rodar duas vezes no mesmo dia não duplica linhas).
 """
+
 import csv
 import json
 import os
 import sys
 import urllib.error
 import urllib.request
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 REPO = os.environ["GITHUB_REPOSITORY"]
 TOKEN = os.environ["STATS_TOKEN"]
 OUT = Path(sys.argv[1] if len(sys.argv) > 1 else "stats-data")
-HOJE = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+HOJE = datetime.now(UTC).strftime("%Y-%m-%d")
 API = "https://api.github.com"
 erros = []
+
+
+def log(mensagem, erro=False):
+    (sys.stderr if erro else sys.stdout).write(mensagem + "\n")
 
 
 def get(caminho):
@@ -39,13 +44,13 @@ def get(caminho):
 def tentar(nome, fn):
     try:
         fn()
-        print(f"ok: {nome}")
+        log(f"ok: {nome}")
     except urllib.error.HTTPError as e:
         erros.append(f"{nome}: HTTP {e.code}")
-        print(f"ERRO {nome}: HTTP {e.code} {e.reason}", file=sys.stderr)
+        log(f"ERRO {nome}: HTTP {e.code} {e.reason}", erro=True)
     except Exception as e:  # noqa: BLE001
         erros.append(f"{nome}: {e}")
-        print(f"ERRO {nome}: {e}", file=sys.stderr)
+        log(f"ERRO {nome}: {e}", erro=True)
 
 
 def mesclar(arquivo, cabecalho, chave_idx, novas):
@@ -93,23 +98,46 @@ def downloads():
             break
         for r in rels:
             for a in r["assets"]:
-                novas.append([HOJE, r["tag_name"], r["published_at"][:10], a["name"],
-                              tipo_asset(r["tag_name"], a["name"]), a["download_count"]])
+                novas.append(
+                    [
+                        HOJE,
+                        r["tag_name"],
+                        r["published_at"][:10],
+                        a["name"],
+                        tipo_asset(r["tag_name"], a["name"]),
+                        a["download_count"],
+                    ]
+                )
         pagina += 1
-    mesclar("downloads.csv",
-            ["coleta", "tag", "publicada", "arquivo", "tipo", "downloads_acumulados"],
-            [0, 1, 3], novas)
+    mesclar(
+        "downloads.csv",
+        ["coleta", "tag", "publicada", "arquivo", "tipo", "downloads_acumulados"],
+        [0, 1, 3],
+        novas,
+    )
 
 
 def repo():
     d = get("")
-    mesclar("repo.csv", ["data", "estrelas", "forks", "watchers", "issues_abertas"], [0],
-            [[HOJE, d["stargazers_count"], d["forks_count"], d["subscribers_count"],
-              d["open_issues_count"]]])
+    mesclar(
+        "repo.csv",
+        ["data", "estrelas", "forks", "watchers", "issues_abertas"],
+        [0],
+        [
+            [
+                HOJE,
+                d["stargazers_count"],
+                d["forks_count"],
+                d["subscribers_count"],
+                d["open_issues_count"],
+            ]
+        ],
+    )
 
 
 def referrers():
-    novas = [[HOJE, r["referrer"], r["count"], r["uniques"]] for r in get("/traffic/popular/referrers")]
+    dados = get("/traffic/popular/referrers")
+    novas = [[HOJE, r["referrer"], r["count"], r["uniques"]] for r in dados]
     mesclar("referrers.csv", ["coleta", "origem", "total_14d", "unicos_14d"], [0, 1], novas)
 
 
@@ -127,5 +155,5 @@ tentar("origens", referrers)
 tentar("caminhos", paths)
 
 if erros:
-    print("Falhas: " + "; ".join(erros), file=sys.stderr)
+    log("Falhas: " + "; ".join(erros), erro=True)
     sys.exit(1)
