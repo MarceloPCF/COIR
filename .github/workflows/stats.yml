@@ -29,7 +29,7 @@ jobs:
 
       - name: Coletar
         env:
-          STATS_TOKEN: ${{ secrets.STATS_TOKEN }}
+          STATS_TOKEN: ${{ secrets.COIR_TOKEN_FINO }}
         run: python3 .github/scripts/coletar_stats.py stats-data
 
       - name: Gravar no branch stats
