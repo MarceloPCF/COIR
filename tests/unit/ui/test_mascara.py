@@ -16,7 +16,7 @@ from nicegui.testing.user_simulation import user_simulation
 from coir.reports.modelo import TipoColuna
 from coir.servicos import darf
 from coir.servicos.cadastros import adicionar_titular
-from coir.ui import mascara
+from coir.ui import mascara, tema
 from coir.ui.app import montar
 from tests.apoio import cpf_de_teste
 from tests.unit.test_servicos_darf import MESES
@@ -200,10 +200,13 @@ async def test_graficos_do_painel_e_da_carteira_escondem_o_dinheiro(
         assert isinstance(resultado, ui.echart)
         assert resultado.options["yAxis"]["axisLabel"][":formatter"] == f"() => '{M}'"
         assert resultado.options["tooltip"][":valueFormatter"] == f"() => '{M}'"
+        assert resultado.options["yAxis"]["axisLabel"][":color"] == tema.cor_js("eixo")
         await user.open("/carteira")
         await user.should_see("Pelo custo de aquisição", retries=ESPERA)
         rosca = user.find(marker="grafico-distribuicao").elements.pop()
         assert isinstance(rosca, ui.echart)
         assert rosca.options["title"]["text"] == M
         assert rosca.options["tooltip"][":valueFormatter"] == f"() => '{M}'"
+        # a máscara não leva as cores do tema da dica e do eixo
+        assert rosca.options["tooltip"][":backgroundColor"] == tema.cor_js("superficie")
         assert all(f["name"].endswith("%") for f in rosca.options["series"][0]["data"])

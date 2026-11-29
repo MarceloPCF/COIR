@@ -129,3 +129,17 @@ def test_distribuicao_vazia_e_sem_corretora() -> None:
     assert (vazia.fatias, vazia.total, vazia.vendidas) == ([], Z, 1)
     [f] = distribuicao([_pos("PETR4", "Ação", "1", "10")], Agrupamento.CORRETORA).fatias
     assert f.nome == "Sem corretora"
+
+
+def test_distribuicao_conta_a_parte_as_posicoes_com_custo_zero() -> None:
+    """Direito recebido sem custo (IN RFB 1.585/2015 art. 58 §7º, por analogia) ou bonificação sem
+    valor atribuído: quantidade positiva e custo zero não têm fatia. Ficam fora da rosca, contadas
+    à parte, como as vendidas e os termos; o total e as frações não mudam."""
+    linhas = [*CARTEIRA, _pos("PETR12", "Direito/recibo/bônus de subscrição", "10", "0", "XP"),
+              _pos("BBSE3", "Ação", "5", "0.00", "BTG")]  # fmt: skip
+    d = distribuicao(linhas, Agrupamento.ATIVO)
+    assert (d.total, d.vendidas, d.termos, d.custo_zero) == (D("10000.00"), 2, 1, 2)
+    assert [f.nome for f in d.fatias] == ["MXRF11", "PETR4", "BOVA11"]
+    assert distribuicao(CARTEIRA, Agrupamento.TIPO).custo_zero == 0
+    so_sem_custo = distribuicao([_pos("BBSE3", "Ação", "5", "0")], Agrupamento.CORRETORA)
+    assert (so_sem_custo.fatias, so_sem_custo.total, so_sem_custo.custo_zero) == ([], Z, 1)

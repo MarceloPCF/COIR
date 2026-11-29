@@ -16,13 +16,16 @@ from coir.ui import mascara, preferencias, tema
 
 log = logging.getLogger(__name__)
 
+# cores do tema que a janela mostra (tema.cor_js): no escuro, as versões claras de cada uma
 SERIES: tuple[tuple[str, dict[str, object], Callable[[painel.MesEvolucao], Decimal]], ...] = (
-    ("Comum", {"color": tema.CLARO.caneta}, lambda x: x.comum),
-    # o azul do comum, mais claro: também é ganho de ações, só que isento
-    ("Isento", {"color": tema.CLARO.caneta, "opacity": 0.45}, lambda x: x.isento),
-    ("Day trade", {"color": tema.CLARO.carimbo}, lambda x: x.day_trade),
-    ("FII", {"color": tema.CLARO.positivo}, lambda x: x.fii),
-)
+    ("Comum", {":color": tema.cor_js("caneta")}, lambda x: x.comum),
+    # o azul do comum, mais apagado: também é ganho de ações, só que isento (no escuro, menos
+    # transparente, para não sumir no fundo)
+    ("Isento", {":color": tema.cor_js("caneta"), ":opacity": tema.numero_js(0.45, 0.6)},
+     lambda x: x.isento),
+    ("Day trade", {":color": tema.cor_js("carimbo")}, lambda x: x.day_trade),
+    ("FII", {":color": tema.cor_js("positivo")}, lambda x: x.fii),
+)  # fmt: skip
 
 
 def _r(valor: Decimal) -> str:
@@ -231,7 +234,6 @@ def _grafico(todos: list[MesApurado], ano: int) -> None:
 
 
 def _barras(evolucao: list[painel.MesEvolucao], do_ano: bool) -> None:
-    tinta = tema.CLARO.eixo  # legível no claro e no escuro
     curto = [(MESES[x.mes - 1][:3], x.ano % 100) for x in evolucao]
     rotulos = [mes if do_ano else f"{mes.lower()}/{ano:02d}" for mes, ano in curto]
     barras = [
@@ -240,18 +242,19 @@ def _barras(evolucao: list[painel.MesEvolucao], do_ano: bool) -> None:
         for nome, estilo, valor in SERIES
     ]  # fmt: skip
     linha = {"name": "Acumulado", "type": "line", "symbol": "circle", "symbolSize": 5,
-             "showSymbol": do_ano, "itemStyle": {"color": tema.CLARO.eixo},
+             "showSymbol": do_ano, "itemStyle": {":color": tema.cor_js("eixo")},
              "lineStyle": {"width": 2}, "data": [float(x.acumulado) for x in evolucao]}  # fmt: skip
     ui.echart(mascara.grafico({
         "animation": False,
         "grid": {"left": 80, "right": 20, "top": 40, "bottom": 30},
-        "legend": {"top": 0, "textStyle": {"color": tinta}},
-        "tooltip": {"trigger": "axis", ":valueFormatter":
+        "legend": {"top": 0, "textStyle": tema.texto_grafico()},
+        "tooltip": {**tema.dica_grafico(), "trigger": "axis", ":valueFormatter":
                     "v => v.toLocaleString('pt-BR', {minimumFractionDigits: 2, "
                     "maximumFractionDigits: 2})"},
-        "xAxis": {"type": "category", "data": rotulos, "axisLabel": {"color": tinta}},
-        "yAxis": {"type": "value", "axisLabel": {"color": tinta, ":formatter":
+        "xAxis": {"type": "category", "data": rotulos, "axisLabel": tema.texto_grafico(),
+                  "axisLine": {"lineStyle": tema.texto_grafico()}},
+        "yAxis": {"type": "value", "axisLabel": {**tema.texto_grafico(), ":formatter":
                   "v => v.toLocaleString('pt-BR')"},
-                  "splitLine": {"lineStyle": {"color": "rgba(122,135,146,.25)"}}},
+                  "splitLine": {"lineStyle": {":color": tema.cor_js("linha")}}},
         "series": [*barras, linha],
     })).classes("w-full h-[360px] coir-folha").mark("grafico-resultado")  # fmt: skip

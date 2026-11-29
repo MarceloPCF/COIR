@@ -268,21 +268,26 @@ def _rosca(d: carteira.Distribuicao, agrupar: carteira.Agrupamento) -> None:
     if not d.fatias:
         ui.label("Nenhuma posição comprada nesta data.").classes("coir-vazio w-full")
     else:
-        tinta = tema.CLARO.eixo  # legível no claro e no escuro
         ui.echart(mascara.grafico({
             "animation": False,
             "color": list(tema.CORES_GRAFICO),
+            # cores do tema que a janela mostra (tema.cor_js): o total com a tinta do texto
             "title": {"text": mascara.dinheiro(d.total), "subtext": "custo total em R$",
                       "left": "24%", "top": "middle", "textAlign": "center",
-                      "textStyle": {"color": tinta, "fontSize": 15},
-                      "subtextStyle": {"color": tinta, "fontSize": 11}},
-            "tooltip": {"trigger": "item", ":valueFormatter":
+                      "textStyle": {":color": tema.cor_js("tinta"), "fontSize": 15},
+                      "subtextStyle": {**tema.texto_grafico(), "fontSize": 11}},
+            "tooltip": {**tema.dica_grafico(), "trigger": "item", ":valueFormatter":
                         "v => 'R$ ' + v.toLocaleString('pt-BR', {minimumFractionDigits: 2, "
                         "maximumFractionDigits: 2})"},
             "legend": {"type": "scroll", "orient": "vertical", "left": "50%", "top": "middle",
-                       "textStyle": {"color": tinta}},
+                       "textStyle": tema.texto_grafico(), "pageTextStyle": tema.texto_grafico(),
+                       ":pageIconColor": tema.cor_js("caneta"),
+                       ":pageIconInactiveColor": tema.cor_js("linha")},
             "series": [{"name": "Custo", "type": "pie", "radius": ["50%", "78%"],
                         "center": ["25%", "50%"], "label": {"show": False},
+                        # a borda da cor do fundo separa as fatias vizinhas nos dois temas
+                        "itemStyle": {":borderColor": tema.cor_js("superficie"),
+                                      "borderWidth": 1},
                         "data": [{"name": f"{f.nome}  {formatar(f.fracao, T.PERCENTUAL)}",
                                   "value": float(f.custo)}  # só para desenhar
                                  for f in d.fatias]}],
@@ -298,11 +303,13 @@ def _rosca(d: carteira.Distribuicao, agrupar: carteira.Agrupamento) -> None:
         for n, um, varios in (
             (d.vendidas, "posição vendida", "posições vendidas"),
             (d.termos, "termo a liquidar", "termos a liquidar"),
+            (d.custo_zero, "posição com custo zero", "posições com custo zero"),
         )
         if n
     ]
     if fora:
-        notas.append(f"Fora do gráfico: {' e '.join(fora)}.")
+        juntas = fora[0] if len(fora) == 1 else f"{', '.join(fora[:-1])} e {fora[-1]}"
+        notas.append(f"Fora do gráfico: {juntas}.")
     ui.label(" ".join(notas)).classes("coir-subtitulo text-xs").mark("nota-distribuicao")
 
 
