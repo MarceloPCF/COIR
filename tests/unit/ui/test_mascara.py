@@ -183,3 +183,27 @@ async def test_declaracao_mostra_a_mascara_e_copia_o_valor_real(
         await user.should_see(f"Copiado: 31/12/2025: {M}")
     assert copiados and copiados[0] != M and "," in copiados[0]
     assert Decimal(copiados[0].replace(",", ".")) >= 0
+
+
+@pytest.mark.asyncio
+async def test_graficos_do_painel_e_da_carteira_escondem_o_dinheiro(
+    demo: Path, configuracao_temporaria: Path
+) -> None:
+    """Resultado acumulado e rosca da carteira: eixo, dica e custo total com a máscara; o
+    percentual de cada fatia fica à mostra (escolha de 27/11/2026)."""
+    _ocultar(configuracao_temporaria)
+    estado = _estado(demo)
+    async with user_simulation(lambda: montar(estado)) as user:
+        await user.open("/")
+        await user.should_see("Desde o início", retries=ESPERA)
+        resultado = user.find(marker="grafico-resultado").elements.pop()
+        assert isinstance(resultado, ui.echart)
+        assert resultado.options["yAxis"]["axisLabel"][":formatter"] == f"() => '{M}'"
+        assert resultado.options["tooltip"][":valueFormatter"] == f"() => '{M}'"
+        await user.open("/carteira")
+        await user.should_see("Pelo custo de aquisição", retries=ESPERA)
+        rosca = user.find(marker="grafico-distribuicao").elements.pop()
+        assert isinstance(rosca, ui.echart)
+        assert rosca.options["title"]["text"] == M
+        assert rosca.options["tooltip"][":valueFormatter"] == f"() => '{M}'"
+        assert all(f["name"].endswith("%") for f in rosca.options["series"][0]["data"])

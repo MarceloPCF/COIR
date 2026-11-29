@@ -75,6 +75,13 @@ ESCURO = Paleta(
     eixo="#829AB1",
 )
 
+# fatias e séries de gráfico, legíveis no claro e no escuro: o azul, o verde e o âmbar do tema
+# primeiro; o cinza por último, para "Outros"
+CORES_GRAFICO = (
+    "#1B5DA8", "#2EA043", "#A86B00", "#0E7C86", "#7B4FB8", "#C2410C",
+    "#5B8DC9", "#8A9A2B", "#B83280", "#486581", "#9AA5B1",
+)  # fmt: skip
+
 FONTE_TITULO = "Bahnschrift, 'DIN Alternate', 'Segoe UI Variable Display', 'Segoe UI', sans-serif"
 FONTE_TEXTO = "'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif"
 

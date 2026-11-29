@@ -1,5 +1,7 @@
-"""Números do painel: o ano do titular resumido a partir da apuração do motor e das DARFs."""
+"""Números do painel: o ano do titular resumido a partir da apuração do motor e das DARFs, e o
+resultado realizado mês a mês com o acumulado (gráfico)."""
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from decimal import Decimal
 
@@ -31,6 +33,39 @@ def resumo(meses: list[MesApurado], darfs: list[LinhaDarf]) -> ResumoAno:
         darfs_emitidas=len(emitidas),
         prejuizo_a_compensar={r.categoria: r.prejuizo_a_compensar for r in ultimo},
     )
+
+
+@dataclass(frozen=True)
+class MesEvolucao:
+    """Resultado realizado de um mês, para o gráfico do painel (só soma o que a apuração já
+    calculou; nenhuma regra fiscal nova)."""
+
+    ano: int
+    mes: int
+    comum: Decimal  # tributável (sem o isento), como na apuração
+    isento: Decimal  # ganho isento de ações até o limite + líquido das vendas de PME
+    day_trade: Decimal
+    fii: Decimal
+    total: Decimal  # soma das quatro séries
+    acumulado: Decimal  # soma dos totais desde o primeiro mês da lista
+
+
+def evolucao(meses: Sequence[MesApurado]) -> list[MesEvolucao]:
+    """Mês a mês, o resultado realizado por categoria e o acumulado do período. ``meses``: os
+    meses apurados de um titular, em ordem. O isento entra à parte para o acumulado mostrar o
+    lucro realizado inteiro, e não só a base tributável. O saldo inicial de prejuízo (de antes
+    do COIR) não é resultado do período e fica fora."""
+    saida: list[MesEvolucao] = []
+    acumulado = ZERO
+    for m in meses:
+        res = {r.categoria: r.resultado for r in m.categorias}
+        isento = sum((r.isento for r in m.categorias), ZERO) + m.isento_pme + m.perda_pme
+        partes = (res.get(Categoria.COMUM, ZERO), isento, res.get(Categoria.DAY_TRADE, ZERO),
+                  res.get(Categoria.FII, ZERO))  # fmt: skip
+        total = sum(partes, ZERO)
+        acumulado += total
+        saida.append(MesEvolucao(m.ano, m.mes, *partes, total=total, acumulado=acumulado))
+    return saida
 
 
 def da_vez(darfs: list[LinhaDarf]) -> LinhaDarf | None:

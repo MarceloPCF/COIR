@@ -12,6 +12,8 @@ O formato deste arquivo segue o [Keep a Changelog](https://keepachangelog.com/pt
 
 ### Adicionado
 - **Esconder os valores**: o olho no topo da janela troca os valores em R$ de todas as telas por `•••••` (cartões, tabelas, totais, avisos e os números dos gráficos), para mostrar a tela a alguém ou gravar um vídeo. Quantidades, preço médio, preços e percentuais continuam à mostra. Outro clique mostra de novo, e a escolha fica gravada para as próximas aberturas. Nada muda no cálculo, nos relatórios exportados, no PDF da DARF nem no que os botões de copiar da Declaração copiam. Os campos que já vêm com um valor (valor pago da DARF, outros custos, saldos iniciais) mostram pontos até receberem o clique.
+- **Resultado acumulado no Painel**: o gráfico mês a mês agora empilha o resultado de cada categoria (comum, day trade, FII), com o ganho isento à parte (ações até o limite e PME), e traz a linha do resultado acumulado. Escolha **Ano escolhido** ou **Desde o início** (todos os anos). Clique na legenda para esconder ou mostrar uma série.
+- **Distribuição da carteira**: a tela Carteira ganhou uma rosca que reparte a carteira pelo **custo de aquisição**, o mesmo da grade. Ela agrupa por ativo, tipo ou corretora. Os dez maiores aparecem separados e o resto fica em "Outros". Posições vendidas e termos a liquidar ficam fora do gráfico, com aviso. Não usa cotação de mercado.
 
 ## [3.1.5] - 2026-11-26
 
