@@ -12,10 +12,15 @@ from coir.erros import CoirError
 from coir.reports.modelo import Coluna, TipoColuna, Valor, formatar
 from coir.servicos import carteira, relatorios
 from coir.servicos.estado import Estado
-from coir.ui import mascara, tabela
+from coir.ui import mascara, tabela, tema
 
 T = TipoColuna
 VISOES = {Visao.TITULAR: "Titular (fiscal)", Visao.CORRETORA: "Corretora", Visao.CONTA: "Conta"}
+AGRUPAMENTOS = {
+    carteira.Agrupamento.ATIVO: "Ativo",
+    carteira.Agrupamento.TIPO: "Tipo",
+    carteira.Agrupamento.CORRETORA: "Corretora",
+}
 COLUNAS_TRILHA = (
     Coluna("Data", T.DATA),
     Coluna("C/V"),
@@ -76,6 +81,7 @@ def _resumo(linhas: list[carteira.LinhaPosicao], ate: date) -> str:
 class _Escolha:
     data: date
     visao: Visao
+    agrupar: carteira.Agrupamento = carteira.Agrupamento.ATIVO
 
 
 def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
@@ -130,6 +136,13 @@ def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
 
     botao_exportar.on_click(exportar)
 
+    with ui.row().classes("w-full items-center gap-3"):
+        ui.label("Distribuição pelo custo").classes("coir-titulo text-base")
+        ui.toggle(
+            AGRUPAMENTOS, value=escolha.agrupar, on_change=lambda e: mudar("agrupar", e.value)
+        ).props("dense no-caps").mark("agrupar-distribuicao")
+    rosca = ui.column().classes("w-full gap-1")
+
     with ui.row().classes("w-full items-start gap-4"):
         lista = ui.column().classes("min-w-[440px] flex-[0.8] gap-2")
         lado = ui.column().classes("min-w-[520px] flex-[1.2] gap-2")
@@ -179,6 +192,31 @@ def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
                 "coir-vazio w-full"
             )
 
+    async def carregar_rosca() -> None:
+        """A rosca segue a data da tela; por ativo e tipo usa o custo fiscal (visão por titular),
+        por corretora o custo de cada corretora."""
+        ate, agrupar = escolha.data, escolha.agrupar
+        visao = Visao.CORRETORA if agrupar is carteira.Agrupamento.CORRETORA else Visao.TITULAR
+        try:
+            resultado = await run.io_bound(estado.carteira, ate, visao)
+            termos = await run.io_bound(estado.termos, ate)
+        except CoirError:
+            # a grade, carregada junto, mostra o motivo; a rosca não fica com a escolha anterior
+            if not rosca.is_deleted and (ate, agrupar) == (escolha.data, escolha.agrupar):
+                rosca.clear()
+                with rosca:
+                    ui.label("Não foi possível calcular a distribuição.").classes("coir-vazio")
+            return
+        if resultado is None or rosca.is_deleted:
+            return  # a tela foi refeita (titular, ano) ou fechada durante o cálculo
+        if (ate, agrupar) != (escolha.data, escolha.agrupar):
+            return  # data ou agrupamento trocado durante o cálculo
+        posicoes, contas = resultado
+        linhas_rosca = carteira.posicoes(posicoes, contas, estado.titular, termos or (), visao)
+        rosca.clear()
+        with rosca:
+            _rosca(carteira.distribuicao(linhas_rosca, agrupar), agrupar)
+
     async def abrir(indice: int) -> None:
         p = linhas[indice]
         ate, visao = escolha.data, escolha.visao
@@ -200,6 +238,10 @@ def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
             _trilha(p, passos, mapa)
 
     def mudar(chave: str, valor: object) -> None:
+        if chave == "agrupar":
+            escolha.agrupar = carteira.Agrupamento(str(valor))
+            ui.timer(0.01, carregar_rosca, once=True)
+            return
         if chave == "data":
             try:
                 dia = date.fromisoformat(str(valor))
@@ -213,8 +255,55 @@ def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
         else:
             escolha.visao = Visao(str(valor))
         ui.timer(0.01, carregar, once=True)
+        if chave == "data":
+            ui.timer(0.02, carregar_rosca, once=True)
 
     ui.timer(0.01, carregar, once=True)
+    ui.timer(0.02, carregar_rosca, once=True)
+
+
+def _rosca(d: carteira.Distribuicao, agrupar: carteira.Agrupamento) -> None:
+    """Rosca do custo de aquisição, com o total no centro e o percentual de cada fatia na
+    legenda (percentual fica à mostra com o olho; o R$ do centro e da dica, não)."""
+    if not d.fatias:
+        ui.label("Nenhuma posição comprada nesta data.").classes("coir-vazio w-full")
+    else:
+        tinta = tema.CLARO.eixo  # legível no claro e no escuro
+        ui.echart(mascara.grafico({
+            "animation": False,
+            "color": list(tema.CORES_GRAFICO),
+            "title": {"text": mascara.dinheiro(d.total), "subtext": "custo total em R$",
+                      "left": "24%", "top": "middle", "textAlign": "center",
+                      "textStyle": {"color": tinta, "fontSize": 15},
+                      "subtextStyle": {"color": tinta, "fontSize": 11}},
+            "tooltip": {"trigger": "item", ":valueFormatter":
+                        "v => 'R$ ' + v.toLocaleString('pt-BR', {minimumFractionDigits: 2, "
+                        "maximumFractionDigits: 2})"},
+            "legend": {"type": "scroll", "orient": "vertical", "left": "50%", "top": "middle",
+                       "textStyle": {"color": tinta}},
+            "series": [{"name": "Custo", "type": "pie", "radius": ["50%", "78%"],
+                        "center": ["25%", "50%"], "label": {"show": False},
+                        "data": [{"name": f"{f.nome}  {formatar(f.fracao, T.PERCENTUAL)}",
+                                  "value": float(f.custo)}  # só para desenhar
+                                 for f in d.fatias]}],
+        })).classes("w-full h-[280px] coir-folha").mark("grafico-distribuicao")  # fmt: skip
+    notas = ["Pelo custo de aquisição, o mesmo da grade (sem cotação de mercado)."]
+    if agrupar is carteira.Agrupamento.CORRETORA:
+        notas.append(
+            "Por corretora vale o custo médio de cada uma (visão Corretora); a soma pode diferir "
+            "do custo fiscal, que é um só por ativo."
+        )
+    fora = [
+        f"{n} {um if n == 1 else varios}"
+        for n, um, varios in (
+            (d.vendidas, "posição vendida", "posições vendidas"),
+            (d.termos, "termo a liquidar", "termos a liquidar"),
+        )
+        if n
+    ]
+    if fora:
+        notas.append(f"Fora do gráfico: {' e '.join(fora)}.")
+    ui.label(" ".join(notas)).classes("coir-subtitulo text-xs").mark("nota-distribuicao")
 
 
 def _venda_a_termo(p: carteira.LinhaPosicao, onde: str) -> None:

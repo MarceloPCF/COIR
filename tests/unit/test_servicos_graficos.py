@@ -1,0 +1,131 @@
+"""Dados dos gráficos: o resultado realizado mês a mês com o acumulado (Painel) e a distribuição
+da carteira pelo custo de aquisição (Carteira). Só somam o que a apuração e a carteira já
+calcularam: nenhuma regra fiscal nova, e nada de cotação de mercado. Números conferidos à mão."""
+
+from datetime import date
+from decimal import Decimal as D
+
+from coir.domain.fiscal import Categoria, MesApurado, ResultadoCategoria
+from coir.servicos import painel
+from coir.servicos.carteira import Agrupamento, LinhaPosicao, distribuicao
+
+Z = D(0)
+
+
+def _cat(c: Categoria, resultado: str, isento: str = "0") -> ResultadoCategoria:
+    return ResultadoCategoria(categoria=c, por_grupo={}, resultado=D(resultado), isento=D(isento),
+                              aliquota=D("0.15"))  # fmt: skip
+
+
+def _mes(ano: int, mes: int, *cats: ResultadoCategoria, pme: str = "0") -> MesApurado:
+    liquido = D(pme)
+    return MesApurado(
+        titular=1, ano=ano, mes=mes, categorias=cats, imposto=Z, irrf_mes=Z,
+        irrf_saldo_anterior=Z, irrf_deduzido=Z, irrf_saldo=Z, imposto_devido=Z,
+        darf_acumulado_anterior=Z, darf=Z, darf_acumulado=Z, vencimento=None,
+        isento_pme=max(liquido, Z), perda_pme=min(liquido, Z),
+    )  # fmt: skip
+
+
+def test_evolucao_soma_categorias_isento_e_acumula() -> None:
+    """Dezembro/2025: comum -500,00 (prejuízo), isento 1.200,00, DT 300,00, FII 0 -> 1.000,00.
+    Janeiro/2026: só o mês sem categorias (nada operado) -> 0, acumulado segue 1.000,00.
+    Fevereiro/2026: comum 250,00, DT -400,00, FII 80,50, PME com perda de 30,00 (não compensa
+    nada, mas é resultado realizado) -> 250 - 30 - 400 + 80,50 = -99,50; acumulado 900,50."""
+    meses = [
+        _mes(
+            2025,
+            12,
+            _cat(Categoria.COMUM, "-500.00", isento="1200.00"),
+            _cat(Categoria.DAY_TRADE, "300.00"),
+            _cat(Categoria.FII, "0"),
+        ),
+        _mes(2026, 1),
+        _mes(
+            2026,
+            2,
+            _cat(Categoria.COMUM, "250.00"),
+            _cat(Categoria.DAY_TRADE, "-400.00"),
+            _cat(Categoria.FII, "80.50"),
+            pme="-30.00",
+        ),
+    ]
+    dez, jan, fev = painel.evolucao(meses)
+    assert (dez.ano, dez.mes) == (2025, 12)
+    assert (dez.comum, dez.isento, dez.day_trade, dez.fii) == (D("-500"), D("1200"), D(300), Z)
+    assert dez.total == dez.acumulado == D("1000.00")
+    assert (jan.total, jan.acumulado) == (Z, D("1000.00"))
+    assert (fev.comum, fev.isento, fev.day_trade, fev.fii) == (D(250), D(-30), D(-400), D("80.5"))
+    assert fev.total == D("-99.50") and fev.acumulado == D("900.50")
+
+
+def test_evolucao_isento_de_pme_entra_no_isento() -> None:
+    """Ganho isento de ações 100,00 + ganho de PME 45,25 = isento 145,25 no mês."""
+    [m] = painel.evolucao([_mes(2026, 3, _cat(Categoria.COMUM, "0", isento="100.00"),
+                                pme="45.25")])  # fmt: skip
+    assert m.isento == D("145.25") and m.total == m.acumulado == D("145.25")
+    assert painel.evolucao([]) == []
+
+
+def _pos(ticker: str, tipo: str, qtd: str, custo: str, corretora: str = "",
+         liquidacao: date | None = None) -> LinhaPosicao:  # fmt: skip
+    return LinhaPosicao(ativo=0, ticker=ticker, tipo=tipo, corretora=corretora, conta=None,
+                        numero_conta="", vencimento=None, quantidade=D(qtd), pm=Z, custo=D(custo),
+                        liquidacao=liquidacao)  # fmt: skip
+
+
+CARTEIRA = [
+    _pos("PETR4", "Ação", "100", "3000.00", "XP"),
+    _pos("PETR4", "Ação", "50", "1500.00", "BTG"),  # visão por corretora: soma no ativo
+    _pos("MXRF11", "FII/Fiagro", "500", "5000.00", "XP"),
+    _pos("BOVA11", "ETF", "10", "500.00", "BTG"),
+    _pos("VALEQ550", "Opção", "-1000", "-250.00", "XP"),  # lançada: receita, fica fora
+    _pos("ITUB4", "Ação", "-100", "-3000.00", "XP"),  # vendida a descoberto: fica fora
+    _pos(
+        "BBAS3",
+        "Termo · liquida em 05/01/2027",
+        "100",
+        "2500.00",
+        "XP",
+        liquidacao=date(2027, 1, 5),
+    ),  # termo a liquidar: fica fora
+]
+
+
+def test_distribuicao_por_ativo_tipo_e_corretora() -> None:
+    """Entram PETR4 4.500,00 (3.000 + 1.500), MXRF11 5.000,00 e BOVA11 500,00 = 10.000,00."""
+    d = distribuicao(CARTEIRA, Agrupamento.ATIVO)
+    assert [(f.nome, f.custo, f.fracao) for f in d.fatias] == [
+        ("MXRF11", D("5000.00"), D("0.5")),
+        ("PETR4", D("4500.00"), D("0.45")),
+        ("BOVA11", D("500.00"), D("0.05")),
+    ]
+    assert (d.total, d.vendidas, d.termos) == (D("10000.00"), 2, 1)
+    por_tipo = distribuicao(CARTEIRA, Agrupamento.TIPO)
+    assert [(f.nome, f.custo) for f in por_tipo.fatias] == [
+        ("FII/Fiagro", D("5000.00")), ("Ação", D("4500.00")), ("ETF", D("500.00"))]  # fmt: skip
+    # XP: 3.000 + 5.000 = 8.000,00 (80%); BTG: 1.500 + 500 = 2.000,00 (20%)
+    por_corretora = distribuicao(CARTEIRA, Agrupamento.CORRETORA)
+    assert [(f.nome, f.custo, f.fracao) for f in por_corretora.fatias] == [
+        ("XP", D("8000.00"), D("0.8")), ("BTG", D("2000.00"), D("0.2"))]  # fmt: skip
+
+
+def test_distribuicao_junta_os_menores_em_outros() -> None:
+    """Quatro ativos com máximo de 2: A 400 e B 300 ficam; C 200 e D 100 viram "Outros (2)" com
+    300,00. Empate de custo: ordem alfabética."""
+    linhas = [_pos(t, "Ação", "1", c) for t, c in (("D", "100"), ("B", "300"), ("C", "200"),
+                                                    ("A", "400"))]  # fmt: skip
+    d = distribuicao(linhas, Agrupamento.ATIVO, maximo=2)
+    assert [(f.nome, f.custo) for f in d.fatias] == [("A", D(400)), ("B", D(300)),
+                                                     ("Outros (2)", D(300))]  # fmt: skip
+    assert d.total == D(1000) and d.fatias[-1].fracao == D("0.3")
+    empate = distribuicao([_pos("Y", "Ação", "1", "10"), _pos("X", "Ação", "1", "10")],
+                          Agrupamento.ATIVO)  # fmt: skip
+    assert [f.nome for f in empate.fatias] == ["X", "Y"]
+
+
+def test_distribuicao_vazia_e_sem_corretora() -> None:
+    vazia = distribuicao([_pos("ITUB4", "Ação", "-1", "-10")], Agrupamento.ATIVO)
+    assert (vazia.fatias, vazia.total, vazia.vendidas) == ([], Z, 1)
+    [f] = distribuicao([_pos("PETR4", "Ação", "1", "10")], Agrupamento.CORRETORA).fatias
+    assert f.nome == "Sem corretora"

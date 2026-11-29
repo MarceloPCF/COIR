@@ -30,7 +30,7 @@ mostram os números lidos, para achar o problema.
 
 | Grupo | Tela | Para quê |
 |---|---|---|
-| | [Painel](telas/painel.md) | resumo do ano: imposto, DARFs, pendências |
+| | [Painel](telas/painel.md) | resumo do ano: imposto, DARFs, pendências, resultado acumulado |
 | Lançamentos | [Importar](telas/importar.md) | notas em PDF e planilhas da B3 |
 | | [Notas](telas/notas.md) | cada nota lida, com o PDF ao lado |
 | | [Operações](telas/operacoes.md) | o livro de operações, com filtros |
@@ -41,7 +41,7 @@ mostram os números lidos, para achar o problema.
 | | [Outros custos](telas/outros-custos.md) | custos dedutíveis fora das notas |
 | | [Declaração anual](telas/declaracao.md) | as fichas do programa IRPF, prontas para copiar |
 | | [Relatórios](telas/relatorios.md) | relatórios do ano em Excel, CSV e PDF |
-| Carteira | [Carteira e preço médio](telas/carteira.md) | posições e a trilha do preço médio |
+| Carteira | [Carteira e preço médio](telas/carteira.md) | posições, distribuição pelo custo e a trilha do preço médio |
 | | [Eventos](telas/eventos.md) | desdobramentos, bonificações, incorporações |
 | | [Opções](telas/opcoes.md) | ciclos de cada série: abertura, exercício, pó |
 | | [Futuros](telas/futuros.md) | resultado de futuros por dia e posições |

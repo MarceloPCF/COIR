@@ -21,7 +21,7 @@ from coir import auditoria
 from coir.config import VERSAO
 from coir.db.modelos import Operacao
 from coir.db.sessao import conectar
-from coir.domain.fiscal import Apuracao
+from coir.domain.fiscal import Apuracao, Visao
 from coir.parsing.extrair import ResultadoExtracao
 from coir.servicos import manutencao
 from coir.servicos.cadastros import adicionar_titular
@@ -377,6 +377,83 @@ async def test_carteira_abre_a_trilha_do_pm(demo: Path) -> None:
         user.find(marker="grade-carteira").trigger("rowClicked", {"data": linha})
         await user.should_see(f"Trilha do PM: {linha['c0']}", retries=ESPERA)
         await user.should_see("vale a ordem dos negócios da nota")  # parecer de 16/11/2026
+
+
+@pytest.mark.asyncio
+async def test_carteira_mostra_a_distribuicao_pelo_custo(demo: Path) -> None:
+    """Rosca pelo custo da grade: por ativo, as fatias somam o custo total da grade; por tipo e
+    por corretora, troca o agrupamento (por corretora, com a nota do custo de cada uma)."""
+    estado = _estado(demo)
+    async with user_simulation(lambda: montar(estado)) as user:
+        await user.open("/carteira")
+        await user.should_see("posições em", retries=ESPERA)
+        await user.should_see("Pelo custo de aquisição", retries=ESPERA)
+        grade = user.find(marker="grade-carteira").elements.pop()
+        assert isinstance(grade, ui.aggrid)
+        tickers = {r["c0"] for r in grade.options["rowData"]}
+        rosca = user.find(marker="grafico-distribuicao").elements.pop()
+        assert isinstance(rosca, ui.echart)
+        fatias = rosca.options["series"][0]["data"]
+        assert {f["name"].split()[0] for f in fatias} <= tickers
+        assert all(f["name"].endswith("%") for f in fatias)  # percentual de cada fatia
+        total = grade.options["pinnedBottomRowData"][0]
+        assert rosca.options["title"]["text"] == total[f"c{len(grade.options['columnDefs']) - 1}"]
+        user.find(marker="agrupar-distribuicao").elements.pop().set_value("tipo")  # type: ignore[attr-defined]
+        await asyncio.sleep(0.3)
+        nomes: set[str] = set()
+        for _ in range(ESPERA):
+            rosca = user.find(marker="grafico-distribuicao").elements.pop()
+            assert isinstance(rosca, ui.echart)
+            nomes = {f["name"].rsplit("  ", 1)[0] for f in rosca.options["series"][0]["data"]}
+            if not nomes & tickers:
+                break
+            await asyncio.sleep(0.1)
+        assert nomes and not nomes & tickers  # tipos ("Ação", "FII/Fiagro"), não tickers
+        user.find(marker="agrupar-distribuicao").elements.pop().set_value("corretora")  # type: ignore[attr-defined]
+        await user.should_see("vale o custo médio de cada uma", retries=ESPERA)
+
+
+@pytest.mark.asyncio
+async def test_carteira_rosca_atrasada_nao_cobre_o_agrupamento_escolhido_depois(
+    demo: Path,
+) -> None:
+    """Trocar para Corretora e voltar para Ativo: a rosca por corretora, que termina de calcular
+    por último, não pode tomar o lugar da rosca por ativo que ficou escolhida."""
+    estado = _estado(demo)
+    liberar, terminou = threading.Event(), threading.Event()
+    carteira = estado.carteira
+
+    def carteira_lenta(ate: date, visao: Any) -> Any:
+        if visao is Visao.CORRETORA:
+            liberar.wait(10)
+            try:
+                return carteira(ate, visao)
+            finally:
+                terminou.set()
+        return carteira(ate, visao)
+
+    estado.carteira = carteira_lenta  # type: ignore[method-assign]
+    async with user_simulation(lambda: montar(estado)) as user:
+        await user.open("/carteira")
+        await user.should_see("Pelo custo de aquisição", retries=ESPERA)
+        [toggle] = user.find(marker="agrupar-distribuicao").elements
+        toggle.set_value("corretora")  # type: ignore[attr-defined]
+        await asyncio.sleep(0.3)  # a rosca por corretora começa a ser calculada (e espera)
+        toggle.set_value("ativo")  # type: ignore[attr-defined]
+        await asyncio.sleep(0.3)
+        liberar.set()
+        for _ in range(ESPERA):
+            if terminou.is_set():
+                break
+            await asyncio.sleep(0.1)
+        await asyncio.sleep(0.5)  # a tarefa atrasada volta ao laço da janela
+        await user.should_not_see("vale o custo médio de cada uma")
+        rosca = user.find(marker="grafico-distribuicao").elements.pop()
+        assert isinstance(rosca, ui.echart)
+        grade = user.find(marker="grade-carteira").elements.pop()
+        assert isinstance(grade, ui.aggrid)
+        tickers = {r["c0"] for r in grade.options["rowData"]}
+        assert {f["name"].split()[0] for f in rosca.options["series"][0]["data"]} <= tickers
 
 
 @pytest.mark.asyncio
@@ -777,7 +854,20 @@ async def test_painel_mostra_darf_pendencias_e_grafico(demo: Path) -> None:
         await user.should_not_see("aviso(s) para conferir no ano")  # venda a descoberto: sem aviso
         grafico = user.find(marker="grafico-resultado").elements.pop()
         assert isinstance(grafico, ui.echart)
-        assert [s["name"] for s in grafico.options["series"]] == ["Comum", "Day trade", "FII"]
+        nomes = [s["name"] for s in grafico.options["series"]]
+        assert nomes == ["Comum", "Isento", "Day trade", "FII", "Acumulado"]
+        assert grafico.options["xAxis"]["data"][0] == "Jan"  # o ano escolhido (2026)
+        meses_do_ano = len(grafico.options["xAxis"]["data"])
+        acumulado = grafico.options["series"][-1]["data"]
+        mensal = [sum(s["data"][i] for s in grafico.options["series"][:4])
+                  for i in range(meses_do_ano)]  # fmt: skip
+        assert acumulado[-1] == pytest.approx(sum(mensal))  # a linha soma os meses
+        user.find(marker="periodo-resultado").elements.pop().set_value("inicio")  # type: ignore[attr-defined]
+        await user.should_see("Desde o início")
+        grafico = user.find(marker="grafico-resultado").elements.pop()
+        assert isinstance(grafico, ui.echart)
+        rotulos = grafico.options["xAxis"]["data"]
+        assert len(rotulos) > meses_do_ano and rotulos[-1].endswith("/26")  # todos os anos
 
 
 @pytest.mark.asyncio

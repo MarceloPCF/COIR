@@ -7,6 +7,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
+from enum import StrEnum
 from pathlib import Path
 
 from sqlalchemy import select
@@ -104,6 +105,57 @@ def posicoes(
         ordem[id(linha)] = TIPOS[t.tipo]
     return sorted(linhas, key=lambda x: (ordem[id(x)], x.ticker, x.corretora, x.numero_conta,
                                          x.liquidacao or date.min))  # fmt: skip
+
+
+class Agrupamento(StrEnum):
+    """Como a rosca da carteira agrupa as posições."""
+
+    ATIVO = "ativo"
+    TIPO = "tipo"
+    CORRETORA = "corretora"  # pede as posições na visão por corretora
+
+
+@dataclass(frozen=True)
+class Fatia:
+    nome: str
+    custo: Decimal
+    fracao: Decimal  # do custo total (0,25 = 25%)
+
+
+@dataclass(frozen=True)
+class Distribuicao:
+    fatias: list[Fatia]  # da maior para a menor; "Outros" por último
+    total: Decimal  # custo das posições que entram
+    vendidas: int  # posições vendidas (quantidade negativa): fora da rosca
+    termos: int  # compras e vendas a termo a liquidar: fora da rosca
+
+
+def distribuicao(
+    linhas: Iterable[LinhaPosicao], agrupar: Agrupamento, maximo: int = 10
+) -> Distribuicao:
+    """A carteira repartida pelo custo de aquisição (o mesmo da grade; sem cotação de mercado).
+    Entram só as posições compradas com custo: a vendida (receita, quantidade negativa) e o termo
+    a liquidar (ainda fora da posição, ou já comprometido com a entrega) ficam de fora e são
+    contados à parte. Mais de ``maximo`` grupos: os menores viram "Outros"."""
+    grupos: dict[str, Decimal] = defaultdict(lambda: Decimal(0))
+    vendidas = termos = 0
+    for p in linhas:
+        if p.liquidacao is not None:
+            termos += 1
+        elif p.quantidade < 0:
+            vendidas += 1
+        elif p.custo > 0:
+            nome = {Agrupamento.ATIVO: p.ticker, Agrupamento.TIPO: p.tipo,
+                    Agrupamento.CORRETORA: p.corretora or "Sem corretora"}[agrupar]  # fmt: skip
+            grupos[nome] += p.custo
+    ordem = sorted(grupos.items(), key=lambda g: (-g[1], g[0]))
+    if len(ordem) > maximo:
+        resto = ordem[maximo:]
+        outros = sum((c for _, c in resto), Decimal(0))
+        ordem = [*ordem[:maximo], (f"Outros ({len(resto)})", outros)]
+    total = sum(grupos.values(), Decimal(0))
+    fatias = [Fatia(nome, custo, custo / total) for nome, custo in ordem]
+    return Distribuicao(fatias, total, vendidas, termos)
 
 
 def trilha(movimentos: list[Movimento], titular: int | None, posicao: LinhaPosicao,
