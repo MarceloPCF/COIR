@@ -42,13 +42,17 @@ CARTOES = (
 )
 COM_IRRF = (TipoProvento.JCP, TipoProvento.ATUALIZACAO, TipoProvento.RENDIMENTO_ETF,
             TipoProvento.RENDIMENTO_ETF_RF)  # fmt: skip
-SERIES = (
-    (TipoProvento.DIVIDENDO, tema.CLARO.caneta),
-    (TipoProvento.JCP, tema.CLARO.carimbo),
-    (TipoProvento.RENDIMENTO_FII, tema.CLARO.positivo),
-    (TipoProvento.RENDIMENTO_FUNDO_INFRA, tema.CLARO.destaque),
-    (TipoProvento.REEMBOLSO_BTC, tema.CLARO.tinta_suave),
-    (TipoProvento.ATUALIZACAO, tema.CLARO.negativo),
+# cores do tema que a janela mostra (tema.cor_js), pelo nome na paleta; os ETFs, sem par na
+# paleta, pegam da série de gráficos o oliva e o magenta, que não se confundem com as outras
+SERIES: tuple[tuple[TipoProvento, dict[str, str]], ...] = (
+    (TipoProvento.DIVIDENDO, {":color": tema.cor_js("caneta")}),
+    (TipoProvento.JCP, {":color": tema.cor_js("carimbo")}),
+    (TipoProvento.RENDIMENTO_FII, {":color": tema.cor_js("positivo")}),
+    (TipoProvento.RENDIMENTO_FUNDO_INFRA, {":color": tema.cor_js("destaque")}),
+    (TipoProvento.REEMBOLSO_BTC, {":color": tema.cor_js("tinta_suave")}),
+    (TipoProvento.ATUALIZACAO, {":color": tema.cor_js("negativo")}),
+    (TipoProvento.RENDIMENTO_ETF, {"color": tema.CORES_GRAFICO[7]}),
+    (TipoProvento.RENDIMENTO_ETF_RF, {"color": tema.CORES_GRAFICO[8]}),
 )
 
 
@@ -319,23 +323,26 @@ def _cartoes(do_ano: list[Provento]) -> None:
 
 def _grafico_e_grade(do_ano: list[Provento], cartoes: ui.refreshable[..., None]) -> None:
     meses = sorted({(p.data.year, p.data.month) for p in do_ano})
-    tinta = tema.CLARO.eixo  # legível no claro e no escuro
+    tipos = {p.tipo for p in do_ano}
     ui.echart(mascara.grafico({
         "animation": False,
         "grid": {"left": 70, "right": 20, "top": 40, "bottom": 30},
-        "legend": {"top": 0, "textStyle": {"color": tinta}},
-        "tooltip": {"trigger": "axis", ":valueFormatter":
+        "legend": {"top": 0, "textStyle": tema.texto_grafico()},
+        "tooltip": {**tema.dica_grafico(), "trigger": "axis", ":valueFormatter":
                     "v => v.toLocaleString('pt-BR', {minimumFractionDigits: 2})"},
-        "xAxis": {"type": "category", "axisLabel": {"color": tinta},
+        "xAxis": {"type": "category", "axisLabel": tema.texto_grafico(),
+                  "axisLine": {"lineStyle": tema.texto_grafico()},
                   "data": [f"{MESES[m - 1][:3]}/{a % 100:02d}" for a, m in meses]},
-        "yAxis": {"type": "value", "axisLabel": {"color": tinta}},
+        "yAxis": {"type": "value", "axisLabel": {**tema.texto_grafico(), ":formatter":
+                  "v => v.toLocaleString('pt-BR')"},
+                  "splitLine": {"lineStyle": {":color": tema.cor_js("linha")}}},
         "series": [
-            {"name": NOME_PROVENTO[tipo], "type": "bar", "stack": "total",
-             "itemStyle": {"color": cor},
+            {"name": NOME_PROVENTO[tipo], "type": "bar", "stack": "total", "itemStyle": cor,
              "data": [float(sum((p.liquido for p in do_ano if p.tipo is tipo
                                  and (p.data.year, p.data.month) == am), ZERO))  # só desenho
                       for am in meses]}
             for tipo, cor in SERIES
+            if tipo in tipos  # só as espécies do ano: a legenda não lista série vazia
         ],
     }), on_point_click=lambda e: filtrar(meses[e.data_index])).classes(
         "w-full h-[300px] coir-folha cursor-pointer").mark("grafico-proventos")  # fmt: skip
