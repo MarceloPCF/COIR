@@ -1,0 +1,47 @@
+name: Coletar estatísticas
+
+on:
+  schedule:
+    - cron: "17 6 * * *"   # 03:17 em Recife; o GitHub só guarda 14 dias de tráfego
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: coir-stats
+  cancel-in-progress: false
+
+jobs:
+  coletar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Preparar branch stats
+        run: |
+          git fetch origin stats || true
+          if git show-ref --verify --quiet refs/remotes/origin/stats; then
+            git worktree add -B stats stats-data origin/stats
+          else
+            git worktree add --orphan -b stats stats-data
+          fi
+
+      - name: Coletar
+        env:
+          STATS_TOKEN: ${{ secrets.STATS_TOKEN }}
+        run: python3 .github/scripts/coletar_stats.py stats-data
+
+      - name: Gravar no branch stats
+        if: always()
+        working-directory: stats-data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Sem mudanças."
+          else
+            git commit -m "stats: coleta de $(date -u +%F)"
+            git push origin stats
+          fi
