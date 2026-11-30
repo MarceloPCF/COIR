@@ -448,6 +448,43 @@ async def test_carteira_conta_na_nota_as_posicoes_com_custo_zero(demo: Path) -> 
         assert all(not f["name"].startswith("ZZZZ12") for f in rosca.options["series"][0]["data"])
 
 
+@pytest.mark.asyncio
+async def test_carteira_rosca_por_setor_com_a_nota_da_fonte_e_sem_setor(demo: Path) -> None:
+    """Por setor: a ação vai para o setor da companhia no cadastro da CVM (VALE3 -> "Mineração e
+    siderurgia"), o fundo e o derivativo pelo tipo, e a ação sem setor encontrado (ZZZZ3) para
+    "Sem setor", contada na nota de baixo, sem valor."""
+    estado = _estado(demo)
+    carteira = estado.carteira
+
+    def com_acao_sem_setor(ate: date, visao: Any) -> Any:
+        posicoes, contas = carteira(ate, visao)
+        desconhecida = PosicaoAtivo(titular=estado.titular or 1, corretora=None, conta=None,
+                                    ativo=999_997, ticker="ZZZZ3", tipo=TipoAtivo.ACAO,
+                                    vencimento=None, quantidade=Decimal(10),
+                                    custo=Decimal("100.00"))  # fmt: skip
+        return [*posicoes, desconhecida], contas
+
+    estado.carteira = com_acao_sem_setor  # type: ignore[method-assign]
+    async with user_simulation(lambda: montar(estado)) as user:
+        await user.open("/carteira")
+        await user.should_see("Pelo custo de aquisição", retries=ESPERA)
+        user.find(marker="agrupar-distribuicao").elements.pop().set_value("setor")  # type: ignore[attr-defined]
+        await user.should_see("no cadastro da CVM (dados abertos)", retries=ESPERA)
+        nota = user.find(marker="nota-distribuicao").elements.pop()
+        assert isinstance(nota, ui.label)
+        assert '1 ação ou unit sem setor encontrado no cadastro da CVM: fica em "Sem setor".' in (
+            nota.text
+        )
+        assert "R$" not in nota.text
+        rosca = user.find(marker="grafico-distribuicao").elements.pop()
+        assert isinstance(rosca, ui.echart)
+        nomes = {f["name"].rsplit("  ", 1)[0] for f in rosca.options["series"][0]["data"]}
+        assert {"Mineração e siderurgia", "Sem setor"} <= nomes
+        grade = user.find(marker="grade-carteira").elements.pop()
+        assert isinstance(grade, ui.aggrid)
+        assert not nomes & {r["c0"] for r in grade.options["rowData"]}  # grupos, não tickers
+
+
 def _cores_fixas(opcoes: object) -> list[str]:
     """As chaves de cor com valor fixo (sem o ":" da expressão avaliada no navegador)."""
     if isinstance(opcoes, list):

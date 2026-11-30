@@ -1,9 +1,10 @@
-"""Carteira para a tela: posições numa data, na visão pedida, e a trilha do preço médio de um
-ativo (os movimentos do motor, com a regra de cada passo e a nota de origem)."""
+"""Carteira para a tela: posições numa data, na visão pedida, a distribuição pelo custo (por
+ativo, tipo, setor ou corretora) e a trilha do preço médio de um ativo (os movimentos do motor,
+com a regra de cada passo e a nota de origem)."""
 
 import re
 from collections import defaultdict
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
@@ -12,9 +13,13 @@ from pathlib import Path
 
 from sqlalchemy import select
 
+from coir import fontes
 from coir.db.modelos import Operacao
 from coir.db.sessao import conectar
 from coir.domain.fiscal import Movimento, PosicaoAtivo, TermoAberto, TipoAtivo, Visao
+from coir.domain.parametros import ReferenciasFiscais
+from coir.domain.referencias import Referencias
+from coir.servicos.relatorios import info_ativos
 
 TIPOS = {
     TipoAtivo.ACAO: "Ação", TipoAtivo.UNIT: "Unit", TipoAtivo.ETF: "ETF",
@@ -26,6 +31,9 @@ TIPOS = {
     TipoAtivo.SEM_TIPO: "Sem tipo",
 }  # fmt: skip
 RE_ORIGEM = re.compile(r"^(op|termo|nota):(\d+)")
+# só a companhia tem setor no cadastro da CVM; fundo, ETF, BDR e derivativo entram pelo tipo
+COM_SETOR = frozenset({TIPOS[TipoAtivo.ACAO], TIPOS[TipoAtivo.UNIT]})
+SEM_SETOR = "Sem setor"
 
 
 @dataclass(frozen=True)
@@ -112,6 +120,7 @@ class Agrupamento(StrEnum):
 
     ATIVO = "ativo"
     TIPO = "tipo"
+    SETOR = "setor"  # ação e unit pelo setor da companhia (CVM); o resto pelo tipo
     CORRETORA = "corretora"  # pede as posições na visão por corretora
 
 
@@ -129,18 +138,47 @@ class Distribuicao:
     vendidas: int  # posições vendidas (quantidade negativa): fora da rosca
     termos: int  # compras e vendas a termo a liquidar: fora da rosca
     custo_zero: int  # compradas sem custo (direito recebido, bonificação sem valor): fora da rosca
+    sem_setor: int = 0  # por setor: ações e units sem setor encontrado (na fatia "Sem setor")
+
+
+def tickers_com_setor(linhas: Iterable[LinhaPosicao]) -> frozenset[str]:
+    """Os tickers que a rosca por setor procura no cadastro da CVM: ação e unit compradas."""
+    return frozenset(
+        p.ticker
+        for p in linhas
+        if p.tipo in COM_SETOR and p.liquidacao is None and p.quantidade > 0
+    )
+
+
+def setores(tickers: Iterable[str], refs: Referencias, fiscais: ReferenciasFiscais,
+            pasta: Path) -> dict[str, str]:  # fmt: skip
+    """Ticker -> setor da companhia: o CNPJ é o do Bens e Direitos (``info_ativos``), e o setor, o
+    do cadastro de companhias abertas da CVM, no grupo curto do COIR. Ticker sem CNPJ ou com CNPJ
+    sem setor fica de fora."""
+    por_cnpj = fontes.setores(pasta)
+    return {t: por_cnpj[i.cnpj] for t, i in info_ativos(tickers, refs, fiscais, pasta).items()
+            if i.cnpj and i.cnpj in por_cnpj}  # fmt: skip
 
 
 def distribuicao(
-    linhas: Iterable[LinhaPosicao], agrupar: Agrupamento, maximo: int = 10
+    linhas: Iterable[LinhaPosicao],
+    agrupar: Agrupamento,
+    maximo: int = 10,
+    setores: Mapping[str, str] | None = None,
 ) -> Distribuicao:
     """A carteira repartida pelo custo de aquisição (o mesmo da grade; sem cotação de mercado).
     Entram só as posições compradas com custo: a vendida (receita, quantidade negativa), o termo
     a liquidar (ainda fora da posição, ou já comprometido com a entrega) e a comprada sem custo
     (direito recebido, bonificação sem valor atribuído: não teria fatia) ficam de fora e são
-    contadas à parte. Mais de ``maximo`` grupos: os menores viram "Outros"."""
+    contadas à parte. Mais de ``maximo`` grupos: os menores viram "Outros".
+
+    Por setor (``setores``: ticker -> setor), a ação e a unit vão para o setor da companhia, ou
+    para "Sem setor", contadas à parte; fundo, ETF, BDR, opção, direito e os demais tipos não têm
+    setor no cadastro da CVM e entram pelo tipo (o custo da opção e do direito é um prêmio, não
+    a ação)."""
     grupos: dict[str, Decimal] = defaultdict(lambda: Decimal(0))
-    vendidas = termos = custo_zero = 0
+    vendidas = termos = custo_zero = sem_setor = 0
+    por_setor = setores or {}
     for p in linhas:
         if p.liquidacao is not None:
             termos += 1
@@ -149,8 +187,13 @@ def distribuicao(
         elif p.custo <= 0:  # o motor não deixa custo negativo na comprada (eventos._acima_do_custo)
             custo_zero += 1
         else:
-            nome = {Agrupamento.ATIVO: p.ticker, Agrupamento.TIPO: p.tipo,
-                    Agrupamento.CORRETORA: p.corretora or "Sem corretora"}[agrupar]  # fmt: skip
+            if agrupar is Agrupamento.SETOR:
+                nome = por_setor.get(p.ticker, SEM_SETOR) if p.tipo in COM_SETOR else p.tipo
+                if nome == SEM_SETOR:
+                    sem_setor += 1
+            else:
+                nome = {Agrupamento.ATIVO: p.ticker, Agrupamento.TIPO: p.tipo,
+                        Agrupamento.CORRETORA: p.corretora or "Sem corretora"}[agrupar]  # fmt: skip
             grupos[nome] += p.custo
     ordem = sorted(grupos.items(), key=lambda g: (-g[1], g[0]))
     if len(ordem) > maximo:
@@ -159,7 +202,7 @@ def distribuicao(
         ordem = [*ordem[:maximo], (f"Outros ({len(resto)})", outros)]
     total = sum(grupos.values(), Decimal(0))
     fatias = [Fatia(nome, custo, custo / total) for nome, custo in ordem]
-    return Distribuicao(fatias, total, vendidas, termos, custo_zero)
+    return Distribuicao(fatias, total, vendidas, termos, custo_zero, sem_setor)
 
 
 def trilha(movimentos: list[Movimento], titular: int | None, posicao: LinhaPosicao,

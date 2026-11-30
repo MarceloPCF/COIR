@@ -4,7 +4,7 @@ from pathlib import Path
 
 from coir.domain.cpf import cnpj_valido
 from coir.erros import ConfiguracaoError
-from coir.fontes.leitura import opcionais
+from coir.fontes.leitura import mapa_opcional, opcionais
 from coir.fontes.modelo import CURADORIA, Emissor, TrocaCodigo
 
 ATIVOS = "ativos.csv"
@@ -13,6 +13,7 @@ EMISSORES = "emissores.csv"
 SAIDAS = "saidas.csv"
 SAIDAS_FORMATO_2 = "saidas_b3.csv"  # o mesmo arquivo, com o nome antigo
 TROCAS = "trocas_ticker.csv"
+GRUPOS_SETOR = "setores_grupos.csv"
 COLUNAS_SAIDAS = ("ticker", "ultimo_negocio", "situacao", "destino", "relacao",
                   "dinheiro_por_acao", "confianca", "fonte", "observacao")  # fmt: skip
 
@@ -51,3 +52,9 @@ def tickers(pasta: Path) -> frozenset[str]:
     """Tickers que as tabelas curadas conhecem (nomes de pregão das notas e tipos de ativo)."""
     return frozenset({r["ticker"] for r in opcionais(pasta / ATIVOS)}
                      | {r["ticker"] for r in opcionais(pasta / TIPOS_ATIVO)})  # fmt: skip
+
+
+def grupos_setor(pasta: Path) -> dict[str, str]:
+    """Setor de atividade da CVM -> grupo curto do COIR (a rosca da Carteira por setor). O mesmo
+    setor em dois grupos falha alto."""
+    return mapa_opcional(pasta / GRUPOS_SETOR, "setor_cvm", "grupo")

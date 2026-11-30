@@ -7,6 +7,7 @@
   uv run python -m tools.referencias pregao [--data AAAA-MM-DD] (0: com pregão; 10: sem pregão)
   uv run python -m tools.referencias cvm [--cache pasta] [--resumo r.md]
   uv run python -m tools.referencias selic [--data AAAA-MM-DD] [--resumo r.md]
+  uv run python -m tools.referencias setores [--cadastro cad_cia_aberta.csv] [--resumo r.md]
 
 ``atualizar`` coleta as fontes públicas, regrava em data/ os arquivos gerados que mudaram e escreve
 o resumo das mudanças (corpo do PR semanal). Sai com código 0 mesmo sem mudança.
@@ -27,6 +28,11 @@ CVM. As linhas antigas continuam (a tabela nunca apaga).
 ``selic`` refaz só ``selic_mensal.csv`` (série 4390 do BCB, meses encerrados), sem consultar a B3.
 Como o ``cvm``, não muda a data do pacote: serve para pôr a Selic em dia antes de cada versão do
 programa (juros da DARF em atraso), mesmo com a coleta da B3 parada.
+
+``setores`` refaz só ``setores_cvm.csv`` (setor de atividade de cada companhia, do cadastro de
+companhias abertas da CVM, para a rosca da Carteira) e lista os setores que
+``setores_grupos.csv`` ainda não agrupa. ``--cadastro`` lê um ``cad_cia_aberta.csv`` já baixado.
+Como o ``selic``, não muda a data do pacote.
 """
 
 import argparse
@@ -72,6 +78,10 @@ def main(argv: list[str] | None = None) -> int:
     taxa.add_argument("--data", type=date.fromisoformat, default=date.today())
     taxa.add_argument("--pasta", type=Path, default=DATA)
     taxa.add_argument("--resumo", type=Path, default=None)
+    setor = sub.add_parser("setores", help="só o setor das companhias (cadastro da CVM)")
+    setor.add_argument("--pasta", type=Path, default=DATA)
+    setor.add_argument("--cadastro", type=Path, default=None, help="cad_cia_aberta.csv baixado")
+    setor.add_argument("--resumo", type=Path, default=None)
     montar = sub.add_parser("pacote", help="zip de data/ com manifesto (SHA-256)")
     montar.add_argument("--pasta", type=Path, default=DATA)
     montar.add_argument("--saida", type=Path, required=True)
@@ -168,6 +178,26 @@ def main(argv: list[str] | None = None) -> int:
         texto = (f"Selic até {linhas[-1]['mes'] if linhas else '-'}; "
                  f"{len(resumo.selic_nova)} meses novos ou revistos"
                  + "".join(f"\n- {m}" for m in resumo.selic_nova))  # fmt: skip
+        if args.resumo is not None:
+            args.resumo.write_text(texto, encoding="utf-8")
+        print(texto)
+        print(f"arquivos alterados: {', '.join(mudaram) or 'nenhum'}")
+        return 0
+    if args.comando == "setores":
+        novas = (cvm.ler_setores(args.cadastro.read_bytes()) if args.cadastro is not None
+                 else fontes.setores_cvm())  # fmt: skip
+        if not novas:
+            print(f"ERRO: {args.cadastro} sem a coluna SETOR_ATIV", file=sys.stderr)
+            return 1
+        linhas = cvm.juntar_setores(gerar.ler_csv(args.pasta / cvm.SETORES), novas)
+        mudaram = gerar.gravar(args.pasta, {
+            cvm.SETORES: gerar.texto_csv(cvm.COLUNAS_SETORES, linhas),
+            # a data do pacote não muda (é a da última coleta completa); a lista de fontes, sim
+            "pacote.json": gerar.pacote_json(args.pasta, gerar.data_do_pacote(args.pasta)),
+        })  # fmt: skip
+        faltam = cvm.setores_sem_grupo(linhas, gerar.ler_csv(args.pasta / cvm.GRUPOS))
+        texto = (f"{len(linhas)} companhias com setor; {len(faltam)} setores sem grupo em "
+                 f"{cvm.GRUPOS}" + "".join(f"\n- {s}" for s in faltam))  # fmt: skip
         if args.resumo is not None:
             args.resumo.write_text(texto, encoding="utf-8")
         print(texto)

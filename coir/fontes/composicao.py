@@ -249,6 +249,16 @@ def ultimos_negocios(pasta: Path) -> dict[str, date]:
 
 
 @_PelosArquivos
+def setores(pasta: Path) -> dict[str, str]:
+    """CNPJ da companhia -> setor, para a rosca da Carteira: o grupo curto da curadoria sobre o
+    setor de atividade do cadastro de companhias abertas da CVM. O setor que a curadoria ainda
+    não agrupa (a CVM criou um novo) fica com o texto da CVM. Só a CVM dá o setor: a
+    classificação setorial da bolsa não é usada."""
+    grupos = curadoria.grupos_setor(pasta)
+    return {cnpj: grupos.get(setor, setor) for cnpj, setor in cvm.setores(pasta).items()}
+
+
+@_PelosArquivos
 def saidas(pasta: Path) -> dict[str, dict[str, str]]:
     """O que houve com o ativo que parou de negociar (curada, com fonte)."""
     return curadoria.saidas(pasta)

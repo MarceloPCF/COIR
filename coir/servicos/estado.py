@@ -355,6 +355,15 @@ class Estado:
             ),
         )
 
+    def setores(self, tickers: frozenset[str]) -> dict[str, str]:
+        """Ticker -> setor da companhia (cadastro da CVM, no grupo do COIR), para a rosca da
+        Carteira; o ticker sem setor fica de fora. Lê as tabelas em uso: trocar o pacote
+        (``recarregar_referencias``) descarta o guardado."""
+        return self._guardado(
+            ("setores", tickers),
+            lambda: carteira.setores(tickers, self.refs, self.fiscais, self.pasta_refs),
+        )
+
     def termos(self, ate: date) -> list[TermoAberto]:
         """Compras a termo ainda não liquidadas no fim de `ate` (fora da carteira e do PM)."""
         return self._guardado(

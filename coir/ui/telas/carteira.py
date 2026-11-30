@@ -19,6 +19,7 @@ VISOES = {Visao.TITULAR: "Titular (fiscal)", Visao.CORRETORA: "Corretora", Visao
 AGRUPAMENTOS = {
     carteira.Agrupamento.ATIVO: "Ativo",
     carteira.Agrupamento.TIPO: "Tipo",
+    carteira.Agrupamento.SETOR: "Setor",
     carteira.Agrupamento.CORRETORA: "Corretora",
 }
 COLUNAS_TRILHA = (
@@ -193,13 +194,22 @@ def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
             )
 
     async def carregar_rosca() -> None:
-        """A rosca segue a data da tela; por ativo e tipo usa o custo fiscal (visão por titular),
-        por corretora o custo de cada corretora."""
+        """A rosca segue a data da tela; por ativo, tipo e setor usa o custo fiscal (visão por
+        titular), por corretora o custo de cada corretora."""
         ate, agrupar = escolha.data, escolha.agrupar
         visao = Visao.CORRETORA if agrupar is carteira.Agrupamento.CORRETORA else Visao.TITULAR
+        linhas_rosca: list[carteira.LinhaPosicao] = []
+        setores: dict[str, str] = {}
         try:
             resultado = await run.io_bound(estado.carteira, ate, visao)
             termos = await run.io_bound(estado.termos, ate)
+            if resultado is not None:
+                posicoes, contas = resultado
+                linhas_rosca = carteira.posicoes(posicoes, contas, estado.titular, termos or (),
+                                                 visao)  # fmt: skip
+                if agrupar is carteira.Agrupamento.SETOR:
+                    tickers = carteira.tickers_com_setor(linhas_rosca)
+                    setores = await run.io_bound(estado.setores, tickers) or {}
         except CoirError:
             # a grade, carregada junto, mostra o motivo; a rosca não fica com a escolha anterior
             if not rosca.is_deleted and (ate, agrupar) == (escolha.data, escolha.agrupar):
@@ -211,11 +221,9 @@ def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
             return  # a tela foi refeita (titular, ano) ou fechada durante o cálculo
         if (ate, agrupar) != (escolha.data, escolha.agrupar):
             return  # data ou agrupamento trocado durante o cálculo
-        posicoes, contas = resultado
-        linhas_rosca = carteira.posicoes(posicoes, contas, estado.titular, termos or (), visao)
         rosca.clear()
         with rosca:
-            _rosca(carteira.distribuicao(linhas_rosca, agrupar), agrupar)
+            _rosca(carteira.distribuicao(linhas_rosca, agrupar, setores=setores), agrupar)
 
     async def abrir(indice: int) -> None:
         p = linhas[indice]
@@ -298,6 +306,15 @@ def _rosca(d: carteira.Distribuicao, agrupar: carteira.Agrupamento) -> None:
             "Por corretora vale o custo médio de cada uma (visão Corretora); a soma pode diferir "
             "do custo fiscal, que é um só por ativo."
         )
+    if agrupar is carteira.Agrupamento.SETOR:
+        notas.append(
+            "Ação e unit pelo setor de atividade da companhia no cadastro da CVM (dados abertos), "
+            "em grupos do COIR; fundos, ETF, BDR, opções e direitos entram pelo tipo."
+        )
+        if n := d.sem_setor:
+            quais, ficam = ("ação ou unit", "fica") if n == 1 else ("ações ou units", "ficam")
+            notas.append(f"{n} {quais} sem setor encontrado no cadastro da CVM: {ficam} em "
+                         f"\"{carteira.SEM_SETOR}\".")  # fmt: skip
     fora = [
         f"{n} {um if n == 1 else varios}"
         for n, um, varios in (

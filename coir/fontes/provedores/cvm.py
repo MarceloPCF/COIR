@@ -1,6 +1,7 @@
 """Dados abertos da CVM: eventos do formulário de referência (FRE) e dos avisos aos acionistas
 (IPE), com o protocolo do documento na referência; códigos de negociação das companhias (FCA) e
-cotas de FII e Fiagro em bolsa (informes mensais), com o CNPJ.
+cotas de FII e Fiagro em bolsa (informes mensais), com o CNPJ; setor de atividade das companhias
+(cadastro de companhias abertas).
 
 O código de emissor (as 4 letras) volta a ser usado pela bolsa depois que a companhia ou o fundo
 sai: o código de um FII de 2019 hoje pode ser de um ETF. Por isso o cadastro da CVM só completa o
@@ -29,6 +30,7 @@ EVENTOS = "eventos_cvm.csv"  # formato 3: só as linhas da CVM, com conferido_co
 EVENTOS_JUNTOS = "eventos_b3.csv"  # formato 2: as origens juntas numa linha (coluna origem)
 VALORES = "valores_mobiliarios_cvm.csv"
 FUNDOS = "fundos_cvm.csv"
+SETORES = "setores_cvm.csv"
 RE_EMISSOR = re.compile(r"[A-Z][A-Z0-9]{3}")  # código de emissor de verdade começa por letra
 
 
@@ -107,3 +109,9 @@ def companhias_por_ticker(pasta: Path) -> dict[str, Emissor]:
                                  razao_social=r["razao_social"], tipo="COMPANHIA",
                                  visto_ate=r["visto_ate"], origem=CVM_FCA)
             for r in opcionais(pasta / VALORES) if cnpj_valido(r["cnpj"])}  # fmt: skip
+
+
+def setores(pasta: Path) -> dict[str, str]:
+    """CNPJ da companhia -> setor de atividade, com o texto do cadastro da CVM (vazio em pacote
+    antigo, sem a tabela)."""
+    return {r["cnpj"]: r["setor"] for r in opcionais(pasta / SETORES) if r["setor"]}

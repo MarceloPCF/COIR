@@ -33,6 +33,7 @@
     "mercados_bovespa.csv",
     "opcoes_raiz.csv",
     "saidas.csv",
+    "setores_grupos.csv",
     "sufixos_especificacao.csv",
     "tipos_ativo.csv",
     "trocas_ticker.csv",
@@ -44,6 +45,7 @@
    "arquivos": [
     "eventos_cvm.csv",
     "fundos_cvm.csv",
+    "setores_cvm.csv",
     "valores_mobiliarios_cvm.csv"
    ]
   },

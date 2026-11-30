@@ -79,8 +79,9 @@ def test_pacote_json_lista_os_arquivos_por_fonte() -> None:
     fontes_ = info["fontes"]
     assert set(fontes_["b3"]["arquivos"]) == ARQUIVOS_B3
     assert fontes_["cvm"] == {"licenca": "ODbL-1.0", "arquivos": [
-        "eventos_cvm.csv", "fundos_cvm.csv", "valores_mobiliarios_cvm.csv"]}  # fmt: skip
-    assert "saidas.csv" in fontes_["curadoria"]["arquivos"]
+        "eventos_cvm.csv", "fundos_cvm.csv", "setores_cvm.csv",
+        "valores_mobiliarios_cvm.csv"]}  # fmt: skip
+    assert {"saidas.csv", "setores_grupos.csv"} <= set(fontes_["curadoria"]["arquivos"])
     gerado = gerar.pacote_json(pasta_data(), date.fromisoformat(info["data"]))
     assert gerado == (pasta_data() / "pacote.json").read_text(encoding="utf-8")
 

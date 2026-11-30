@@ -11,6 +11,7 @@ emissores.csv,curadoria,AGPL-3.0-or-later,"CNPJ conferido à mão (Receita Feder
 instituicoes_b3.csv,curadoria,AGPL-3.0-or-later,código da corretora impresso nas notas de corretagem
 mercados_bovespa.csv,curadoria,AGPL-3.0-or-later,tipo de mercado impresso nas notas de corretagem
 opcoes_raiz.csv,curadoria,AGPL-3.0-or-later,raiz das opções -> ativo-objeto (herdada da v2.1.1)
+setores_grupos.csv,curadoria,AGPL-3.0-or-later,"agrupamento do COIR sobre o setor de atividade (SETOR_ATIV) do cadastro de companhias abertas da CVM"
 saidas.csv,curadoria,AGPL-3.0-or-later,"curada, com a fonte de cada linha na coluna fonte"
 sufixos_especificacao.csv,curadoria,AGPL-3.0-or-later,sufixos de governança impressos nas notas de corretagem
 tipos_ativo.csv,curadoria,AGPL-3.0-or-later,"curada, com a companhia na coluna observacao"
@@ -24,6 +25,7 @@ vencimentos_opcoes.csv,norma,AGPL-3.0-or-later,"regra de vencimento das opções
 selic_mensal.csv,bcb,ODbL-1.0,"Banco Central do Brasil, SGS série 4390"
 fundos_cvm.csv,cvm,ODbL-1.0,"CVM, dados abertos: informes mensais de FII e de Fiagro (cotas negociadas em bolsa)"
 valores_mobiliarios_cvm.csv,cvm,ODbL-1.0,"CVM, dados abertos: formulário cadastral (valores mobiliários) e cadastro de companhias abertas"
+setores_cvm.csv,cvm,ODbL-1.0,"CVM, dados abertos: cadastro de companhias abertas (setor de atividade, campo SETOR_ATIV)"
 eventos_cvm.csv,cvm,ODbL-1.0,"CVM, dados abertos: formulário de referência (cvm_fre) e avisos aos acionistas (cvm_ipe), com o documento na coluna referencia"
 ativos_b3.csv,b3,fonte pública da B3,B3 (páginas e arquivos públicos)
 eventos_b3.csv,b3,fonte pública da B3,B3 (páginas e arquivos públicos)

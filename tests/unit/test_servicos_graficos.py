@@ -7,7 +7,7 @@ from decimal import Decimal as D
 
 from coir.domain.fiscal import Categoria, MesApurado, ResultadoCategoria
 from coir.servicos import painel
-from coir.servicos.carteira import Agrupamento, LinhaPosicao, distribuicao
+from coir.servicos.carteira import Agrupamento, LinhaPosicao, distribuicao, tickers_com_setor
 
 Z = D(0)
 
@@ -143,3 +143,67 @@ def test_distribuicao_conta_a_parte_as_posicoes_com_custo_zero() -> None:
     assert distribuicao(CARTEIRA, Agrupamento.TIPO).custo_zero == 0
     so_sem_custo = distribuicao([_pos("BBSE3", "Ação", "5", "0")], Agrupamento.CORRETORA)
     assert (so_sem_custo.fatias, so_sem_custo.total, so_sem_custo.custo_zero) == ([], Z, 1)
+
+
+def test_distribuicao_por_setor_acao_e_unit_pelo_setor_e_o_resto_pelo_tipo() -> None:
+    """Por setor (ticker -> setor da CVM, no grupo do COIR):
+    - PETR4 4.500,00 (3.000 na XP + 1.500 na BTG) e UNIP6 1.000,00 em "Petróleo, gás e química":
+      5.500,00;
+    - TAEE11 (unit) 2.000,00 em "Energia elétrica";
+    - MXRF11 5.000,00 pelo tipo, "FII/Fiagro"; BOVA11 500,00, "ETF";
+    - opção comprada PETRA10 300,00 pelo tipo, "Opção" (prêmio, não a ação);
+    - FICT3 700,00 e XPTO4 250,00, ações sem setor encontrado: "Sem setor" 950,00, 2 contadas.
+    Total 14.250,00. Vendidas, termo e custo zero continuam fora, como nos outros agrupamentos."""
+    linhas = [
+        *CARTEIRA,
+        _pos("UNIP6", "Ação", "20", "1000.00", "XP"),
+        _pos("TAEE11", "Unit", "50", "2000.00", "XP"),
+        _pos("PETRA10", "Opção", "1000", "300.00", "XP"),
+        _pos("FICT3", "Ação", "10", "700.00", "XP"),
+        _pos("XPTO4", "Ação", "5", "250.00", "BTG"),
+        _pos("BBSE3", "Ação", "5", "0", "BTG"),  # custo zero: fora, não conta como sem setor
+    ]
+    setores = {"PETR4": "Petróleo, gás e química", "UNIP6": "Petróleo, gás e química",
+               "TAEE11": "Energia elétrica", "MXRF11": "não usado: FII vai pelo tipo"}  # fmt: skip
+    d = distribuicao(linhas, Agrupamento.SETOR, setores=setores)
+    assert [(f.nome, f.custo) for f in d.fatias] == [
+        ("Petróleo, gás e química", D("5500.00")),
+        ("FII/Fiagro", D("5000.00")),
+        ("Energia elétrica", D("2000.00")),
+        ("Sem setor", D("950.00")),
+        ("ETF", D("500.00")),
+        ("Opção", D("300.00")),
+    ]
+    assert d.total == D("14250.00") and sum(f.custo for f in d.fatias) == d.total
+    assert (d.sem_setor, d.vendidas, d.termos, d.custo_zero) == (2, 2, 1, 1)
+    # 5.500 / 14.250 = 0,385964...
+    assert d.fatias[0].fracao.quantize(D("0.0001")) == D("0.3860")
+    # sem a tabela de setores (pacote antigo): toda ação e unit em "Sem setor"
+    sem_tabela = distribuicao(linhas, Agrupamento.SETOR)
+    assert sem_tabela.sem_setor == 6  # as duas linhas de PETR4 (XP e BTG) contam cada uma
+    assert ("Sem setor", D("8450.00")) in [(f.nome, f.custo) for f in sem_tabela.fatias]
+    # nos outros agrupamentos não se conta "sem setor"
+    assert distribuicao(linhas, Agrupamento.ATIVO, setores=setores).sem_setor == 0
+
+
+def test_tickers_com_setor_so_acao_e_unit_compradas() -> None:
+    linhas = [*CARTEIRA, _pos("TAEE11", "Unit", "1", "10"), _pos("PETRA10", "Opção", "1", "1")]
+    # ITUB4 vendida e BBAS3 a termo ficam de fora; MXRF11, BOVA11 e a opção não têm setor
+    assert tickers_com_setor(linhas) == frozenset({"PETR4", "TAEE11"})
+
+
+def test_setor_do_ticker_pelo_cnpj_do_bens_e_direitos() -> None:
+    """O CNPJ é o do Bens e Direitos (o mesmo do Relatório da Declaração) e o setor, o do cadastro
+    de companhias abertas da CVM: PETR4 (Petrobras, "Petróleo e Gás"), ITUB4 (Itaú Unibanco
+    Holding, "Bancos"), TAEE11 (Taesa, "Energia Elétrica"). Ticker desconhecido fica de fora."""
+    from coir import referencias
+    from coir.recursos import pasta_data
+    from coir.servicos.carteira import setores
+
+    pasta = pasta_data()
+    refs, fiscais = referencias.carregar(pasta), referencias.carregar_fiscais(pasta)
+    assert setores(["PETR4", "ITUB4", "TAEE11", "QQQQ3"], refs, fiscais, pasta) == {
+        "PETR4": "Petróleo, gás e química",
+        "ITUB4": "Finanças e seguros",
+        "TAEE11": "Energia elétrica",
+    }
