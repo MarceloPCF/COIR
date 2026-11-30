@@ -79,8 +79,9 @@ def test_texto_da_licenca_vem_dos_metadados() -> None:
     assert "GNU LESSER GENERAL PUBLIC LICENSE" in textos["COPYING.LESSER"]
     assert "GNU GENERAL PUBLIC LICENSE" in textos["COPYING"]  # a LGPL pede as duas
     pdfium = dict(licencas.textos_do_pacote(metadata.distribution("pypdfium2")))
-    # caminho, não só o nome (a pasta da plataforma muda: windows_x64, linux_x64...)
-    assert any(k.startswith("licenses/data/") and k.endswith("/BUILD_LICENSES/freetype.txt")
+    # caminho, não só o nome: até a 5.14 em licenses/data/<plataforma>/BUILD_LICENSES/, desde a
+    # 5.15 em licenses/BUILD_LICENSES/ (as de todas as plataformas juntas)
+    assert any(k.startswith("licenses/") and k.endswith("BUILD_LICENSES/freetype.txt")
                for k in pdfium)  # fmt: skip
     assert licencas.textos_do_pacote(metadata.distribution("proxy-tools")) == []
     assert "proxy-tools" in licencas.carregar().sem_texto  # por isso o texto curado
