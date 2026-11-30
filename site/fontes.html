@@ -395,6 +395,12 @@ fonte (<code>data/eventos_cvm.csv</code> e <code>data/eventos_b3.csv</code>), e 
   <td><code>python -m tools.referencias cvm</code> → <code>fundos_cvm.csv</code></td>
 </tr>
 <tr>
+  <td>CVM, cadastro de companhias abertas, campo <code>SETOR_ATIV</code> (setor de atividade)</td>
+  <td><code>https://dados.cvm.gov.br/dados/CIA_ABERTA/CAD/DADOS/cad_cia_aberta.csv</code> (atualizado todo dia útil)</td>
+  <td>Setor de atividade de cada companhia, por CNPJ, com o texto da CVM. Vale o registro ativo; entre registros da mesma situação, o mais recente. A rosca da Carteira mostra o setor num grupo curto do COIR (<code>setores_grupos.csv</code>, curadoria); a classificação setorial da bolsa não é usada.</td>
+  <td><code>python -m tools.referencias setores</code> → <code>setores_cvm.csv</code></td>
+</tr>
+<tr>
   <td>Banco Central, série 4390 (Selic mensal)</td>
   <td><code>https://api.bcb.gov.br/dados/serie/bcdata.sgs.4390/dados?formato=json</code></td>
   <td>Taxa Selic de cada mês encerrado.</td>

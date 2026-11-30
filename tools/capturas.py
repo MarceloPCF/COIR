@@ -36,6 +36,8 @@ SITE_TELAS = {"painel": "tela-painel.jpg", "apuracao": "tela-apuracao.jpg",
 
 # telas com painel de detalhe: a linha da tabela que a captura abre (texto da linha)
 DETALHE = {"notas": "41004", "darf": "10/2025", "carteira": "PETR4", "opcoes": "VALEQ550"}
+# telas com gráfico de agrupamento escolhido: o botão que a captura aperta antes da foto
+AGRUPAR = {"carteira": "Setor"}
 ESPERA = """() => ![...document.querySelectorAll('.q-spinner, .q-linear-progress--indeterminate')]
     .some(e => e.offsetParent !== null)"""
 
@@ -123,6 +125,10 @@ def _fotografar(pagina: object, porta: int, rota: str, feitas: list[Path]) -> No
         linhas = pagina.locator(".ag-center-cols-container .ag-row")
         linhas.filter(has_text=DETALHE[nome(rota)]).first.click()
         pagina.wait_for_load_state("networkidle")
+    if nome(rota) in AGRUPAR:
+        pagina.locator(".q-btn-toggle .q-btn").filter(has_text=AGRUPAR[nome(rota)]).first.click()
+        pagina.wait_for_load_state("networkidle")
+        pagina.wait_for_timeout(3000)  # a rosca do novo agrupamento
     pagina.wait_for_timeout(800)  # gráficos (ECharts) terminam a animação
     destino = MANUAL / f"{nome(rota)}.png"
     pagina.screenshot(path=destino)
