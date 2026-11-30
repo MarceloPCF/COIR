@@ -102,7 +102,7 @@ jobs:
         run: |
           uv run ruff check .
           uv run pyright
-          uv run pytest -q -m "not golden"
+          uv run pytest -q -m "not golden" -n auto --dist worksteal
 
       - name: Varredura de dados pessoais
         shell: bash

@@ -17,7 +17,8 @@ jobs:
   qualidade:
     name: ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
+    # o Windows é o mais lento (testes de interface); 30 min é a rede de segurança, não a meta
+    timeout-minutes: ${{ matrix.os == 'windows-latest' && 30 || 20 }}
     strategy:
       fail-fast: false
       matrix:
@@ -49,5 +50,7 @@ jobs:
       - name: Pyright
         run: uv run pyright
 
+      # em paralelo, um processo por núcleo (pytest-xdist); worksteal reparte os testes um a um e
+      # redistribui a fila, porque os de interface (test_robustez) levam de 5 a 60 s cada
       - name: Pytest
-        run: uv run pytest -q -m "not golden"
+        run: uv run pytest -q -m "not golden" -n auto --dist worksteal --durations=15

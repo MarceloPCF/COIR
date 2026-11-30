@@ -36,6 +36,7 @@ dev = [
     "pyright>=1.1.390",
     "pytest>=8.3",
     "pytest-asyncio>=1.4.0",
+    "pytest-xdist>=3.8.0",
     "ruff>=0.8",
     "types-pyyaml>=6.0.12.20260906",
 ]

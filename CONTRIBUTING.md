@@ -42,6 +42,10 @@ uv run pyright
 uv run pytest -m "not slow"
 ```
 
+A suíte inteira, como no CI, roda em paralelo (um processo por núcleo, pelo `pytest-xdist`):
+`uv run pytest -m "not golden" -n auto --dist worksteal`. Os testes `golden` (dados reais)
+rodam sem `-n`: medem tempo e montam fixtures caras que cada processo repetiria.
+
 Mensagens de commit no formato `tipo(área): descrição` (`feat`, `fix`, `test`, `docs`,
 `refactor`), em português.
 
