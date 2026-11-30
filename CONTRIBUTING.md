@@ -46,6 +46,11 @@ A suíte inteira, como no CI, roda em paralelo (um processo por núcleo, pelo `p
 `uv run pytest -m "not golden" -n auto --dist worksteal`. Os testes `golden` (dados reais)
 rodam sem `-n`: medem tempo e montam fixtures caras que cada processo repetiria.
 
+Os limites de tempo dos `golden` são em calibrações (`tests/apoio.py`: um trabalho fixo medido na
+hora), não em segundos, para a carga da máquina não derrubar o teste. Para ver os valores medidos
+e recalibrar: `uv run pytest -m golden -o log_cli=true --log-cli-level=INFO` (no Windows, com
+`PYTHONUTF8=1`).
+
 Mensagens de commit no formato `tipo(área): descrição` (`feat`, `fix`, `test`, `docs`,
 `refactor`), em português.
 

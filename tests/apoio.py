@@ -1,10 +1,16 @@
 """Utilidades compartilhadas pelos testes."""
 
+import logging
 import sqlite3
 import tempfile
 import time
+from collections.abc import Iterator
+from contextlib import contextmanager
+from dataclasses import dataclass
 from decimal import Decimal
 from pathlib import Path
+
+_log = logging.getLogger("tests.tempo")
 
 
 def cpf_de_teste(base: str = "529982247") -> str:
@@ -39,7 +45,36 @@ def calibracao() -> float:
         return time.perf_counter() - inicio
 
 
-def em_calibracoes(segundos: float, antes: float, depois: float) -> float:
-    """Os ``segundos`` medidos em unidades de :func:`calibracao`, com a calibração medida logo
-    antes e logo depois da medição (a média das duas acompanha a carga do momento)."""
-    return segundos / ((antes + depois) / 2)
+@dataclass
+class Medicao:
+    """Um tempo medido e a calibração logo antes e logo depois (ver :func:`cronometro`)."""
+
+    o_que: str
+    antes: float
+    segundos: float = 0.0
+    depois: float = 0.0
+
+    @property
+    def calibracoes(self) -> float:
+        """Os segundos em unidades de calibração (a média das duas acompanha a carga)."""
+        return self.segundos / ((self.antes + self.depois) / 2)
+
+    def conferir(self, limite: float) -> None:
+        """Falha se a medição passou de ``limite`` calibrações. O valor vai para o log
+        (``pytest -o log_cli=true --log-cli-level=INFO``), para recalibrar os limites."""
+        resumo = (
+            f"{self.o_que}: {self.segundos:.2f} s = {self.calibracoes:.1f} calibrações "
+            f"(limite {limite}; calibração {self.antes:.3f} s / {self.depois:.3f} s)"
+        )
+        _log.info(resumo)
+        assert self.calibracoes < limite, resumo
+
+
+@contextmanager
+def cronometro(o_que: str) -> Iterator[Medicao]:
+    """Mede o bloco em segundos, com :func:`calibracao` logo antes e logo depois."""
+    medicao = Medicao(o_que, antes=calibracao())
+    inicio = time.perf_counter()
+    yield medicao
+    medicao.segundos = time.perf_counter() - inicio
+    medicao.depois = calibracao()

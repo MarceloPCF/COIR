@@ -262,6 +262,18 @@ async def _mexer_nas_escolhas(user: User, andamento: Andamento, r: Registro, rot
             await andamento.assentar(0.02)
 
 
+async def _esperar_escolhas(user: User, rota: str) -> None:
+    """Espera a tela desenhar alguma escolha. Telas como a Declaração montam o conteúdo num
+    ui.timer depois de abrir; com a máquina carregada, a folga do ``assentar`` acabava antes de o
+    timer disparar e o teste não achava nada para mexer."""
+    tipos = (ui.select, ui.toggle, ui.radio, ui.checkbox, ui.switch, ui.tab, ui.item)
+    for _ in range(300):
+        if any(_da_tela(user, tipo) for tipo in tipos):
+            return
+        await asyncio.sleep(0.05)
+    raise AssertionError(f"{rota}: nenhuma escolha na tela em 15 s")
+
+
 async def _preencher(user: User, andamento: Andamento, r: Registro, rota: str, valor: str,
                      todos: bool = False) -> None:  # fmt: skip
     """Põe o valor em cada campo da tela; com ``todos``, passa antes por toda a lista de valores
@@ -570,6 +582,8 @@ async def test_todas_as_escolhas_abas_e_caixas_de_cada_tela(
     async with user_simulation(lambda: montar(estado)) as user:
         registro.onde = f"{rota} abrir"
         await user.open(rota)
+        if rota in COM_ESCOLHAS:
+            await _esperar_escolhas(user, rota)
         await andamento.assentar(0.05)
         await _mexer_nas_escolhas(user, andamento, registro, rota)
         # e de novo, já com as escolhas mexidas (abas e listas mostram outros campos)

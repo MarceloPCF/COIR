@@ -4,7 +4,6 @@ reproduz exatamente a extração (mesmo candidato do gabarito). Critério de sa�
 O banco é temporário (tmp_path), nunca o coir.db do usuário.
 """
 
-import time
 from datetime import datetime
 from pathlib import Path
 
@@ -18,7 +17,7 @@ from coir.domain.nota import NotaExtraida, OperacaoExtraida
 from coir.parsing.extrair import ResultadoExtracao, extrair_pdf
 from coir.parsing.normalizar import classes_das_series, operacoes
 from coir.servicos.importacao import RelatorioImportacao, arquivos_da_pasta, importar_arquivos
-from tests.apoio import calibracao, em_calibracoes
+from tests.apoio import cronometro
 from tests.golden.conftest import NOTAS_ANONIMIZADAS, SUFIXO_NOTAS, cpf_da_base
 
 pytestmark = pytest.mark.golden
@@ -70,20 +69,12 @@ def test_reimportar_nao_muda_nada_e_e_rapido(
     (sem reler nenhum PDF). O tempo é medido em calibrações (ver LIMITE_REIMPORTAR)."""
     with fabrica() as s:
         antes = repo.contagens(s)
-    cal_antes = calibracao()
-    inicio = time.perf_counter()
-    with fabrica() as s:
+    with cronometro("reimportação") as tempo, fabrica() as s:
         rel = importar_arquivos(s, arquivos, referencias.carregar(), AGORA)
-    segundos = time.perf_counter() - inicio
-    cal_depois = calibracao()
     assert not rel.mudou and rel.arquivos_lidos == [] and rel.rejeitadas == []
     with fabrica() as s:
         assert repo.contagens(s) == antes
-    razao = em_calibracoes(segundos, cal_antes, cal_depois)
-    assert razao < LIMITE_REIMPORTAR, (
-        f"reimportação levou {segundos:.1f} s = {razao:.0f} calibrações "
-        f"(limite {LIMITE_REIMPORTAR}; calibração {cal_antes:.2f} s / {cal_depois:.2f} s)"
-    )
+    tempo.conferir(LIMITE_REIMPORTAR)
 
 
 def test_banco_reproduz_a_extracao(
@@ -106,24 +97,6 @@ def test_banco_reproduz_a_extracao(
     assert [k for k in esperado if lidas[k] != esperado[k]] == []
 
 
-def _gravar(
-    pasta: Path, escolhidos: list[Path], extraidas: dict[str, ResultadoExtracao]
-) -> tuple[RelatorioImportacao, float]:
-    """Grava as notas já extraídas num banco novo e devolve o relatório e os segundos gastos."""
-    banco = pasta / "coir.db"
-    pasta.mkdir(parents=True)
-    migrar(banco, AGORA)
-    with conectar(banco) as f:
-        with f.begin() as s:
-            repo.adicionar_titular(s, cpf_da_base(), "Titular de Teste")
-        inicio = time.perf_counter()
-        with f() as s:
-            rel = importar_arquivos(
-                s, escolhidos, referencias.carregar(), AGORA, extrator=lambda p: extraidas[p.name]
-            )
-        return rel, time.perf_counter() - inicio
-
-
 def test_gravar_500_notas_ja_extraidas_em_segundos(tmp_path: Path, arquivos: list[Path]) -> None:
     """Gravar 500 notas (já extraídas) leva segundos, não minutos. O tempo é medido em
     calibrações (ver LIMITE_GRAVAR_500)."""
@@ -134,12 +107,15 @@ def test_gravar_500_notas_ja_extraidas_em_segundos(tmp_path: Path, arquivos: lis
         escolhidos.append(a)
         if sum(len(r.notas) for r in extraidas.values()) >= 500:
             break
-    cal_antes = calibracao()
-    rel, segundos = _gravar(tmp_path / "banco", escolhidos, extraidas)
-    cal_depois = calibracao()
+    banco = tmp_path / "coir.db"
+    migrar(banco, AGORA)
+    refs = referencias.carregar()
+    with conectar(banco) as f:
+        with f.begin() as s:
+            repo.adicionar_titular(s, cpf_da_base(), "Titular de Teste")
+        with cronometro("gravar 500 notas já extraídas") as tempo, f() as s:
+            rel = importar_arquivos(
+                s, escolhidos, refs, AGORA, extrator=lambda p: extraidas[p.name]
+            )
     assert rel.notas_gravadas >= 500 and rel.rejeitadas == []
-    razao = em_calibracoes(segundos, cal_antes, cal_depois)
-    assert razao < LIMITE_GRAVAR_500, (
-        f"gravar {rel.notas_gravadas} notas levou {segundos:.1f} s = {razao:.0f} calibrações "
-        f"(limite {LIMITE_GRAVAR_500}; calibração {cal_antes:.2f} s / {cal_depois:.2f} s)"
-    )
+    tempo.conferir(LIMITE_GRAVAR_500)
