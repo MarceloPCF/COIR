@@ -13,8 +13,9 @@ Periódicas e Eventuais (IPE), Formulário Cadastral (FCA), cadastro de companhi
 informes mensais de FII e de Fiagro.
 
 - Onde entram: `eventos_cvm.csv` (coluna `origem`: `cvm_fre` ou `cvm_ipe`),
-  `valores_mobiliarios_cvm.csv`, `fundos_cvm.csv`, as linhas de
-  `trocas_ticker.csv` e de `saidas.csv` cuja `fonte` cita a CVM, e as tabelas de
+  `valores_mobiliarios_cvm.csv`, `fundos_cvm.csv`, `setores_cvm.csv`, a coluna `setor_cvm` de
+  `setores_grupos.csv`, as linhas de `trocas_ticker.csv` e de `saidas.csv` cuja `fonte` cita a
+  CVM, e as tabelas de
   `tools/referencias/` (`eventos_cvm_ipe.csv`, `emissores_antigos.csv`, `sem_evento.csv`).
 - Essas linhas, como base de dados derivada, ficam disponíveis sob a mesma ODbL 1.0.
 - A CVM fornece os dados como estão e não responde pelo uso feito deles; a seleção, a
@@ -42,4 +43,5 @@ redistribua sem consultar esses termos.
 
 `ativos.csv`, `opcoes_raiz.csv`, `tipos_ativo.csv`, `parametros_fiscais.csv`, `feriados.csv`,
 `irpf/` e as demais tabelas pequenas são curadoria do projeto, a partir de leis, normas, notas de
-corretagem e avisos das companhias, e seguem a licença do COIR.
+corretagem e avisos das companhias, e seguem a licença do COIR. Em `setores_grupos.csv`, o grupo
+de cada setor (coluna `grupo`) é do COIR; o setor, da CVM.

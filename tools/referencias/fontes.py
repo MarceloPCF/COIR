@@ -272,6 +272,16 @@ def selic(obter: Baixar = baixar) -> list[Mapping[str, str]]:
     return cast(list[Mapping[str, str]], resposta)
 
 
+def setores_cvm(obter: Baixar = baixar) -> list[dict[str, str]]:
+    """Setor de atividade de cada companhia (``SETOR_ATIV`` do cadastro de companhias abertas da
+    CVM). O cadastro é refeito todo dia útil: não vai para o cache. Sem nenhum setor, o formato
+    mudou, e a coleta falha em vez de gravar a tabela vazia."""
+    linhas = cvm.ler_setores(obter(CVM_CADASTRO))
+    if not linhas:
+        raise GeracaoError(f"cadastro de companhias abertas da CVM: {cvm.FORMATO_MUDOU}")
+    return linhas
+
+
 def sufixos_especificacao(pasta: Path) -> set[str]:
     return {r["sufixo"] for r in ler_csv(pasta / "sufixos_especificacao.csv")}
 

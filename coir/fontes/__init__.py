@@ -15,6 +15,7 @@ from coir.fontes.composicao import (
     eventos_e_divergencias,
     instrumentos,
     saidas,
+    setores,
     tickers_por_isin,
     ultimos_negocios,
 )
@@ -57,6 +58,7 @@ __all__ = [
     "proventos",
     "proventos_historicos",
     "saidas",
+    "setores",
     "tickers_por_isin",
     "ultimos_negocios",
     "validar_pacote",

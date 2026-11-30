@@ -1,12 +1,15 @@
 """Cadastros da CVM (dados abertos, ODbL): códigos de negociação das companhias e cotas de FII e
-Fiagro negociadas em bolsa, com o CNPJ e o nome.
+Fiagro negociadas em bolsa, com o CNPJ e o nome, e o setor de atividade de cada companhia.
 
 - ``valores_mobiliarios_cvm.csv``: do FCA (formulário cadastral, tabela ``valor_mobiliario``, de
   2018 em diante), cada código de negociação de ação ou unit em bolsa, com o CNPJ da companhia, a
   razão social (a do cadastro de companhias abertas, ou a do FCA), a espécie e o último ano em que
   o FCA o trouxe;
 - ``fundos_cvm.csv``: dos informes mensais de FII (2016 em diante) e de Fiagro (os doze meses que
-  a CVM mantém), o ISIN da cota negociada em bolsa, com o CNPJ, o nome e o tipo.
+  a CVM mantém), o ISIN da cota negociada em bolsa, com o CNPJ, o nome e o tipo;
+- ``setores_cvm.csv``: do cadastro de companhias abertas (``cad_cia_aberta.csv``, campo
+  ``SETOR_ATIV``), o setor de atividade de cada companhia, por CNPJ, com o texto da CVM. O grupo
+  curto que a rosca da Carteira mostra vem de ``setores_grupos.csv`` (curadoria do COIR).
 
 As tabelas nunca apagam: o FCA e o informe só trazem o que a companhia ou o fundo declara agora, e
 o Bens e Direitos de anos passados usa o que valia na época. A linha mais recente vale.
@@ -24,8 +27,13 @@ from typing import Any
 
 COLUNAS_VALORES = ("ticker", "cnpj", "razao_social", "especie", "visto_ate")
 COLUNAS_FUNDOS = ("isin", "cnpj", "nome", "tipo", "visto_ate")
+COLUNAS_SETORES = ("cnpj", "setor")
 VALORES = "valores_mobiliarios_cvm.csv"
 FUNDOS = "fundos_cvm.csv"
+SETORES = "setores_cvm.csv"
+GRUPOS = "setores_grupos.csv"  # curadoria: setor da CVM -> grupo curto da rosca
+ATIVA = "ATIVO"  # situação do registro em vigor (SIT)
+FORMATO_MUDOU = "sem a coluna SETOR_ATIV ou sem registro na situação ATIVO (o formato mudou?)"
 ESPECIES = {"Ações Ordinárias": "ON", "Ações Preferenciais": "PN", "Units": "UNIT"}
 RE_CODIGO = re.compile(r"[A-Z][A-Z0-9]{3}([3-8]|11)")
 RE_ISIN_COTA = re.compile(
@@ -52,6 +60,44 @@ def razoes_sociais(cadastro: bytes) -> dict[str, str]:
     """CNPJ -> razão social, do cadastro de companhias abertas (``cad_cia_aberta.csv``)."""
     return {_so_digitos(r["CNPJ_CIA"]): r["DENOM_SOCIAL"].strip()
             for r in _ler(cadastro.decode("latin-1")) if r.get("DENOM_SOCIAL")}  # fmt: skip
+
+
+def ler_setores(cadastro: bytes) -> list[dict[str, str]]:
+    """CNPJ -> setor de atividade (``SETOR_ATIV``), do cadastro de companhias abertas. A mesma
+    companhia pode ter mais de um registro (cancelado e refeito): vale o registro ativo e, entre
+    os da mesma situação, o mais recente (``DT_REG``). Companhia sem setor fica de fora.
+
+    Sem nenhum registro ativo, ou sem a coluna do setor, o formato mudou (a CVM trocou o rótulo
+    da situação, por exemplo): devolve vazio, e a coleta falha em vez de escolher calada."""
+    escolhido: dict[str, tuple[tuple[bool, str], str]] = {}
+    for r in _ler(cadastro.decode("latin-1")):
+        setor = " ".join((r.get("SETOR_ATIV") or "").split())
+        cnpj = _so_digitos(r.get("CNPJ_CIA") or "")
+        if not setor or len(cnpj) != 14:
+            continue
+        ordem = ((r.get("SIT") or "").strip() == ATIVA, (r.get("DT_REG") or "").strip())
+        if cnpj not in escolhido or ordem > escolhido[cnpj][0]:
+            escolhido[cnpj] = (ordem, setor)
+    if not any(ativo for (ativo, _), _ in escolhido.values()):
+        return []
+    return [{"cnpj": c, "setor": escolhido[c][1]} for c in sorted(escolhido)]
+
+
+def juntar_setores(anteriores: Iterable[Mapping[str, str]], novas: Iterable[Mapping[str, str]],
+                   ) -> list[dict[str, str]]:  # fmt: skip
+    """O cadastro de hoje vale sobre o anterior (o setor pode mudar); a companhia que saiu do
+    cadastro continua com o último setor conhecido (a tabela nunca apaga)."""
+    todas = {r["cnpj"]: dict(r) for r in anteriores}
+    todas.update({r["cnpj"]: dict(r) for r in novas})
+    return [todas[c] for c in sorted(todas)]
+
+
+def setores_sem_grupo(setores: Iterable[Mapping[str, str]], grupos: Iterable[Mapping[str, str]],
+                      ) -> list[str]:  # fmt: skip
+    """Setores da CVM que ``setores_grupos.csv`` ainda não agrupa (a CVM criou um setor novo): o
+    app mostra o texto da CVM até a curadoria dar o grupo."""
+    conhecidos = {r["setor_cvm"] for r in grupos}
+    return sorted({r["setor"] for r in setores} - conhecidos)
 
 
 def ler_valores(zips_fca: Iterable[bytes], razoes: Mapping[str, str]) -> list[dict[str, str]]:

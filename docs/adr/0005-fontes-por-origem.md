@@ -35,6 +35,8 @@ ou usar só algumas, seria preciso mexer no motor e nos serviços.
   - `eventos_cvm.csv` e `eventos_b3.csv`; o evento que as duas fontes trazem está nos dois;
   - `valores_mobiliarios_cvm.csv` (códigos das companhias) e `fundos_cvm.csv` (cotas de FII e
     Fiagro), dos dados abertos da CVM;
+  - `setores_cvm.csv` (setor de atividade das companhias, do cadastro da CVM), com o grupo curto
+    da curadoria em `setores_grupos.csv`; só a CVM dá o setor;
   - `saidas_b3.csv` passou a `saidas.csv`, porque é curadoria;
   - `pacote.json` lista os arquivos de cada fonte com a licença, tirados de `procedencia.csv`
     (o teste exige que todo arquivo de `data/` esteja lá);
