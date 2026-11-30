@@ -1,4 +1,4 @@
-# Mantém atualizados os SHAs fixados das actions do CI.
+# Mantém atualizados os SHAs fixados das actions do CI e as dependências Python (uv.lock).
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -6,3 +6,13 @@ updates:
     target-branch: main
     schedule:
       interval: monthly
+
+  - package-ecosystem: uv
+    directory: /
+    target-branch: main
+    schedule:
+      interval: monthly
+    groups:
+      # Atualizações menores e de correção num PR só; as maiores vêm uma a uma.
+      menores:
+        update-types: [minor, patch]
