@@ -122,11 +122,11 @@ def creditos_b3(
             if achado is not None and item.credito is None:
                 credito, _, origem = achado
                 item = item.model_copy(update={"credito": credito, "credito_origem": origem})
-            elif achado is not None and achado[1] and item.credito and item.credito < achado[1]:
-                if avisos is not None:
-                    avisos.append(f"JCP de {x.codigo} pago em {x.data:%d/%m/%Y}: crédito informado "
-                                  f"em {item.credito:%d/%m/%Y}, antes da data com "
-                                  f"{achado[1]:%d/%m/%Y} da B3 (confira o informe)")  # fmt: skip
+            elif (avisos is not None and achado is not None and achado[1] and item.credito
+                  and item.credito < achado[1]):  # fmt: skip
+                avisos.append(f"JCP de {x.codigo} pago em {x.data:%d/%m/%Y}: crédito informado "
+                              f"em {item.credito:%d/%m/%Y}, antes da data com "
+                              f"{achado[1]:%d/%m/%Y} da B3 (confira o informe)")  # fmt: skip
         saida.append(item)
     return saida
 
