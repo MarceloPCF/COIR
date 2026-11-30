@@ -278,7 +278,7 @@ def setores_cvm(obter: Baixar = baixar) -> list[dict[str, str]]:
     mudou, e a coleta falha em vez de gravar a tabela vazia."""
     linhas = cvm.ler_setores(obter(CVM_CADASTRO))
     if not linhas:
-        raise GeracaoError("cadastro de companhias abertas da CVM sem a coluna SETOR_ATIV")
+        raise GeracaoError(f"cadastro de companhias abertas da CVM: {cvm.FORMATO_MUDOU}")
     return linhas
 
 

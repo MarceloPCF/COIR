@@ -24,6 +24,7 @@ from coir.db.modelos import Operacao
 from coir.db.sessao import conectar
 from coir.domain.fiscal import Apuracao, PosicaoAtivo, TipoAtivo, Visao
 from coir.parsing.extrair import ResultadoExtracao
+from coir.servicos import carteira as carteira_servico
 from coir.servicos import manutencao
 from coir.servicos.cadastros import adicionar_titular
 from coir.servicos.estado import Estado, Pendencia
@@ -586,6 +587,45 @@ async def test_carteira_rosca_atrasada_nao_cobre_o_agrupamento_escolhido_depois(
         assert isinstance(grade, ui.aggrid)
         tickers = {r["c0"] for r in grade.options["rowData"]}
         assert {f["name"].split()[0] for f in rosca.options["series"][0]["data"]} <= tickers
+
+
+@pytest.mark.asyncio
+async def test_carteira_rosca_por_setor_atrasada_nao_cobre_o_tipo_escolhido_depois(
+    demo: Path,
+) -> None:
+    """Trocar para Setor e logo para Tipo: a busca dos setores, que termina por último, não pode
+    pôr a rosca por setor no lugar da rosca por tipo que ficou escolhida."""
+    estado = _estado(demo)
+    liberar, terminou = threading.Event(), threading.Event()
+    setores = estado.setores
+
+    def setores_lentos(tickers: frozenset[str]) -> dict[str, str]:
+        liberar.wait(10)
+        try:
+            return setores(tickers)
+        finally:
+            terminou.set()
+
+    estado.setores = setores_lentos  # type: ignore[method-assign]
+    async with user_simulation(lambda: montar(estado)) as user:
+        await user.open("/carteira")
+        await user.should_see("Pelo custo de aquisição", retries=ESPERA)
+        [toggle] = user.find(marker="agrupar-distribuicao").elements
+        toggle.set_value("setor")  # type: ignore[attr-defined]
+        await asyncio.sleep(0.3)  # a rosca por setor espera os setores
+        toggle.set_value("tipo")  # type: ignore[attr-defined]
+        await asyncio.sleep(0.3)
+        liberar.set()
+        for _ in range(ESPERA):
+            if terminou.is_set():
+                break
+            await asyncio.sleep(0.1)
+        await asyncio.sleep(0.5)  # a tarefa atrasada volta ao laço da janela
+        await user.should_not_see("no cadastro da CVM (dados abertos)")
+        rosca = user.find(marker="grafico-distribuicao").elements.pop()
+        assert isinstance(rosca, ui.echart)
+        nomes = {f["name"].rsplit("  ", 1)[0] for f in rosca.options["series"][0]["data"]}
+        assert nomes and nomes <= set(carteira_servico.TIPOS.values())
 
 
 @pytest.mark.asyncio

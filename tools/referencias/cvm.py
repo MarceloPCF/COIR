@@ -33,6 +33,7 @@ FUNDOS = "fundos_cvm.csv"
 SETORES = "setores_cvm.csv"
 GRUPOS = "setores_grupos.csv"  # curadoria: setor da CVM -> grupo curto da rosca
 ATIVA = "ATIVO"  # situação do registro em vigor (SIT)
+FORMATO_MUDOU = "sem a coluna SETOR_ATIV ou sem registro na situação ATIVO (o formato mudou?)"
 ESPECIES = {"Ações Ordinárias": "ON", "Ações Preferenciais": "PN", "Units": "UNIT"}
 RE_CODIGO = re.compile(r"[A-Z][A-Z0-9]{3}([3-8]|11)")
 RE_ISIN_COTA = re.compile(
@@ -64,7 +65,10 @@ def razoes_sociais(cadastro: bytes) -> dict[str, str]:
 def ler_setores(cadastro: bytes) -> list[dict[str, str]]:
     """CNPJ -> setor de atividade (``SETOR_ATIV``), do cadastro de companhias abertas. A mesma
     companhia pode ter mais de um registro (cancelado e refeito): vale o registro ativo e, entre
-    os da mesma situação, o mais recente (``DT_REG``). Companhia sem setor fica de fora."""
+    os da mesma situação, o mais recente (``DT_REG``). Companhia sem setor fica de fora.
+
+    Sem nenhum registro ativo, ou sem a coluna do setor, o formato mudou (a CVM trocou o rótulo
+    da situação, por exemplo): devolve vazio, e a coleta falha em vez de escolher calada."""
     escolhido: dict[str, tuple[tuple[bool, str], str]] = {}
     for r in _ler(cadastro.decode("latin-1")):
         setor = " ".join((r.get("SETOR_ATIV") or "").split())
@@ -74,6 +78,8 @@ def ler_setores(cadastro: bytes) -> list[dict[str, str]]:
         ordem = ((r.get("SIT") or "").strip() == ATIVA, (r.get("DT_REG") or "").strip())
         if cnpj not in escolhido or ordem > escolhido[cnpj][0]:
             escolhido[cnpj] = (ordem, setor)
+    if not any(ativo for (ativo, _), _ in escolhido.values()):
+        return []
     return [{"cnpj": c, "setor": escolhido[c][1]} for c in sorted(escolhido)]
 
 

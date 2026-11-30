@@ -7,6 +7,7 @@ O cadastro aqui é fictício, no layout do ``cad_cia_aberta.csv`` (latin-1, sepa
 
 import csv
 import json
+import shutil
 from pathlib import Path
 
 import pytest
@@ -184,3 +185,39 @@ def test_mesmo_setor_em_dois_grupos_falha_alto(tmp_path: Path) -> None:
     )
     with pytest.raises(ConfiguracaoError, match=r"setores_grupos\.csv"):
         fontes.setores(pasta)
+
+
+def test_cadastro_sem_registro_ativo_e_formato_novo() -> None:
+    """Se a CVM trocar o rótulo da situação, nenhum registro sai como ativo: a escolha entre os
+    registros da companhia ficaria calada pela data. A leitura devolve vazio, e a coleta falha."""
+    so_cancelados = _cadastro(
+        f"{CNPJ_A};FICTÍCIA S.A.;2001-05-02;;EM FUNCIONAMENTO;1;Bancos;BOLSA",
+    )
+    assert cvm.ler_setores(so_cancelados) == []
+    with pytest.raises(gerar.GeracaoError, match="ATIVO"):
+        coleta.setores_cvm(lambda url: so_cancelados)
+
+
+def test_setor_do_estado_muda_ao_aplicar_outro_pacote(tmp_path: Path) -> None:
+    """O Estado guarda o setor dos tickers; aplicar um pacote de referências mais novo
+    (``recarregar_referencias``) descarta o guardado e o setor novo aparece na rosca."""
+    from coir.servicos.estado import Estado
+
+    dados = tmp_path / "dados"
+    baixada = dados / "referencias" / "atual"
+    shutil.copytree(pasta_data(), baixada)
+    pacote = json.loads((baixada / "pacote.json").read_text(encoding="utf-8"))
+    pacote["data"] = "2099-01-01"  # mais novo que o da instalação: o app usa o baixado
+    (baixada / "pacote.json").write_text(json.dumps(pacote), encoding="utf-8")
+    estado = Estado(dados / "coir.db")
+    assert estado.pasta_refs == baixada
+    vale = frozenset({"VALE3"})
+    assert estado.setores(vale) == {"VALE3": "Mineração e siderurgia"}  # "Extração Mineral"
+    grupos = (baixada / cvm.GRUPOS).read_text(encoding="utf-8")
+    (baixada / cvm.GRUPOS).write_text(
+        grupos.replace("Extração Mineral,Mineração e siderurgia", "Extração Mineral,Mineração"),
+        encoding="utf-8",
+    )
+    assert estado.setores(vale) == {"VALE3": "Mineração e siderurgia"}  # guardado
+    estado.recarregar_referencias()
+    assert estado.setores(vale) == {"VALE3": "Mineração"}

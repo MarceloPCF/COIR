@@ -184,11 +184,13 @@ def main(argv: list[str] | None = None) -> int:
         print(f"arquivos alterados: {', '.join(mudaram) or 'nenhum'}")
         return 0
     if args.comando == "setores":
-        novas = (cvm.ler_setores(args.cadastro.read_bytes()) if args.cadastro is not None
-                 else fontes.setores_cvm())  # fmt: skip
-        if not novas:
-            print(f"ERRO: {args.cadastro} sem a coluna SETOR_ATIV", file=sys.stderr)
-            return 1
+        if args.cadastro is None:
+            novas = fontes.setores_cvm()  # sem setor, falha com GeracaoError
+        else:
+            novas = cvm.ler_setores(args.cadastro.read_bytes())
+            if not novas:
+                print(f"ERRO: {args.cadastro.name}: {cvm.FORMATO_MUDOU}", file=sys.stderr)
+                return 1
         linhas = cvm.juntar_setores(gerar.ler_csv(args.pasta / cvm.SETORES), novas)
         mudaram = gerar.gravar(args.pasta, {
             cvm.SETORES: gerar.texto_csv(cvm.COLUNAS_SETORES, linhas),

@@ -187,10 +187,13 @@ def distribuicao(
         elif p.custo <= 0:  # o motor não deixa custo negativo na comprada (eventos._acima_do_custo)
             custo_zero += 1
         else:
-            if agrupar is Agrupamento.SETOR:
-                nome = por_setor.get(p.ticker, SEM_SETOR) if p.tipo in COM_SETOR else p.tipo
-                if nome == SEM_SETOR:
+            if agrupar is Agrupamento.SETOR and p.tipo not in COM_SETOR:
+                nome = p.tipo
+            elif agrupar is Agrupamento.SETOR:
+                nome = por_setor.get(p.ticker, "")
+                if not nome:
                     sem_setor += 1
+                    nome = SEM_SETOR
             else:
                 nome = {Agrupamento.ATIVO: p.ticker, Agrupamento.TIPO: p.tipo,
                         Agrupamento.CORRETORA: p.corretora or "Sem corretora"}[agrupar]  # fmt: skip

@@ -248,8 +248,13 @@ def ultimos_negocios(pasta: Path) -> dict[str, date]:
     return saida
 
 
-@_PelosArquivos
 def setores(pasta: Path) -> dict[str, str]:
+    """CNPJ da companhia -> setor (ver ``_setores``); cópia, livre para mudar."""
+    return dict(_setores(pasta))
+
+
+@_PelosArquivos
+def _setores(pasta: Path) -> dict[str, str]:
     """CNPJ da companhia -> setor, para a rosca da Carteira: o grupo curto da curadoria sobre o
     setor de atividade do cadastro de companhias abertas da CVM. O setor que a curadoria ainda
     não agrupa (a CVM criou um novo) fica com o texto da CVM. Só a CVM dá o setor: a
