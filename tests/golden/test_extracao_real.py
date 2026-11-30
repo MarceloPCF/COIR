@@ -3,8 +3,6 @@
 Pulados no CI e onde a pasta de dados não existe. Critério de saída da F2 (docs/PLANO.md §8).
 """
 
-import time
-
 import pytest
 
 from coir import referencias
@@ -22,26 +20,32 @@ from coir.gabarito.exportar import ARQUIVO_MAPA, PASTA_PRIVADA, carregar
 from coir.gabarito.pseudonimos import MapaPseudonimos
 from coir.parsing.extrair import ResultadoExtracao, extrair_pasta
 from coir.parsing.normalizar import classes_das_series, operacoes
+from tests.apoio import Medicao, cronometro
 from tests.golden.conftest import NOTAS_ANONIMIZADAS, SUFIXO_NOTAS
 
 pytestmark = pytest.mark.golden
 NOTAS = NOTAS_ANONIMIZADAS
 GABARITO = dados_dir() / "gabarito"
 CONHECIDAS = GABARITO / "divergencias-conhecidas.csv"  # na pasta de dados, nunca no repositório
+# Limite de tempo em calibrações (tests.apoio.calibracao), não em segundos (antes: 60 s), para a
+# carga da máquina não derrubar o teste. Medido em 30/11/2026 no PC do mantenedor (8 núcleos; a
+# extração usa um processo por núcleo e a calibração só um), livre e com a suíte em 8 processos ao
+# lado: 8 a 18 s, de 40 a 49 calibrações; o limite é cerca de 2x o maior.
+LIMITE_EXTRACAO = 100
 
 
 @pytest.fixture(scope="module")
-def extracao() -> tuple[ResultadoExtracao, float]:
+def extracao() -> tuple[ResultadoExtracao, Medicao]:
     if not NOTAS.is_dir():
         pytest.skip("pasta de notas ausente")
-    inicio = time.perf_counter()
-    res = extrair_pasta(NOTAS, SUFIXO_NOTAS)
-    return res, time.perf_counter() - inicio
+    with cronometro("extrair todas as notas") as tempo:
+        res = extrair_pasta(NOTAS, SUFIXO_NOTAS)
+    return res, tempo
 
 
 @pytest.fixture(scope="module")
 def normalizadas(
-    extracao: tuple[ResultadoExtracao, float],
+    extracao: tuple[ResultadoExtracao, Medicao],
 ) -> list[tuple[NotaExtraida, list[OperacaoExtraida]]]:
     res, _ = extracao
     refs = referencias.carregar()
@@ -49,8 +53,10 @@ def normalizadas(
     return [(n, operacoes(n, refs, series)) for n in res.notas]
 
 
-def test_todas_as_notas_extraidas_e_conciliadas(extracao: tuple[ResultadoExtracao, float]) -> None:
-    res, segundos = extracao
+def test_todas_as_notas_extraidas_e_conciliadas(
+    extracao: tuple[ResultadoExtracao, Medicao],
+) -> None:
+    res, tempo = extracao
     assert len(res.notas) == 2034
     assert res.rejeitadas == []
     # o XP_NC_2024_11 baixado de novo em 2026 traz também a página BM&F do mês; a nota de opção
@@ -58,7 +64,7 @@ def test_todas_as_notas_extraidas_e_conciliadas(extracao: tuple[ResultadoExtraca
     esperados = ("opção flexível", "repetida (idêntica)")
     assert [a for a in res.avisos if not any(e in a for e in esperados)] == []
     assert sum("repetida (idêntica)" in a for a in res.avisos) == 1
-    assert segundos < 60
+    tempo.conferir(LIMITE_EXTRACAO)
     if not CONHECIDAS.is_file():
         pytest.skip("divergencias-conhecidas.csv ausente na pasta do gabarito")
     conhecidas = {(e.nota, e.data) for e in carregar_explicacoes(CONHECIDAS)}

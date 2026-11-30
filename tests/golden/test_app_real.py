@@ -5,7 +5,6 @@ Roda numa CÓPIA do coir.db do usuário, com as planilhas da B3 importadas (conf
 nem grava o banco real.
 """
 
-import time
 from datetime import datetime
 from pathlib import Path
 
@@ -16,9 +15,15 @@ from coir.config import VAR_CONFIG
 from coir.domain.fiscal import Visao
 from coir.servicos.estado import Estado
 from coir.ui.app import INICIO, TELAS, montar
+from tests.apoio import cronometro
 
 pytestmark = [pytest.mark.golden, pytest.mark.slow]
 AGORA = datetime(2026, 10, 17, 12, 0, 0)
+# Limites de tempo em calibrações (tests.apoio.calibracao), não em segundos (antes: 60 s e 0,5 s),
+# para a carga da máquina não derrubar o teste. Medidos em 30/11/2026 no PC do mantenedor, livre e
+# com a suíte em 8 processos ao lado: os segundos dobram com a carga, a razão não.
+LIMITE_APURACAO_INICIAL = 40  # medido: 11 a 13,5 (2,1 a 4,5 s)
+LIMITE_DO_CACHE = 1  # medido: 0,0 (milissegundos); recalcular custa o da apuração, 11 ou mais
 
 
 def _estado(banco: Path) -> Estado:
@@ -29,10 +34,9 @@ def _estado(banco: Path) -> Estado:
 
 def test_dados_de_todas_as_telas_em_todos_os_anos(copia: Path) -> None:
     estado = _estado(copia)
-    inicio = time.perf_counter()
-    estado.apuracao(AGORA.date())
-    apuracao_inicial = time.perf_counter() - inicio
-    assert apuracao_inicial < 60, f"apuração inicial levou {apuracao_inicial:.1f} s"
+    with cronometro("apuração inicial") as tempo:
+        estado.apuracao(AGORA.date())
+    tempo.conferir(LIMITE_APURACAO_INICIAL)
     for titular in estado.titulares():
         estado.titular = titular.id
         for ano in estado.anos(AGORA.date()):
@@ -51,10 +55,10 @@ def test_dados_de_todas_as_telas_em_todos_os_anos(copia: Path) -> None:
                 estado.dados_relatorio()
         estado.proventos()
         estado.conciliacoes()
-    inicio = time.perf_counter()
-    estado.livro()
-    estado.darfs()
-    assert time.perf_counter() - inicio < 0.5  # do cache
+    with cronometro("livro e DARFs do cache") as tempo:
+        estado.livro()
+        estado.darfs()
+    tempo.conferir(LIMITE_DO_CACHE)  # recalcular passa longe
 
 
 # o que cada tela mostra depois de carregar (o rótulo do menu não serve: está sempre na tela)
