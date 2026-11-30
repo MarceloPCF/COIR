@@ -43,7 +43,7 @@ jobs:
         run: uv sync --locked
 
       - name: Testes
-        run: uv run pytest -q -m "not golden"
+        run: uv run pytest -q -m "not golden" -n auto --dist worksteal
 
       - name: Versão do programa (= tag, quando houver)
         id: versao
