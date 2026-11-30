@@ -2,10 +2,12 @@
 importação das planilhas da B3, sem navegador e sem dados reais."""
 
 import asyncio
+import json
 import threading
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
+from typing import Any
 
 import pytest
 from nicegui import ui
@@ -13,14 +15,17 @@ from nicegui.elements.upload_files import SmallFileUpload
 from nicegui.testing.user_simulation import user_simulation
 
 from coir.domain.fiscal import Categoria, TipoEvento
+from coir.domain.proventos import TipoProvento
 from coir.servicos import eventos, outros_custos
 from coir.servicos.b3 import importar_planilhas
 from coir.servicos.cadastros import adicionar_titular
+from coir.ui import mascara, tema
 from coir.ui.app import montar
 from coir.ui.telas.opcoes import do_ano
+from coir.ui.telas.proventos import CARTOES, SERIES
 from tests.apoio import cpf_de_teste
 from tests.unit.test_importador_b3 import CAB_ACOES, CAB_MOV, CAB_OPCOES, movimentacao, planilha
-from tests.unit.ui.test_telas import AGORA, ESPERA, _estado
+from tests.unit.ui.test_telas import AGORA, ESPERA, _cores_fixas, _estado
 from tools.banco_demo import criar
 
 
@@ -91,6 +96,87 @@ async def test_proventos_cartoes_grafico_e_tabela(tmp_path: Path) -> None:
         assert [r["c1"] for r in grade.options["rowData"]] == ["PETR4", "PETR4"]
         grafico = user.find(marker="grafico-proventos").elements.pop()
         assert isinstance(grafico, ui.echart)
+
+
+@pytest.mark.asyncio
+async def test_proventos_grafico_segue_o_tema_da_janela(
+    tmp_path: Path, configuracao_temporaria: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Como no Painel e na Carteira: textos, eixos, dica e séries com a cor do tema que a janela
+    mostra (tema.cor_js), e trocar o tema no topo redesenha o gráfico. Toda espécie de provento
+    dos cartões tem a sua série, inclusive os ETFs, e a legenda só lista as que o ano tem."""
+    assert {tipo for tipo, _ in CARTOES} <= {tipo for tipo, _ in SERIES}
+    assert all(":color" in cor or cor["color"] in tema.CORES_GRAFICO for _, cor in SERIES)
+    estado = _estado(tmp_path / "coir.db")
+    estado.preparar(AGORA)
+    adicionar_titular(estado.banco, cpf_de_teste(), "Titular")
+    importar_planilhas(estado.banco, [movimentacao(tmp_path)], 1, AGORA)
+    proventos = estado.proventos
+
+    def com_etf() -> tuple[list[Any], list[str]]:
+        """O ano da planilha de teste só tem dividendo (o JCP sem valor vira aviso): entra um
+        rendimento de ETF, que antes ficava fora das barras."""
+        lista, avisos = proventos()
+        dividendo = next(p for p in lista if p.tipo is TipoProvento.DIVIDENDO)
+        etf = dividendo.model_copy(update={"tipo": TipoProvento.RENDIMENTO_ETF,
+                                           "codigo": "ZZZZ11", "origem": "teste"})  # fmt: skip
+        return [*lista, etf], avisos
+
+    estado.proventos = com_etf  # type: ignore[method-assign]
+    redesenhados: list[ui.echart] = []
+    atualizar = ui.echart.update
+
+    def espiar(self: ui.echart) -> None:
+        redesenhados.append(self)
+        atualizar(self)
+
+    monkeypatch.setattr(ui.echart, "update", espiar)
+    async with user_simulation(lambda: montar(estado)) as user:
+        await user.open("/proventos")
+        await user.should_see("Dividendos · isentos (09)", retries=ESPERA)
+        grafico = user.find(marker="grafico-proventos").elements.pop()
+        assert isinstance(grafico, ui.echart)
+        o = grafico.options
+        eixo = tema.cor_js("eixo")
+        assert o["legend"]["textStyle"][":color"] == eixo
+        assert o["xAxis"]["axisLabel"][":color"] == o["yAxis"]["axisLabel"][":color"] == eixo
+        assert o["yAxis"]["splitLine"]["lineStyle"][":color"] == tema.cor_js("linha")
+        assert o["tooltip"][":backgroundColor"] == tema.cor_js("superficie")
+        assert o["tooltip"]["textStyle"][":color"] == tema.cor_js("tinta")
+        # uma série por espécie que o ano tem; o ETF, sem par na paleta, com a cor da série de
+        # gráficos do tema
+        assert [s["name"] for s in o["series"]] == ["Dividendo", "Rendimento de ETF"]
+        dividendo, etf = (s["itemStyle"] for s in o["series"])
+        assert dividendo == {":color": tema.cor_js("caneta")}
+        assert etf["color"] in tema.CORES_GRAFICO
+        assert sum(o["series"][1]["data"]) == 50.0  # o dividendo copiado
+        assert not _cores_fixas({k: v for k, v in o.items() if k != "series"})
+        redesenhados.clear()
+        user.find(marker="alternar-tema").click()
+        assert grafico in redesenhados
+    assert json.loads(configuracao_temporaria.read_text(encoding="utf-8"))["tema"] == "escuro"
+
+
+@pytest.mark.asyncio
+async def test_proventos_grafico_esconde_o_dinheiro(
+    tmp_path: Path, configuracao_temporaria: Path
+) -> None:
+    """Olho fechado: eixo de valores e dica com a máscara, sem perder as cores do tema."""
+    configuracao_temporaria.write_text(json.dumps({mascara.CHAVE: "sim"}), encoding="utf-8")
+    estado = _estado(tmp_path / "coir.db")
+    estado.preparar(AGORA)
+    adicionar_titular(estado.banco, cpf_de_teste(), "Titular")
+    importar_planilhas(estado.banco, [movimentacao(tmp_path)], 1, AGORA)
+    async with user_simulation(lambda: montar(estado)) as user:
+        await user.open("/proventos")
+        await user.should_see("Dividendos · isentos (09)", retries=ESPERA)
+        grafico = user.find(marker="grafico-proventos").elements.pop()
+        assert isinstance(grafico, ui.echart)
+        o = grafico.options
+        assert o["yAxis"]["axisLabel"][":formatter"] == f"() => '{mascara.MASCARA}'"
+        assert o["tooltip"][":valueFormatter"] == f"() => '{mascara.MASCARA}'"
+        assert o["yAxis"]["axisLabel"][":color"] == tema.cor_js("eixo")
+        assert o["tooltip"][":backgroundColor"] == tema.cor_js("superficie")
 
 
 @pytest.mark.asyncio

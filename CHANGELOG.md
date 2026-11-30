@@ -15,6 +15,11 @@ O formato deste arquivo segue o [Keep a Changelog](https://keepachangelog.com/pt
 - **Resultado acumulado no Painel**: o gráfico mês a mês agora empilha o resultado de cada categoria (comum, day trade, FII), com o ganho isento à parte (ações até o limite e PME), e traz a linha do resultado acumulado. Escolha **Ano escolhido** ou **Desde o início** (todos os anos). Clique na legenda para esconder ou mostrar uma série. O gráfico acompanha o tema claro ou escuro, inclusive quando ele é trocado com a tela aberta.
 - **Distribuição da carteira**: a tela Carteira ganhou uma rosca que reparte a carteira pelo **custo de aquisição**, o mesmo da grade. Ela agrupa por ativo, tipo ou corretora. Os dez maiores aparecem separados e o resto fica em "Outros". Posições vendidas, termos a liquidar e posições com custo zero (direito recebido ou bonificação sem valor atribuído) ficam fora do gráfico, com aviso. Não usa cotação de mercado. A rosca também acompanha o tema claro ou escuro.
 
+### Corrigido
+- **Gráfico de Proventos no tema escuro**: os meses, os valores, a legenda e a dica do gráfico usavam as cores do tema claro e ficavam apagados no escuro. Agora o gráfico acompanha o tema claro ou escuro, como os do Painel e da Carteira, inclusive quando ele é trocado com a tela aberta.
+- **Números do eixo do gráfico de Proventos**: os valores saem no formato brasileiro (1.000 em vez de 1,000), como no Painel.
+- **Rendimentos de ETF no gráfico de Proventos**: os rendimentos de ETF e de ETF de renda fixa apareciam nos cartões e na tabela, mas ficavam fora das barras do gráfico. Agora cada um aparece com a sua cor, na legenda e nas barras. A legenda lista só as espécies de provento que o ano tem.
+
 ## [3.1.5] - 2026-11-26
 
 ### Adicionado

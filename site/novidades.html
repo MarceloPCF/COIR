@@ -54,6 +54,14 @@ footer{max-width:980px;margin:0 auto;padding:0 20px 40px;font-size:14px;color:#6
 <li><strong>Distribuição da carteira</strong>: a tela Carteira ganhou uma rosca que reparte a carteira pelo <strong>custo de aquisição</strong>, o mesmo da grade. Ela agrupa por ativo, tipo ou corretora. Os dez maiores aparecem separados e o resto fica em "Outros". Posições vendidas, termos a liquidar e posições com custo zero (direito recebido ou bonificação sem valor atribuído) ficam fora do gráfico, com aviso. Não usa cotação de mercado. A rosca também acompanha o tema claro ou escuro.</li>
 </ul>
 
+<h3 id="corrigido">Corrigido</h3>
+
+<ul>
+<li><strong>Gráfico de Proventos no tema escuro</strong>: os meses, os valores, a legenda e a dica do gráfico usavam as cores do tema claro e ficavam apagados no escuro. Agora o gráfico acompanha o tema claro ou escuro, como os do Painel e da Carteira, inclusive quando ele é trocado com a tela aberta.</li>
+<li><strong>Números do eixo do gráfico de Proventos</strong>: os valores saem no formato brasileiro (1.000 em vez de 1,000), como no Painel.</li>
+<li><strong>Rendimentos de ETF no gráfico de Proventos</strong>: os rendimentos de ETF e de ETF de renda fixa apareciam nos cartões e na tabela, mas ficavam fora das barras do gráfico. Agora cada um aparece com a sua cor, na legenda e nas barras. A legenda lista só as espécies de provento que o ano tem.</li>
+</ul>
+
 <h2 id="315-2026-11-26">[3.1.5] - 2026-11-26</h2>
 
 <h3 id="adicionado-2">Adicionado</h3>
@@ -74,7 +82,7 @@ footer{max-width:980px;margin:0 auto;padding:0 20px 40px;font-size:14px;color:#6
 <li><strong>Ordem dos negócios no mesmo pregão</strong>: entre notas diferentes do mesmo dia, vale a ordem do número da nota e dos negócios impressos, e não a ordem em que as notas foram importadas. Muda só quem vendeu, em notas diferentes do mesmo dia, mais do que tinha.</li>
 </ul>
 
-<h3 id="corrigido">Corrigido</h3>
+<h3 id="corrigido-2">Corrigido</h3>
 
 <ul>
 <li><strong>Nota aberta pelo endereço</strong>: uma nota de um ano sem outras notas não aparecia na tela Notas.</li>
@@ -116,7 +124,7 @@ footer{max-width:980px;margin:0 auto;padding:0 20px 40px;font-size:14px;color:#6
 <li><strong>Pacote de referências no formato 3</strong>: cada origem tem os seus arquivos. Os eventos ficam em <code>eventos_cvm.csv</code> e <code>eventos_b3.csv</code>, e a tabela de saídas passa a se chamar <code>saidas.csv</code>. O <code>pacote.json</code> lista as fontes e as licenças. O COIR aceita pacotes dos formatos 2 e 3, com o mesmo resultado.</li>
 </ul>
 
-<h3 id="corrigido-2">Corrigido</h3>
+<h3 id="corrigido-3">Corrigido</h3>
 
 <ul>
 <li><strong>CNPJ de ticker antigo no Bens e Direitos</strong>: quando o código de um ativo antigo passou depois para outra empresa, a declaração saía com o CNPJ da empresa nova. Era o caso de EMBR3 (saía o CNPJ da Embrast, não o da Embraer), JBSS3, TRPL3 e TRPL4 (que ainda saíam como FII) e ENAT3. TUPY3 saía com o CNPJ de uma filial. Agora vale o CNPJ da companhia que declarou o ticker à CVM. Confira a declaração de quem teve esses ativos.</li>
@@ -145,7 +153,7 @@ footer{max-width:980px;margin:0 auto;padding:0 20px 40px;font-size:14px;color:#6
 <li><strong>Day trade entre corretoras antes de 28/07/2010</strong>: compra numa corretora e venda em outra no mesmo dia deixa de ser day trade também nesse período, como já era depois dele. Pela norma da época (IN SRF 25/2001 art. 31 §6º), a operação encerrada em outra instituição, com liquidação física, não era day trade. Só afeta meses já decaídos; pode mudar o prejuízo e o preço médio transportados de quem tem notas daquele tempo.</li>
 </ul>
 
-<h3 id="corrigido-3">Corrigido</h3>
+<h3 id="corrigido-4">Corrigido</h3>
 
 <ul>
 <li><strong>Direito de subscrição exercido</strong>: o custo pago pelo direito comprado em bolsa passa a entrar no custo das ações subscritas (antes ele se perdia, e a venda das ações pagava imposto a mais; o direito ficava para sempre na carteira). O direito usado sai sem resultado, o recibo de subscrição entra pelo valor pago mais o custo dos direitos e, quando as ações são creditadas, o recibo vira ação com o mesmo custo. O recibo vendido antes disso sai com o custo certo, e não mais com custo zero. As ações novas só entram no preço médio das antigas na data em que são creditadas.</li>
@@ -205,7 +213,7 @@ Os links estão no alto da tela <strong>Suporte</strong>, no rodapé do site e n
 <li><strong>Manual:</strong> imagens de todas as telas refeitas com a versão atual, e as páginas de Eventos, Apuração, Carteira, Importar e Configurações descrevem o que entrou nesta versão (avisos e propostas da aba A conferir, soma do limite com o day trade, resultado por ativo, termo em aberto, corretora sem perfil, licença e o botão <strong>Como faço?</strong>).</li>
 </ul>
 
-<h3 id="corrigido-4">Corrigido</h3>
+<h3 id="corrigido-5">Corrigido</h3>
 
 <ul>
 <li><strong>Avisos de licença de terceiros completos no pacote</strong>: o <code>AVISOS-DE-TERCEIROS.txt</code> trazia só nome e licença das bibliotecas, incluía ferramentas de desenvolvimento que não vão no .zip e deixava de fora o que não é pacote Python. Agora traz o texto integral de cada licença, com os avisos de copyright, de tudo o que vai no .zip e só disso: bibliotecas Python, o próprio Python e as bibliotecas que ele incorpora (OpenSSL, SQLite, zlib...), o runtime da Microsoft, o carregador do PyInstaller, o WebView2, os JavaScript e as fontes da interface (Vue, Quasar, AG Grid, ECharts, Material Icons, Roboto...). A montagem do pacote falha se algum arquivo ficar sem licença declarada.</li>
@@ -306,7 +314,7 @@ ano do item (a DARF em atraso mais antiga, o ano mais recente com aviso). O cart
 Painel mostra a mesma lista.</li>
 </ul>
 
-<h3 id="corrigido-5">Corrigido</h3>
+<h3 id="corrigido-6">Corrigido</h3>
 
 <ul>
 <li><strong>Notas da Clear de 2026 recusadas</strong> com "página sem perfil de corretora conhecido": o
@@ -346,7 +354,7 @@ vez: um evento só é recusado se criar pendência nova.</li>
 
 <h2 id="301-2026-10-27">[3.0.1] - 2026-10-27</h2>
 
-<h3 id="corrigido-6">Corrigido</h3>
+<h3 id="corrigido-7">Corrigido</h3>
 
 <ul>
 <li><strong>A janela não abria</strong> depois de extrair o <code>.zip</code> baixado: o Windows marca cada arquivo
@@ -430,7 +438,7 @@ da v2 (todas são correções da v2):
 
 <p>Os resultados foram comparados com os da versão 2.1.1 em todas as notas de teste (XP, BTG e Rico), valor por valor, e no Excel em uma amostra de notas de todos os anos e corretoras.</p>
 
-<h3 id="corrigido-7">Corrigido</h3>
+<h3 id="corrigido-8">Corrigido</h3>
 
 <ul>
 <li>Preenchimento de células vazias com <code>fillna(..., inplace=True)</code> em uma coluna trocado por atribuição. No pandas 3 a forma antiga não altera nada e os valores vazios das taxas continuariam vazios. (@tommmdl)</li>
@@ -452,7 +460,7 @@ da v2 (todas são correções da v2):
 
 <p>Correção de instalação: uma instalação nova da 2.1.0 falhava por incompatibilidade de bibliotecas. Nenhuma alteração no código do programa.</p>
 
-<h3 id="corrigido-8">Corrigido</h3>
+<h3 id="corrigido-9">Corrigido</h3>
 
 <ul>
 <li><code>requirements.txt</code> fixa <code>numpy==1.23.5</code> e <code>setuptools==69.5.1</code>. Sem isso o pip instalava o numpy 2.x, incompatível com o pandas 1.3.3, e o setuptools 81 ou superior, que não traz o <code>pkg_resources</code> usado pelo tabula-py 2.3.0.</li>
