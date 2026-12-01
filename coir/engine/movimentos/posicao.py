@@ -4,7 +4,7 @@
 (PME) e exercício de opção."""
 
 from datetime import date
-from decimal import ROUND_FLOOR, Decimal
+from decimal import ROUND_FLOOR, ROUND_HALF_UP, Decimal
 
 from coir.domain.fiscal import (
     ZERO,
@@ -131,13 +131,19 @@ def _aplicar_parte(
     # IN 1.585 art. 59 §2º IV: a isenção não se aplica à alienação por exercício de opção; o valor
     # continua na soma do limite (critério do COIR de 15/10/2026, leitura conservadora)
     isentavel = acao and o.op.mercado not in MERCADOS_EXERCICIO
-    # venda a descoberto (leitura A1, critério do COIR de 15/10/2026, sem norma específica): o
-    # resultado sai na recompra, mas o limite de isenção é o do mês da venda
+    # venda a descoberto: resultado na recompra (IN RFB 1.585/2015 art. 76; Lei 15.265/2025 art.
+    # 29), limite de isenção do mês da venda (leitura A1, critério do COIR de 15/10/2026); vendas
+    # a descoberto em meses diferentes repartem o resultado na proporção da quantidade vendida
+    # em cada mês (critério proporcional, decisão do usuário de 01/12/2026)
     mes_limite = pos.descoberto_desde if o.op.cv == "C" and pos.quantidade < 0 else None
+    limites: tuple[tuple[date, Decimal], ...] = ()
     pme = False
     if o.op.cv == "C":
         antes = pos.quantidade
+        partes = pos.cobrir_descoberto(p.quantidade)
         baixa = pos.comprar(p.quantidade, p.valor)
+        # só o resultado isentável precisa do limite de cada mês (opção, FII etc.: nunca isentos)
+        limites = _repartir(baixa.resultado, partes) if isentavel else ()
         _lote_pme(pos, o.op, dia, p.quantidade, p.valor, antes)
         venda_acao = ZERO
         if pos.quantidade >= 0:
@@ -159,6 +165,7 @@ def _aplicar_parte(
             raise MotorError(f"{dia}: venda de {o.op.ticker} na data da liquidação do termo maior "
                              f"que a posição ({pos.quantidade})")  # fmt: skip
         venda_acao = p.bruto if acao and not pme else ZERO
+        pos.abrir_descoberto(dia, antes)
         if pos.quantidade < 0 and not ja_vendida:
             pos.descoberto_desde = dia
             if (
@@ -183,8 +190,22 @@ def _aplicar_parte(
                     categoria=_categoria(o.op.tipo, day_trade=False), cv=o.op.cv,
                     quantidade=p.quantidade, valor=p.valor, custos=p.custos, baixa=baixa,
                     venda_acao=venda_acao, isentavel=isentavel and not pme and not termo,
-                    mes_limite=mes_limite, isento_pme=pme, base_irrf=base_irrf,
+                    mes_limite=mes_limite, limites=limites, isento_pme=pme,
+                    base_irrf=base_irrf,
                     grupo=Grupo.TERMO if termo else None)  # fmt: skip
+
+
+def _repartir(resultado: Decimal, partes: dict[date, Decimal]) -> tuple[tuple[date, Decimal], ...]:
+    """O resultado da recompra por mês da venda a descoberto, em centavos (a última parte leva o
+    resto, para a soma bater). Um mês só: vazio (vale o `mes_limite`)."""
+    if len(partes) < 2:
+        return ()
+    meses = sorted(partes)
+    centavo = Decimal("0.01")
+    saida = [(mes, (resultado * partes[mes]).quantize(centavo, rounding=ROUND_HALF_UP))
+             for mes in meses[:-1]]  # fmt: skip
+    saida.append((meses[-1], resultado - sum((v for _, v in saida), ZERO)))
+    return tuple(saida)
 
 
 def _lote_pme(pos: Posicao, op: OperacaoMotor, dia: date, quantidade: Decimal, valor: Decimal,

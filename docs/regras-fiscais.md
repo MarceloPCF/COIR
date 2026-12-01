@@ -152,9 +152,14 @@ Respostas do usuário e pareceres do `especialista-fiscal-b3`; todos os valores 
   - Venda a descoberto: resultado na recompra (IN RFB 1.585/2015 art. 76; Lei 13.043/2014 art. 9º
     até 2025; Lei 15.265/2025 art. 29 §§1º, 2º e 4º desde 2026); limite de isenção do mês da venda
     (critério do COIR, leitura A1; correção da fonte pelo parecer do especialista de 19/11/2026).
-    A tela Simulação aceita a venda a descoberto (posição do titular), com avisos próprios; recusa a
-    de direito de subscrição e a nova venda a descoberto em outro mês antes da recompra (pendente:
-    o motor usa só o mês da primeira venda para o limite da recompra inteira).
+    Vendas a descoberto em meses diferentes antes da recompra: o resultado da recompra se reparte
+    entre os meses das vendas na proporção da quantidade vendida a descoberto em cada mês (com a
+    receita média), e cada parte é isenta ou tributada pelo limite do seu mês; a recompra parcial
+    mantém a proporção do que resta (critério proporcional do especialista, escolhido pelo
+    usuário em 01/12/2026; antes, a recompra inteira usava só o mês da primeira venda). Casos em
+    `tests/fiscal_cases/test_venda_descoberto_meses.py`. A tela Simulação aceita a venda a
+    descoberto (posição do titular), com avisos próprios; recusa a de direito de subscrição e o
+    evento corporativo sobre a posição vendida.
 - **Ativo isolado (falta um evento; decisões do usuário de 03/11/2026, parecer do especialista):**
   quando o livro de um ativo não fecha (ex.: exercício maior que a série, evento sem posição), o
   ativo sai do cálculo a partir desse dia e o resto da apuração segue. Não é regra da IN, é

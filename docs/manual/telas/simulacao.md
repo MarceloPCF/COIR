@@ -69,6 +69,9 @@ com ações alugadas. A simulação apura como nas notas reais:
 - o valor da venda de ações já conta no limite de R$ 20 mil do **mês da venda**, e é esse mês que
   decide a isenção do ganho da recompra (critério do COIR, sem norma específica sobre o mês). A
   venda a descoberto pode, assim, tornar tributáveis as outras vendas de ações do mês;
+- com vendas a descoberto em meses diferentes antes da recompra, o ganho da recompra se reparte
+  entre esses meses na proporção da quantidade vendida a descoberto em cada um, e cada parte é
+  isenta ou tributada pelo limite do seu mês (critério do COIR);
 - recompra no mesmo dia e na mesma corretora é **day trade**, não venda a descoberto;
 - posição vendida em 31/12 vai para Dívidas e ônus reais, código 16, pelo valor recebido;
 - a taxa do aluguel não reduz o ganho de pessoa física (SC Cosit 42/2020): não a inclua nos
@@ -84,7 +87,7 @@ para a liquidação.
 ## O que fica fora
 
 Opções, futuros, ETF de renda fixa, fundos de alíquota zero e FIDC; venda a descoberto de direito
-de subscrição; nova venda a descoberto em outro mês, ou evento corporativo, antes da recompra; ativo sem tipo nas tabelas
+de subscrição; evento corporativo sobre a posição vendida antes da recompra; ativo sem tipo nas tabelas
 ou com pendência na tela Eventos. A tela não
 busca cotações, não envia ordens e não sugere preço, quantidade nem data.
 
