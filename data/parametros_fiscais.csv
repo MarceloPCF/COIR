@@ -38,6 +38,7 @@ fiagro_rendimento_isento,false,2021-03-29,2021-06-10,Lei 14.130/2021 (cria o Fia
 fiagro_rendimento_isento,true,2021-06-11,,"Lei 11.033/2004 art. 3º III (red. Lei 14.130/2021 art. 4º; veto derrubado, DOU 11/06/2021)"
 fii_isencao_minimo_cotistas,50,2005-11-22,2023-12-31,Lei 11.033/2004 art. 3º parágrafo único I (red. Lei 11.196/2005 art. 125)
 fii_isencao_minimo_cotistas,100,2024-01-01,,Lei 11.033/2004 art. 3º §1º I e III (red. Lei 14.754/2023 art. 41; enquadramento até 30/06/2024): 100 cotistas e o grupo de pessoas ligadas sem 30% ou mais das cotas
+aliquota_irrf_rendimento_fii,0.20,1999-01-20,,"Lei 8.668/1993 art. 17 (red. Lei 9.779/1999) e art. 20-C (Fiagro, Lei 14.130/2021): IRRF de 20% sobre os rendimentos distribuídos, exclusivo para a pessoa física (art. 19 II); só sem a isenção da Lei 11.033/2004 art. 3º III"
 obrigatoriedade_bolsa_criterio,qualquer_operacao,2015-01-01,2021-12-31,"IN RFB anuais da DIRPF, exercícios 2016 a 2022, art. 2º III: quem realizou operações em bolsa (qualquer valor) declara; o parâmetro vale pelo ano-calendário"
 obrigatoriedade_bolsa_criterio,vendas_ou_ganho,2022-01-01,,"IN RFB anuais da DIRPF desde o exercício 2023, art. 2º IV a e b: alienações em bolsa acima do limite no ano ou ganhos líquidos sujeitos ao imposto; o parâmetro vale pelo ano-calendário"
 obrigatoriedade_bolsa_vendas,40000.00,2022-01-01,,"IN RFB anuais da DIRPF desde o exercício 2023, art. 2º IV a (soma das alienações em bolsa no ano-calendário)"

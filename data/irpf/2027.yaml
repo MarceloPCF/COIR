@@ -188,6 +188,12 @@ exclusivos:
       por_fonte: true
       parcial: true  # o código também recebe rendimentos fora da bolsa
       nota: "Lei 13.043/2014 art. 2º §4º; IN RFB 1.585/2015 arts. 29 III e 30 II (exclusiva na fonte, retida pelo administrador); pelo líquido; parecer de 16/11/2026"
+    - chave: rendimento_fii_nao_isento
+      codigo: "06"
+      descricao: "Rendimentos de aplicações financeiras (rendimentos de FII e Fiagro sem isenção)"
+      por_fonte: true
+      parcial: true  # o código também recebe rendimentos fora da bolsa
+      nota: "Lei 8.668/1993 arts. 17, 19 II, 20-C e 20-F (IRRF de 20%, exclusivo); Manual MIR, rendimentos de aplicações financeiras; pelo líquido, CNPJ do fundo; o IRRF não vai para outra ficha; parecer de 01/12/2026 (número 06: confiança média)"
     - chave: ganho_fundo_infra
       codigo: "06"
       descricao: "Rendimentos de aplicações financeiras (ganho em cotas de FI-Infra e FIP-IE, alíquota zero)"
