@@ -27,7 +27,7 @@ O que cada norma diz (vigência, artigos, pontos em aberto) está na base normat
 | Lei 12.350/2010 | 1 | [lei-12350-2010.md](normas/lei-12350-2010.md) |
 | Lei 12.431/2011 | 11 | [lei-12431-2011.md](normas/lei-12431-2011.md) |
 | Lei 13.043/2014 | 38 | [lei-13043-2014.md](normas/lei-13043-2014.md) |
-| Lei 14.130/2021 | 6 | [lei-14130-2021.md](normas/lei-14130-2021.md) |
+| Lei 14.130/2021 | 7 | [lei-14130-2021.md](normas/lei-14130-2021.md) |
 | Lei 14.754/2023 | 20 | [lei-14754-2023.md](normas/lei-14754-2023.md) |
 | Lei 15.265/2025 | 15 | [lei-15265-2025.md](normas/lei-15265-2025.md) |
 | Lei 15.270/2025 | 17 | [lei-15270-2025.md](normas/lei-15270-2025.md) |
@@ -524,6 +524,7 @@ Licenças e atribuição (`data/LICENCA_DADOS.md` acompanha as tabelas):
 - `data/parametros_fiscais.csv` — fiagro_rendimento_isento: Lei 14.130/2021 (cria o Fiagro em 29/03/2021; a extensão da isenção da Lei 11.033 art. 3º III foi vetada e o veto derrubado só no DOU de 11/06/2021); critério do COIR (leitura conservadora)
 - `docs/regras-fiscais.md` — R16: …Casos em `tests/fiscal_cases/test_fii_nao_isento.py` | Lei 11.033/2004 art. 3º III e §§1º a 4º (alt. Lei 14.130/2021 e Lei 14.754/2023); Lei 8.668/1993 arts. 17, 19 II, 20-C e 20-F; IN RFB 1.585/2015 arts. 35 §1º e…
 - `tests/fiscal_cases/test_fii_nao_isento.py` — módulo: …a responsabilidade é da fonte (PN Cosit 1/2002; decisão P2). O Fiagro só é isento desde 11/06/2021 (Lei 14.130/2021, veto derrubado no DOU de 11/06/2021). Bruto = quantidade x preço (o preço é o valor por cota…
+- `tests/fiscal_cases/test_fii_nao_isento.py` — test_fiagro_com_rendimento_antes_da_lei_14130_continua_isento: Código hoje de Fiagro que pagou rendimento em 2020, quando ainda era FII (isento): sem vigência do parâmetro fiagro_rendimento_isento (que começa com a Lei 14.130/2021), o rendimento fica isento e o cálculo não falha.
 
 ## Lei 14.754/2023
 
