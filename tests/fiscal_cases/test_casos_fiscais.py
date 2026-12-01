@@ -545,12 +545,12 @@ def test_etf_de_renda_fixa_fica_fora_da_apuracao() -> None:
 def test_venda_a_descoberto_resultado_na_recompra_e_limite_do_mes_da_venda(
     preco_venda: str, imposto: str
 ) -> None:
-    """Venda a descoberto (sem norma específica; leitura A1, critério do COIR de 15/10/2026:
-    resultado na recompra, por analogia com IN 1.585 art. 62 II e P&R IRPF 2026 pergunta 725;
-    limite pelo mês da venda). Maio: venda a descoberto de 1.000 BBAS3 (25.000 ou 15.000). Junho:
-    recompra a 23 e venda de 200 VALE3 por 5.000 com ganho 200. Com 25.000: os 2.000 são tributáveis
-    (maio acima do limite) e VALE3 isenta -> IR 300,00. Com 15.000: recompra a 13 (ganho 2.000)
-    isenta."""
+    """Venda a descoberto: resultado na recompra (IN RFB 1.585/2015 art. 76; Lei 13.043/2014 art.
+    9º; Lei 15.265/2025 art. 29 desde 2026); limite pelo mês da venda (leitura A1, critério do
+    COIR de 15/10/2026, sem norma específica sobre o mês). Maio: venda a descoberto de 1.000
+    BBAS3 (25.000 ou 15.000). Junho: recompra a 23 e venda de 200 VALE3 por 5.000 com ganho 200.
+    Com 25.000: os 2.000 são tributáveis (maio acima do limite) e VALE3 isenta -> IR 300,00. Com
+    15.000: recompra a 13 (ganho 2.000) isenta."""
     livro = Livro()
     livro.nota(date(2025, 4, 1), livro.op("C", "VALE3", 200, "24"))
     livro.nota(date(2025, 5, 15), livro.op("V", "BBAS3", 1000, preco_venda))

@@ -9,6 +9,10 @@ no prejuízo a compensar e na carteira. Nada é gravado.
   já feitos no dia; o day trade casa pela ordem dos negócios, IN RFB 1.585/2015 art. 65 §3º).
 - IRRF zero nas notas sintéticas: a DARF simulada nunca fica menor que a real. A estimativa do
   IRRF que a corretora reteria (0,005% e 1% do day trade) só é exibida (``irrf_estimado``).
+- Venda acima da posição do titular é venda a descoberto, apurada como nas notas reais: resultado
+  na recompra (IN RFB 1.585/2015 art. 76; Lei 15.265/2025 art. 29), limite de isenção do mês da
+  venda (critério do COIR, leitura A1). A tela recebe avisos próprios (parecer do especialista de
+  19/11/2026) no lugar do aviso de dado incompleto do motor.
 - Base e cenário até o mesmo ``ate``: vender em meses diferentes muda o prejuízo e o IRRF dos meses
   seguintes, e a comparação é do horizonte inteiro.
 """
@@ -224,26 +228,6 @@ def _ids(origem: str) -> list[int]:
     return [int(x) for x in origem.removeprefix("op:").split(",") if x.lstrip("-").isdigit()]
 
 
-def _acima_da_posicao(
-    entradas: Entradas, sinteticas: Sequence[NotaMotor], mapa: dict[int, int],
-    params: ParametrosFiscais, ate: date,
-) -> None:  # fmt: skip
-    """Venda acima da posição da conta: o motor apuraria venda a descoberto, que não é o que a
-    simulação quer mostrar (critério do COIR de 18/11/2026). Confere na visão por conta."""
-    movs = movimentar([*entradas.notas, *sinteticas], entradas.eventos, params, ate, Visao.CONTA,
-                      isolados=[])  # fmt: skip
-    for m in movs:
-        if m.cv != "V" or m.categoria is Categoria.DAY_TRADE or m.quantidade_apos >= 0:
-            continue
-        numeros = sorted({mapa[i] for i in _ids(m.origem) if i in mapa})
-        if numeros:
-            raise SimulacaoError(
-                f"ordem {numeros[0]} ({m.ticker}): a venda passa da posição da conta em "
-                f"{m.data:%d/%m/%Y} ({-m.quantidade_apos:f} a mais). Venda a descoberto fica "
-                "fora da simulação"
-            )
-
-
 def simular(
     entradas: Entradas, ordens: Sequence[OrdemSimulada], params: ParametrosFiscais,
     cal: Calendario, ate: date, base: Apuracao | None = None, desde: date | None = None,
@@ -265,9 +249,17 @@ def simular(
     nota_id = max((n.id for n in entradas.notas), default=0) + 1
     operacao_id = max((o.id for n in entradas.notas for o in n.operacoes), default=0) + 1
     sinteticas, mapa = notas_sinteticas(ordens, nota_id, operacao_id)
-    _acima_da_posicao(entradas, sinteticas, mapa, params, ate)
     cenario = apurar([*entradas.notas, *sinteticas], entradas.eventos, params, cal, ate,
                      entradas.outros_custos, entradas.saldos_iniciais)  # fmt: skip
+    # ativo que só sai do cálculo com as ordens (ex.: evento sobre a posição vendida): os números
+    # dele ficariam incompletos sem aviso claro
+    ja = {(i.titular, i.ativo) for i in base.isolados}
+    for i in cenario.isolados:
+        if i.titular == titular and (i.titular, i.ativo) not in ja:
+            raise SimulacaoError(
+                f"{i.ticker}: com as ordens, o ativo sai do cálculo em {i.desde:%d/%m/%Y} "
+                f"({i.motivo}); simule sem esse caso"
+            )
     inicio = min(o.data for o in ordens)
     if desde is not None:
         if desde > inicio:
@@ -281,6 +273,10 @@ def simular(
     )  # fmt: skip
     dos_sinteticos = [m for m in cenario.movimentos if any(i in mapa for i in _ids(m.origem))]
     avisos_base = set(base.avisos_de(titular))
+    proprios, abertas = _descobertos(cenario, titular, ordens, mapa, inicio, ate, params)
+    proprios += _conta_x_titular(entradas, sinteticas, mapa, ordens, params, ate, abertas)
+    novos = [a for a in cenario.avisos_de(titular)
+             if a not in avisos_base and not _do_descoberto_simulado(a, ordens)]  # fmt: skip
     return ResultadoSimulacao(
         titular=titular, ate=ate, meses=meses,
         ordens=_por_ordem(ordens, dos_sinteticos, mapa),
@@ -288,8 +284,186 @@ def simular(
         posicoes=_posicoes(base, cenario, titular, ordens),
         irrf_alienacao=_irrf_alienacao(base, cenario, titular, inicio, params),
         irrf_day_trade=_irrf_day_trade(base, cenario, titular, inicio, params),
-        avisos=tuple(a for a in cenario.avisos_de(titular) if a not in avisos_base),
+        avisos=tuple(proprios + novos),
     )  # fmt: skip
+
+
+_NOME_SEM_ISENCAO = {TipoAtivo.UNIT: "unit", TipoAtivo.ETF: "ETF", TipoAtivo.BDR: "BDR",
+                     TipoAtivo.FII: "FII", TipoAtivo.FIP: "FIP"}  # fmt: skip
+
+
+@dataclass
+class _Vendida:
+    """Uma posição vendida do titular (aberta por nota real ou por ordem simulada)."""
+
+    ativo: int
+    ticker: str
+    tipo: TipoAtivo
+    aberta_em: date
+    ordem: int | None  # ordem simulada que abriu a posição vendida (None: nota real)
+    quantidade: Decimal = ZERO  # vendida no fim do horizonte (positiva)
+    fechada_em: date | None = None
+    ordem_recompra: int | None = None
+    em_31_12: bool = False
+
+
+def _numeros(m: Movimento, mapa: dict[int, int], prefixo: str = "op:") -> list[int]:
+    """As ordens simuladas de um movimento (um movimento pode juntar operações do dia)."""
+    origem = m.origem
+    if not origem.startswith(prefixo):
+        return []
+    ids = (int(x) for x in origem.removeprefix(prefixo).split(",") if x.lstrip("-").isdigit())
+    return sorted({mapa[i] for i in ids if i in mapa})
+
+
+def _ordem_de(m: Movimento, mapa: dict[int, int]) -> int | None:
+    numeros = _numeros(m, mapa)
+    return numeros[0] if numeros else None
+
+
+def _descobertos(
+    cenario: Apuracao, titular: int, ordens: Sequence[OrdemSimulada], mapa: dict[int, int],
+    inicio: date, ate: date, params: ParametrosFiscais,
+) -> tuple[list[str], set[int]]:  # fmt: skip
+    """Avisos das vendas a descoberto das ordens, na posição do titular (o motor apura por
+    titular), e as ordens que deixaram o titular vendido. Recusa (SimulacaoError) o que o motor
+    ainda não apura bem: direito de subscrição vendido (sem regra para a posição vendida no fim do
+    prazo) e nova venda a descoberto em outro mês sobre posição ainda vendida (o limite da
+    recompra seria só o do mês da primeira venda; pendente de decisão, parecer de 19/11/2026).
+    Evento corporativo sobre a posição vendida também fica fora: muda a quantidade ou o ativo, e
+    a recompra deixaria de ser a da venda."""
+    ativos = {o.ativo for o in ordens}
+    tipos = {o.numero: o.tipo for o in ordens}
+    primeira = min(o.data for o in ordens)
+    passos = [m for m in cenario.movimentos
+              if m.titular == titular and m.ativo in ativos
+              and m.categoria is not Categoria.DAY_TRADE]  # fmt: skip
+    abertas: dict[int, _Vendida] = {}
+    todas: list[_Vendida] = []
+    deixaram: set[int] = set()
+    for m in passos:
+        assert m.ativo is not None
+        numeros = _numeros(m, mapa)
+        numero = numeros[0] if numeros else None
+        # o motor supõe direito recebido sem custo
+        if recebido := _numeros(m, mapa, "direito:"):
+            raise SimulacaoError(
+                f"ordem {recebido[0]} ({m.ticker}): a venda passa da posição de direito de "
+                "subscrição; venda a descoberto de direito fica fora da simulação"
+            )
+        v = abertas.get(m.ativo)
+        if v is not None and m.data >= primeira and not m.origem.startswith("op:"):
+            raise SimulacaoError(
+                f"{m.ticker}: evento corporativo em {m.data:%d/%m/%Y} sobre a posição vendida; "
+                "venda a descoberto com evento antes da recompra fica fora da simulação"
+            )
+        if m.cv == "V" and m.quantidade_apos < 0:
+            antes = m.quantidade_apos + m.quantidade
+            deixaram.update(numeros)
+            if numero is not None:
+                numero = next((n for n in numeros if tipos[n] is TipoAtivo.DIREITO), numero)
+                if tipos[numero] is TipoAtivo.DIREITO:
+                    raise SimulacaoError(
+                        f"ordem {numero} ({m.ticker}): venda a descoberto de direito de "
+                        "subscrição fica fora da simulação"
+                    )
+            if v is None or antes >= 0:
+                v = _Vendida(m.ativo, m.ticker, m.tipo, m.data, numero)
+                abertas[m.ativo] = v
+                todas.append(v)
+            elif numero is not None and (m.data.year, m.data.month) != (
+                    v.aberta_em.year, v.aberta_em.month):  # fmt: skip
+                raise SimulacaoError(
+                    f"ordem {numero} ({m.ticker}): nova venda a descoberto em "
+                    f"{m.data:%m/%Y} sobre posição vendida desde {v.aberta_em:%m/%Y}. Vendas a "
+                    "descoberto em meses diferentes antes da recompra ficam fora da simulação"
+                )
+        elif v is not None and m.cv == "C" and m.quantidade_apos >= 0:
+            v.fechada_em, v.ordem_recompra = m.data, numero
+            del abertas[m.ativo]
+    for v in todas:
+        if v.fechada_em is None:
+            v.quantidade = -[m for m in passos if m.ativo == v.ativo][-1].quantidade_apos
+        v.em_31_12 = any(
+            v.aberta_em <= date(ano, 12, 31) <= ate
+            and (v.fechada_em is None or v.fechada_em > date(ano, 12, 31))
+            for ano in range(inicio.year, ate.year + 1)
+        )  # fmt: skip
+    return [t for v in todas if (t := _aviso_vendida(v, params))], deixaram
+
+
+def _aviso_vendida(v: _Vendida, params: ParametrosFiscais) -> str:
+    """Textos do parecer do especialista de 19/11/2026 (posição vendida no fim do horizonte,
+    recompra em outro mês, posição vendida em 31/12)."""
+    if v.ordem is None and v.ordem_recompra is None:
+        return ""  # posição vendida só das notas reais: o motor já diz o que precisa
+    isentavel = v.tipo is TipoAtivo.ACAO or (
+        v.tipo is TipoAtivo.UNIT and params.booleano("units_na_isencao", v.aberta_em)
+    )
+    mes = f"{v.aberta_em:%m/%Y}"
+    numero = v.ordem if v.ordem is not None else v.ordem_recompra
+    texto = ""
+    if v.fechada_em is None:
+        nome = _NOME_SEM_ISENCAO.get(v.tipo, v.tipo.value)
+        limite = (f"O valor da venda já conta no limite de isenção de {mes}, e é esse mês que "
+                  "decide a isenção do ganho na recompra (critério do COIR, sem norma específica "
+                  "sobre o mês)." if isentavel else f"{nome} não tem isenção.")  # fmt: skip
+        texto = (
+            f"Ordem {numero} ({v.ticker}): a venda passa a posição do titular e deixa "
+            f"{v.quantidade:f} vendidas (venda a descoberto, com ações alugadas). O resultado só é "
+            "apurado na recompra (Lei 15.265/2025 art. 29; IN RFB 1.585/2015 art. 76) e não "
+            f"aparece nesta simulação. {limite} A taxa do aluguel não reduz o ganho de pessoa "
+            "física (SC Cosit 42/2020)."
+        )
+    elif isentavel and (v.fechada_em.year, v.fechada_em.month) != (
+            v.aberta_em.year, v.aberta_em.month):  # fmt: skip
+        recompra = v.ordem_recompra if v.ordem_recompra is not None else numero
+        texto = (f"Ordem {recompra} ({v.ticker}): o ganho da recompra em {v.fechada_em:%m/%Y} é "
+                 f"isento ou tributado pelo limite de {mes}, mês da venda a descoberto (critério "
+                 "do COIR).")  # fmt: skip
+    if v.em_31_12:
+        texto = (texto + " " if texto else f"Ordem {numero} ({v.ticker}): ") + (
+            "Vendida em 31/12, vai para Dívidas e ônus reais, código 16, pelo valor recebido "
+            "(critério do COIR).")  # fmt: skip
+    return texto
+
+
+def _do_descoberto_simulado(aviso: str, ordens: Sequence[OrdemSimulada]) -> bool:
+    """O aviso de dado incompleto do motor ("pode faltar uma nota") para a venda de uma ordem:
+    a venda acima da posição é deliberada e tem aviso próprio (parecer de 19/11/2026)."""
+    return any(o.cv == "V" and aviso.startswith(f"{o.data}: venda de ")
+               and f" {o.ticker} maior que a posição" in aviso for o in ordens)  # fmt: skip
+
+
+def _conta_x_titular(
+    entradas: Entradas, sinteticas: Sequence[NotaMotor], mapa: dict[int, int],
+    ordens: Sequence[OrdemSimulada], params: ParametrosFiscais, ate: date, vendidas: set[int],
+) -> list[str]:  # fmt: skip
+    """Venda acima da posição da conta coberta pela posição do titular em outras contas: venda
+    comum pelo preço médio do titular (IN RFB 1.585/2015 art. 58), mas a entrega exige as ações na
+    corretora da venda (parecer do especialista de 19/11/2026)."""
+    if not any(o.cv == "V" for o in ordens):
+        return []
+    por_numero = {o.numero: o for o in ordens}
+    # sem isolar ativos, como a recusa antiga: só a quantidade por conta interessa aqui
+    movs = movimentar([*entradas.notas, *sinteticas], entradas.eventos, params, ate, Visao.CONTA,
+                      isolados=[])  # fmt: skip
+    avisos: list[str] = []
+    for m in movs:
+        numero = _ordem_de(m, mapa)
+        if (numero is None or m.cv != "V" or m.categoria is Categoria.DAY_TRADE
+                or m.quantidade_apos >= 0 or numero in vendidas):  # fmt: skip
+            continue
+        o = por_numero[numero]
+        tem = max(m.quantidade_apos + m.quantidade, ZERO)
+        avisos.append(
+            f"Ordem {numero}: a conta da {o.corretora} tem {tem:f} {o.ticker}; o COIR apura pelo "
+            "preço médio do titular, somando as outras contas (P&R IRPF 2026, pergunta 720). Para "
+            "liquidar, as ações precisam estar na custódia da corretora da venda; se forem "
+            "alugadas para a entrega, o ganho vai para a data da devolução do empréstimo "
+            "(Lei 15.265/2025 art. 29 §3º)."
+        )
+    return avisos
 
 
 def _por_ordem(
