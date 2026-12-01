@@ -22,7 +22,7 @@ Toda regra aqui vira parâmetro com vigência + teste. Confiança: A = alta, M =
 | R13 | Atraso: multa 0,33%/dia limitada a 20% + juros Selic (do mês seguinte ao vencimento até o mês anterior ao pagamento + 1% no mês do pagamento) | `data/selic_mensal.csv` (BCB SGS 4390) | Lei 9.430/1996 art. 61 | A |
 | R14 | Dividendos > R$ 50 mil/mês da mesma PJ: IRRF 10% sobre o total; IRPFM para renda anual > R$ 600 mil | Registrar IRRF do provento; relatório informativo (IRPFM fora do escopo v3.0) | Lei 15.270/2025 | A |
 | R15 | JCP: IRRF exclusivo 15% até 31/12/2025; 17,5% para JCP pago ou creditado desde 01/01/2026 | Provento com IRRF; alíquota com vigência | LC 224/2025 | A |
-| R16 | Rendimentos de FII isentos se o fundo cumpre requisitos | Usuário confere no informe do fundo; a declaração lembra os requisitos (`fii_isencao_minimo_cotistas`) e avisa o Fiagro antes de 11/06/2021 (`fiagro_rendimento_isento`) | Lei 11.033/2004 art. 3º (alt. Lei 14.130/2021 e Lei 14.754/2023) | M |
+| R16 | Rendimentos de FII e Fiagro isentos se o fundo cumpre os requisitos; sem eles, IRRF de 20% na fonte, exclusivo | O usuário marca na tela Proventos o fundo sem isenção, com período (pela data do pagamento) e motivo (10% das cotas, pessoas ligadas, cotistas, fora de bolsa, outro); o rendimento do fundo marcado, o do Fiagro antes de 11/06/2021 (`fiagro_rendimento_isento`) e o da linha da B3 com retenção (quantidade x preço acima do líquido) vão para a exclusiva, código 06, pelo líquido e com o CNPJ do fundo (linha `rendimento_fii_nao_isento`); o IRRF (`aliquota_irrf_rendimento_fii`) não vai para outra ficha. Retenção diferente de 20%: aviso. Fundo marcado e pago sem retenção: só aviso do IR que devia ter sido retido, sem DARF. A declaração lembra os requisitos (`fii_isencao_minimo_cotistas`) e quando verificá-los. Casos em `tests/fiscal_cases/test_fii_nao_isento.py` | Lei 11.033/2004 art. 3º III e §§1º a 4º (alt. Lei 14.130/2021 e Lei 14.754/2023); Lei 8.668/1993 arts. 17, 19 II, 20-C e 20-F; IN RFB 1.585/2015 arts. 35 §1º e 40 §2º; PN Cosit 1/2002; Manual MIR; parecer de 01/12/2026, seguido pelo usuário | A (exclusiva, líquido, IRRF definitivo); M (código 06, CNPJ do fundo, sem DARF); B/M (exercício 2027, provisório) |
 | R17 | Fichas/códigos da DIRPF mudam por ano | Mapeamento por ano em `data/irpf/<ano>.yaml` | programa IRPF do ano | revisar anualmente |
 | R18 | Termo: custo/alienação pelo preço a termo; ganho apurado na liquidação/encerramento (operação comum). Venda a termo: a alienação se dá na liquidação (vencimento ou antecipada), com ganho = preço a termo - custos da venda - custo médio da posição na abertura do dia da liquidação (coberto e descoberto dão a mesma conta); nunca isento; o valor bruto entra na soma do limite do mês da liquidação | Contrato a termo vinculado à liquidação (pregão + prazo, no pregão seguinte se não útil); na liquidação, as compras a termo do dia entram antes das vendas a termo; linha "Mercado a termo"; sem ações para entregar o motor para; até a liquidação as ações vendidas a termo ficam na carteira, com linha própria; compra à vista e venda a termo no mesmo pregão e corretora: aviso de possível operação conjugada (renda fixa, art. 47 I b), apurada como termo. Liquidação antecipada (total ou parcial): lida da linha "Liquidação Termo" da movimentação da B3 (data da entrega, não do pedido; cada parte com o preço a termo e os custos da nota na proporção); sem ela, vale o vencimento, com aviso sempre na venda a termo e, na compra, só se houve venda à vista do ativo no prazo do contrato ou o vencimento cai em outro ano (parecer de 17/11/2026). Venda à vista que deixou a posição vendida antes da liquidação de uma compra a termo sem a linha da B3: continua o vencimento (sem palpite da data), e o aviso fica forte, com o resultado em jogo e o mês provável da liquidação antecipada (1 a 3 dias úteis depois da venda); liquidação antecipada lida da B3 que cai no mês seguinte ao da venda: o resultado fica na data da liquidação (art. 62 I). Decisões do usuário de 18/11/2026, seguindo o especialista. Casos em `tests/fiscal_cases/test_venda_a_termo.py` e `test_termo_liquidacao_antecipada.py` | IN RFB 1.585/2015 arts. 47 I b, 58, 59 I e §2º IV, 62 II e III e 63 III a; RIR/2018 art. 848; parecer de 13/11/2026 | A no momento e na isenção; M no PM da data da liquidação e na soma do limite |
 | R19 | Direito, recibo e bônus de subscrição (de ação ou de cota de FII): 15% (20% em day trade), sem isenção e fora da soma do limite de R$ 20 mil; o direito recebido sem nota de compra entra com custo zero | Tipo `DIREITO` (tabela de tipos pela especificação DIR/REC/BNS do cadastro e do COTAHIST, antes do tipo do papel); categoria COMUM ou DAY_TRADE, nunca FII; parâmetro `direito_recebido_custo_zero` | SC Cosit 145/2021 e 166/2021 (ementas oficiais); IN RFB 1.585/2015 arts. 58 §7º (custo zero por analogia), 59 e 65; recibo: posição B do parecer de 09/11/2026, seguido pelo usuário | A (alíquota e limite); M (custo zero); B (recibo) |
@@ -460,7 +460,9 @@ Parecer do `especialista-fiscal-b3` e decisões do usuário; casos em
   crédito). Pago em 2026 com 15% = creditado em 2025: declarado no ano do crédito, com o crédito a
   receber em 31/12 (Bens e Direitos 99.07) — decisão do usuário. Bruto e IRRF estimados (vale o
   informe).
-- Rendimento de FII/Fiagro: isento (Lei 11.033 art. 3º III).
+- Rendimento de FII/Fiagro: isento (Lei 11.033 art. 3º III) se o fundo cumpre os requisitos; o do
+  fundo marcado pelo usuário, o do Fiagro antes de 11/06/2021 e o da linha com retenção vão para a
+  exclusiva 06 pelo líquido (R16).
 - "Rendimento" em ação pago junto com dividendo ou JCP (BB, BB Seguridade, Caixa Seguridade): é a
   atualização do provento pela Selic; tributação exclusiva como renda fixa (Lei 8.981/1995 art. 65
   §4º c; Lei 11.033 art. 1º), como as fontes retêm (22,5% nos dados reais); código 06 ou 12 conforme
@@ -582,9 +584,15 @@ não tem o dado, avisar em vez de calcular.
 13. Reembolso de dividendos de BTC desde 2026: continua isento por equivalência (decisão de
     19/10/2026); a opção `reduz_custo` (SC Cosit 153/2016, confiança baixa) não foi criada.
 14. FII e Fiagro: parâmetros `fiagro_rendimento_isento` (isento só desde 11/06/2021) e
-    `fii_isencao_minimo_cotistas` (50 até 2023, 100 desde 2024). A declaração avisa o rendimento
-    de Fiagro anterior à isenção e lembra os requisitos. A linha exclusiva para rendimento não
-    isento fica para quando houver a marcação do fundo pelo usuário (R16).
+    `fii_isencao_minimo_cotistas` (50 até 2023, 100 desde 2024). Resolvida em 01/12/2026 (R16):
+    o usuário marca o fundo sem isenção por período e motivo, e o rendimento não isento vai para
+    a exclusiva 06 pelo líquido. Decisões do usuário, seguindo o parecer: (P1) a retenção vista na
+    linha da B3 leva o rendimento à exclusiva mesmo sem marcação, com aviso; (P2) fundo marcado e
+    pago sem retenção: só aviso, sem DARF (a fonte responde pelo imposto, PN Cosit 1/2002); (P3)
+    marcação por fundo, período e motivo, pela data do pagamento (a IN 1.585 art. 40 §2º verifica
+    os requisitos no fim do semestre ou na declaração da distribuição: a tela orienta o usuário);
+    (P4) o IR mínimo continua sem esses rendimentos. O ganho na venda das cotas, os Bens e
+    Direitos e o aviso da Lei 15.270 não mudam.
 15. DIRPF: exercícios sem `data/irpf/<ano>.yaml` (2017 a 2024) continuam só com aviso; novo aviso
     de obrigatoriedade pelos dados de bolsa (parâmetros `obrigatoriedade_bolsa_*`, pelo
     ano-calendário); os bens dispensados não são omitidos; sem relatório próprio para o ReVar.

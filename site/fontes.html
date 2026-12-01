@@ -71,7 +71,7 @@ O que cada norma diz (vigência, artigos, pontos em aberto) está na base normat
 </tr>
 <tr>
   <td>Lei 8.668/1993</td>
-  <td>5</td>
+  <td>10</td>
   <td><a href="https://github.com/MarceloPCF/COIR/blob/main/docs/normas/lei-8668-1993.md">lei-8668-1993.md</a></td>
 </tr>
 <tr>
@@ -96,7 +96,7 @@ O que cada norma diz (vigência, artigos, pontos em aberto) está na base normat
 </tr>
 <tr>
   <td>Lei 9.779/1999</td>
-  <td>1</td>
+  <td>2</td>
   <td><a href="https://github.com/MarceloPCF/COIR/blob/main/docs/normas/lei-9779-1999.md">lei-9779-1999.md</a></td>
 </tr>
 <tr>
@@ -106,7 +106,7 @@ O que cada norma diz (vigência, artigos, pontos em aberto) está na base normat
 </tr>
 <tr>
   <td>Lei 11.033/2004</td>
-  <td>48</td>
+  <td>52</td>
   <td><a href="https://github.com/MarceloPCF/COIR/blob/main/docs/normas/lei-11033-2004.md">lei-11033-2004.md</a></td>
 </tr>
 <tr>
@@ -146,7 +146,7 @@ O que cada norma diz (vigência, artigos, pontos em aberto) está na base normat
 </tr>
 <tr>
   <td>Lei 14.130/2021</td>
-  <td>5</td>
+  <td>6</td>
   <td><a href="https://github.com/MarceloPCF/COIR/blob/main/docs/normas/lei-14130-2021.md">lei-14130-2021.md</a></td>
 </tr>
 <tr>
@@ -161,7 +161,7 @@ O que cada norma diz (vigência, artigos, pontos em aberto) está na base normat
 </tr>
 <tr>
   <td>Lei 15.270/2025</td>
-  <td>16</td>
+  <td>17</td>
   <td><a href="https://github.com/MarceloPCF/COIR/blob/main/docs/normas/lei-15270-2025.md">lei-15270-2025.md</a></td>
 </tr>
 <tr>
@@ -176,7 +176,7 @@ O que cada norma diz (vigência, artigos, pontos em aberto) está na base normat
 </tr>
 <tr>
   <td>IN RFB 1.585/2015</td>
-  <td>150</td>
+  <td>153</td>
   <td><a href="https://github.com/MarceloPCF/COIR/blob/main/docs/normas/in-rfb-1585-2015.md">in-rfb-1585-2015.md</a></td>
 </tr>
 <tr>
@@ -271,7 +271,7 @@ O que cada norma diz (vigência, artigos, pontos em aberto) está na base normat
 </tr>
 <tr>
   <td>Manual MIR</td>
-  <td>2</td>
+  <td>4</td>
   <td><a href="https://github.com/MarceloPCF/COIR/blob/main/docs/normas/manual-mir.md">manual-mir.md</a></td>
 </tr>
 <tr>
@@ -612,8 +612,13 @@ B3 nem é endossado por ela.</li>
 <ul>
 <li><code>coir/engine/fiagro.py</code> — módulo: …só autoriza compensar perda de FII com ganho de FII; nenhuma norma autoriza compensar Fiagro com FII (a Lei 8.668 art. 20-D só remete às regras gerais). Ano com resultado de sinais opostos entre os dois: aviso. -…</li>
 <li><code>coir/engine/movimentos/eventos.py</code> — <em>acima</em>do<em>custo: …= reduz</em>custo): excedente tributado a 20% na fonte pelo administrador, por analogia com o resgate (Lei 8.668/1993 art. 18 I; IN 1.585 art. 37 §3º). - ETF de renda fixa: tributação só na fonte (Lei 13.043/2014…</li>
+<li><code>coir/engine/proventos.py</code> — <em>rendimento</em>fii: …3º III) se o fundo cumpre os requisitos; senão, IRRF de 20% na fonte, exclusivo para a pessoa física (Lei 8.668/1993 arts. 17, 19 II, 20-C e 20-F): ficha exclusiva 06 pelo líquido, sem outra ficha para o IRRF. Bruto…</li>
+<li><code>coir/engine/proventos.py</code> — módulo: …marcado no COIR, o Fiagro antes de 11/06/2021 e a linha com retenção vão para a tributação exclusiva (Lei 8.668/1993 arts. 17, 19 II e 20-C; ver <code>_rendimento_fii</code>). "Rendimento" em ação pago junto com um dividendo…</li>
 <li><code>data/parametros_fiscais.csv</code> — aliquota_fii: Lei 8.668/1993 art. 18 II (red. Lei 9.779/1999); inclui day trade de FII</li>
+<li><code>data/parametros_fiscais.csv</code> — aliquota<em>irrf</em>rendimento_fii: Lei 8.668/1993 art. 17 (red. Lei 9.779/1999) e art. 20-C (Fiagro, Lei 14.130/2021): IRRF de 20% sobre os rendimentos distribuídos, exclusivo para a pessoa física (art. 19 II); só sem a isenção da Lei 11.033/2004 art. 3º III</li>
 <li><code>data/parametros_fiscais.csv</code> — fii_amortizacao: sem norma expressa para FII e Fiagro (IN RFB 1.585/2015 arts. 35 a 40; Lei 8.668/1993): por analogia com a IN 1.585 art. 16 §2º e art. 37 §3º, a amortização reduz o custo das cotas e a tela Eventos a propõe; acima do custo, custo a zero e aviso (20% na fonte pelo administrador, Lei 8.668 art. 18 I). Critério conservador do COIR. Alternativa: fora (não propõe, como até a 3.1.4)</li>
+<li><code>docs/regras-fiscais.md</code> — R16: …| Lei 11.033/2004 art. 3º III e §§1º a 4º (alt. Lei 14.130/2021 e Lei 14.754/2023); Lei 8.668/1993 arts. 17, 19 II, 20-C e 20-F; IN RFB 1.585/2015 arts. 35 §1º e 40 §2º; PN Cosit 1/2002; Manual…</li>
+<li><code>tests/fiscal_cases/test_fii_nao_isento.py</code> — módulo: …data do pagamento) e o motivo. Sem a isenção, IRRF de 20% na fonte, exclusivo para a pessoa física (Lei 8.668/1993 arts. 17, 19 II, 20-C e 20-F; IN RFB 1.585/2015 art. 35 §1º): ficha de tributação exclusiva,…</li>
 <li><code>tests/fiscal_cases/test_proventos_etf_bdr_bens.py</code> — test<em>dividendo</em>em<em>bens</em>entra<em>pelo</em>valor<em>atribuido</em>quando<em>o</em>de<em>mercado</em>nao<em>e</em>menor: …custo 2.000,00. Venda das 20 cotas a 110,00 = 2.200,00: ganho de FII 200,00, imposto de 20% = 40,00 (Lei 8.668/1993 art. 18 II). A posição na companhia que pagou não muda.</li>
 </ul>
 
@@ -708,6 +713,7 @@ B3 nem é endossado por ela.</li>
 
 <ul>
 <li><code>data/parametros_fiscais.csv</code> — aliquota_fii: Lei 8.668/1993 art. 18 II (red. Lei 9.779/1999); inclui day trade de FII</li>
+<li><code>data/parametros_fiscais.csv</code> — aliquota<em>irrf</em>rendimento_fii: Lei 8.668/1993 art. 17 (red. Lei 9.779/1999) e art. 20-C (Fiagro, Lei 14.130/2021): IRRF de 20% sobre os rendimentos distribuídos, exclusivo para a pessoa física (art. 19 II); só sem a isenção da Lei 11.033/2004 art. 3º III</li>
 </ul>
 
 <h2 id="lei-99592000">Lei 9.959/2000</h2>
@@ -727,9 +733,11 @@ B3 nem é endossado por ela.</li>
 
 <ul>
 <li><code>coir/engine/apuracao.py</code> — módulo: …e limites vêm de data/parametros_fiscais.csv, com a fonte de cada um): - Alíquotas: 15% comum (Lei 11.033/2004 art. 2º II), 20% day trade e 20% FII (IN RFB 1.585/2015, arts. 56 a 65). - Isenção: ganho líquido…</li>
-<li><code>coir/engine/fiagro.py</code> — módulo: …aviso. - Rendimento de Fiagro antes de 11/06/2021: sem isenção (parâmetro <code>fiagro_rendimento_isento</code>; Lei 11.033/2004 art. 3º III, red. Lei 14.130/2021, veto derrubado no DOU de 11/06/2021). - Requisitos da isenção…</li>
+<li><code>coir/engine/fiagro.py</code> — módulo: …(<code>coir.engine.proventos._rendimento_fii</code>). - Requisitos da isenção de rendimento de FII e Fiagro (Lei 11.033 art. 3º §1º; parâmetro <code>fii_isencao_minimo_cotistas</code>): o COIR não sabe quantos cotistas o fundo tem…</li>
 <li><code>coir/engine/fichas.py</code> — módulo: …IRPF (comuns/day trade e FII), com a DARF no saldo único. A DARF mensal deduz o IRRF de um saldo único (Lei 11.033/2004 art. 2º §7º; IN RFB 1.585/2015 arts. 63 §8º e 65 §8º; critério do COIR: separar só na…</li>
-<li><code>coir/engine/proventos.py</code> — módulo: …(1 - alíquota), centavos arredondados (estimativa: vale o informe). - Rendimento de FII/Fiagro: isento (Lei 11.033/2004 art. 3º III). "Rendimento" em ação pago junto com um dividendo ou JCP do mesmo código e dia: a…</li>
+<li><code>coir/engine/proventos.py</code> — <em>rendimento</em>fii: Rendimento de FII ou Fiagro (critério do COIR e critérios do COIR). Isento (Lei 11.033/2004 art. 3º III) se o fundo cumpre os requisitos; senão, IRRF de 20% na fonte, exclusivo para a…</li>
+<li><code>coir/engine/proventos.py</code> — <em>sem</em>isencao: …não é isento pelo que o usuário sabe ("" = isento): o fundo marcado no período, pela data do pagamento (Lei 11.033/2004 art. 3º §1º), ou o Fiagro antes de 11/06/2021 (parâmetro fiagro<em>rendimento</em>isento; Lei…</li>
+<li><code>coir/engine/proventos.py</code> — módulo: …(1 - alíquota), centavos arredondados (estimativa: vale o informe). - Rendimento de FII/Fiagro: isento (Lei 11.033/2004 art. 3º III) se o fundo cumpre os requisitos; o fundo marcado no COIR, o Fiagro antes de…</li>
 <li><code>coir/engine/simulacao.py</code> — <em>irrf</em>alienacao: …retenção sobre a soma das alienações do mês na corretora, dispensada quando igual ou inferior a R$ 1,00 (Lei 11.033/2004 art. 2º §§1º, 4º e 5º; IN RFB 1.585/2015 art. 63). Estimativa: o cálculo usa o IRRF impresso nas…</li>
 <li><code>data/irpf/2025.yaml</code> — isentos: Programa IRPF 2026, ficha Rendimentos isentos e não tributáveis; Manual do MIR (rendimentos do capital e do patrimônio); Lei 9.249/1995 art. 10; Lei 11.033/2004 art. 3º I e III; IN RFB 1.585/2015 arts. 58 §1º e 74</li>
 <li><code>data/irpf/2026.yaml</code> — isentos: Programa IRPF 2026, ficha Rendimentos isentos e não tributáveis; Manual do MIR (rendimentos do capital e do patrimônio); Lei 9.249/1995 art. 10; Lei 11.033/2004 art. 3º I e III; IN RFB 1.585/2015 arts. 58 §1º e 74</li>
@@ -737,6 +745,7 @@ B3 nem é endossado por ela.</li>
 <li><code>data/parametros_fiscais.csv</code> — aliquota_comum: Lei 11.033/2004 art. 2º II; RIR/2018 art. 839</li>
 <li><code>data/parametros_fiscais.csv</code> — aliquota<em>day</em>trade: Lei 11.033/2004 art. 2º I</li>
 <li><code>data/parametros_fiscais.csv</code> — aliquota<em>irrf</em>alienacao: Lei 11.033/2004 art. 2º §1º I a IV; IN RFB 1.585/2015 art. 63 caput: 0,005% sobre a alienação à vista, a soma positiva dos prêmios do dia, o termo e os ajustes no encerramento; exceto day trade (Lei 11.033/2004 art. 2º §§1º e 3º) e exercício (IN RFB 1.585/2015 art. 63 §3º II a). Só para a estimativa exibida na tela Simulação; o cálculo usa o IRRF impresso nas notas</li>
+<li><code>data/parametros_fiscais.csv</code> — aliquota<em>irrf</em>rendimento_fii: Lei 8.668/1993 art. 17 (red. Lei 9.779/1999) e art. 20-C (Fiagro, Lei 14.130/2021): IRRF de 20% sobre os rendimentos distribuídos, exclusivo para a pessoa física (art. 19 II); só sem a isenção da Lei 11.033/2004 art. 3º III</li>
 <li><code>data/parametros_fiscais.csv</code> — day<em>trade</em>na<em>soma</em>limite: Lei 11.033/2004 art. 3º I; IN RFB 1.585/2015 art. 59 I e §2º I e IV, art. 67 §3º (só a PME tem regra de não computar); CTN art. 111 II: toda venda de ação do mês entra na soma do limite de R$ 20 mil, inclusive em day trade; a isenção alcança só o ganho das vendas comuns (critério do COIR, leitura literal)</li>
 <li><code>data/parametros_fiscais.csv</code> — fiagro<em>rendimento</em>isento: Lei 11.033/2004 art. 3º III (red. Lei 14.130/2021 art. 4º; veto derrubado, DOU 11/06/2021)</li>
 <li><code>data/parametros_fiscais.csv</code> — fiagro<em>rendimento</em>isento: Lei 14.130/2021 (cria o Fiagro em 29/03/2021; a extensão da isenção da Lei 11.033 art. 3º III foi vetada e o veto derrubado só no DOU de 11/06/2021); critério do COIR (leitura conservadora)</li>
@@ -747,9 +756,9 @@ B3 nem é endossado por ela.</li>
 <li><code>docs/regras-fiscais.md</code> — Critérios do COIR: saldo único (a lei e a IN não separam o IRRF de FII; Lei 11.033/2004 art. 2º §7º). As fichas do</li>
 <li><code>docs/regras-fiscais.md</code> — Critérios do COIR: venda de ação no limite (Lei 11.033/2004 art. 3º I; critério do COIR,</li>
 <li><code>docs/regras-fiscais.md</code> — Critérios do COIR: seguido no COIR, que substitui o critério do COIR). Base: Lei 11.033 art. 3º I e IN</li>
-<li><code>docs/regras-fiscais.md</code> — Proventos: Rendimento de FII/Fiagro: isento (Lei 11.033 art. 3º III).</li>
+<li><code>docs/regras-fiscais.md</code> — Proventos: Rendimento de FII/Fiagro: isento (Lei 11.033 art. 3º III) se o fundo cumpre os requisitos; o do</li>
 <li><code>docs/regras-fiscais.md</code> — Proventos: §4º c; Lei 11.033 art. 1º), como as fontes retêm (22,5% nos dados reais); código 06 ou 12 conforme</li>
-<li><code>docs/regras-fiscais.md</code> — R16: …(<code>fii_isencao_minimo_cotistas</code>) e avisa o Fiagro antes de 11/06/2021 (<code>fiagro_rendimento_isento</code>) | Lei 11.033/2004 art. 3º (alt. Lei 14.130/2021 e Lei 14.754/2023) | M</li>
+<li><code>docs/regras-fiscais.md</code> — R16: …e quando verificá-los. Casos em <code>tests/fiscal_cases/test_fii_nao_isento.py</code> | Lei 11.033/2004 art. 3º III e §§1º a 4º (alt. Lei 14.130/2021 e Lei 14.754/2023); Lei 8.668/1993 arts. 17, 19 II,…</li>
 <li><code>docs/regras-fiscais.md</code> — R23: …a 3º, art. 16 I a e art. 18 §2º; Lei 11.312/2006 art. 2º; Lei 14.754/2023 arts. 17, 24, 26, 32 I e 46; Lei 11.033/2004 art. 3º I; Lei 8.981/1995 art. 72 §4º; SC Cosit 145 e 166/2021; critério do COIR | A no limite e…</li>
 <li><code>docs/regras-fiscais.md</code> — R4: …= true`; a leitura contrária (SC Cosit 145/2021 §13, por analogia) fica registrada | Lei 11.033/2004 art. 3º I; IN RFB 1.585/2015 art. 59 I e §2º, art. 67 §3º; CTN art. 111 II | A (leitura literal);…</li>
 <li><code>docs/regras-fiscais.md</code> — Relatórios: abatimento (day trade antes da Lei 11.033) na ficha de comuns.</li>
@@ -760,7 +769,8 @@ B3 nem é endossado por ela.</li>
 <li><code>tests/fiscal_cases/test_day_trade_parcial.py</code> — test<em>venda</em>em<em>day</em>trade<em>entra</em>na<em>soma</em>do<em>limite</em>de_isencao: Lei 11.033/2004 art. 3º I e IN RFB 1.585/2015 art. 59 I ("total das alienações"); o §2º I só tira o day trade da…</li>
 <li><code>tests/fiscal_cases/test_direitos_subscricao.py</code> — módulo: …do direito fica fora da soma do limite de R$ 20 mil (SC Cosit 145/2021 e 166/2021, ementas oficiais; Lei 11.033/2004 art. 2º; IN RFB 1.585/2015 arts. 58, 59 e 65). O direito recebido sem nota de compra entra com…</li>
 <li><code>tests/fiscal_cases/test_eventos_societarios.py</code> — módulo: …parâmetro leilao<em>fracao</em>isentavel (critério do COIR: entra no limite de R$ 20 mil do mês do crédito, Lei 11.033/2004 art. 3º I).</li>
-<li><code>tests/fiscal_cases/test_fii_fiagro_avisos.py</code> — módulo: …compensação cruzada sem norma (IN RFB 1.585/2015 art. 37 §2º), rendimento de Fiagro antes da isenção (Lei 11.033/2004 art. 3º III, red. Lei 14.130/2021, DOU 11/06/2021) e requisitos da isenção (art. 3º §1º: 50…</li>
+<li><code>tests/fiscal_cases/test_fii_fiagro_avisos.py</code> — módulo: …conservadora): compensação cruzada sem norma (IN RFB 1.585/2015 art. 37 §2º) e requisitos da isenção (Lei 11.033/2004 art. 3º §1º: 50 cotistas até 2023, 100 desde 2024; verificados no fim do semestre ou na…</li>
+<li><code>tests/fiscal_cases/test_fii_nao_isento.py</code> — módulo: …pergunta 14 da revisão de 10/11/2026; critério do COIR e critérios do COIR). A isenção dos rendimentos (Lei 11.033/2004 art. 3º III e §1º) depende de requisitos que só o titular ou o administrador conhecem (cotistas,…</li>
 <li><code>tests/fiscal_cases/test_fip_fidc.py</code> — módulo: …B6 do critério do COIR). - Cota de fundo não é ação: fora da soma do limite de R$ 20 mil e sem isenção (Lei 11.033/2004 art. 3º I; SC Cosit 145/2021 e 166/2021). - FIP comum: ganho líquido a 15% na venda em bolsa (IN…</li>
 <li><code>tests/fiscal_cases/test_irpf_declaracao.py</code> — módulo: …arts. 58 §1º (bonificação: custo atribuído), 63 §8º III (saldo de IRRF de dezembro na declaração) e 74; Lei 11.033/2004 art. 3º I (código 20); Lei 9.249/1995 arts. 9º e 10; Manual do MIR (Bens e Direitos, rendimentos…</li>
 <li><code>tests/fiscal_cases/test_irpf_declaracao.py</code> — test<em>ficha</em>mes<em>a</em>mes<em>e</em>imposto<em>pago</em>de_dezembro: …1.000,00. Dezembro: V 4.000 PETR4 a 30 (resultado 0) com IRRF 6,00 que sobra: ficha "Imposto pago", Lei 11.033 = 6,00.</li>
@@ -884,11 +894,12 @@ B3 nem é endossado por ela.</li>
 <h2 id="lei-141302021">Lei 14.130/2021</h2>
 
 <ul>
-<li><code>coir/engine/fiagro.py</code> — módulo: …de 11/06/2021: sem isenção (parâmetro <code>fiagro_rendimento_isento</code>; Lei 11.033/2004 art. 3º III, red. Lei 14.130/2021, veto derrubado no DOU de 11/06/2021). - Requisitos da isenção de rendimento de FII e Fiagro (Lei…</li>
+<li><code>coir/engine/proventos.py</code> — <em>sem</em>isencao: …(Lei 11.033/2004 art. 3º §1º), ou o Fiagro antes de 11/06/2021 (parâmetro fiagro<em>rendimento</em>isento; Lei 14.130/2021, veto derrubado no DOU de 11/06/2021).</li>
+<li><code>data/parametros_fiscais.csv</code> — aliquota<em>irrf</em>rendimento_fii: Lei 8.668/1993 art. 17 (red. Lei 9.779/1999) e art. 20-C (Fiagro, Lei 14.130/2021): IRRF de 20% sobre os rendimentos distribuídos, exclusivo para a pessoa física (art. 19 II); só sem a isenção da Lei 11.033/2004 art. 3º III</li>
 <li><code>data/parametros_fiscais.csv</code> — fiagro<em>rendimento</em>isento: Lei 11.033/2004 art. 3º III (red. Lei 14.130/2021 art. 4º; veto derrubado, DOU 11/06/2021)</li>
 <li><code>data/parametros_fiscais.csv</code> — fiagro<em>rendimento</em>isento: Lei 14.130/2021 (cria o Fiagro em 29/03/2021; a extensão da isenção da Lei 11.033 art. 3º III foi vetada e o veto derrubado só no DOU de 11/06/2021); critério do COIR (leitura conservadora)</li>
-<li><code>docs/regras-fiscais.md</code> — R16: …e avisa o Fiagro antes de 11/06/2021 (<code>fiagro_rendimento_isento</code>) | Lei 11.033/2004 art. 3º (alt. Lei 14.130/2021 e Lei 14.754/2023) | M</li>
-<li><code>tests/fiscal_cases/test_fii_fiagro_avisos.py</code> — módulo: …RFB 1.585/2015 art. 37 §2º), rendimento de Fiagro antes da isenção (Lei 11.033/2004 art. 3º III, red. Lei 14.130/2021, DOU 11/06/2021) e requisitos da isenção (art. 3º §1º: 50 cotistas até 2023, 100 desde 2024).</li>
+<li><code>docs/regras-fiscais.md</code> — R16: …Casos em <code>tests/fiscal_cases/test_fii_nao_isento.py</code> | Lei 11.033/2004 art. 3º III e §§1º a 4º (alt. Lei 14.130/2021 e Lei 14.754/2023); Lei 8.668/1993 arts. 17, 19 II, 20-C e 20-F; IN RFB 1.585/2015 arts. 35 §1º e…</li>
+<li><code>tests/fiscal_cases/test_fii_nao_isento.py</code> — módulo: …a responsabilidade é da fonte (PN Cosit 1/2002; decisão P2). O Fiagro só é isento desde 11/06/2021 (Lei 14.130/2021, veto derrubado no DOU de 11/06/2021). Bruto = quantidade x preço (o preço é o valor por cota…</li>
 </ul>
 
 <h2 id="lei-147542023">Lei 14.754/2023</h2>
@@ -907,7 +918,7 @@ B3 nem é endossado por ela.</li>
 <li><code>docs/regras-fiscais.md</code> — Proventos: custo do informe reduz o custo (Lei 14.754/2023 arts. 18 II, 24 e 17 §5º II b), sempre com aviso.</li>
 <li><code>docs/regras-fiscais.md</code> — Proventos: …do exterior, sujeito ao carnê-leão e ao ajuste anual pela leitura literal (Lei 7.713/1988 art. 8º; a Lei 14.754/2023 art. 3º §1º I só alcança operações fora do País). O COIR só lista, com aviso: faltam o imposto…</li>
 <li><code>docs/regras-fiscais.md</code> — Proventos: …por ETF de ações desde 01/01/2024: IRRF de 15% na distribuição, definitivo para a pessoa física (Lei 14.754/2023 arts. 18 II, 24 e 32 I); ficha exclusiva 06 pelo líquido (linha <code>rendimento_etf</code>, parâmetro…</li>
-<li><code>docs/regras-fiscais.md</code> — R16: …antes de 11/06/2021 (<code>fiagro_rendimento_isento</code>) | Lei 11.033/2004 art. 3º (alt. Lei 14.130/2021 e Lei 14.754/2023) | M</li>
+<li><code>docs/regras-fiscais.md</code> — R16: …| Lei 11.033/2004 art. 3º III e §§1º a 4º (alt. Lei 14.130/2021 e Lei 14.754/2023); Lei 8.668/1993 arts. 17, 19 II, 20-C e 20-F; IN RFB 1.585/2015 arts. 35 §1º e 40 §2º; PN Cosit…</li>
 <li><code>docs/regras-fiscais.md</code> — R23: …é rendimento tributado na fonte, só avisado. Venda de FIP desde 2024: aviso de que o come-cotas (Lei 14.754 art. 26) aumentaria o custo e o COIR não tem o dado. FIDC: isolado por desenho, com motivo próprio…</li>
 <li><code>tests/fiscal_cases/test_fip_fidc.py</code> — módulo: …em bolsa (IN RFB 1.585/2015 art. 32 §1º I a e §3º; Lei 11.312/2006 art. 2º §1º I, não revogado pela Lei 14.754/2023 art. 46), na categoria comum (Lei 8.981/1995 art. 72 §4º). - Amortização de FIP até 31/12/2023:…</li>
 <li><code>tests/fiscal_cases/test_proventos_etf_bdr_bens.py</code> — módulo: …COIR). - Rendimento distribuído por ETF de ações desde 01/01/2024: IRRF de 15% na data da distribuição (Lei 14.754/2023 arts. 18 II e 24 caput), definitivo para a pessoa física (art. 32 I): ficha de tributação…</li>
@@ -946,6 +957,7 @@ B3 nem é endossado por ela.</li>
 <li><code>data/parametros_fiscais.csv</code> — dividendos<em>limite</em>mensal<em>mesma</em>pj: Lei 15.270/2025 (Lei 9.250 art. 6º-A): acima de R$ 50 mil no mês da mesma PJ há retenção de 10% sobre o total</li>
 <li><code>data/parametros_fiscais.csv</code> — irpf<em>minimo</em>renda_anual: Lei 9.250/1995 art. 16-A (incl. Lei 15.270/2025): IR mínimo de quem recebe mais de R$ 600 mil no ano; os ganhos líquidos em bolsa, inclusive os isentos, entram na base (§1º I); só aviso informativo (critério do COIR)</li>
 <li><code>docs/regras-fiscais.md</code> — Perguntas 6 a 20 da revisão: leitura conservadora: 12. Aviso da Lei 15.270: a bonificação em ações com valor atribuído, desde 2026, gera aviso</li>
+<li><code>docs/regras-fiscais.md</code> — Perguntas 6 a 20 da revisão: leitura conservadora: Direitos e o aviso da Lei 15.270 não mudam.</li>
 <li><code>docs/regras-fiscais.md</code> — Proventos: Lei 15.270/2025 (desde 2026): só aviso, somando os dividendos líquidos da mesma empresa (raiz do</li>
 <li><code>docs/regras-fiscais.md</code> — Proventos: com o fator 1 - alíquota no JCP; sem origem única, aviso. Desde 2026 o aviso da Lei 15.270</li>
 <li><code>docs/regras-fiscais.md</code> — R14: R14 | Dividendos &gt; R$ 50 mil/mês da mesma PJ: IRRF 10% sobre o total; IRPFM para renda anual &gt; R$ 600 mil | Registrar IRRF do provento; relatório informativo (IRPFM fora do escopo v3.0) | Lei 15.270/2025 | A</li>
@@ -1054,6 +1066,7 @@ B3 nem é endossado por ela.</li>
 <li><code>docs/regras-fiscais.md</code> — R1: R1 | Operações comuns (ações, units, ETF, BDR, opções, futuros, termo): 15% sobre ganho líquido mensal | Categoria COMUM, base única com subtotais por mercado | IN RFB 1.585/2015 | A</li>
 <li><code>docs/regras-fiscais.md</code> — R10: R10 | Opção que vira pó: prêmio pago = perda (titular); recebido = ganho (lançador) no vencimento | Evento automático de vencimento (data como parâmetro, não "hoje") | IN RFB 1.585/2015 | A</li>
 <li><code>docs/regras-fiscais.md</code> — R11: …por contrato e realizados no encerramento ou vencimento | Lei 11.051/2004 art. 32 (caput e §2º II); IN RFB 1.585/2015 art. 61; P&amp;R IRPF 2026 pergunta 728 | A</li>
+<li><code>docs/regras-fiscais.md</code> — R16: …e §§1º a 4º (alt. Lei 14.130/2021 e Lei 14.754/2023); Lei 8.668/1993 arts. 17, 19 II, 20-C e 20-F; IN RFB 1.585/2015 arts. 35 §1º e 40 §2º; PN Cosit 1/2002; Manual MIR; critério do COIR | A (exclusiva, líquido, IRRF…</li>
 <li><code>docs/regras-fiscais.md</code> — R18: …Casos em <code>tests/fiscal_cases/test_venda_a_termo.py</code> e <code>test_termo_liquidacao_antecipada.py</code> | IN RFB 1.585/2015 arts. 47 I b, 58, 59 I e §2º IV, 62 II e III e 63 III a; RIR/2018 art. 848; critério do COIR | A…</li>
 <li><code>docs/regras-fiscais.md</code> — R19: …nunca FII; parâmetro <code>direito_recebido_custo_zero</code> | SC Cosit 145/2021 e 166/2021 (ementas oficiais); IN RFB 1.585/2015 arts. 58 §7º (custo zero por analogia), 59 e 65; recibo: posição B do critério do COIR | A…</li>
 <li><code>docs/regras-fiscais.md</code> — R2: R2 | Day trade: 20%; prejuízo só compensa com ganho DT | Categoria DAY_TRADE; excedente de quantidade vira COMUM | IN RFB 1.585/2015 | A</li>
@@ -1090,7 +1103,9 @@ B3 nem é endossado por ela.</li>
 <li><code>tests/fiscal_cases/test_direitos_subscricao.py</code> — módulo: …soma do limite de R$ 20 mil (SC Cosit 145/2021 e 166/2021, ementas oficiais; Lei 11.033/2004 art. 2º; IN RFB 1.585/2015 arts. 58, 59 e 65). O direito recebido sem nota de compra entra com custo zero (IN 1.585 art. 58…</li>
 <li><code>tests/fiscal_cases/test_eventos_societarios.py</code> — módulo: …ajuste de série de opção e leilão de fração (números conferidos à mão no critério do COIR). Fontes: - IN RFB 1.585/2015 art. 58 §6º: na substituição de ações por incorporação, fusão ou cisão, o custo das ações…</li>
 <li><code>tests/fiscal_cases/test_eventos_societarios.py</code> — test<em>grupamento</em>com<em>fracao</em>guarda<em>a</em>fracao<em>ate</em>o_leilao: Critério do COIR: a fração do evento fica na posição até o leilão, que a vende pelo custo médio (IN RFB 1.585/2015 art. 58 caput; Lei 6.404/1976 art. 169 §3º). 105 AAAA3 a 10,00 (1.050,00); grupamento 10:1 -> 10,5…</li>
-<li><code>tests/fiscal_cases/test_fii_fiagro_avisos.py</code> — módulo: …FII e Fiagro na declaração (critérios do COIR, leitura conservadora): compensação cruzada sem norma (IN RFB 1.585/2015 art. 37 §2º), rendimento de Fiagro antes da isenção (Lei 11.033/2004 art. 3º III, red. Lei…</li>
+<li><code>tests/fiscal_cases/test_fii_fiagro_avisos.py</code> — módulo: …FII e Fiagro na declaração (critérios do COIR, leitura conservadora): compensação cruzada sem norma (IN RFB 1.585/2015 art. 37 §2º) e requisitos da isenção (Lei 11.033/2004 art. 3º §1º: 50 cotistas até 2023, 100 desde…</li>
+<li><code>tests/fiscal_cases/test_fii_fiagro_avisos.py</code> — test<em>requisitos</em>da<em>isencao</em>ate<em>2023</em>pedem<em>50</em>cotistas<em>e</em>a<em>data</em>de<em>verificacao: O Fiagro antes de 11/06/2021 já sai do motor de proventos como não isento (test</em>fii<em>nao</em>isento.py); aqui fica o aviso dos requisitos, com a data de verificação da IN RFB 1.585/2015 art. 40 §2º.</li>
+<li><code>tests/fiscal_cases/test_fii_nao_isento.py</code> — módulo: …IRRF de 20% na fonte, exclusivo para a pessoa física (Lei 8.668/1993 arts. 17, 19 II, 20-C e 20-F; IN RFB 1.585/2015 art. 35 §1º): ficha de tributação exclusiva, código 06, pelo valor líquido, com o CNPJ do fundo…</li>
 <li><code>tests/fiscal_cases/test_fip_fidc.py</code> — módulo: …art. 3º I; SC Cosit 145/2021 e 166/2021). - FIP comum: ganho líquido a 15% na venda em bolsa (IN RFB 1.585/2015 art. 32 §1º I a e §3º; Lei 11.312/2006 art. 2º §1º I, não revogado pela Lei 14.754/2023 art. 46),…</li>
 <li><code>tests/fiscal_cases/test_fip_fidc.py</code> — test<em>amortizacao</em>de<em>fip</em>acima<em>do</em>custo<em>zera</em>o<em>custo</em>e<em>avisa</em>o_excedente: Custo 9.500,50; amortização de 10.000,00: o custo vai a zero e os 499,50 excedentes são rendimento tributado na fonte pelo administrador (IN RFB 1.585/2015 art. 32 §2º).</li>
 <li><code>tests/fiscal_cases/test_fip_fidc.py</code> — test<em>fip</em>antes<em>da</em>vigencia<em>do</em>parametro<em>fica</em>isolado<em>sem</em>palpite: Sem regra vigente na data (antes da IN RFB 1.585/2015), o COIR não apura.</li>
@@ -1298,7 +1313,9 @@ B3 nem é endossado por ela.</li>
 <h2 id="manual-mir">Manual MIR</h2>
 
 <ul>
+<li><code>docs/regras-fiscais.md</code> — R16: …8.668/1993 arts. 17, 19 II, 20-C e 20-F; IN RFB 1.585/2015 arts. 35 §1º e 40 §2º; PN Cosit 1/2002; Manual MIR; critério do COIR | A (exclusiva, líquido, IRRF definitivo); M (código 06, CNPJ do fundo, sem DARF); B/M…</li>
 <li><code>docs/regras-fiscais.md</code> — R20: …2º e 3º; IN RFB 1.585/2015 art. 16 §2º; IN RFB 1.585/2015 arts. 33 (§8º: sem retenção), 34, 63 e 64; Manual MIR; P&amp;R IRPF 2026 perguntas 736 e 738; critérios do COIR | A (alíquota, retenção do FIP-IE, rendimento do…</li>
+<li><code>tests/fiscal_cases/test_fii_nao_isento.py</code> — módulo: …art. 35 §1º): ficha de tributação exclusiva, código 06, pelo valor líquido, com o CNPJ do fundo (Manual MIR, rendimentos de aplicações financeiras); o IRRF não vai para outra ficha. A retenção vista na linha da B3…</li>
 <li><code>tests/fiscal_cases/test_fundo_infra.py</code> — test<em>bens</em>e<em>direitos</em>e<em>ficha</em>do<em>ganho</em>na_dirpf: Critério do COIR (Manual MIR; Guia IR 2026): FI-Infra em 07.10 e FIP-IE em 07.07, com o CNPJ do fundo; o ganho na ficha Exclusiva/Definitiva, código 06 (Lei 12.431 art. 3º §2º: "exclusivamente na fonte"), não em isentos.</li>
 </ul>
 
