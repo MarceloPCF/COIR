@@ -256,7 +256,8 @@ class Livro:
         categoria: Categoria, cv: str | None, quantidade: Decimal, valor: Decimal,
         custos: Decimal = ZERO, baixa: Baixa | None = None, venda_acao: Decimal = ZERO,
         isentavel: bool = False, mes_limite: date | None = None, isento_pme: bool = False,
-        toca_posicao: bool = True, base_irrf: Decimal = ZERO, grupo: Grupo | None = None,
+        limites: tuple[tuple[date, Decimal], ...] = (), toca_posicao: bool = True,
+        base_irrf: Decimal = ZERO, grupo: Grupo | None = None,
         evento: TipoEvento | None = None,
     ) -> None:  # fmt: skip
         titular, _, ativo, _ = chave
@@ -277,8 +278,9 @@ class Livro:
                 cv=cv,  # type: ignore[arg-type]
                 quantidade=quantidade, valor=valor, custos=custos, custo_baixa=b.custo_baixa,
                 resultado=b.resultado, venda_acao_a_vista=venda_acao, isentavel=isentavel,
-                mes_limite=mes_limite, isento_pme=isento_pme, base_irrf=base_irrf,
-                quantidade_apos=pos.quantidade, custo_apos=pos.custo, evento=evento,
+                mes_limite=mes_limite, limites=limites, isento_pme=isento_pme,
+                base_irrf=base_irrf, quantidade_apos=pos.quantidade, custo_apos=pos.custo,
+                evento=evento,
             )
         )  # fmt: skip
 

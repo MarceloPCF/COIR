@@ -296,6 +296,9 @@ class Movimento(Modelo):
     venda_acao_a_vista: Decimal = ZERO  # valor bruto que entra no limite de isenção
     isentavel: bool = False  # resultado de ação à vista (comum): isento se vendas <= limite
     mes_limite: date | None = None  # recompra de venda a descoberto: o limite é o do mês da venda
+    # recompra de vendas a descoberto de meses diferentes: (mês, parte do resultado) de cada mês
+    # da venda, na proporção da quantidade (vazio quando há um mês só: vale `mes_limite`)
+    limites: tuple[tuple[date, Decimal], ...] = ()
     isento_pme: bool = False  # venda de ações de PME (Lei 13.043): fora da apuração e do limite
     base_irrf: Decimal = ZERO  # venda comum bruta na base do IRRF 0,005% (repartição por ficha);
     # em opção, o prêmio com sinal (a compra é negativa: a base é a soma do dia, se positiva)

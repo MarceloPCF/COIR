@@ -532,6 +532,9 @@ def _processar_dia(livro: Livro, dia: date, d: _Dia, params: ParametrosFiscais) 
         # na liquidação, limite de isenção do mês da venda, como na recompra da venda a descoberto)
         mes_limite = pos.descoberto_desde if pos.quantidade < 0 else None
         antes = pos.quantidade
+        # só mantém a quantidade vendida por mês: o ganho do termo nunca é isento (art. 59 §2º
+        # IV), e o `mes_limite` deste registro não decide nada
+        pos.cobrir_descoberto(t.op.quantidade)
         baixa = pos.comprar(t.op.quantidade, t.valor)
         _lote_pme(pos, t.op, dia, t.op.quantidade, t.valor, antes)
         # só a parte que ficou comprada pode ser vendida nesta data pelo preço a termo

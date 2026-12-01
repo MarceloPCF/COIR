@@ -13,13 +13,13 @@ O que cada norma diz (vigência, artigos, pontos em aberto) está na base normat
 | Lei 6.404/1976 | 11 | [lei-6404-1976.md](normas/lei-6404-1976.md) |
 | Lei 7.713/1988 | 16 | [lei-7713-1988.md](normas/lei-7713-1988.md) |
 | Lei 8.668/1993 | 10 | [lei-8668-1993.md](normas/lei-8668-1993.md) |
-| Lei 8.981/1995 | 13 | [lei-8981-1995.md](normas/lei-8981-1995.md) |
+| Lei 8.981/1995 | 14 | [lei-8981-1995.md](normas/lei-8981-1995.md) |
 | Lei 9.249/1995 | 24 | [lei-9249-1995.md](normas/lei-9249-1995.md) |
 | Lei 9.250/1995 | 10 | [lei-9250-1995.md](normas/lei-9250-1995.md) |
 | Lei 9.430/1996 | 20 | [lei-9430-1996.md](normas/lei-9430-1996.md) |
 | Lei 9.779/1999 | 2 | [lei-9779-1999.md](normas/lei-9779-1999.md) |
 | Lei 9.959/2000 | 8 | [lei-9959-2000.md](normas/lei-9959-2000.md) |
-| Lei 11.033/2004 | 53 | [lei-11033-2004.md](normas/lei-11033-2004.md) |
+| Lei 11.033/2004 | 54 | [lei-11033-2004.md](normas/lei-11033-2004.md) |
 | Lei 11.051/2004 | 5 | [lei-11051-2004.md](normas/lei-11051-2004.md) |
 | Lei 11.196/2005 | 1 | [lei-11196-2005.md](normas/lei-11196-2005.md) |
 | Lei 11.312/2006 | 6 | — |
@@ -29,11 +29,11 @@ O que cada norma diz (vigência, artigos, pontos em aberto) está na base normat
 | Lei 13.043/2014 | 40 | [lei-13043-2014.md](normas/lei-13043-2014.md) |
 | Lei 14.130/2021 | 7 | [lei-14130-2021.md](normas/lei-14130-2021.md) |
 | Lei 14.754/2023 | 20 | [lei-14754-2023.md](normas/lei-14754-2023.md) |
-| Lei 15.265/2025 | 20 | [lei-15265-2025.md](normas/lei-15265-2025.md) |
+| Lei 15.265/2025 | 21 | [lei-15265-2025.md](normas/lei-15265-2025.md) |
 | Lei 15.270/2025 | 17 | [lei-15270-2025.md](normas/lei-15270-2025.md) |
 | MP 497/2010 | 3 | [mp-497-2010.md](normas/mp-497-2010.md) |
 | IN RFB 1.022/2010 | 5 | [in-rfb-1022-2010.md](normas/in-rfb-1022-2010.md) |
-| IN RFB 1.585/2015 | 159 | [in-rfb-1585-2015.md](normas/in-rfb-1585-2015.md) |
+| IN RFB 1.585/2015 | 160 | [in-rfb-1585-2015.md](normas/in-rfb-1585-2015.md) |
 | IN RFB 1.700/2017 | 2 | [in-rfb-1700-2017.md](normas/in-rfb-1700-2017.md) |
 | IN RFB 1.916/2019 | 1 | [in-rfb-1916-2019.md](normas/in-rfb-1916-2019.md) |
 | Res. CMN 4.880/2020 | 1 | [res-cmn-4880-2020.md](normas/res-cmn-4880-2020.md) |
@@ -290,6 +290,7 @@ Licenças e atribuição (`data/LICENCA_DADOS.md` acompanha as tabelas):
 - `tests/fiscal_cases/test_fip_fidc.py` — módulo: …a e §3º; Lei 11.312/2006 art. 2º §1º I, não revogado pela Lei 14.754/2023 art. 46), na categoria comum (Lei 8.981/1995 art. 72 §4º). - Amortização de FIP até 31/12/2023: reduz o custo; só o excedente é rendimento (IN…
 - `tests/fiscal_cases/test_proventos.py` — test_atualizacao_do_provento_pela_selic_e_tributacao_exclusiva: …por ação, pago no mesmo dia (B3). Para 100 ações: bruto 5,684 -> 5,68; retidos 22,5% como renda fixa (Lei 8.981/1995 art. 65 §4º c; Lei 11.033/2004 art. 1º) -> líquido 4,40, IRRF 1,28. Não é dividendo: fora da Lei…
 - `tests/fiscal_cases/test_soma_limite_isencao.py` — test_perda_comum_com_day_trade_acima_do_limite_nao_reduz_imposto: …soma 21.000,00, sem aviso (não há ganho comum). A perda é compensável mesmo em mês dentro do limite (Lei 8.981/1995 art. 72 §4º; parâmetro prejuizo_mes_isento_compensavel). Abril: venda de CCCC3 a 25,00 (25.000,00;…
+- `tests/fiscal_cases/test_venda_descoberto_meses.py` — test_perda_na_recompra_tambem_se_reparte: …mês. A perda do mês dentro do limite continua compensável (parâmetro prejuizo_mes_isento_compensavel, Lei 8.981/1995 art. 72 §4º): prejuízo de 2.000,00 em janeiro, sem imposto.
 
 ## Lei 9.249/1995
 
@@ -425,6 +426,7 @@ Licenças e atribuição (`data/LICENCA_DADOS.md` acompanha as tabelas):
 - `tests/fiscal_cases/test_simulacao_descoberto.py` — módulo: …art. 76; Lei 15.265/2025 art. 29 §§1º, 2º e 4º); valor da venda na soma do limite do mês da venda (Lei 11.033/2004 art. 3º I), que decide a isenção do ganho da recompra (critério do COIR, sem norma específica…
 - `tests/fiscal_cases/test_soma_limite_isencao.py` — módulo: …do termo; a isenção alcança só o ganho das vendas comuns. Números conferidos à mão, sem custos. Fontes: Lei 11.033/2004 art. 3º I ("valor das alienações [...] para o conjunto de ações"); IN RFB 1.585/2015 art. 59 I…
 - `tests/fiscal_cases/test_soma_limite_isencao.py` — test_day_trade_de_unit_ou_etf_fica_fora_da_soma: …= true, a unit entra: soma 23.000,00, isento 0, 15% x 5.000,00 = 750,00 + 40,00 - 2,00 = DARF 788,00 (Lei 11.033/2004 art. 3º I).
+- `tests/fiscal_cases/test_venda_descoberto_meses.py` — módulo: …art. 76; Lei 15.265/2025 art. 29 §§1º, 2º e 4º); valor das alienações de ações no mês para o limite (Lei 11.033/2004 art. 3º I; IN RFB 1.585/2015 art. 59 I); limite do mês da venda (critério do COIR, sem norma…
 
 ## Lei 11.051/2004
 
@@ -574,6 +576,7 @@ Licenças e atribuição (`data/LICENCA_DADOS.md` acompanha as tabelas):
 - `tests/fiscal_cases/test_proventos.py` — test_reembolso_de_jcp_identificado_pelo_valor_por_acao: …(não é dividendo de 2,141847479: 206,57 ações). Isento, no ano do recebimento, sem 99.07; desde 2026, Lei 15.265/2025 art. 21 I.
 - `tests/fiscal_cases/test_simulacao_descoberto.py` — módulo: …base: 10.000 XXXX3 a PM 10,00; nenhuma YYYY3. Fontes: resultado na recompra (IN RFB 1.585/2015 art. 76; Lei 15.265/2025 art. 29 §§1º, 2º e 4º); valor da venda na soma do limite do mês da venda (Lei 11.033/2004 art. 3º…
 - `tests/fiscal_cases/test_simulacao_descoberto.py` — test_venda_coberta_por_outra_conta_do_titular_e_venda_comum_com_aviso: …isento; não é venda a descoberto. O aviso lembra que a entrega exige as ações na corretora da venda (Lei 15.265/2025 art. 29 §3º).
+- `tests/fiscal_cases/test_venda_descoberto_meses.py` — módulo: …custos. Fontes: resultado na recompra, pela receita média da posição vendida (IN RFB 1.585/2015 art. 76; Lei 15.265/2025 art. 29 §§1º, 2º e 4º); valor das alienações de ações no mês para o limite (Lei 11.033/2004 art.…
 
 ## Lei 15.270/2025
 
@@ -770,6 +773,7 @@ Licenças e atribuição (`data/LICENCA_DADOS.md` acompanha as tabelas):
 - `tests/fiscal_cases/test_termo_liquidacao_antecipada.py` — test_ta_4a_venda_a_descoberto_coberta_pelo_termo_sem_b3_fica_no_vencimento_com_aviso: …úteis: 10 a 12/02), e o aviso forte troca o do serviço, com o resultado em jogo e o mês provável (IN RFB 1.585/2015 art. 59 §2º IV e art. 62 I).
 - `tests/fiscal_cases/test_venda_a_termo.py` — módulo: …B7 do critério do COIR). - A alienação se dá na liquidação do contrato, no vencimento ou antecipada (IN RFB 1.585/2015 art. 59 §2º IV), e não no pregão da venda. - Ganho do vendedor descoberto: preço a termo - preço…
 - `tests/fiscal_cases/test_venda_cruza_zero.py` — módulo: …mesmo pregão que cruzam o zero: vale a ordem dos negócios. Não há norma de "preço médio de venda": a IN RFB 1.585/2015 art. 58 trata do custo médio de aquisição, e o único critério de ordem escrito é o do art. 65 §3º…
+- `tests/fiscal_cases/test_venda_descoberto_meses.py` — módulo: …conferidos à mão, sem custos. Fontes: resultado na recompra, pela receita média da posição vendida (IN RFB 1.585/2015 art. 76; Lei 15.265/2025 art. 29 §§1º, 2º e 4º); valor das alienações de ações no mês para o…
 
 ## IN RFB 1.700/2017
 

@@ -19,7 +19,7 @@ no prejuízo a compensar e na carteira. Nada é gravado.
 
 from collections import defaultdict
 from collections.abc import Iterable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date
 from decimal import ROUND_DOWN, Decimal
 
@@ -305,6 +305,17 @@ class _Vendida:
     fechada_em: date | None = None
     ordem_recompra: int | None = None
     em_31_12: bool = False
+    meses: list[date] = field(default_factory=list[date])  # meses das vendas (1º dia)
+
+    def anotar(self, dia: date) -> None:
+        mes = date(dia.year, dia.month, 1)
+        if mes not in self.meses:
+            self.meses.append(mes)
+
+    @property
+    def nomes_meses(self) -> str:
+        nomes = [f"{m:%m/%Y}" for m in self.meses]
+        return nomes[0] if len(nomes) == 1 else ", ".join(nomes[:-1]) + " e " + nomes[-1]
 
 
 def _numeros(m: Movimento, mapa: dict[int, int], prefixo: str = "op:") -> list[int]:
@@ -328,10 +339,8 @@ def _descobertos(
     """Avisos das vendas a descoberto das ordens, na posição do titular (o motor apura por
     titular), e as ordens que deixaram o titular vendido. Recusa (SimulacaoError) o que o motor
     ainda não apura bem: direito de subscrição vendido (sem regra para a posição vendida no fim do
-    prazo) e nova venda a descoberto em outro mês sobre posição ainda vendida (o limite da
-    recompra seria só o do mês da primeira venda; pendente de decisão, parecer de 19/11/2026).
-    Evento corporativo sobre a posição vendida também fica fora: muda a quantidade ou o ativo, e
-    a recompra deixaria de ser a da venda."""
+    prazo). Evento corporativo sobre a posição vendida também fica fora: muda a quantidade ou o
+    ativo, e a recompra deixaria de ser a da venda."""
     ativos = {o.ativo for o in ordens}
     tipos = {o.numero: o.tipo for o in ordens}
     primeira = min(o.data for o in ordens)
@@ -371,13 +380,7 @@ def _descobertos(
                 v = _Vendida(m.ativo, m.ticker, m.tipo, m.data, numero)
                 abertas[m.ativo] = v
                 todas.append(v)
-            elif numero is not None and (m.data.year, m.data.month) != (
-                    v.aberta_em.year, v.aberta_em.month):  # fmt: skip
-                raise SimulacaoError(
-                    f"ordem {numero} ({m.ticker}): nova venda a descoberto em "
-                    f"{m.data:%m/%Y} sobre posição vendida desde {v.aberta_em:%m/%Y}. Vendas a "
-                    "descoberto em meses diferentes antes da recompra ficam fora da simulação"
-                )
+            v.anotar(m.data)  # venda a descoberto em outro mês: o limite se reparte entre eles
         elif v is not None and m.cv == "C" and m.quantidade_apos >= 0:
             v.fechada_em, v.ordem_recompra = m.data, numero
             del abertas[m.ativo]
@@ -400,14 +403,23 @@ def _aviso_vendida(v: _Vendida, params: ParametrosFiscais) -> str:
     isentavel = v.tipo is TipoAtivo.ACAO or (
         v.tipo is TipoAtivo.UNIT and params.booleano("units_na_isencao", v.aberta_em)
     )
-    mes = f"{v.aberta_em:%m/%Y}"
+    mes = v.nomes_meses
+    varios = len(v.meses) > 1
     numero = v.ordem if v.ordem is not None else v.ordem_recompra
     texto = ""
     if v.fechada_em is None:
         nome = _NOME_SEM_ISENCAO.get(v.tipo, v.tipo.value)
-        limite = (f"O valor da venda já conta no limite de isenção de {mes}, e é esse mês que "
-                  "decide a isenção do ganho na recompra (critério do COIR, sem norma específica "
-                  "sobre o mês)." if isentavel else f"{nome} não tem isenção.")  # fmt: skip
+        if not isentavel:
+            limite = f"{nome} não tem isenção."
+        elif varios:
+            limite = (f"O valor de cada venda já conta no limite de isenção do mês dela ({mes}), "
+                      "e cada mês decide a isenção da sua parte do ganho na recompra, na proporção "
+                      "da quantidade vendida a descoberto nele (critério do COIR, sem norma "
+                      "específica sobre o mês).")  # fmt: skip
+        else:
+            limite = (f"O valor da venda já conta no limite de isenção de {mes}, e é esse mês que "
+                      "decide a isenção do ganho na recompra (critério do COIR, sem norma "
+                      "específica sobre o mês).")  # fmt: skip
         texto = (
             f"Ordem {numero} ({v.ticker}): a venda passa a posição do titular e deixa "
             f"{v.quantidade:f} vendidas (venda a descoberto, com ações alugadas). O resultado só é "
@@ -415,12 +427,14 @@ def _aviso_vendida(v: _Vendida, params: ParametrosFiscais) -> str:
             f"aparece nesta simulação. {limite} A taxa do aluguel não reduz o ganho de pessoa "
             "física (SC Cosit 42/2020)."
         )
-    elif isentavel and (v.fechada_em.year, v.fechada_em.month) != (
-            v.aberta_em.year, v.aberta_em.month):  # fmt: skip
+    elif isentavel and (varios or date(v.fechada_em.year, v.fechada_em.month, 1) != v.meses[0]):
         recompra = v.ordem_recompra if v.ordem_recompra is not None else numero
-        texto = (f"Ordem {recompra} ({v.ticker}): o ganho da recompra em {v.fechada_em:%m/%Y} é "
-                 f"isento ou tributado pelo limite de {mes}, mês da venda a descoberto (critério "
-                 "do COIR).")  # fmt: skip
+        em = f"Ordem {recompra} ({v.ticker}): o ganho da recompra em {v.fechada_em:%m/%Y}"
+        texto = (f"{em} se reparte entre {mes} na proporção da quantidade vendida a descoberto "
+                 "em cada mês, e cada parte é isenta ou tributada pelo limite do seu mês "
+                 "(critério do COIR)." if varios else
+                 f"{em} é isento ou tributado pelo limite de {mes}, mês da venda a descoberto "
+                 "(critério do COIR).")  # fmt: skip
     if v.em_31_12:
         texto = (texto + " " if texto else f"Ordem {numero} ({v.ticker}): ") + (
             "Vendida em 31/12, vai para Dívidas e ônus reais, código 16, pelo valor recebido "

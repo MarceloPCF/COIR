@@ -9,7 +9,7 @@ Ações de PME (IN 1.585 art. 69-A §4º): a posição guarda à parte a quantid
 isento; o lote tributado é a diferença. Cada lote tem o seu PM até o fim da isenção.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
 
@@ -27,6 +27,9 @@ class Posicao:
     quantidade: Decimal = ZERO
     custo: Decimal = ZERO
     descoberto_desde: date | None = None  # venda a descoberto que abriu a posição vendida
+    # quantidade vendida a descoberto em cada mês (1º dia do mês), para o limite de isenção da
+    # recompra: cada mês decide a parte dele (critério proporcional, decisão de 01/12/2026)
+    descoberto_meses: dict[date, Decimal] = field(default_factory=dict[date, Decimal])
     pme_ate: date | None = None  # lote isento de PME: vendas isentas até a data
     pme_media: Decimal | None = None  # média dos 30 pregões do fim da isenção (Lei 13.043 art. 17)
     isento_quantidade: Decimal = ZERO  # parte da posição no lote isento de PME
@@ -60,6 +63,39 @@ class Posicao:
             self.quantidade += quantidade
             self.custo += valor
         return baixa
+
+    def _meses_em(self, vendida: Decimal) -> None:
+        """Reescala a quantidade de cada mês para somar `vendida` (a posição vendida real): um
+        evento ou uma transferência muda a quantidade sem passar por aqui, e a proporção entre os
+        meses é o que vale."""
+        total = sum(self.descoberto_meses.values(), ZERO)
+        if vendida <= 0 or total <= 0:
+            self.descoberto_meses.clear()
+        elif total != vendida:
+            for mes, q in self.descoberto_meses.items():
+                self.descoberto_meses[mes] = vendida * q / total
+
+    def abrir_descoberto(self, dia: date, antes: Decimal) -> None:
+        """Depois de uma venda: a parte que aumentou a posição vendida fica no mês da venda."""
+        self._meses_em(max(-antes, ZERO))  # comprada antes: posição vendida nova, nada herdado
+        nova = -self.quantidade - max(-antes, ZERO)
+        if nova > 0:
+            mes = date(dia.year, dia.month, 1)
+            self.descoberto_meses[mes] = self.descoberto_meses.get(mes, ZERO) + nova
+
+    def cobrir_descoberto(self, quantidade: Decimal) -> dict[date, Decimal]:
+        """Antes de uma compra: a fração de cada mês na posição vendida (a recompra se reparte
+        assim) e o que resta de cada mês depois dela, na mesma proporção. Vazio se não está
+        vendida ou se não há venda registrada por mês."""
+        vendida = -self.quantidade
+        total = sum(self.descoberto_meses.values(), ZERO)
+        if vendida <= 0 or total <= 0:
+            self.descoberto_meses.clear()
+            return {}
+        partes = {mes: q / total for mes, q in self.descoberto_meses.items()}
+        restante = vendida - min(quantidade, vendida)
+        self.descoberto_meses = {mes: restante * f for mes, f in partes.items()} if restante else {}
+        return partes
 
     def vender(self, quantidade: Decimal, valor: Decimal) -> Baixa:
         """Venda de `quantidade` por `valor` (bruto - custos). Zera comprada antes de vender a

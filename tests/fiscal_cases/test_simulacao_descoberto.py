@@ -178,17 +178,32 @@ def test_fii_vendido_no_fim_do_horizonte_sem_isencao_e_em_31_12() -> None:
                           "recebido (critério do COIR).")  # fmt: skip
 
 
-def test_nova_venda_a_descoberto_em_outro_mes_fica_fora() -> None:
-    """Segunda venda a descoberto em dezembro sobre posição vendida desde novembro: o motor usaria
-    só o limite de novembro para a recompra inteira (pendente de decisão, parecer de 19/11/2026).
-    No mesmo mês, aceita."""
+def test_vendas_a_descoberto_em_meses_diferentes_repartem_o_limite() -> None:
+    """1.000 YYYY3 a 15,00 a descoberto em 10/11 (novembro dentro do limite) e mais 1.000 a 15,00
+    em 15/12, com 500 XXXX3 a 12,00 (dezembro com 21.000,00: o ganho de 1.000,00 de XXXX3 paga
+    150,00). Recompra de 2.000 a 12,00 em 18/01/2027: ganho 6.000,00, metade de cada mês pela
+    quantidade: 3.000,00 isentos (novembro) e 3.000,00 tributáveis (dezembro): 450,00 (critério
+    proporcional, decisão do usuário de 01/12/2026). Vendida em 31/12; até dezembro, o aviso cita
+    os dois meses."""
     livro = _livro()
-    no_mes = _simular(livro, [_ordem(livro, 1, "YYYY3", 1000, "15", DIA_10),
-                              _ordem(livro, 2, "YYYY3", 1000, "15", DIA_24)])  # fmt: skip
-    assert no_mes.ordens[-1].quantidade_apos == D(-2000)
-    with pytest.raises(SimulacaoError, match=r"ordem 2 .*meses diferentes antes da recompra"):
-        _simular(livro, [_ordem(livro, 1, "YYYY3", 1000, "15", DIA_10),
-                         _ordem(livro, 2, "YYYY3", 1000, "15", DIA_15_12)], FIM_DEZ)  # fmt: skip
+    janeiro = date(2027, 1, 18)
+    vendas = [_ordem(livro, 1, "YYYY3", 1000, "15", DIA_10),
+              _ordem(livro, 2, "YYYY3", 1000, "15", DIA_15_12),
+              _ordem(livro, 3, "XXXX3", 500, "12", DIA_15_12)]  # fmt: skip
+    r = _simular(livro, [*vendas, _ordem(livro, 4, "YYYY3", 2000, "12", janeiro, cv="C")],
+                 date(2027, 1, 31))  # fmt: skip
+    assert _mes(r, 2026, 12)[0] == D("150.00")
+    jan = _comum(r, 2027, 1)
+    assert (jan.isento, jan.resultado, jan.imposto) == (D(3000), D(3000), D("450.00"))
+    assert r.avisos == (
+        "Ordem 4 (YYYY3): o ganho da recompra em 01/2027 se reparte entre 11/2026 e 12/2026 na "
+        "proporção da quantidade vendida a descoberto em cada mês, e cada parte é isenta ou "
+        "tributada pelo limite do seu mês (critério do COIR). Vendida em 31/12, vai para Dívidas "
+        "e ônus reais, código 16, pelo valor recebido (critério do COIR).",
+    )
+    (aviso,) = _simular(livro, vendas, FIM_DEZ).avisos
+    assert "deixa 2000 vendidas" in aviso
+    assert "limite de isenção do mês dela (11/2026 e 12/2026)" in aviso
 
 
 def test_so_ate_novembro_o_horizonte_mostra_a_venda_sem_resultado() -> None:
@@ -245,3 +260,20 @@ def test_o_aviso_trocado_ainda_e_o_que_o_calculo_emite() -> None:
     ap = livro.apurar(FIM_NOV)
     assert any(a.startswith(f"{DIA_10}: venda de 12000 XXXX3 maior que a posição")
                for a in ap.avisos)  # fmt: skip
+
+
+def test_venda_real_em_um_mes_e_ordem_em_outro_repartem_o_limite() -> None:
+    """Venda a descoberto real de 1.000 YYYY3 a 15,00 em 03/11 (nota); ordens: mais 1.000 a 15,00
+    e 500 XXXX3 a 12,00 em 15/12 (dezembro com 21.000,00) e recompra de 2.000 a 12,00 em
+    18/01/2027. Ganho 6.000,00: 3.000,00 isentos (novembro) e 3.000,00 tributáveis: 450,00."""
+    livro = _livro()
+    livro.nota(date(2026, 11, 3), livro.op("V", "YYYY3", 1000, "15"))
+    r = _simular(livro, [_ordem(livro, 1, "YYYY3", 1000, "15", DIA_15_12),
+                         _ordem(livro, 2, "XXXX3", 500, "12", DIA_15_12),
+                         _ordem(livro, 3, "YYYY3", 2000, "12", date(2027, 1, 18), cv="C")],
+                 date(2027, 1, 31))  # fmt: skip
+    jan = _comum(r, 2027, 1)
+    assert (jan.isento, jan.imposto) == (D(3000), D("450.00"))
+    (aviso,) = r.avisos
+    assert aviso.startswith("Ordem 3 (YYYY3): o ganho da recompra em 01/2027 se reparte entre "
+                            "11/2026 e 12/2026")  # fmt: skip

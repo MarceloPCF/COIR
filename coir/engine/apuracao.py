@@ -414,6 +414,10 @@ def _categoria(
         por_ref: dict[tuple[int, int], Decimal] = defaultdict(lambda: ZERO)
         for m in movs:
             if conta_na_isencao(m, params):
+                if m.limites:  # vendas a descoberto de meses diferentes: cada mês a sua parte
+                    for ref, parte in m.limites:
+                        por_ref[(ref.year, ref.month)] += parte
+                    continue
                 ref = m.mes_limite or m.data
                 por_ref[(ref.year, ref.month)] += m.resultado
         compensa = params.booleano("prejuizo_mes_isento_compensavel", dia)
