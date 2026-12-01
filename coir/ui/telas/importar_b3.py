@@ -10,7 +10,7 @@ from coir.erros import CoirError
 from coir.servicos.b3 import RelatorioB3, importar_planilhas
 from coir.servicos.estado import Estado
 from coir.servicos.importacao import copiar_para_pasta
-from coir.ui import ocupado, pastas
+from coir.ui import clique, ocupado, pastas
 
 TIPOS = {"movimentacao": "movimentação", "negociacao": "negociação", "posicao": "posição"}
 
@@ -25,6 +25,7 @@ def area(estado: Estado, ao_mudar: Callable[[], object]) -> None:
     pasta_b3 = estado.pasta_b3
     lote = {"ativo": False}
 
+    @clique.longo
     async def importar(arquivos: Sequence[Path]) -> None:
         if lote["ativo"] or estado.titular is None:
             if estado.titular is None:
@@ -54,12 +55,11 @@ def area(estado: Estado, ao_mudar: Callable[[], object]) -> None:
             return
         finally:
             lote["ativo"] = False
-        if rel is None:
-            return
         estado.invalidar()
         ao_mudar()
         mostrar(rel)
 
+    @clique.longo
     async def ao_enviar(e: events.MultiUploadEventArguments) -> None:
         recebidos = [(f.name, await f.read()) for f in e.files]
         if not envio.is_deleted:  # a tela pode ter sido refeita durante o envio

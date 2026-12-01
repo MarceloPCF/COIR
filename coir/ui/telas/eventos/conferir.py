@@ -8,7 +8,7 @@ from nicegui import run, ui
 from coir.erros import CoirError
 from coir.servicos import eventos
 from coir.servicos.eventos import EventoLancado, Proposta
-from coir.ui import ocupado, tabela
+from coir.ui import clique, ocupado, tabela
 from coir.ui.telas.eventos.abas import _Tela
 from coir.ui.telas.eventos.painel import _Painel
 from coir.ui.telas.eventos.textos import COLUNAS_PROPOSTAS, COLUNAS_SEGURAS, TIPOS
@@ -184,6 +184,7 @@ class _Conferir:
                     "seguras-sim")  # fmt: skip
         janela.open()
 
+    @clique.longo
     async def _lancar(self, seguras: list[Proposta]) -> None:
         t = self.tela
         estado = t.estado
@@ -195,8 +196,6 @@ class _Conferir:
                 )  # fmt: skip
         except CoirError as erro:
             ui.notify(str(erro), type="negative", multi_line=True, timeout=12000)
-            return
-        if resultado is None:
             return
         self.lote, self.recusadas = (*self.lote, *resultado.ids), resultado.recusadas
         estado.invalidar()
@@ -220,6 +219,7 @@ class _Conferir:
             for ativo, motivo in self.recusadas:
                 ui.label(f"{ativo} não entrou: {motivo}").classes("coir-negativo text-sm")
 
+    @clique.longo
     async def _desfazer(self) -> None:
         t = self.tela
         try:

@@ -93,8 +93,6 @@ def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
         if espera.is_deleted:
             return  # a tela foi refeita (titular, ano) ou fechada durante o cálculo
         espera.delete()
-        if ciclos is None or mapa is None:
-            return
         with corpo:
             grupos = do_ano(ciclos, estado.ano)
             if not any(grupos.values()):

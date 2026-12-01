@@ -122,7 +122,8 @@ def _fotografar(pagina: object, porta: int, rota: str, feitas: list[Path]) -> No
     except PlaywrightTimeout:
         print(f"  aviso: {rota} ainda mostrava um indicador de carregamento")
     if nome(rota) in DETALHE:
-        linhas = pagina.locator(".ag-center-cols-container .ag-row")
+        # .ag-row pega também a linha de total; o filtro pelo texto acha a linha de dados
+        linhas = pagina.locator(".ag-row")
         linhas.filter(has_text=DETALHE[nome(rota)]).first.click()
         pagina.wait_for_load_state("networkidle")
     if nome(rota) in AGRUPAR:

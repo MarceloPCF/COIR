@@ -186,16 +186,17 @@ body.body--dark {{ --q-primary: #2E6FB8; }}
 .coir-manual p, .coir-manual ul, .coir-manual ol {{ margin: 0 0 8px; }}
 .coir-vazio {{ border: 1px dashed var(--coir-linha); border-radius: 6px; padding: 32px;
   color: var(--coir-tinta-suave); text-align: left; }}
-.coir-grade .ag-root-wrapper {{ --ag-font-family: {FONTE_TEXTO}; --ag-font-size: 13px;
+/* AG Grid 36: o tema lê as cores do elemento acima dele (--ag-inherited-*), e as derivadas
+   (fundo das linhas, moldura, texto da célula) saem dessas: por isso no .coir-grade */
+.coir-grade {{ --ag-font-family: {FONTE_TEXTO}; --ag-font-size: 13px;
   --ag-background-color: var(--coir-superficie); --ag-header-background-color: var(--coir-fundo);
   --ag-border-color: var(--coir-linha); --ag-foreground-color: var(--coir-tinta);
   --ag-text-color: var(--coir-tinta); --ag-header-text-color: var(--coir-tinta-suave);
   --ag-row-border-color: var(--coir-linha); --ag-odd-row-background-color: var(--coir-superficie);
   --ag-row-hover-color: var(--coir-caneta-fundo); --ag-selected-row-background-color:
-  var(--coir-caneta-fundo); --ag-pinned-row-border: 2px solid var(--coir-linha); }}
+  var(--coir-caneta-fundo); --ag-pinned-row-border: 2px solid var(--coir-linha);
+  --ag-auto-height-min-body-height: 0px; }}
 .coir-grade .ag-row-pinned {{ font-weight: 600; background: var(--coir-fundo); }}
-.coir-grade .ag-layout-auto-height .ag-center-cols-viewport,
-.coir-grade .ag-layout-auto-height .ag-center-cols-container {{ min-height: 0 !important; }}
 .ag-right-aligned-cell {{ font-variant-numeric: tabular-nums; }}
 .coir-item-ativo {{ background: var(--coir-caneta-fundo); color: var(--coir-caneta);
   font-weight: 600; }}

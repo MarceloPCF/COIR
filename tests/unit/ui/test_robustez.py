@@ -484,7 +484,7 @@ async def test_trocar_de_tela_titular_e_ano_muito_rapido(
             if acao < 0.6:
                 rota = sorteio.choice(rotas)
                 registro.onde += f" abre {rota}"
-                ui.navigate.to(rota)  # o clique no menu
+                user.navigate.to(rota)  # o clique no menu
             else:
                 rotulos = ("Ano", "Titular")
                 seletor = [s for s in user.find(kind=ui.select).elements
@@ -629,7 +629,7 @@ async def test_trocar_de_tela_e_de_ano_durante_a_importacao(
         await asyncio.sleep(0.3)
         for i, rota in enumerate(("/", "/carteira", "/importar", "/apuracao", "/eventos", "/")):
             registro.onde = f"durante a importação: {rota}"
-            ui.navigate.to(rota)
+            user.navigate.to(rota)
             await asyncio.sleep(0.25)
             anos = [s for s in user.find(kind=ui.select).elements
                     if s.props.get("label") == "Ano" and _no_topo(s)]  # fmt: skip

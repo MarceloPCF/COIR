@@ -931,13 +931,13 @@ async def test_trocar_o_ano_durante_o_calculo_de_cada_tela_nao_da_erro_nem_aviso
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Toda tela que calcula numa thread: o ano muda (a tela e o sino são refeitos) antes de o
-    cálculo terminar. O timer apagado com a tela cancela o cálculo, e o run.io_bound do NiceGUI 3
-    devolve None em vez de propagar o cancelamento: a função segue e não pode mexer nos elementos
+    cálculo terminar. O timer apagado com a tela cancela o cálculo: o run.io_bound levanta
+    CancelledError (no NiceGUI 3 devolvia None e a função seguia), e nada pode mexer nos elementos
     apagados."""
     estado = _estado(criar(tmp_path))  # banco próprio: a tela Eventos lança os automáticos
     liberar = [threading.Event()]
     # chamadas começadas, à espera (corrotinas) e em thread: a thread de um cálculo cancelado
-    # continua presa depois que o run.io_bound já devolveu None
+    # continua presa depois que o run.io_bound já levantou CancelledError
     conta = {"comecadas": 0, "esperando": 0, "threads": 0}
     trava = threading.Lock()
     original = run.io_bound

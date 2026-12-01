@@ -100,8 +100,6 @@ def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
         if espera.is_deleted:
             return  # a tela foi refeita (titular, ano) ou fechada durante o cálculo
         espera.delete()
-        if apuracao is None or darfs is None or todas is None or pendencias is None:
-            return
         with corpo:
             _conteudo(estado, apuracao, darfs, todas, pendencias, ao_mudar)
 

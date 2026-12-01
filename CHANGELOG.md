@@ -16,6 +16,9 @@ O formato deste arquivo segue o [Keep a Changelog](https://keepachangelog.com/pt
 - **Distribuição da carteira**: a tela Carteira ganhou uma rosca que reparte a carteira pelo **custo de aquisição**, o mesmo da grade. Ela agrupa por ativo, tipo, setor ou corretora. Os dez maiores aparecem separados e o resto fica em "Outros". Posições vendidas, termos a liquidar e posições com custo zero (direito recebido ou bonificação sem valor atribuído) ficam fora do gráfico, com aviso. Não usa cotação de mercado. A rosca também acompanha o tema claro ou escuro.
 - **Setor das companhias**: o agrupamento por setor usa o setor de atividade do cadastro de companhias abertas da CVM (dados abertos), juntado em 15 grupos curtos do COIR, como "Finanças e seguros" e "Energia elétrica". A holding entra no grupo do setor dela. Fundos, ETF, BDR, opções e direitos aparecem pelo tipo. A ação sem setor encontrado fica em "Sem setor", com aviso. O pacote de referências ganha duas tabelas: o setor de cada companhia, pela CVM, e os grupos do COIR.
 
+### Alterado
+- **Interface sobre a NiceGUI 4.1** (Quasar 2.35, AG Grid 36, Vue 3.5.44), a base das telas. Nenhum cálculo muda. Um aviso de fim de gravação (por exemplo, "Pagamento registrado") não se perde mais quando a tela é trocada enquanto a gravação termina.
+
 ### Corrigido
 - **Gráfico de Proventos no tema escuro**: os meses, os valores, a legenda e a dica do gráfico usavam as cores do tema claro e ficavam apagados no escuro. Agora o gráfico acompanha o tema claro ou escuro, como os do Painel e da Carteira, inclusive quando ele é trocado com a tela aberta.
 - **Números do eixo do gráfico de Proventos**: os valores saem no formato brasileiro (1.000 em vez de 1,000), como no Painel.

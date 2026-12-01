@@ -13,7 +13,7 @@ from coir.domain.nota import CV, CategoriaCusto, Segmento
 from coir.erros import CoirError
 from coir.servicos import nota_manual as nm
 from coir.servicos.estado import Estado
-from coir.ui import mascara, ocupado
+from coir.ui import clique, mascara, ocupado
 from coir.ui.entrada import valor_br
 
 NOVA = 0  # opção "conta nova" no seletor de contas
@@ -133,6 +133,7 @@ def _nota(f: _Formulario) -> nm.NotaManual:
     )  # fmt: skip
 
 
+@clique.longo
 async def abrir(
     estado: Estado, ao_gravar: Callable[[int], Awaitable[None] | None], nota_id: int | None = None
 ) -> None:
@@ -152,8 +153,6 @@ async def abrir(
     except CoirError as erro:
         ui.notify(str(erro), type="negative")
         return
-    if contas is None or numero is None or (nota_id is not None and gravada is None):
-        return  # a janela fechou no meio
     if gravada is not None:
         f = _de_nota(gravada)
     else:
@@ -325,6 +324,7 @@ def _dialogo(
                     ).mark("parecida-gravar")
             aviso.open()
 
+        @clique.longo
         async def gravar(confirmado: bool = False) -> None:
             try:
                 nota = _nota(f)
@@ -342,8 +342,6 @@ def _dialogo(
                 return
             except CoirError as erro:
                 ui.notify(str(erro), type="negative", multi_line=True)
-                return
-            if gravada is None:
                 return
             janela.close()
             estado.invalidar()
@@ -380,6 +378,7 @@ def confirmar_remocao(
             "que dependia desta compra), nada muda e o motivo aparece na tela."
         ).classes("text-sm")
 
+        @clique.longo
         async def remover() -> None:
             janela.close()
             try:

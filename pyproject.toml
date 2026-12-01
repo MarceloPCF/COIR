@@ -9,7 +9,7 @@ authors = [{ name = "MarceloPCF" }]
 requires-python = ">=3.13"
 dependencies = [
     "alembic>=1.20.0",
-    "nicegui>=3.18.0",
+    "nicegui>=4.1.0",
     "openpyxl>=3.1",
     "pillow>=13.0",
     "pydantic>=2.9",

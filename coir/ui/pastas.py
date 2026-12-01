@@ -7,6 +7,7 @@ from nicegui import ui
 
 from coir.erros import ConfiguracaoError
 from coir.servicos.estado import Estado
+from coir.ui import clique
 from coir.ui.dialogos import escolher_pasta
 
 
@@ -41,6 +42,7 @@ def seletor(estado: Estado, chave: str, rotulo: str, atual: Path,
                     return
                 usar(Path(texto))
 
+            @clique.longo
             async def procurar() -> None:
                 escolhida = await escolher_pasta(Path(campo.value or str(atual)))
                 if escolhida is not None and not campo.is_deleted:

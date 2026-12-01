@@ -8,7 +8,7 @@ from coir.erros import CoirError
 from coir.servicos import eventos
 from coir.servicos.estado import Estado
 from coir.servicos.eventos import EventoLancado
-from coir.ui import ocupado, tabela
+from coir.ui import clique, ocupado, tabela
 from coir.ui.telas.eventos.abas import ABAS, Aba, _Tela
 from coir.ui.telas.eventos.conferir import _Conferir
 from coir.ui.telas.eventos.painel import _Painel
@@ -99,6 +99,7 @@ def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
 
     conferir.corrigir = corrigir
 
+    @clique.longo
     async def abrir() -> None:
         """Ao abrir a tela, lança o que não pede nada (notas importadas, tabelas novas)."""
         try:

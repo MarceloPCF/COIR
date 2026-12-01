@@ -14,7 +14,7 @@ from coir.reports.modelo import Coluna, TipoColuna, Valor
 from coir.servicos import nota_manual as nm
 from coir.servicos import notas
 from coir.servicos.estado import Estado
-from coir.ui import mascara, tabela
+from coir.ui import clique, mascara, tabela
 from coir.ui import nota_manual as formulario
 
 T = TipoColuna
@@ -146,6 +146,7 @@ def montar(estado: Estado, ao_mudar: Callable[[], object], nota: int | None = No
         tabela.atualizar(lista, COLUNAS_LISTA, valores(vistas), chaves=[n.id for n in vistas])
         contador.set_text(f"{len(vistas)} de {_contagem(len(todas))}")
 
+    @clique.longo
     async def abrir(id_nota: int) -> None:
         try:
             d = await run.io_bound(notas.detalhe, estado.banco, estado.pasta_notas, id_nota)
@@ -153,7 +154,7 @@ def montar(estado: Estado, ao_mudar: Callable[[], object], nota: int | None = No
         except CoirError as erro:
             ui.notify(str(erro), type="negative")
             return
-        if d is None or senhas is None or detalhe.is_deleted:
+        if detalhe.is_deleted:
             return
         detalhe.clear()
         with detalhe:
@@ -317,6 +318,7 @@ def _pdf(d: notas.DetalheNota, senhas: list[str]) -> None:
         zoom[0] = min(300, max(50, zoom[0] + passo))
         grande.style(f"width: {zoom[0]}%")
 
+    @clique.longo
     async def abrir() -> None:
         titulo.set_text(f"{d.resumo.arquivo} · pág. {atual[0]}")
         grande.set_visibility(False)
@@ -331,12 +333,13 @@ def _pdf(d: notas.DetalheNota, senhas: list[str]) -> None:
         finally:
             if not carregando.is_deleted:  # outra nota aberta ou tela refeita durante a leitura
                 carregando.set_visibility(False)
-        if png is not None and not grande.is_deleted:
+        if not grande.is_deleted:
             grande.set_visibility(True)
             grande.set_source("data:image/png;base64," + base64.b64encode(png).decode())
 
     imagem.on("click", abrir)
 
+    @clique.longo
     async def mostrar(pagina: int) -> None:
         atual[0] = pagina
         try:
@@ -344,7 +347,7 @@ def _pdf(d: notas.DetalheNota, senhas: list[str]) -> None:
         except CoirError as erro:
             ui.notify(str(erro), type="negative")
             return
-        if png is None or imagem.is_deleted or atual[0] != pagina:
+        if imagem.is_deleted or atual[0] != pagina:
             return  # outra página escolhida durante o desenho: vale a dela
         imagem.set_source("data:image/png;base64," + base64.b64encode(png).decode())
 
