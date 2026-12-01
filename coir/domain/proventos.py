@@ -18,6 +18,9 @@ class TipoProvento(StrEnum):
     DIVIDENDO = "DIVIDENDO"  # isento (Lei 9.249/1995 art. 10)
     JCP = "JCP"  # tributação exclusiva na fonte (Lei 9.249/1995 art. 9º; LC 224/2025)
     RENDIMENTO_FII = "RENDIMENTO_FII"  # isento (Lei 11.033/2004 art. 3º III)
+    # FII ou Fiagro sem a isenção (fundo marcado pelo usuário; Fiagro antes de 11/06/2021):
+    # IRRF de 20% na fonte, exclusivo (Lei 8.668/1993 arts. 17, 19 II e 20-C)
+    RENDIMENTO_FII_TRIBUTADO = "RENDIMENTO_FII_TRIBUTADO"
     # FI-Infra e FIP-IE: alíquota zero, exclusiva na fonte (Lei 12.431/2011 art. 3º §§1º e 2º;
     # Lei 11.478/2007 art. 2º §3º); ficha exclusiva 06 (Manual MIR)
     RENDIMENTO_FUNDO_INFRA = "RENDIMENTO_FUNDO_INFRA"
@@ -31,6 +34,33 @@ class TipoProvento(StrEnum):
     # 1.585/2015 arts. 29 III e 30 II); ficha exclusiva 06 pelo líquido
     RENDIMENTO_ETF_RF = "RENDIMENTO_ETF_RF"
     FORA_DO_ESCOPO = "FORA_DO_ESCOPO"  # BDR, ETF antes de 2024, rendimento em ação: só aviso
+
+
+class MotivoNaoIsento(StrEnum):
+    """Requisito da isenção que o fundo ou o titular não cumpre (Lei 11.033/2004 art. 3º III e
+    §1º)."""
+
+    DEZ_POR_CENTO = "DEZ_POR_CENTO"  # titular com 10% ou mais das cotas ou dos rendimentos (II)
+    PESSOAS_LIGADAS = "PESSOAS_LIGADAS"  # grupo de pessoas ligadas com 30% ou mais (III, 2024)
+    COTISTAS = "COTISTAS"  # fundo com menos cotistas que o mínimo (I)
+    FORA_DE_BOLSA = "FORA_DE_BOLSA"  # cotas negociadas fora de bolsa ou balcão organizado
+    OUTRO = "OUTRO"
+
+
+class FundoNaoIsento(Modelo):
+    """FII ou Fiagro marcado pelo usuário como sem a isenção dos rendimentos (Lei 11.033/2004
+    art. 3º §1º: cotistas, 10% das cotas, 30% das pessoas ligadas, cotas só em bolsa), de
+    ``desde`` a ``ate`` (inclusivos; None = em aberto), pela data do pagamento."""
+
+    titular: int
+    codigo: str
+    desde: date
+    ate: date | None = None
+    motivo: MotivoNaoIsento = MotivoNaoIsento.OUTRO
+
+    def vale(self, titular: int, codigo: str, dia: date) -> bool:
+        return (titular, codigo) == (self.titular, self.codigo) and self.desde <= dia and (
+            self.ate is None or dia <= self.ate)  # fmt: skip
 
 
 class LinhaB3(Modelo):

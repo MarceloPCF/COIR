@@ -3,19 +3,25 @@ lançamentos (da movimentação da B3), com os avisos (Lei 15.270, BDR, a classi
 
 import asyncio
 from collections.abc import Awaitable, Callable
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 
 from nicegui import run, ui
 from nicegui.events import ValueChangeEventArguments
 
 from coir.domain.fiscal import ZERO
-from coir.domain.proventos import Provento, TipoProvento
+from coir.domain.proventos import FundoNaoIsento, MotivoNaoIsento, Provento, TipoProvento
 from coir.erros import CoirError
 from coir.reports.fiscais import MESES, NOME_PROVENTO
 from coir.reports.modelo import Coluna, TipoColuna, Valor
 from coir.servicos.estado import Estado
-from coir.servicos.proventos import informar_credito, informar_origem_reembolso
+from coir.servicos.proventos import (
+    apagar_fundo_nao_isento,
+    fundos_nao_isentos,
+    informar_credito,
+    informar_origem_reembolso,
+    marcar_fundo_nao_isento,
+)
 from coir.ui import mascara, tabela, tema
 
 T = TipoColuna
@@ -34,6 +40,7 @@ CARTOES = (
     (TipoProvento.DIVIDENDO, "Dividendos · isentos (09)"),
     (TipoProvento.JCP, "JCP · exclusiva (10)"),
     (TipoProvento.RENDIMENTO_FII, "Rendimentos de FII · isentos"),
+    (TipoProvento.RENDIMENTO_FII_TRIBUTADO, "FII e Fiagro sem isenção · exclusiva (06)"),
     (TipoProvento.RENDIMENTO_FUNDO_INFRA, "FI-Infra e FIP-IE · exclusiva (06)"),
     (TipoProvento.REEMBOLSO_BTC, "Reembolsos de BTC"),
     (TipoProvento.ATUALIZACAO, "Atualização (Selic) · exclusiva"),
@@ -41,7 +48,7 @@ CARTOES = (
     (TipoProvento.RENDIMENTO_ETF_RF, "Rendimentos de ETF de renda fixa · exclusiva (06)"),
 )
 COM_IRRF = (TipoProvento.JCP, TipoProvento.ATUALIZACAO, TipoProvento.RENDIMENTO_ETF,
-            TipoProvento.RENDIMENTO_ETF_RF)  # fmt: skip
+            TipoProvento.RENDIMENTO_ETF_RF, TipoProvento.RENDIMENTO_FII_TRIBUTADO)  # fmt: skip
 # cores do tema que a janela mostra (tema.cor_js), pelo nome na paleta; os ETFs, sem par na
 # paleta, pegam da série de gráficos o oliva e o magenta, que não se confundem com as outras
 SERIES: tuple[tuple[TipoProvento, dict[str, str]], ...] = (
@@ -53,6 +60,7 @@ SERIES: tuple[tuple[TipoProvento, dict[str, str]], ...] = (
     (TipoProvento.ATUALIZACAO, {":color": tema.cor_js("negativo")}),
     (TipoProvento.RENDIMENTO_ETF, {"color": tema.CORES_GRAFICO[7]}),
     (TipoProvento.RENDIMENTO_ETF_RF, {"color": tema.CORES_GRAFICO[8]}),
+    (TipoProvento.RENDIMENTO_FII_TRIBUTADO, {"color": tema.CORES_GRAFICO[9]}),
 )
 
 
@@ -89,6 +97,11 @@ def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
         if resultado is None:
             return
         todos, avisos = resultado
+        marcados = None
+        if estado.titular is not None and any(p.tipo in FII for p in todos):
+            marcados = await run.io_bound(fundos_nao_isentos, estado.banco, estado.titular)
+            if corpo.is_deleted:
+                return
         do_ano = [p for p in todos if p.ano_declaracao == estado.ano]
         with corpo:
             if not do_ano:
@@ -106,6 +119,9 @@ def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
                           and (not p.reembolso_de or p.reembolso_informado)]  # fmt: skip
             if reembolsos:
                 _reembolsos(estado, reembolsos, recarregar)
+            fundos = sorted({p.codigo for p in todos if p.tipo in FII})
+            if fundos:
+                _fundos_nao_isentos(estado, fundos, marcados or [], recarregar)
 
     async def recarregar() -> None:
         ao_mudar()
@@ -115,6 +131,97 @@ def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
         await carregar()
 
     ui.timer(0.01, carregar, once=True)
+
+
+FII = (TipoProvento.RENDIMENTO_FII, TipoProvento.RENDIMENTO_FII_TRIBUTADO)
+MOTIVOS = {
+    MotivoNaoIsento.DEZ_POR_CENTO: "Tenho 10% ou mais das cotas ou dos rendimentos",
+    MotivoNaoIsento.PESSOAS_LIGADAS: "Pessoas ligadas somam 30% ou mais (desde 2024)",
+    MotivoNaoIsento.COTISTAS: "Fundo com menos cotistas que o mínimo",
+    MotivoNaoIsento.FORA_DE_BOLSA: "Cotas negociadas fora de bolsa",
+    MotivoNaoIsento.OUTRO: "Outro (informe do fundo)",
+}
+
+
+def _data(texto: str | None) -> date | None:
+    texto = (texto or "").strip()
+    return datetime.strptime(texto, "%d/%m/%Y").date() if texto else None
+
+
+def _fundos_nao_isentos(estado: Estado, fundos: list[str], marcados: list[FundoNaoIsento],
+                        recarregar: Callable[[], Awaitable[None]]) -> None:  # fmt: skip
+    """FII e Fiagro sem a isenção dos rendimentos num período: os requisitos (cotistas, 10% das
+    cotas, 30% das pessoas ligadas, cotas só em bolsa) dependem do que só o usuário sabe (Lei
+    11.033/2004 art. 3º §1º); o rendimento do período vai para a tributação exclusiva."""
+    titular = estado.titular
+    if titular is None:
+        return
+    gravando = asyncio.Lock()
+
+    async def salvar() -> None:
+        try:
+            desde, ate = _data(inicio.value), _data(fim.value)
+        except ValueError:
+            ui.notify("Data inválida: use dd/mm/aaaa.", type="warning")
+            return
+        if not fundo.value or desde is None or not motivo.value:
+            ui.notify("Escolha o fundo, a data inicial e o motivo.", type="warning")
+            return
+        try:
+            async with gravando:
+                await run.io_bound(marcar_fundo_nao_isento, estado.banco, estado.fiscais.tipos,
+                                   titular, str(fundo.value), desde, ate,
+                                   MotivoNaoIsento(motivo.value), estado.agora())  # fmt: skip
+        except CoirError as erro:
+            ui.notify(f"Não gravado: {erro}", type="negative")
+            return
+        ui.notify("Marcação gravada.", type="positive")
+        await recarregar()
+
+    async def apagar(f: FundoNaoIsento) -> None:
+        try:
+            async with gravando:
+                await run.io_bound(apagar_fundo_nao_isento, estado.banco, titular, f.codigo,
+                                   f.desde)  # fmt: skip
+        except CoirError as erro:
+            ui.notify(f"Não apagado: {erro}", type="negative")
+            return
+        ui.notify("Marcação apagada.", type="positive")
+        await recarregar()
+
+    def clique(f: FundoNaoIsento) -> Callable[[], Awaitable[None]]:
+        return lambda: apagar(f)
+
+    with ui.column().classes("coir-folha w-full gap-2").mark("fundos-nao-isentos"):
+        ui.label("Fundos sem isenção dos rendimentos").classes("coir-titulo text-base")
+        ui.label(
+            "O rendimento de FII e Fiagro é isento só se o fundo tem o mínimo de cotistas, as "
+            "cotas são negociadas só em bolsa e você (com as pessoas ligadas, desde 2024) não "
+            "passa dos limites de cotas e rendimentos. O rendimento com imposto retido na B3 já "
+            "vai sozinho para a tributação exclusiva (código 06). Se você sabe que não cumpre um "
+            "requisito, marque o fundo e o período, a partir do primeiro rendimento anunciado "
+            "quando o requisito já não era cumprido: o rendimento sai dos isentos e vai para a "
+            "exclusiva, pelo valor líquido. O ganho na venda das cotas não muda."
+        ).classes("coir-subtitulo text-xs")
+        for f in marcados:
+            with ui.row().classes("items-center gap-3 w-full"):
+                fim_txt = f"{f.ate:%d/%m/%Y}" if f.ate else "em aberto"
+                ui.label(f"{f.codigo}: {f.desde:%d/%m/%Y} a {fim_txt}").classes(
+                    "coir-numero w-[280px]")  # fmt: skip
+                ui.label(MOTIVOS[f.motivo]).classes("coir-subtitulo text-xs w-[260px]")
+                ui.button("Apagar", on_click=clique(f)).props("flat dense").mark(
+                    f"apagar-nao-isento-{f.codigo}-{f.desde:%Y%m%d}")  # fmt: skip
+        with ui.row().classes("items-center gap-3 w-full"):
+            fundo = ui.select(fundos, label="Fundo").props("outlined dense options-dense").classes(
+                "w-[150px]").mark("fundo-nao-isento")  # fmt: skip
+            inicio = ui.input("De", placeholder="dd/mm/aaaa").props("outlined dense").classes(
+                "w-[150px]").mark("desde-nao-isento")  # fmt: skip
+            fim = ui.input("Até (opcional)", placeholder="dd/mm/aaaa").props(
+                "outlined dense").classes("w-[150px]").mark("ate-nao-isento")  # fmt: skip
+            motivo = ui.select(MOTIVOS, label="Motivo").props(
+                "outlined dense options-dense").classes("w-[280px]").mark(
+                "motivo-nao-isento")  # fmt: skip
+            ui.button("Salvar", on_click=salvar).props("flat dense").mark("salvar-nao-isento")
 
 
 ORIGENS = {"": "não sei", "DIVIDENDO": "Dividendos", "JCP": "JCP"}

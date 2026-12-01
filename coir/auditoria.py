@@ -115,6 +115,7 @@ EVENTOS = frozenset(
         "eventos.proposta",
         "eventos.salvo",
         "eventos.excluido",
+        "proventos.fundo_nao_isento",
         "darf.linha",
         "suporte.exportacao",
     ]

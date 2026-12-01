@@ -15,19 +15,27 @@ from pathlib import Path
 
 from sqlalchemy import select
 
-from coir import fontes, referencias
+from coir import auditoria, fontes, referencias
 from coir.db.modelos import (
     Conta,
     CreditoJcp,
     EventoCorporativo,
     MovimentacaoB3,
     OrigemReembolso,
+    Titular,
 )
+from coir.db.modelos import FundoNaoIsento as FundoNaoIsentoBanco
 from coir.db.sessao import conectar
 from coir.domain.b3 import LinhaMovimentacao
-from coir.domain.fiscal import TipoEvento
-from coir.domain.parametros import ReferenciasFiscais
-from coir.domain.proventos import LinhaB3, Provento, TipoProvento
+from coir.domain.fiscal import TipoAtivo, TipoEvento
+from coir.domain.parametros import ReferenciasFiscais, TiposAtivo
+from coir.domain.proventos import (
+    FundoNaoIsento,
+    LinhaB3,
+    MotivoNaoIsento,
+    Provento,
+    TipoProvento,
+)
 from coir.engine.proventos import JCP, REEMBOLSO, proventos
 from coir.erros import ImportacaoError
 from coir.servicos.apuracao import Tickers
@@ -171,9 +179,26 @@ def proventos_banco(
     publicos = fontes.proventos(pasta)
     linhas = creditos_b3(linhas_banco(banco, titular), publicos, emissor_de, avisos,
                          fontes.proventos_historicos(pasta), classe_de)  # fmt: skip
-    lista = proventos(linhas, fiscais.tipos, fiscais.parametros, avisos, por_pagamento(publicos))
+    fiagro = codigos_fiagro({i.linha.codigo for i in linhas}, pasta)
+    lista = proventos(linhas, fiscais.tipos, fiscais.parametros, avisos, por_pagamento(publicos),
+                      fundos_nao_isentos(banco, titular), fiagro)  # fmt: skip
     lista += dividendos_em_bens(banco, titular)
     return sorted(lista, key=lambda p: p.data), avisos
+
+
+def codigos_fiagro(codigos: Iterable[str], pasta: Path) -> frozenset[str]:
+    """Os códigos que o cadastro público dá como Fiagro (tipo FIAGRO do emissor), pelo mesmo
+    caminho do cadastro da declaração (correção por ticker, senão o emissor do instrumento)."""
+    instrumentos = fontes.instrumentos(pasta)
+    emissores = fontes.emissores(pasta)
+    por_ticker = fontes.correcoes_por_ticker(pasta)
+    saida: set[str] = set()
+    for codigo in codigos:
+        emissor = instrumentos.get(codigo, (codigo[:4], "", ""))[0]
+        tipo = (por_ticker.get(codigo) or emissores.get(emissor, ("", "", "")))[2]
+        if tipo == "FIAGRO":
+            saida.add(codigo)
+    return frozenset(saida)
 
 
 def dividendos_em_bens(banco: Path, titular: int | None = None) -> list[Provento]:
@@ -255,6 +280,60 @@ def informar_origem_reembolso(banco: Path, chave: str, origem: str | None,
             atual.origem, atual.registrado_em = origem, agora
     log.info("origem do reembolso de BTC de %s em %s %s pelo usuário: %s", linha.codigo,
              linha.data, "apagada" if origem is None else "informada", origem or "-")  # fmt: skip
+
+
+def fundos_nao_isentos(banco: Path, titular: int | None = None) -> list[FundoNaoIsento]:
+    """Os FII e Fiagro marcados pelo usuário como sem a isenção dos rendimentos, por período."""
+    consulta = select(FundoNaoIsentoBanco).order_by(FundoNaoIsentoBanco.codigo,
+                                                    FundoNaoIsentoBanco.desde)  # fmt: skip
+    if titular is not None:
+        consulta = consulta.where(FundoNaoIsentoBanco.titular_id == titular)
+    with conectar(banco) as fabrica, fabrica() as s:
+        return [FundoNaoIsento(titular=f.titular_id, codigo=f.codigo, desde=f.desde, ate=f.ate,
+                               motivo=MotivoNaoIsento(f.motivo))
+                for f in s.scalars(consulta)]  # fmt: skip
+
+
+def marcar_fundo_nao_isento(
+    banco: Path, tipos: TiposAtivo, titular: int, codigo: str, desde: date, ate: date | None,
+    motivo: MotivoNaoIsento, agora: datetime,
+) -> None:  # fmt: skip
+    """Grava a marcação de um FII ou Fiagro sem a isenção dos rendimentos de ``desde`` a ``ate``
+    (o usuário confere os requisitos da Lei 11.033/2004 art. 3º §1º no informe do fundo).
+    Período que cruza outro do mesmo fundo: erro (apague ou ajuste o outro)."""
+    codigo, motivo = codigo.strip().upper(), MotivoNaoIsento(motivo)
+    if tipos.tipo_ou_sem(codigo) is not TipoAtivo.FII:
+        raise ImportacaoError(f"{codigo} não é FII nem Fiagro nas tabelas do COIR")
+    if ate is not None and ate < desde:
+        raise ImportacaoError("o fim do período é antes do início")
+    with conectar(banco) as fabrica, fabrica() as s, s.begin():
+        if s.get(Titular, titular) is None:
+            raise ImportacaoError("titular não encontrado")
+        mesmo_fundo = (FundoNaoIsentoBanco.titular_id == titular,
+                       FundoNaoIsentoBanco.codigo == codigo)  # fmt: skip
+        for f in s.scalars(select(FundoNaoIsentoBanco).where(*mesmo_fundo)):
+            if f.desde <= (ate or date.max) and desde <= (f.ate or date.max):
+                fim = f"{f.ate:%d/%m/%Y}" if f.ate else "em aberto"
+                raise ImportacaoError(f"{codigo} já está marcado de {f.desde:%d/%m/%Y} a {fim}: "
+                                      "apague essa marcação antes")  # fmt: skip
+        s.add(FundoNaoIsentoBanco(titular_id=titular, codigo=codigo, desde=desde, ate=ate,
+                                  motivo=motivo.value, registrado_em=agora))  # fmt: skip
+    auditoria.evento("proventos.fundo_nao_isento", titular=titular, ativo=codigo, desde=desde,
+                     ate=ate, situacao="marcado", tipo=motivo.value)  # fmt: skip
+    log.info("%s marcado sem isenção dos rendimentos de %s a %s", codigo, desde, ate or "-")
+
+
+def apagar_fundo_nao_isento(banco: Path, titular: int, codigo: str, desde: date) -> None:
+    with conectar(banco) as fabrica, fabrica() as s, s.begin():
+        atual = s.scalar(select(FundoNaoIsentoBanco).where(
+            FundoNaoIsentoBanco.titular_id == titular, FundoNaoIsentoBanco.codigo == codigo,
+            FundoNaoIsentoBanco.desde == desde))  # fmt: skip
+        if atual is None:
+            raise ImportacaoError("marcação não encontrada")
+        s.delete(atual)
+    auditoria.evento("proventos.fundo_nao_isento", titular=titular, ativo=codigo, desde=desde,
+                     situacao="apagado")  # fmt: skip
+    log.info("marcação de %s sem isenção desde %s apagada", codigo, desde)
 
 
 def informar_credito(banco: Path, chave: str, data_credito: date | None, agora: datetime) -> None:
