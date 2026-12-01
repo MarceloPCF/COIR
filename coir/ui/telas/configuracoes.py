@@ -10,7 +10,7 @@ from coir.erros import CoirError
 from coir.reports.modelo import Coluna
 from coir.servicos import atualizacao, manutencao, versao
 from coir.servicos.estado import Estado
-from coir.ui import ocupado, preferencias, tabela
+from coir.ui import clique, ocupado, preferencias, tabela
 from coir.ui.abrir import abrir
 
 COLUNAS_REGISTRO = (Coluna("Data e hora"), Coluna("Tipo"), Coluna("Área"), Coluna("O que houve"))
@@ -80,16 +80,17 @@ def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
                         "flat dense"
                     ).mark(f"restaurar-{b.caminho.name}")
 
+    @clique.longo
     async def fazer() -> None:
         try:
             destino = await run.io_bound(manutencao.fazer_agora, estado.banco, estado.agora())
         except CoirError as erro:
             ui.notify(str(erro), type="negative")
             return
-        if destino is not None:
-            ui.notify(f"Backup feito: {destino.name}", type="positive")
+        ui.notify(f"Backup feito: {destino.name}", type="positive")
         mostrar_backups()
 
+    @clique.longo
     async def restaurar(b: manutencao.Backup) -> None:
         try:
             with ocupado.processando("Restaurando o backup"):
@@ -253,6 +254,7 @@ def _tabelas(estado: Estado, ao_mudar: Callable[[], object]) -> None:
                         f"{_data(s.instalacao)}")  # fmt: skip
         voltar.set_visibility(s.anterior is not None)
 
+    @clique.longo
     async def verificar() -> None:
         botao.set_enabled(False)
         novo.clear()
@@ -273,7 +275,7 @@ def _tabelas(estado: Estado, ao_mudar: Callable[[], object]) -> None:
         finally:
             if not botao.is_deleted:  # a tela pode ter sido refeita durante a consulta
                 botao.set_enabled(True)
-        if mudancas is None or novo.is_deleted:  # a página fechou ou a tela foi refeita
+        if novo.is_deleted:  # a tela foi refeita durante a consulta
             return
         selic = f" · Selic de {', '.join(mudancas.selic_nova)}" if mudancas.selic_nova else ""
         with novo, ui.row().classes("items-center gap-3"):
@@ -304,6 +306,7 @@ def _tabelas(estado: Estado, ao_mudar: Callable[[], object]) -> None:
             novo.clear()
             mostrar()
 
+    @clique.longo
     async def desfazer() -> None:
         try:
             with ocupado.processando("Voltando às tabelas anteriores"):

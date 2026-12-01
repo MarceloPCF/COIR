@@ -21,7 +21,7 @@ from coir.servicos.importacao import (
     importar_lista,
     por_arquivo,
 )
-from coir.ui import mascara, ocupado, pastas
+from coir.ui import clique, mascara, ocupado, pastas
 from coir.ui.telas import importar_b3
 
 ICONES = {
@@ -126,6 +126,7 @@ def _controles(
     return _Controles(envio, pasta, senha, reprocessar, barra, texto)
 
 
+@clique.longo
 async def _eventos_automaticos(estado: Estado) -> None:
     """Depois de importar: lança os eventos seguros que as notas novas tornaram aplicáveis."""
     try:
@@ -144,6 +145,7 @@ def area(estado: Estado, ao_mudar: Callable[[], object]) -> None:
     andamento = _Andamento()
     lidos: list[Path] = []  # os arquivos da última importação (para importar de novo os recusados)
 
+    @clique.longo
     async def gravar_escolhas(escolhas: dict[NomeAmbiguo, str], arquivos: set[str]) -> None:
         try:
             for a, ticker in escolhas.items():
@@ -154,6 +156,7 @@ def area(estado: Estado, ao_mudar: Callable[[], object]) -> None:
             return
         await importar([p for p in lidos if p.name in arquivos])
 
+    @clique.longo
     async def importar(arquivos: Sequence[Path]) -> None:
         if andamento.ativo:
             return
@@ -194,8 +197,6 @@ def area(estado: Estado, ao_mudar: Callable[[], object]) -> None:
             andamento.ativo = False
             travar(False)
             mostrar_andamento()
-        if rel is None:
-            return
         estado.invalidar()
         mostrar(rel)
         if rel.mudou:  # as notas novas podem pôr ativos em carteira na data de um evento
@@ -203,6 +204,7 @@ def area(estado: Estado, ao_mudar: Callable[[], object]) -> None:
         if rel.mudou or rel.titulares_criados:
             ao_mudar()
 
+    @clique.longo
     async def ao_enviar(e: events.MultiUploadEventArguments) -> None:
         recebidos = [(f.name, await f.read()) for f in e.files]
         if not c.envio.is_deleted:  # a tela pode ter sido refeita durante o envio

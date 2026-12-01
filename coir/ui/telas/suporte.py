@@ -12,6 +12,7 @@ from coir.erros import CoirError
 from coir.servicos import suporte
 from coir.servicos.estado import Estado
 from coir.servicos.suporte import CAMPOS_LIVRES, DadosPessoais
+from coir.ui import clique
 from coir.ui.abrir import abrir
 
 NOVO = "novo"
@@ -70,6 +71,7 @@ def _registro(estado: Estado) -> None:
                   on_click=lambda: preparar()).mark("registro-preparar")  # fmt: skip
         resultado = ui.column().classes("w-full gap-1").mark("registro-resultado")
 
+    @clique.longo
     async def preparar() -> None:
         try:
             feito = await run.io_bound(suporte.exportar_registro, estado.dados, estado.banco,
@@ -77,7 +79,7 @@ def _registro(estado: Estado) -> None:
         except CoirError as erro:
             ui.notify(str(erro), type="negative", multi_line=True)
             return
-        if feito is None or resultado.is_deleted:  # a página fechou ou a tela foi refeita
+        if resultado.is_deleted:  # a tela foi refeita durante a gravação
             return
         resultado.clear()
         with resultado:
@@ -183,6 +185,7 @@ def _envio(estado: Estado) -> None:
                       ).props("flat dense")  # fmt: skip
         resultado = ui.column().classes("w-full gap-2").mark("suporte-resultado")
 
+    @clique.longo
     async def preparar(e: events.MultiUploadEventArguments) -> None:
         """Uma nota por vez, com a janela de progresso aberta: ela mostra que o COIR está
         trabalhando e impede outros cliques até terminar (imagens de várias notas levam um
@@ -202,15 +205,12 @@ def _envio(estado: Estado) -> None:
             pronto = await run.io_bound(
                 suporte.novo_envio, estado.dados, estado.banco, estado.agora()
             )
-            if pronto is None:  # run.io_bound devolve None se a página fechou
-                return
             for i, (nome, conteudo) in enumerate(recebidos, start=1):
                 if not janela.is_deleted:  # a tela pode ter sido refeita: o preparo continua
                     passo.text = f"Nota {i} de {len(recebidos)}: {nome}"
                     barra.value = (i - 1) / len(recebidos)
-                if await run.io_bound(suporte.preparar_nota, pronto, estado.dados, nome,
-                                      conteudo, estado.senhas_informadas) is None:  # fmt: skip
-                    return
+                await run.io_bound(suporte.preparar_nota, pronto, estado.dados, nome, conteudo,
+                                   estado.senhas_informadas)  # fmt: skip
             if not janela.is_deleted:
                 barra.value = 1
         except CoirError as erro:

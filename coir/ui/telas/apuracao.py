@@ -160,8 +160,6 @@ def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
         if espera.is_deleted:
             return  # a tela foi refeita (titular, ano) ou fechada durante o cálculo
         espera.delete()
-        if apuracao is None or mapa is None:
-            return
         estado_apuracao[:] = [apuracao]
         meses[:] = [
             m for m in apuracao.meses if m.titular == estado.titular and m.ano == estado.ano

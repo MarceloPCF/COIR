@@ -13,7 +13,7 @@ from coir.erros import CoirError
 from coir.reports.modelo import Coluna, TipoColuna, Valor, formatar
 from coir.servicos import cadastros, eventos, saldos_iniciais
 from coir.servicos.estado import Estado
-from coir.ui import mascara, tabela
+from coir.ui import clique, mascara, tabela
 from coir.ui.entrada import valor_br
 
 T = TipoColuna
@@ -73,6 +73,7 @@ def _saldos(estado: Estado, ao_mudar: Callable[[], object]) -> None:
                 f"saldo-{chave}")  # fmt: skip
             campos[chave] = mascara.campo(entrada)
 
+        @clique.longo
         async def salvar(apagar: bool = False) -> None:
             saldo = None
             if not apagar:
@@ -126,6 +127,7 @@ def _custodia(estado: Estado, titular: int, ano: ui.select, ao_mudar: Callable[[
                 ui.button(icon="delete_outline", on_click=lambda _, i=e.id: excluir(i)).props(
                     "flat dense round").tooltip("Excluir")  # fmt: skip
 
+    @clique.longo
     async def excluir(evento_id: int) -> None:
         try:
             await run.io_bound(eventos.excluir, estado.banco, titular, evento_id, estado.refs,
@@ -163,6 +165,7 @@ def _custodia(estado: Estado, titular: int, ano: ui.select, ao_mudar: Callable[[
                                                        ).classes("w-[170px]"),
                 ))  # fmt: skip
 
+        @clique.longo
         async def gravar() -> None:
             lote: list[tuple[eventos.DadosEvento, int | None]] = []
             dia = date(int(ano.value), 12, 31)
@@ -295,6 +298,7 @@ def _titulares(estado: Estado, ao_mudar: Callable[[], object]) -> None:
             .mark("novo-cpf")
         )
 
+        @clique.longo
         async def adicionar() -> None:
             try:
                 await run.io_bound(

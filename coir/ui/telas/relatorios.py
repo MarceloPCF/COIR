@@ -15,7 +15,7 @@ from coir.reports.fiscais import ABAS, MESES, TODOS, itens_finalizadas, relatori
 from coir.reports.modelo import Coluna, Relatorio, Secao, TipoColuna, Valor
 from coir.servicos.estado import Estado
 from coir.servicos.relatorios import FORMATOS, exportar
-from coir.ui import tabela
+from coir.ui import clique, tabela
 from coir.ui.abrir import abrir
 
 T = TipoColuna
@@ -81,6 +81,7 @@ def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
             }
         corpo = ui.column().classes("grow min-w-0 gap-3")
 
+    @clique.longo
     async def preparar() -> DadosRelatorio | None:
         if dados:
             return dados[0]
@@ -89,8 +90,7 @@ def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
         except CoirError as erro:
             ui.notify(f"Não foi possível gerar: {erro}", type="negative", multi_line=True)
             return None
-        if d is not None:
-            dados[:] = [d]
+        dados[:] = [d]
         return d
 
     async def mostrar(chave: str) -> None:
@@ -109,13 +109,14 @@ def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
             corpo.clear()
             return
         gerados = await run.io_bound(relatorios, d, [chave])
-        if gerados is None or espera.is_deleted:
+        if espera.is_deleted:
             return
         [rel] = gerados
         espera.delete()
         with corpo:
             _relatorio(rel, Path(pasta.value or str(destino_padrao)))
 
+    @clique.longo
     async def gravar() -> None:
         escolhidos = tuple(f for f, caixa in formatos.items() if caixa.value)
         if not escolhidos:
@@ -136,8 +137,7 @@ def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
         finally:
             if not botao.is_deleted:  # a tela pode ter sido refeita durante a gravação
                 botao.set_enabled(True)
-        if arquivos is not None:
-            ui.notify(f"{len(arquivos)} arquivo(s) gravado(s) em {destino}", type="positive")
+        ui.notify(f"{len(arquivos)} arquivo(s) gravado(s) em {destino}", type="positive")
 
     botao.on_click(gravar)
     ui.timer(0.01, lambda: mostrar("resumo-fiscal"), once=True)
@@ -169,6 +169,7 @@ def _uma_por_vez(rel: Relatorio, secoes: list[Secao], pasta: Path) -> None:
     rotulo = "Ativo" if rel.chave == "conferencia-pm" else "Seção"
     nomes = {i: s.titulo or f"{rotulo} {i + 1}" for i, s in enumerate(secoes)}
 
+    @clique.longo
     async def imprimir() -> None:
         from coir.reports.saida_pdf import escrever_pdf
 

@@ -46,10 +46,10 @@ proibidos = [
 [pacotes_sem_texto]
 proxy-tools = "proxy-tools.txt"
 
-# Versões para as quais esta lista foi conferida arquivo por arquivo (11/11/2026).
+# Versões para as quais esta lista foi conferida arquivo por arquivo (30/11/2026).
 [conferido]
 python = "3.13"
-nicegui = "3.18.0"
+nicegui = "4.1.0"
 pywebview = "6.2.1"
 
 [[componente]]
@@ -92,65 +92,49 @@ caminhos = ["_internal/webview/lib/Microsoft.Web.WebView2.*.dll", "_internal/web
 
 [[componente]]
 nome = "Vue.js"
-versao = "3.5.22"
+versao = "3.5.44"
 licenca = "MIT"
-fonte = "https://unpkg.com/vue@3.5.22/LICENSE"
+fonte = "https://unpkg.com/vue@3.5.44/LICENSE"
 arquivos = ["vue.txt"]
 caminhos = ["_internal/nicegui/static/vue.esm-browser*.js"]
 
 [[componente]]
 nome = "Quasar Framework"
-versao = "2.18.5"
+versao = "2.35.3"
 licenca = "MIT"
-fonte = "https://unpkg.com/quasar@2.18.5/LICENSE"
+fonte = "https://unpkg.com/quasar@2.35.3/LICENSE"
 arquivos = ["quasar.txt"]
 caminhos = ["_internal/nicegui/static/quasar.*", "_internal/nicegui/static/lang/*"]
 
 [[componente]]
 nome = "Socket.IO (cliente)"
-versao = "4.8.1"
+versao = "4.8.4"
 licenca = "MIT"
-fonte = "https://unpkg.com/socket.io-client@4.8.1/LICENSE"
+fonte = "https://unpkg.com/socket.io-client@4.8.4/LICENSE"
 arquivos = ["socket.io-client.txt"]
 caminhos = ["_internal/nicegui/static/socket.io.min.js"]
 
 [[componente]]
 nome = "Tailwind CSS (navegador)"
-versao = "4.1.13"
+versao = "4.3.4"
 licenca = "MIT"
-fonte = "https://unpkg.com/@tailwindcss/browser@4.1.13/LICENSE"
+fonte = "https://unpkg.com/@tailwindcss/browser@4.3.4/LICENSE"
 arquivos = ["tailwindcss-browser.txt"]
 caminhos = ["_internal/nicegui/static/tailwindcss.min.js"]
 
 [[componente]]
-nome = "Dart Sass"
-versao = "1.94.0"
-licenca = "MIT (e as licenças dos pacotes Dart incorporados, no mesmo texto)"
-fonte = "https://unpkg.com/sass@1.94.0/LICENSE"
-arquivos = ["sass.txt"]
-caminhos = ["_internal/nicegui/static/sass.*.js"]
-
-[[componente]]
-nome = "Immutable.js"
-versao = "5.1.9"
-licenca = "MIT"
-fonte = "https://unpkg.com/immutable@5.1.9/LICENSE"
-arquivos = ["immutable.txt"]
-caminhos = ["_internal/nicegui/static/immutable.es.js"]
-
-[[componente]]
 nome = "DOMPurify"
-versao = "3.4.16"
+versao = "3.4.17"
 licenca = "Apache-2.0 OR MPL-2.0 (usada aqui: Apache-2.0)"
-fonte = "https://unpkg.com/dompurify@3.4.16/LICENSE"
+fonte = "https://unpkg.com/dompurify@3.4.17/LICENSE"
 arquivos = ["dompurify.txt"]
 caminhos = ["_internal/nicegui/static/dompurify.mjs"]
 
 [[componente]]
 nome = "UnoCSS"
-versao = "66.6.0"
+versao = "66.12.0"
 licenca = "MIT"
-fonte = "https://unpkg.com/@unocss/core@66.6.0/LICENSE"
+fonte = "https://github.com/unocss/unocss/blob/v66.12.0/packages-integrations/vscode/LICENSE"
 arquivos = ["unocss.txt"]
 caminhos = ["_internal/nicegui/static/unocss/*"]
 
@@ -172,9 +156,9 @@ caminhos = ["_internal/nicegui/static/fonts/*.woff2"]
 
 [[componente]]
 nome = "AG Grid Community"
-versao = "34.2.0"
+versao = "36.2.0"
 licenca = "MIT"
-fonte = "https://unpkg.com/ag-grid-community@34.2.0/LICENSE.txt"
+fonte = "https://unpkg.com/ag-grid-community@36.2.0/LICENSE.txt"
 arquivos = ["ag-grid-community.txt"]
 caminhos = ["_internal/nicegui/elements/aggrid/dist/*"]
 

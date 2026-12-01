@@ -13,7 +13,7 @@ estes requisitos:
 - testes automáticos sem navegador.
 
 ## Decisão
-- **NiceGUI 3** (MIT), sobre Quasar/Vue.
+- **NiceGUI** (MIT), sobre Quasar/Vue (a versão 4 desde 30/11/2026).
   - Tabelas: AG Grid Community (MIT).
   - Gráficos: ECharts (Apache-2.0).
   - Fontes e ícones servidos localmente.

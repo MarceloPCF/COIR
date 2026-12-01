@@ -16,7 +16,7 @@ from coir.reports.irpf import ALIQUOTA, MESES, aliquota
 from coir.reports.modelo import Coluna, TipoColuna, formatar
 from coir.servicos.declaracao import Conferencia
 from coir.servicos.estado import Estado
-from coir.ui import mascara, tabela
+from coir.ui import clique, mascara, tabela
 
 T = TipoColuna
 FICHAS = (
@@ -78,8 +78,6 @@ def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
             with corpo:
                 ui.label(f"Não foi possível montar a declaração: {erro}").classes("coir-negativo")
             return
-        if resultado is None or feitos is None:
-            return  # a página foi fechada durante o cálculo
         f, mapa = resultado
         if espera.is_deleted:
             return  # a tela foi refeita (titular, ano) ou fechada durante o cálculo
@@ -107,6 +105,7 @@ def _tela(estado: Estado, f: FichasIrpf, mapa: MapeamentoIrpf, feitos: set[str])
 
     gravando = asyncio.Lock()  # marcar e desmarcar depressa: grava na ordem dos cliques
 
+    @clique.longo
     async def marcar(chave: str, valor: bool) -> None:
         try:
             async with gravando:
@@ -276,6 +275,7 @@ COLUNAS_CONFERENCIA = (
 )  # fmt: skip
 
 
+@clique.longo
 async def _conferencia(estado: Estado) -> None:
     ui.label(
         'Compara as fichas com a declaração entregue (PDF "Imprimir > Declaração" do programa '

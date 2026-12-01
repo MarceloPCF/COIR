@@ -11,6 +11,7 @@ from coir.domain.fiscal import NaturezaEvento, TipoEvento
 from coir.erros import CoirError
 from coir.servicos import eventos
 from coir.servicos.eventos import AVISO_INCORPORACAO_ACOES, DadosEvento, EventoLancado, Proposta
+from coir.ui import clique
 from coir.ui.entrada import valor_br
 from coir.ui.telas.eventos.abas import Aba, _Form, _numero, _Tela
 from coir.ui.telas.eventos.textos import (
@@ -148,6 +149,7 @@ class _Painel:
         self.form.dados = replace(atual, tipo=tipo, cv=SENTIDO.get(tipo), natureza=natureza)
         self.desenhar()
 
+    @clique.longo
     async def _gravar(self) -> None:
         d = self._ler()
         pedidos = None if d is None else self._lote(d)
@@ -168,6 +170,7 @@ class _Painel:
         self.novo()
         await t.recarregar()
 
+    @clique.longo
     async def _excluir(self) -> None:
         t = self.tela
         if self.form.evento_id is None:

@@ -18,7 +18,7 @@ from coir.reports.modelo import Coluna, TipoColuna, Valor, formatar
 from coir.servicos import simulacao
 from coir.servicos.estado import Estado
 from coir.servicos.simulacao import Contexto, OrdemDigitada, Regras, ResultadoSimulacao
-from coir.ui import mascara, ocupado, tabela
+from coir.ui import clique, mascara, ocupado, tabela
 from coir.ui.entrada import valor_br
 
 T = TipoColuna
@@ -410,6 +410,7 @@ def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
         with grade_ordens:
             _grade_ordens(ordens, contas(), remover)
 
+    @clique.longo
     async def simular() -> None:
         try:
             cenarios = digitadas(ordens)
@@ -433,7 +434,7 @@ def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
         finally:
             if not botao_simular.is_deleted:
                 botao_simular.enable()
-        if resultados is not None and not resultado.is_deleted:
+        if not resultado.is_deleted:
             mostrar(resultados, cenarios)
 
     def mostrar(resultados: dict[str, ResultadoSimulacao],
@@ -455,7 +456,7 @@ def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
                 with corpo:
                     ui.label(f"Não foi possível ler a carteira: {erro}").classes("coir-vazio")
             return
-        if ctx is None or corpo.is_deleted:
+        if corpo.is_deleted:
             return
         ctx_box.append(ctx)
         hipoteses()

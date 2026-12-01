@@ -12,7 +12,7 @@ from coir.erros import CoirError
 from coir.reports.modelo import Coluna, TipoColuna, Valor, formatar
 from coir.servicos import carteira, relatorios
 from coir.servicos.estado import Estado
-from coir.ui import mascara, tabela, tema
+from coir.ui import clique, mascara, tabela, tema
 
 T = TipoColuna
 VISOES = {Visao.TITULAR: "Titular (fiscal)", Visao.CORRETORA: "Corretora", Visao.CONTA: "Conta"}
@@ -115,6 +115,7 @@ def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
         )
     campo_data.on_value_change(lambda e: mudar("data", e.value))
 
+    @clique.longo
     async def exportar() -> None:
         if estado.titular is None:
             return
@@ -167,12 +168,12 @@ def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
             with lista:
                 ui.label(f"Não foi possível calcular a carteira: {erro}").classes("coir-negativo")
             return
-        if resultado is None or lista.is_deleted:
+        if lista.is_deleted:
             return  # a tela foi refeita (titular, ano) ou fechada durante o cálculo
         if (ate, visao) != (escolha.data, escolha.visao):
             return  # data ou visão trocada durante o cálculo: vale a carga da escolha atual
         posicoes, contas = resultado
-        linhas[:] = carteira.posicoes(posicoes, contas, estado.titular, termos or (), visao)
+        linhas[:] = carteira.posicoes(posicoes, contas, estado.titular, termos, visao)
         lista.clear()
         with lista:
             if not linhas:
@@ -198,18 +199,15 @@ def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
         titular), por corretora o custo de cada corretora."""
         ate, agrupar = escolha.data, escolha.agrupar
         visao = Visao.CORRETORA if agrupar is carteira.Agrupamento.CORRETORA else Visao.TITULAR
-        linhas_rosca: list[carteira.LinhaPosicao] = []
         setores: dict[str, str] = {}
         try:
             resultado = await run.io_bound(estado.carteira, ate, visao)
             termos = await run.io_bound(estado.termos, ate)
-            if resultado is not None:
-                posicoes, contas = resultado
-                linhas_rosca = carteira.posicoes(posicoes, contas, estado.titular, termos or (),
-                                                 visao)  # fmt: skip
-                if agrupar is carteira.Agrupamento.SETOR:
-                    tickers = carteira.tickers_com_setor(linhas_rosca)
-                    setores = await run.io_bound(estado.setores, tickers) or {}
+            posicoes, contas = resultado
+            linhas_rosca = carteira.posicoes(posicoes, contas, estado.titular, termos, visao)
+            if agrupar is carteira.Agrupamento.SETOR:
+                tickers = carteira.tickers_com_setor(linhas_rosca)
+                setores = await run.io_bound(estado.setores, tickers)
         except CoirError:
             # a grade, carregada junto, mostra o motivo; a rosca não fica com a escolha anterior
             if not rosca.is_deleted and (ate, agrupar) == (escolha.data, escolha.agrupar):
@@ -217,7 +215,7 @@ def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
                 with rosca:
                     ui.label("Não foi possível calcular a distribuição.").classes("coir-vazio")
             return
-        if resultado is None or rosca.is_deleted:
+        if rosca.is_deleted:
             return  # a tela foi refeita (titular, ano) ou fechada durante o cálculo
         if (ate, agrupar) != (escolha.data, escolha.agrupar):
             return  # data ou agrupamento trocado durante o cálculo
@@ -236,7 +234,7 @@ def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
             return
         movs = await run.io_bound(estado.movimentos, ate, visao)
         mapa = await run.io_bound(estado.notas_das_operacoes)
-        if movs is None or mapa is None or lado.is_deleted:
+        if lado.is_deleted:
             return
         if (ate, visao) != (escolha.data, escolha.visao) or aberta[0] is not p:
             return  # outra data, visão ou posição escolhida durante o cálculo

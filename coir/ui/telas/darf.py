@@ -13,7 +13,7 @@ from coir.reports.fiscais import MESES
 from coir.reports.modelo import Coluna, TipoColuna, Valor, formatar
 from coir.servicos import darf
 from coir.servicos.estado import Estado
-from coir.ui import mascara, tabela
+from coir.ui import clique, mascara, tabela
 from coir.ui.entrada import valor_br
 
 T = TipoColuna
@@ -80,7 +80,7 @@ def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
             with lista:
                 ui.label(f"Não foi possível apurar: {erro}").classes("coir-negativo")
             return
-        if resultado is None or lista.is_deleted:
+        if lista.is_deleted:
             return  # a tela foi refeita (titular, ano) ou fechada durante o cálculo
         linhas[:] = resultado
         lista.clear()
@@ -220,6 +220,7 @@ def _documento(
             if p.observacao:
                 ui.label(p.observacao).classes("coir-subtitulo text-sm")
 
+            @clique.longo
             async def desfazer() -> None:
                 await run.io_bound(
                     darf.excluir_pagamento, estado.banco, estado.titular or 0, x.ano, x.mes
@@ -291,6 +292,7 @@ def _formulario(
 
         data.on_value_change(nova_data)
 
+        @clique.longo
         async def receber(e: events.UploadEventArguments) -> None:
             comprovante[:] = [(e.file.name, await e.file.read())]
             ui.notify(f"Comprovante: {e.file.name}")
@@ -299,6 +301,7 @@ def _formulario(
             label="Comprovante (PDF, opcional)", auto_upload=True, on_upload=receber, max_files=1
         ).props('accept=".pdf,application/pdf" flat').classes("coir-envio w-full")
 
+        @clique.longo
         async def salvar() -> None:
             try:
                 dia = date.fromisoformat(data.value or "")

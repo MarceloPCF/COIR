@@ -22,7 +22,7 @@ from coir.servicos.proventos import (
     informar_origem_reembolso,
     marcar_fundo_nao_isento,
 )
-from coir.ui import mascara, tabela, tema
+from coir.ui import clique, mascara, tabela, tema
 
 T = TipoColuna
 COLUNAS = (
@@ -94,8 +94,6 @@ def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
         if espera.is_deleted:
             return  # a tela foi refeita (titular, ano) ou fechada durante o cálculo
         espera.delete()
-        if resultado is None:
-            return
         todos, avisos = resultado
         marcados = None
         if estado.titular is not None and any(p.tipo in FII for p in todos):
@@ -158,6 +156,7 @@ def _fundos_nao_isentos(estado: Estado, fundos: list[str], marcados: list[FundoN
         return
     gravando = asyncio.Lock()
 
+    @clique.longo
     async def salvar() -> None:
         try:
             desde, ate = _data(inicio.value), _data(fim.value)
@@ -178,6 +177,7 @@ def _fundos_nao_isentos(estado: Estado, fundos: list[str], marcados: list[FundoN
         ui.notify("Marcação gravada.", type="positive")
         await recarregar()
 
+    @clique.longo
     async def apagar(f: FundoNaoIsento) -> None:
         try:
             async with gravando:
@@ -189,7 +189,7 @@ def _fundos_nao_isentos(estado: Estado, fundos: list[str], marcados: list[FundoN
         ui.notify("Marcação apagada.", type="positive")
         await recarregar()
 
-    def clique(f: FundoNaoIsento) -> Callable[[], Awaitable[None]]:
+    def ao_apagar(f: FundoNaoIsento) -> Callable[[], Awaitable[None]]:
         return lambda: apagar(f)
 
     with ui.column().classes("coir-folha w-full gap-2").mark("fundos-nao-isentos"):
@@ -209,7 +209,7 @@ def _fundos_nao_isentos(estado: Estado, fundos: list[str], marcados: list[FundoN
                 ui.label(f"{f.codigo}: {f.desde:%d/%m/%Y} a {fim_txt}").classes(
                     "coir-numero w-[280px]")  # fmt: skip
                 ui.label(MOTIVOS[f.motivo]).classes("coir-subtitulo text-xs w-[260px]")
-                ui.button("Apagar", on_click=clique(f)).props("flat dense").mark(
+                ui.button("Apagar", on_click=ao_apagar(f)).props("flat dense").mark(
                     f"apagar-nao-isento-{f.codigo}-{f.desde:%Y%m%d}")  # fmt: skip
         with ui.row().classes("items-center gap-3 w-full"):
             fundo = ui.select(fundos, label="Fundo").props("outlined dense options-dense").classes(
@@ -234,6 +234,7 @@ def _reembolsos(estado: Estado, lista: list[Provento],
 
     gravando = asyncio.Lock()  # trocar a origem depressa: grava na ordem das escolhas
 
+    @clique.longo
     async def salvar(p: Provento, origem: str) -> None:
         try:
             async with gravando:
@@ -275,6 +276,7 @@ def _creditos(estado: Estado, jcp: list[Provento],
 
     gravando = asyncio.Lock()  # gravar e apagar depressa: na ordem dos cliques
 
+    @clique.longo
     async def salvar(p: Provento, campo: ui.input, apagar: bool) -> None:
         try:
             texto = (campo.value or "").strip()
@@ -292,18 +294,17 @@ def _creditos(estado: Estado, jcp: list[Provento],
                   type="positive")  # fmt: skip
         await recarregar()
 
-    def clique(p: Provento, campo: ui.input, apagar: bool = False
-               ) -> Callable[[], Awaitable[None]]:  # fmt: skip
+    def ao_salvar(p: Provento, campo: ui.input, apagar: bool = False
+                  ) -> Callable[[], Awaitable[None]]:  # fmt: skip
         return lambda: salvar(p, campo, apagar)
 
+    @clique.longo
     async def propor() -> None:
         ui.notify("Lendo as declarações entregues em _dirpf...", type="ongoing", timeout=2000)
         try:
             resultado = await run.io_bound(estado.propor_creditos_dirpf)
         except CoirError as erro:
             ui.notify(f"Não foi possível ler as declarações: {erro}", type="negative")
-            return
-        if resultado is None:
             return
         propostas, avisos = resultado
         for aviso in avisos:
@@ -335,6 +336,7 @@ def _creditos(estado: Estado, jcp: list[Provento],
                 for x in propostas
             ]  # fmt: skip
 
+            @clique.longo
             async def confirmar() -> None:
                 escolhidas = [x for caixa, x in caixas if caixa.value]
                 try:
@@ -371,15 +373,15 @@ def _creditos(estado: Estado, jcp: list[Provento],
             ui.label("Todos os JCP do ano têm a data do crédito pela B3: nada a informar.",
                      ).classes("coir-positivo text-sm")  # fmt: skip
         for p in atencao:
-            _linha_credito(p, clique)
+            _linha_credito(p, ao_salvar)
         if pela_b3:
             titulo = f"Ver os {len(pela_b3)} JCP com a data da B3 (para corrigir algum)"
             with ui.expansion(titulo, icon="expand_more").props("dense").classes("w-full text-sm"):
                 for p in pela_b3:
-                    _linha_credito(p, clique)
+                    _linha_credito(p, ao_salvar)
 
 
-def _linha_credito(p: Provento, clique: Callable[..., Callable[[], Awaitable[None]]]) -> None:
+def _linha_credito(p: Provento, ao_salvar: Callable[..., Callable[[], Awaitable[None]]]) -> None:
     with ui.row().classes("items-center gap-3 w-full"):
         ui.label(f"{p.data:%d/%m/%Y} {p.codigo}").classes("coir-numero w-[180px]")
         ui.label(_r(p.liquido)).classes("coir-numero w-[110px] text-right")
@@ -390,10 +392,10 @@ def _linha_credito(p: Provento, clique: Callable[..., Callable[[], Awaitable[Non
                          value=f"{p.credito:%d/%m/%Y}" if p.credito else "",
                          ).props("outlined dense").classes("w-[150px]").mark(
             f"credito-{p.chave[:12]}")  # fmt: skip
-        ui.button("Salvar", on_click=clique(p, campo)).props("flat dense").mark(
+        ui.button("Salvar", on_click=ao_salvar(p, campo)).props("flat dense").mark(
             f"salvar-credito-{p.chave[:12]}")  # fmt: skip
         if origem == "informada":
-            ui.button("Limpar", on_click=clique(p, campo, apagar=True)).props(
+            ui.button("Limpar", on_click=ao_salvar(p, campo, apagar=True)).props(
                 "flat dense")  # fmt: skip
 
 
