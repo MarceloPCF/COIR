@@ -251,6 +251,15 @@ def simular(
     sinteticas, mapa = notas_sinteticas(ordens, nota_id, operacao_id)
     cenario = apurar([*entradas.notas, *sinteticas], entradas.eventos, params, cal, ate,
                      entradas.outros_custos, entradas.saldos_iniciais)  # fmt: skip
+    # ativo que só sai do cálculo com as ordens (ex.: evento sobre a posição vendida): os números
+    # dele ficariam incompletos sem aviso claro
+    ja = {(i.titular, i.ativo) for i in base.isolados}
+    for i in cenario.isolados:
+        if i.titular == titular and (i.titular, i.ativo) not in ja:
+            raise SimulacaoError(
+                f"{i.ticker}: com as ordens, o ativo sai do cálculo em {i.desde:%d/%m/%Y} "
+                f"({i.motivo}); simule sem esse caso"
+            )
     inicio = min(o.data for o in ordens)
     if desde is not None:
         if desde > inicio:
@@ -298,8 +307,17 @@ class _Vendida:
     em_31_12: bool = False
 
 
+def _numeros(m: Movimento, mapa: dict[int, int], prefixo: str = "op:") -> list[int]:
+    """As ordens simuladas de um movimento (um movimento pode juntar operações do dia)."""
+    origem = m.origem
+    if not origem.startswith(prefixo):
+        return []
+    ids = (int(x) for x in origem.removeprefix(prefixo).split(",") if x.lstrip("-").isdigit())
+    return sorted({mapa[i] for i in ids if i in mapa})
+
+
 def _ordem_de(m: Movimento, mapa: dict[int, int]) -> int | None:
-    numeros = sorted({mapa[i] for i in _ids(m.origem) if i in mapa})
+    numeros = _numeros(m, mapa)
     return numeros[0] if numeros else None
 
 
@@ -311,9 +329,12 @@ def _descobertos(
     titular), e as ordens que deixaram o titular vendido. Recusa (SimulacaoError) o que o motor
     ainda não apura bem: direito de subscrição vendido (sem regra para a posição vendida no fim do
     prazo) e nova venda a descoberto em outro mês sobre posição ainda vendida (o limite da
-    recompra seria só o do mês da primeira venda; pendente de decisão, parecer de 19/11/2026)."""
+    recompra seria só o do mês da primeira venda; pendente de decisão, parecer de 19/11/2026).
+    Evento corporativo sobre a posição vendida também fica fora: muda a quantidade ou o ativo, e
+    a recompra deixaria de ser a da venda."""
     ativos = {o.ativo for o in ordens}
     tipos = {o.numero: o.tipo for o in ordens}
+    primeira = min(o.data for o in ordens)
     passos = [m for m in cenario.movimentos
               if m.titular == titular and m.ativo in ativos
               and m.categoria is not Categoria.DAY_TRADE]  # fmt: skip
@@ -322,19 +343,25 @@ def _descobertos(
     deixaram: set[int] = set()
     for m in passos:
         assert m.ativo is not None
-        numero = _ordem_de(m, mapa)
-        if m.origem.startswith("direito:"):  # o motor supõe direito recebido sem custo
-            ids = m.origem.removeprefix("direito:").split(",")
-            if recebido := sorted({mapa[int(x)] for x in ids if int(x) in mapa}):
-                raise SimulacaoError(
-                    f"ordem {recebido[0]} ({m.ticker}): a venda passa da posição de direito de "
-                    "subscrição; venda a descoberto de direito fica fora da simulação"
-                )
+        numeros = _numeros(m, mapa)
+        numero = numeros[0] if numeros else None
+        # o motor supõe direito recebido sem custo
+        if recebido := _numeros(m, mapa, "direito:"):
+            raise SimulacaoError(
+                f"ordem {recebido[0]} ({m.ticker}): a venda passa da posição de direito de "
+                "subscrição; venda a descoberto de direito fica fora da simulação"
+            )
         v = abertas.get(m.ativo)
+        if v is not None and m.data >= primeira and not m.origem.startswith("op:"):
+            raise SimulacaoError(
+                f"{m.ticker}: evento corporativo em {m.data:%d/%m/%Y} sobre a posição vendida; "
+                "venda a descoberto com evento antes da recompra fica fora da simulação"
+            )
         if m.cv == "V" and m.quantidade_apos < 0:
             antes = m.quantidade_apos + m.quantidade
+            deixaram.update(numeros)
             if numero is not None:
-                deixaram.add(numero)
+                numero = next((n for n in numeros if tipos[n] is TipoAtivo.DIREITO), numero)
                 if tipos[numero] is TipoAtivo.DIREITO:
                     raise SimulacaoError(
                         f"ordem {numero} ({m.ticker}): venda a descoberto de direito de "
@@ -351,7 +378,7 @@ def _descobertos(
                     f"{m.data:%m/%Y} sobre posição vendida desde {v.aberta_em:%m/%Y}. Vendas a "
                     "descoberto em meses diferentes antes da recompra ficam fora da simulação"
                 )
-        elif v is not None and m.quantidade_apos >= 0:
+        elif v is not None and m.cv == "C" and m.quantidade_apos >= 0:
             v.fechada_em, v.ordem_recompra = m.data, numero
             del abertas[m.ativo]
     for v in todas:
@@ -415,7 +442,10 @@ def _conta_x_titular(
     """Venda acima da posição da conta coberta pela posição do titular em outras contas: venda
     comum pelo preço médio do titular (IN RFB 1.585/2015 art. 58), mas a entrega exige as ações na
     corretora da venda (parecer do especialista de 19/11/2026)."""
+    if not any(o.cv == "V" for o in ordens):
+        return []
     por_numero = {o.numero: o for o in ordens}
+    # sem isolar ativos, como a recusa antiga: só a quantidade por conta interessa aqui
     movs = movimentar([*entradas.notas, *sinteticas], entradas.eventos, params, ate, Visao.CONTA,
                       isolados=[])  # fmt: skip
     avisos: list[str] = []

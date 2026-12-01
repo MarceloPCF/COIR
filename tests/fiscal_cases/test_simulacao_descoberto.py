@@ -16,7 +16,7 @@ from datetime import date
 
 import pytest
 
-from coir.domain.fiscal import Categoria, TipoAtivo
+from coir.domain.fiscal import Categoria, TipoAtivo, TipoEvento
 from coir.erros import SimulacaoError
 from tests.fiscal_cases.test_simulacao import (
     FIM_DEZ,
@@ -198,3 +198,50 @@ def test_so_ate_novembro_o_horizonte_mostra_a_venda_sem_resultado() -> None:
     assert _comum(r, 2026, 11).vendas_limite == D(15000)
     assert r.total("imposto") == 0
     assert (r.posicoes[0].quantidade, r.posicoes[0].custo) == (D(-1000), D(-15000))
+
+
+def test_recompra_parcial_mantem_a_posicao_vendida_no_aviso() -> None:
+    """Venda a descoberto de 1.000 YYYY3 a 15,00 em 10/11 e recompra de 400 a 12,00 em 24/11:
+    ganho de 400 x 3,00 = 1.200,00, isento (novembro com 15.000,00); ficam 600 vendidas."""
+    livro = _livro()
+    r = _simular(livro, [_ordem(livro, 1, "YYYY3", 1000, "15", DIA_10),
+                         _ordem(livro, 2, "YYYY3", 400, "12", DIA_24, cv="C")])  # fmt: skip
+    assert r.ordens[1].resultado == D(1200) and r.ordens[1].quantidade_apos == D(-600)
+    assert _comum(r, 2026, 11).isento == D(1200)
+    (aviso,) = r.avisos
+    assert aviso.startswith("Ordem 1 (YYYY3): a venda passa a posição do titular e deixa 600 ")
+
+
+def test_venda_a_descoberto_real_zerada_por_ordem_em_outro_mes() -> None:
+    """Venda a descoberto real de 1.000 YYYY3 a 15,00 em 03/11 (nota) e recompra simulada a
+    12,00 em 15/12: ganho 3.000,00 isento pelo limite de novembro (15.000,00); o aviso diz que o
+    limite da recompra é o do mês da venda."""
+    livro = _livro()
+    livro.nota(date(2026, 11, 3), livro.op("V", "YYYY3", 1000, "15"))
+    r = _simular(livro, [_ordem(livro, 1, "YYYY3", 1000, "12", DIA_15_12, cv="C")], FIM_DEZ)
+    assert _comum(r, 2026, 12).isento == D(3000)
+    assert r.avisos == (
+        "Ordem 1 (YYYY3): o ganho da recompra em 12/2026 é isento ou tributado pelo limite de "
+        "11/2026, mês da venda a descoberto (critério do COIR).",
+    )
+
+
+def test_evento_sobre_a_posicao_vendida_fica_fora() -> None:
+    """Desdobramento de XXXX3 (1 para 2) em 01/12, com o titular vendido em 2.000 desde 10/11: a
+    recompra deixaria de ser a da venda. O cálculo isola o ativo, e a simulação recusa."""
+    livro = _livro()
+    livro.evento(date(2026, 12, 1), "XXXX3", TipoEvento.DESDOBRAMENTO, "C", "10000")
+    with pytest.raises(SimulacaoError, match="XXXX3: com as ordens, o ativo sai do cálculo"):
+        _simular(livro, [_ordem(livro, 1, "XXXX3", 12000, "11", DIA_10),
+                         _ordem(livro, 2, "XXXX3", 4000, "5", DIA_15_12, cv="C")],
+                 FIM_DEZ)  # fmt: skip
+
+
+def test_o_aviso_trocado_ainda_e_o_que_o_calculo_emite() -> None:
+    """O filtro da simulação depende do texto do aviso de venda que passa da posição: a mesma
+    venda numa nota real ainda gera esse aviso (se o texto mudar, este teste avisa)."""
+    livro = _livro()
+    livro.nota(DIA_10, livro.op("V", "XXXX3", 12000, "11"))
+    ap = livro.apurar(FIM_NOV)
+    assert any(a.startswith(f"{DIA_10}: venda de 12000 XXXX3 maior que a posição")
+               for a in ap.avisos)  # fmt: skip
