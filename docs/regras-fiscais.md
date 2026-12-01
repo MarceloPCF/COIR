@@ -528,6 +528,10 @@ corretoras diferentes, com código e contas próprios (decisão do usuário). Fi
   centavos pelo maior resto), e não pelo resto na última parte: a soma fecha com a nota. Dois
   contratos iguais do mesmo ativo e corretora sem linha de quantidade exata: o de vencimento
   anterior consome primeiro (heurística).
+- Marcação de FII/Fiagro sem isenção (R16, 01/12/2026): fica pelo código de negociação, o que a
+  movimentação da B3 traz. O parecer preferia o CNPJ do fundo; com a troca de código, a marcação
+  antiga deixa de alcançar o código novo sem aviso (marque de novo). A lista de fundos da tela sai
+  dos que já pagaram rendimento.
 - `data/feriados.csv` cobre até 2028: estender antes de apurar dezembro de 2028 (a tela Simulação
   vai até novembro de 2028).
 

@@ -356,7 +356,8 @@ def _sem_isencao(item: LinhaB3, params: ParametrosFiscais, nao_isentos: Sequence
     x = item.linha
     if any(f.vale(item.titular, x.codigo, x.data) for f in nao_isentos):
         return "fundo marcado como sem a isenção"
-    if x.codigo in fiagro and not params.booleano("fiagro_rendimento_isento", x.data):
+    # antes da Lei 14.130 (sem vigência) o código era de FII, isento: só o "false" afasta
+    if x.codigo in fiagro and params.regra("fiagro_rendimento_isento", x.data) == "false":
         return "Fiagro antes da isenção, que vale desde 11/06/2021"
     return ""
 
@@ -369,17 +370,22 @@ def _rendimento_fii(item: LinhaB3, params: ParametrosFiscais,
     fonte, exclusivo para a pessoa física (Lei 8.668/1993 arts. 17, 19 II, 20-C e 20-F): ficha
     exclusiva 06 pelo líquido, sem outra ficha para o IRRF. Bruto = quantidade x preço (o preço
     da linha da B3 é o valor por cota anunciado), quando maior que o líquido (o preço com poucas
-    casas não vira retenção negativa); IRRF = bruto - líquido. Vai para a exclusiva:
+    casas não vira retenção negativa) e acima dele por mais que o arredondamento do preço (meio
+    milésimo por cota); IRRF = bruto - líquido. Vai para a exclusiva:
     - o fundo marcado pelo usuário no período, ou o Fiagro antes de 11/06/2021;
     - a linha da B3 com retenção (o fundo tratou como não isento), mesmo sem marcação, com aviso.
     Sem retenção num fundo marcado: só aviso do IR que devia ter sido retido; a responsabilidade é
     da fonte (PN Cosit 1/2002), e a pessoa física não recolhe DARF."""
     x = item.linha
     liquido = x.valor or ZERO
-    bruto = liquido
+    bruto, folga = liquido, CENTAVO
     if x.preco and x.quantidade:
         bruto = max(liquido, (x.quantidade * x.preco).quantize(CENTAVO, rounding=ROUND_HALF_UP))
-    retido = bruto - liquido > CENTAVO
+        # o preço da movimentação vem com 3 casas: até meio milésimo por cota é arredondamento
+        folga = max(CENTAVO, x.quantidade * ARREDONDAMENTO_PRECO)
+    retido = bruto - liquido > folga
+    if not retido:
+        bruto = liquido
     motivo = _sem_isencao(item, params, nao_isentos, fiagro)
     if not motivo and not retido:
         return _criar(item, TipoProvento.RENDIMENTO_FII, liquido, ZERO, x.data.year, "")

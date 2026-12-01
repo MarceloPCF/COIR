@@ -156,3 +156,20 @@ def test_declaracao_exclusiva_06_pelo_liquido_com_o_cnpj_do_fundo_e_fora_dos_ise
 def test_linha_da_exclusiva_06_nos_exercicios_montados(ano_calendario: int) -> None:
     linha = carregar_irpf(ano_calendario).exclusivos.linha("rendimento_fii_nao_isento")
     assert linha.codigo == "06"
+
+
+def test_fiagro_com_rendimento_antes_da_lei_14130_continua_isento() -> None:
+    """Código hoje de Fiagro que pagou rendimento em 2020, quando ainda era FII (isento): sem
+    vigência do parâmetro fiagro_rendimento_isento (que começa com a Lei 14.130/2021), o
+    rendimento fica isento e o cálculo não falha."""
+    [p], avisos = _proventos(mov(date(2020, 8, 14), "Rendimento", "AGRO11 - FIAGRO X", "100",
+                                 "1.00", "100"), fiagro=frozenset({"AGRO11"}))  # fmt: skip
+    assert p.tipo is ISENTO and not avisos
+
+
+def test_preco_arredondado_para_cima_nao_vira_retencao() -> None:
+    """100.000 cotas a 0,096 (3 casas; anúncio de 0,0958) = 9.600,00 contra 9.580,00 creditados:
+    20,00 de diferença, abaixo de meio milésimo por cota (50,00). Isento, bruto = líquido."""
+    [p], avisos = _proventos(mov(date(2025, 10, 14), "Rendimento", "FIIA11 - FII A", "100000",
+                                 "0.096", "9580"))  # fmt: skip
+    assert (p.tipo, p.bruto, p.irrf) == (ISENTO, D(9580), D(0)) and not avisos
