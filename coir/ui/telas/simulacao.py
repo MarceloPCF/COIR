@@ -53,6 +53,11 @@ HIPOTESES = (
     "que o total chega a {darf} (Lei 9.430/1996 art. 68). A DARF vence no último dia útil do mês "
     "seguinte ao da venda.",
     "As ordens simuladas não têm IRRF deduzido (veja o valor estimado no quadro).",
+    "Venda acima da posição do titular é tratada como venda a descoberto, com ações alugadas: o "
+    "resultado só sai na recompra, e o custo e as condições do aluguel não entram no cálculo. Não "
+    "inclua a taxa do aluguel nos custos da ordem: ela não reduz o ganho de pessoa física (SC "
+    "Cosit 42/2020). Proventos reembolsados ao doador das ações durante o aluguel também ficam "
+    "fora.",
     "Vendas em anos diferentes: o saldo de IRRF não passa de dezembro para janeiro (o de 0,005% "
     "vai para a declaração anual; o de day trade, só por restituição). Desde 2026, os ganhos em "
     "bolsa, inclusive os isentos, entram na base do imposto mínimo de quem recebe mais de "
@@ -106,6 +111,12 @@ COLUNAS_POSICOES = (
 )
 
 
+VENDIDA = (
+    "Quantidade após negativa: posição vendida (venda a descoberto). O PM após dela é o preço "
+    "líquido da venda, não um custo."
+)
+
+
 def _r(v: Decimal) -> str:
     return mascara.dinheiro(v)
 
@@ -119,6 +130,13 @@ def _pct(v: Decimal) -> str:
     if "." in texto:
         texto = texto.rstrip("0").rstrip(".")
     return texto.replace(".", ",") + "%"
+
+
+def _fica(quantidade: Decimal, custo: Decimal) -> str:
+    """Quantidade e custo que ficam; posição vendida pelo preço líquido da venda."""
+    if quantidade < 0:
+        return f"vendida: {_q(quantidade)} a {_r(custo / quantidade)} (preço da venda)"
+    return f"{_q(quantidade)} / {_r(custo)}"
 
 
 def valores(r: Regras) -> dict[str, str]:
@@ -210,10 +228,10 @@ def _quadro(base: ResultadoSimulacao, resultados: dict[str, ResultadoSimulacao])
     por_ticker = [{p.ticker: p for p in r.posicoes} for r in resultados.values()]
     for ticker in sorted({t for d in por_ticker for t in d}):
         de_base = next(d[ticker] for d in por_ticker if ticker in d)
-        valores = [f"{_q(de_base.quantidade_base)} / {_r(de_base.custo_base)}"]
+        valores = [_fica(de_base.quantidade_base, de_base.custo_base)]
         for d in por_ticker:
             p = d.get(ticker)
-            valores.append("sem ordem" if p is None else f"{_q(p.quantidade)} / {_r(p.custo)}")
+            valores.append("sem ordem" if p is None else _fica(p.quantidade, p.custo))
         linhas.append((f"{ticker}: quantidade e custo que ficam", valores))
     colunas = ["", *nomes]
     with ui.grid(columns=f"minmax(240px, 2fr) repeat({len(nomes)}, minmax(140px, 1fr))").classes(
@@ -262,6 +280,8 @@ def _resultados(
              o.quantidade_day_trade, o.resultado_day_trade, o.quantidade_apos, o.pm_apos)
             for o in r.ordens
         ]).mark(f"sim-ordens-{nome}")  # fmt: skip
+        if any(o.quantidade_apos < 0 for o in r.ordens):
+            ui.label(VENDIDA).classes("coir-subtitulo text-xs").mark(f"sim-vendida-{nome}")
     textos = [t for nome, r in resultados.items()
               for t in _day_trade(r, nome, contas, cenarios[nome], v)]  # fmt: skip
     with ui.column().classes("w-full gap-1").mark("sim-day-trade"):

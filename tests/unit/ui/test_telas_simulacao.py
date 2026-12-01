@@ -12,7 +12,7 @@ from nicegui.testing.user_simulation import user_simulation
 from coir.servicos import simulacao
 from coir.servicos.simulacao import OrdemDigitada
 from coir.ui.app import montar
-from coir.ui.telas.simulacao import _Ordem, digitadas, valores
+from coir.ui.telas.simulacao import _fica, _Ordem, digitadas, valores
 from tests.unit.ui.test_telas import ESPERA, _estado
 from tools.banco_demo import criar
 
@@ -99,7 +99,9 @@ async def test_clique_na_posicao_cria_a_venda_e_simular_mostra_o_quadro(demo: Pa
 
 
 @pytest.mark.asyncio
-async def test_venda_acima_da_posicao_e_recusada(demo: Path) -> None:
+async def test_venda_acima_da_posicao_e_venda_a_descoberto_com_aviso(demo: Path) -> None:
+    """301 GGBR4 com 300 na carteira: a simulação aceita e apura a venda a descoberto de 1, com o
+    aviso próprio (parecer de 19/11/2026) e a posição vendida pelo preço da venda."""
     estado = _estado(demo)
     estado.titular, estado.ano = 1, 2026
     async with user_simulation(lambda: montar(estado)) as user:
@@ -110,9 +112,47 @@ async def test_venda_acima_da_posicao_e_recusada(demo: Path) -> None:
         user.find(marker="sim-conta-1").elements.pop().set_value(1)  # type: ignore[attr-defined]
         user.find(marker="sim-quantidade-1").type("301")
         user.find(marker="sim-preco-1").type("70")
+        user.find(marker="sim-data-b-1").clear()
         user.find(marker="sim-simular").click()
-        await user.should_see("passa da posição da conta", retries=ESPERA)
-        await user.should_not_see("Resultado até")
+        await user.should_see("Resultado até 10/2026", retries=ESPERA)
+        await user.should_see(marker="sim-avisos")
+        await user.should_see("deixa 1 vendidas (venda a descoberto, com ações alugadas)")
+        await user.should_see("vendida: -1 a 70,00")
+        await user.should_see(marker="sim-vendida-A")
+        await user.should_not_see("Pode faltar uma nota")
+        ordens = _grade(user, "sim-ordens-A").options["rowData"]
+        assert [o["c8"] for o in ordens] == ["-1"]
+
+
+def test_recompra_que_zera_a_venda_a_descoberto_nos_dois_cenarios(demo: Path) -> None:
+    """Venda a descoberto de 100 GGBR4 a mais (400 com 300 na carteira) em 16/10 e recompra de
+    100: no cenário A no mesmo mês, no B em novembro. Os dois terminam sem posição, e só o B avisa
+    que o limite da recompra é o de outubro."""
+    estado = _estado(demo)
+
+    def ordem(numero: int, cv: str, quantidade: int, preco: str, dia: date) -> OrdemDigitada:
+        return OrdemDigitada(numero=numero, ticker="GGBR4", conta=1, cv=cv,  # type: ignore[arg-type]
+                             quantidade=D(quantidade), preco=D(preco), custos=D(0),
+                             data=dia)  # fmt: skip
+
+    novembro = date(2026, 11, 16)
+    r = simulacao.simular_banco(demo, estado.refs, estado.fiscais, 1, {
+        "A": [ordem(1, "V", 400, "70", DIA), ordem(2, "C", 100, "65", date(2026, 10, 19))],
+        "B": [ordem(1, "V", 400, "70", DIA), ordem(2, "C", 100, "65", novembro)],
+    })  # fmt: skip
+    for nome in ("A", "B"):
+        venda, recompra = r[nome].ordens
+        assert venda.quantidade_apos == D(-100)
+        assert (recompra.resultado, recompra.quantidade_apos) == (D(500), 0)
+        assert r[nome].posicoes[0].quantidade == 0
+    assert not any("limite de 10/2026" in a for a in r["A"].avisos)
+    assert any("Ordem 2 (GGBR4): o ganho da recompra em 11/2026" in a for a in r["B"].avisos)
+
+
+def test_quantidade_e_custo_que_ficam() -> None:
+    """Posição vendida aparece pelo preço líquido da venda, não como custo negativo."""
+    assert _fica(D(-2000), D(-22000)) == "vendida: -2.000 a 11,00 (preço da venda)"
+    assert _fica(D(10), D(100)) == "10 / 100,00"
 
 
 def test_compra_de_ativo_que_o_titular_nunca_teve(demo: Path) -> None:

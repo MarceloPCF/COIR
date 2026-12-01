@@ -302,7 +302,7 @@ def test_custos_reduzem_o_ganho_mas_nao_a_soma_do_limite() -> None:
 @pytest.mark.parametrize(
     ("ordem", "trecho"),
     [
-        ({"quantidade": 10001}, "passa da posição"),
+        ({"tipo": TipoAtivo.DIREITO, "quantidade": 10001}, "direito de subscrição"),
         ({"dia": date(2026, 11, 20)}, "não é dia de pregão"),
         ({"dia": date(2026, 10, 1)}, "anterior à última nota"),
         ({"dia": date(ULTIMO, 12, 1)}, f"simule até 11/{ULTIMO}"),
