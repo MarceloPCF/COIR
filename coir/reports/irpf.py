@@ -305,6 +305,8 @@ def _rendimentos(d: DadosRelatorio, mapa: MapeamentoIrpf, avisos: list[str]
     linha("isentos", "rendimento_fii", proventos(TipoProvento.RENDIMENTO_FII))
     linha("isentos", "reembolso_btc", proventos(TipoProvento.REEMBOLSO_BTC))
     linha("exclusivos", "jcp", proventos(TipoProvento.JCP))
+    linha("exclusivos", "rendimento_fii_nao_isento",
+          proventos(TipoProvento.RENDIMENTO_FII_TRIBUTADO))  # fmt: skip
     vendas = [e for e in d.apuracao.exclusiva if e.titular == d.titular and e.data.year == d.ano]
     etf_rf = [(e.ticker, e.resultado) for e in vendas
               if e.tipo is TipoAtivo.ETF_RF and e.resultado > 0]  # fmt: skip

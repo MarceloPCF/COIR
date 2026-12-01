@@ -83,6 +83,12 @@ Pagamento (renda variável):
   ordem 06 ETF, 07 FIP-IE, 08 ETF RF, 10 Infra". O MIR atual não traz números e junta "FIP / FIDC / ETF -
   Entidade de investimento" num item só; a ordem não permite deduzir os códigos. A R20 diz que 07.07 e 07.10 foram
   conferidos no programa: a nota deve citar o programa IRPF 2026, não o MIR. Gravidade baixa.
+- Releitura de 01/12/2026 (página "Rendimentos do Capital", atualizada em 24/03/2026): "Rendimentos de
+  aplicações financeiras" são de tributação exclusiva/definitiva, "só podem ser recebidos de Pessoa
+  Jurídica", e pedem "o valor líquido recebido" ("rendimentos menos imposto"); a lista inclui os
+  rendimentos "distribuídos pelos FII e Fiagro" aos cotistas e o resgate na liquidação do fundo; também
+  podem ser lançados pela aba Eventos do bem. A página não fala de CNPJ nem diz "não isento" (a parte isenta
+  fica em "Outros rendimentos isentos").
 - O MIR põe a distribuição **não isenta** de FII/Fiagro em "Rendimentos de aplicações financeiras" (exclusiva);
   o COIR só tem a linha isenta (R16: o usuário marca). Sugestão: linha exclusiva para FII não isento.
 - Bens abaixo do limite (R$ 1.000 em ações/ativos de bolsa, R$ 140 em fundos) podem ser omitidos; o COIR lista tudo.

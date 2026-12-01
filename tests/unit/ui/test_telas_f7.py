@@ -369,6 +369,35 @@ async def test_proventos_data_do_credito_do_jcp_muda_o_ano(tmp_path: Path) -> No
 
 
 @pytest.mark.asyncio
+async def test_proventos_fundo_marcado_sem_isencao_vai_para_a_exclusiva(tmp_path: Path) -> None:
+    """Rendimento de KNRI11 em 14/03/2026 (100 x 0,80 = 80,00, sem retenção): isento. O usuário
+    marca o fundo desde 01/01/2026 (10% das cotas) e o rendimento passa para a exclusiva (06)."""
+    estado = _estado(tmp_path / "coir.db")
+    estado.preparar(AGORA)
+    adicionar_titular(estado.banco, cpf_de_teste(), "Titular")
+    mov = planilha(tmp_path / "movimentacao-2026-10-16.xlsx", {"Movimentação": [
+        CAB_MOV,
+        ["Credito", "14/03/2026", "Rendimento", "KNRI11 - KINEA RENDA IMOBILIARIA",
+         "XP INVESTIMENTOS CCTVM S/A", 100, "0,8", "80,00"],
+    ]})  # fmt: skip
+    importar_planilhas(estado.banco, [mov], 1, AGORA)
+    async with user_simulation(lambda: montar(estado)) as user:
+        await user.open("/proventos")
+        await user.should_see("Fundos sem isenção dos rendimentos", retries=ESPERA)
+        await user.should_see("Rendimentos de FII · isentos")
+        fundo = user.find(marker="fundo-nao-isento").elements.pop()
+        motivo = user.find(marker="motivo-nao-isento").elements.pop()
+        assert isinstance(fundo, ui.select) and isinstance(motivo, ui.select)
+        fundo.set_value("KNRI11")
+        user.find(marker="desde-nao-isento").type("01/01/2026")
+        motivo.set_value("DEZ_POR_CENTO")
+        user.find(marker="salvar-nao-isento").click()
+        await user.should_see("FII e Fiagro sem isenção · exclusiva (06)", retries=ESPERA)
+        await user.should_see("KNRI11: 01/01/2026 a em aberto")
+        await user.should_not_see("Rendimentos de FII · isentos")
+
+
+@pytest.mark.asyncio
 async def test_proventos_origem_do_reembolso_informada(tmp_path: Path) -> None:
     """F9: reembolso de BTC sem provento do dia para comparar (origem não identificada); o
     usuário informa JCP pelo informe e a origem passa a valer, gravada no banco."""

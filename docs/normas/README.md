@@ -288,6 +288,7 @@ Uma ficha aparece em todos os temas que trata. Confiança e tipo de leitura vêm
 - [Lei nº 9.959, de 27 de janeiro de 2000](lei-9959-2000.md) — leitura íntegra; confiança alta
 - [Manual do Meu Imposto de Renda (MIR) — páginas da RFB](manual-mir.md) — leitura íntegra; confiança média
 - [Medida Provisória nº 497, de 27 de julho de 2010](mp-497-2010.md) — leitura parcial; confiança alta
+- [Parecer Normativo Cosit nº 1, de 24 de setembro de 2002](pn-cosit-1-2002.md) — leitura parcial; confiança média
 - [Perguntas e Respostas — Tributação de Altas Rendas: lucros e dividendos (RFB, versão de 19/12/2025)](pr-altas-rendas-2025.md) — leitura íntegra; confiança alta
 - [Perguntas e Respostas IRPF 2016 a 2020 — renda variável (por edição)](pr-irpf-2016-2020.md) — leitura íntegra; confiança alta
 - [Perguntas e Respostas IRPF 2021 a 2026 — renda variável (por edição)](pr-irpf-2021-2026.md) — leitura íntegra; confiança alta
@@ -387,6 +388,7 @@ Uma ficha aparece em todos os temas que trata. Confiança e tipo de leitura vêm
 | [Manual do Meu Imposto de Renda (MIR) — páginas da RFB](manual-mir.md) | íntegra | média |
 | [Medida Provisória nº 1.303, de 11 de junho de 2025 (perdeu a eficácia; não vale)](mp-1303-2025.md) | íntegra | alta |
 | [Medida Provisória nº 497, de 27 de julho de 2010](mp-497-2010.md) | parcial | alta |
+| [Parecer Normativo Cosit nº 1, de 24 de setembro de 2002](pn-cosit-1-2002.md) | parcial | média |
 | [Perguntas e Respostas — Tributação de Altas Rendas: lucros e dividendos (RFB, versão de 19/12/2025)](pr-altas-rendas-2025.md) | íntegra | alta |
 | [Perguntas e Respostas IRPF 2016 a 2020 — renda variável (por edição)](pr-irpf-2016-2020.md) | íntegra | alta |
 | [Perguntas e Respostas IRPF 2021 a 2026 — renda variável (por edição)](pr-irpf-2021-2026.md) | íntegra | alta |

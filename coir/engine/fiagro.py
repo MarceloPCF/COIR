@@ -6,11 +6,12 @@ avisos, sem mudar o cálculo.
 - Compensação cruzada: a IN RFB 1.585/2015 art. 37 §2º só autoriza compensar perda de FII com
   ganho de FII; nenhuma norma autoriza compensar Fiagro com FII (a Lei 8.668 art. 20-D só remete
   às regras gerais). Ano com resultado de sinais opostos entre os dois: aviso.
-- Rendimento de Fiagro antes de 11/06/2021: sem isenção (parâmetro ``fiagro_rendimento_isento``;
-  Lei 11.033/2004 art. 3º III, red. Lei 14.130/2021, veto derrubado no DOU de 11/06/2021).
+- Rendimento de Fiagro antes de 11/06/2021 e de fundo marcado pelo usuário: sem isenção, vão para
+  a tributação exclusiva pelo motor de proventos (``coir.engine.proventos._rendimento_fii``).
 - Requisitos da isenção de rendimento de FII e Fiagro (Lei 11.033 art. 3º §1º; parâmetro
   ``fii_isencao_minimo_cotistas``): o COIR não sabe quantos cotistas o fundo tem nem a fatia do
-  titular; o aviso diz o que conferir no informe do fundo.
+  titular; o aviso diz o que conferir no informe do fundo e quando (IN RFB 1.585/2015 art. 40
+  §2º), e aponta a marcação do fundo na tela Proventos.
 """
 
 from collections.abc import Iterable, Mapping
@@ -18,7 +19,6 @@ from datetime import date
 from decimal import Decimal
 
 from coir.domain.fiscal import ZERO, Categoria, Movimento
-from coir.domain.formato import reais
 from coir.domain.parametros import ParametrosFiscais
 from coir.domain.proventos import Provento, TipoProvento
 
@@ -54,13 +54,6 @@ def avisos_fii_fiagro(
         )
     rendimentos = [p for p in proventos if p.titular == titular and p.ano_declaracao == ano
                    and p.tipo is TipoProvento.RENDIMENTO_FII]  # fmt: skip
-    for p in rendimentos:
-        if p.codigo in fiagro and _vigente(params, "fiagro_rendimento_isento", p.data) == "false":
-            avisos.append(
-                f"{p.data:%d/%m/%Y}: rendimento do Fiagro {p.codigo} ({reais(p.liquido)}) antes da "
-                "isenção, que vale desde 11/06/2021 (Lei 11.033/2004 art. 3º III, red. Lei "
-                "14.130/2021): não é isento; declare como rendimento tributável"
-            )
     if any(p.liquido > ZERO for p in rendimentos):
         minimo = _vigente(params, "fii_isencao_minimo_cotistas", date(ano, 12, 31))
         if minimo is not None:
@@ -70,7 +63,9 @@ def avisos_fii_fiagro(
                 "ou mais e titular com menos de 10% das cotas e dos rendimentos"
                 + (" (e, desde 2024, o grupo de pessoas ligadas com menos de 30%)"
                    if minimo != "50" else "")
-                + " (Lei 11.033/2004 art. 3º). Confira no informe do fundo; sem os requisitos, o "
-                "rendimento é tributado na fonte a 20% e vai para a tributação exclusiva"
+                + " (Lei 11.033/2004 art. 3º), verificados no último dia do semestre ou na data "
+                "em que o fundo declara a distribuição (IN RFB 1.585/2015 art. 40 §2º). Confira "
+                "no informe do fundo; sem os requisitos, o rendimento é tributado na fonte a 20% "
+                "e vai para a tributação exclusiva (código 06): marque o fundo na tela Proventos"
             )  # fmt: skip
     return avisos

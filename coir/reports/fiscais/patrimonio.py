@@ -130,6 +130,7 @@ def bens_e_direitos(d: DadosRelatorio) -> Relatorio:
 NOME_PROVENTO = {
     TipoProvento.DIVIDENDO: "Dividendo", TipoProvento.JCP: "JCP",
     TipoProvento.RENDIMENTO_FII: "Rendimento de FII", TipoProvento.REEMBOLSO_BTC: "Reembolso BTC",
+    TipoProvento.RENDIMENTO_FII_TRIBUTADO: "Rendimento de FII sem isenção",
     TipoProvento.RENDIMENTO_FUNDO_INFRA: "Rendimento de FI-Infra/FIP-IE",
     TipoProvento.ATUALIZACAO: "Atualização (Selic)",
     TipoProvento.RENDIMENTO_ETF: "Rendimento de ETF",
@@ -176,6 +177,11 @@ def proventos(d: DadosRelatorio) -> Relatorio:
         (TipoProvento.RENDIMENTO_FII, "Rendimentos de FII e Fiagro (isentos)", False,
          "Lei 11.033/2004 art. 3º III: isentos para pessoa física se o fundo cumpre os "
          "requisitos."),
+        (TipoProvento.RENDIMENTO_FII_TRIBUTADO,
+         "Rendimentos de FII e Fiagro sem isenção (tributação exclusiva, código 06)", True,
+         "Lei 8.668/1993 arts. 17, 19 II e 20-C: IRRF de 20% na fonte, definitivo. Pelo valor "
+         "líquido, com o CNPJ do fundo; o IRRF não vai para outra ficha. Vale o informe do "
+         "administrador."),
         (TipoProvento.RENDIMENTO_FUNDO_INFRA,
          "Rendimentos de FI-Infra e FIP-IE (tributação exclusiva, código 06)", False,
          "Lei 12.431/2011 art. 3º §§1º e 2º; Lei 11.478/2007 art. 2º §3º: alíquota zero para "

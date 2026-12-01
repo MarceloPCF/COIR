@@ -278,6 +278,23 @@ class OrigemReembolso(Base):
     registrado_em: Mapped[datetime]
 
 
+class FundoNaoIsento(Base):
+    """FII ou Fiagro que o usuário marcou como sem a isenção dos rendimentos (Lei 11.033/2004 art.
+    3º III e §1º) de ``desde`` a ``ate`` (inclusivos; ``ate`` vazio = em aberto), pela data do
+    pagamento. ``codigo``: o código de negociação da cota na movimentação da B3."""
+
+    __tablename__ = "fundo_nao_isento"
+    __table_args__ = (UniqueConstraint("titular_id", "codigo", "desde"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    titular_id: Mapped[int] = mapped_column(ForeignKey("titular.id"))
+    codigo: Mapped[str] = mapped_column(String(20))
+    desde: Mapped[date]
+    ate: Mapped[date | None]
+    motivo: Mapped[str] = mapped_column(String(20))  # MotivoNaoIsento
+    registrado_em: Mapped[datetime]
+
+
 class PrejuizoInicial(Base):
     """Prejuízo a compensar em 31/12 de ``ano`` informado pelo usuário que começa sem o histórico
     de notas (um por titular): comum, day trade e FII, positivos (ficha de dezembro da DIRPF)."""

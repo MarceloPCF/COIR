@@ -16,12 +16,15 @@
   o que vier primeiro (LC 224/2025 art. 8º). Pago num ano com a alíquota do ano anterior = creditado
   no ano anterior: declarado no ano do crédito, com o crédito a receber em 31/12 (Bens e Direitos
   99.07). Bruto = líquido / (1 - alíquota), centavos arredondados (estimativa: vale o informe).
-- Rendimento de FII/Fiagro: isento (Lei 11.033/2004 art. 3º III). "Rendimento" em ação pago junto
-  com um dividendo ou JCP do mesmo código e dia: a atualização do provento pela Selic entre o
-  balanço e o pagamento (BB, BB Seguridade, Caixa Seguridade); não é lucro distribuído (Lei 9.249
-  art. 10): tributação exclusiva na fonte como renda fixa (Lei 8.981/1995 art. 65 §4º c; Lei
-  11.033/2004 art. 1º), como as fontes retêm (22,5% nos dados reais); bruto = quantidade x preço,
-  IRRF = bruto - líquido; ficha exclusiva (código 06 ou 12, conforme o informe da empresa).
+- Rendimento de FII/Fiagro: isento (Lei 11.033/2004 art. 3º III) se o fundo cumpre os requisitos;
+  o fundo marcado pelo usuário, o Fiagro antes de 11/06/2021 e a linha com retenção vão para a
+  tributação exclusiva (Lei 8.668/1993 arts. 17, 19 II e 20-C; ver ``_rendimento_fii``).
+  "Rendimento" em ação pago junto com um dividendo ou JCP do mesmo código e dia: a atualização do
+  provento pela Selic entre o balanço e o pagamento (BB, BB Seguridade, Caixa Seguridade); não é
+  lucro distribuído (Lei 9.249 art. 10): tributação exclusiva na fonte como renda fixa (Lei
+  8.981/1995 art. 65 §4º c; Lei 11.033/2004 art. 1º), como as fontes retêm (22,5% nos dados
+  reais); bruto = quantidade x preço, IRRF = bruto - líquido; ficha exclusiva (código 06 ou 12,
+  conforme o informe da empresa).
   "Rendimento" em ação sem esse par: fora, listado com aviso.
 - Reembolso de BTC (doador): isento até 2025 (IN RFB 1.585/2015 art. 74); desde 2026 a Lei
   15.265/2025 é omissa para dividendos: isento por equivalência, com aviso (parâmetro).
@@ -45,13 +48,13 @@
 from collections import Counter, defaultdict
 from collections.abc import Iterable, Mapping, Sequence
 from datetime import date
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import ROUND_DOWN, ROUND_HALF_UP, Decimal
 
 from coir.domain.b3 import LinhaMovimentacao
 from coir.domain.fiscal import CENTAVO, ZERO, TipoAtivo
 from coir.domain.formato import reais
 from coir.domain.parametros import ParametrosFiscais, TiposAtivo
-from coir.domain.proventos import LinhaB3, Provento, TipoProvento
+from coir.domain.proventos import FundoNaoIsento, LinhaB3, Provento, TipoProvento
 from coir.erros import MotorError
 
 DIVIDENDO, JCP, RENDIMENTO = "Dividendo", "Juros Sobre Capital Próprio", "Rendimento"
@@ -131,10 +134,15 @@ def proventos(
     params: ParametrosFiscais,
     avisos: list[str] | None = None,
     publicos: Candidatos | None = None,
+    nao_isentos: Sequence[FundoNaoIsento] = (),
+    fiagro: frozenset[str] = frozenset(),
 ) -> list[Provento]:
-    """``publicos``: proventos em dinheiro do pacote da B3 por (raiz do código, pagamento) ->
-    [(DIVIDENDO ou JCP, valor por ação)], para identificar a origem dos reembolsos de BTC; a
-    movimentação do titular entra junto (as linhas de dividendo e JCP do mesmo dia)."""
+    """``nao_isentos``: FII e Fiagro marcados pelo usuário como sem a isenção dos rendimentos;
+    ``fiagro``: os códigos que o cadastro da B3 dá como Fiagro (sem isenção antes de 11/06/2021,
+    parâmetro ``fiagro_rendimento_isento``). ``publicos``: proventos em dinheiro do pacote da B3
+    por (raiz do código, pagamento) -> [(DIVIDENDO ou JCP, valor por ação)], para identificar a
+    origem dos reembolsos de BTC; a movimentação do titular entra junto (as linhas de dividendo e
+    JCP do mesmo dia)."""
     avisos = avisos if avisos is not None else []
     saida: list[Provento] = []
     pares: Counter[tuple[int, date, str, str, Decimal]] = Counter()
@@ -178,7 +186,7 @@ def proventos(
                 "(confira no informe da empresa)"
             )
             continue
-        saida.append(_provento(item, tipos, params, pagos, por_dia, avisos))
+        saida.append(_provento(item, tipos, params, pagos, por_dia, avisos, nao_isentos, fiagro))
     for (_, dia, codigo, base, valor), saldo in sorted(pares.items()):
         if saldo:
             avisos.append(
@@ -223,7 +231,8 @@ def _criar(
 
 def _provento(
     item: LinhaB3, tipos: TiposAtivo, params: ParametrosFiscais, pagos: set[tuple[int, str, date]],
-    candidatos: Candidatos, avisos: list[str],
+    candidatos: Candidatos, avisos: list[str], nao_isentos: Sequence[FundoNaoIsento] = (),
+    fiagro: frozenset[str] = frozenset(),
 ) -> Provento:  # fmt: skip
     x = item.linha
     if x.movimentacao == JCP:
@@ -243,7 +252,7 @@ def _provento(
             obs = f"dividendo de {nome_tipo}: o COIR não classifica; confira o informe"
     elif x.movimentacao == RENDIMENTO:
         if tipo_ativo is TipoAtivo.FII:
-            tipo = TipoProvento.RENDIMENTO_FII
+            return _rendimento_fii(item, params, nao_isentos, fiagro, avisos)
         elif tipo_ativo is TipoAtivo.FUNDO_INFRA:
             return _rendimento_fundo_infra(item, avisos)
         elif tipo_ativo in (TipoAtivo.ETF, TipoAtivo.ETF_RF):
@@ -336,6 +345,71 @@ def _rendimento_etf(item: LinhaB3, tipo_ativo: TipoAtivo, params: ParametrosFisc
             "rendimento de ETF: IRRF de 15% na distribuição, definitivo (Lei 14.754/2023); ficha "
             "exclusiva 06 pelo valor líquido (vale o informe do administrador)")  # fmt: skip
     return _criar(item, tipo, bruto, retida, x.data.year, obs)
+
+
+def _sem_isencao(item: LinhaB3, params: ParametrosFiscais, nao_isentos: Sequence[FundoNaoIsento],
+                 fiagro: frozenset[str]) -> str:  # fmt: skip
+    """Por que o rendimento deste FII ou Fiagro não é isento pelo que o usuário sabe ("" =
+    isento): o fundo marcado no período, pela data do pagamento (Lei 11.033/2004 art. 3º §1º), ou
+    o Fiagro antes de 11/06/2021 (parâmetro fiagro_rendimento_isento; Lei 14.130/2021, veto
+    derrubado no DOU de 11/06/2021)."""
+    x = item.linha
+    if any(f.vale(item.titular, x.codigo, x.data) for f in nao_isentos):
+        return "fundo marcado como sem a isenção"
+    # antes da Lei 14.130 (sem vigência) o código era de FII, isento: só o "false" afasta
+    if x.codigo in fiagro and params.regra("fiagro_rendimento_isento", x.data) == "false":
+        return "Fiagro antes da isenção, que vale desde 11/06/2021"
+    return ""
+
+
+def _rendimento_fii(item: LinhaB3, params: ParametrosFiscais,
+                    nao_isentos: Sequence[FundoNaoIsento], fiagro: frozenset[str],
+                    avisos: list[str]) -> Provento:  # fmt: skip
+    """Rendimento de FII ou Fiagro (parecer do especialista e decisões do usuário de 01/12/2026).
+    Isento (Lei 11.033/2004 art. 3º III) se o fundo cumpre os requisitos; senão, IRRF de 20% na
+    fonte, exclusivo para a pessoa física (Lei 8.668/1993 arts. 17, 19 II, 20-C e 20-F): ficha
+    exclusiva 06 pelo líquido, sem outra ficha para o IRRF. Bruto = quantidade x preço (o preço
+    da linha da B3 é o valor por cota anunciado), quando maior que o líquido (o preço com poucas
+    casas não vira retenção negativa) e acima dele por mais que o arredondamento do preço (meio
+    milésimo por cota); IRRF = bruto - líquido. Vai para a exclusiva:
+    - o fundo marcado pelo usuário no período, ou o Fiagro antes de 11/06/2021;
+    - a linha da B3 com retenção (o fundo tratou como não isento), mesmo sem marcação, com aviso.
+    Sem retenção num fundo marcado: só aviso do IR que devia ter sido retido; a responsabilidade é
+    da fonte (PN Cosit 1/2002), e a pessoa física não recolhe DARF."""
+    x = item.linha
+    liquido = x.valor or ZERO
+    bruto, folga = liquido, CENTAVO
+    if x.preco and x.quantidade:
+        bruto = max(liquido, (x.quantidade * x.preco).quantize(CENTAVO, rounding=ROUND_HALF_UP))
+        # o preço da movimentação vem com 3 casas: até meio milésimo por cota é arredondamento
+        folga = max(CENTAVO, x.quantidade * ARREDONDAMENTO_PRECO)
+    retido = bruto - liquido > folga
+    if not retido:
+        bruto = liquido
+    motivo = _sem_isencao(item, params, nao_isentos, fiagro)
+    if not motivo and not retido:
+        return _criar(item, TipoProvento.RENDIMENTO_FII, liquido, ZERO, x.data.year, "")
+    aliquota = params.decimal("aliquota_irrf_rendimento_fii", x.data)
+    retida = ((1 - liquido / bruto) if bruto else ZERO).quantize(Decimal("0.001"))
+    obs = (f"sem isenção ({motivo}): " if motivo else "") + (
+        "tributação exclusiva, código 06, pelo valor líquido")  # fmt: skip
+    if retido and abs(retida - aliquota) > Decimal("0.0005"):
+        obs += (f"; retenção de {retida * 100:.1f}%, diferente de {aliquota * 100:.0f}%: confira "
+                "o informe do administrador")  # fmt: skip
+    elif retido and not motivo:
+        obs += (f"; retenção de {aliquota * 100:.0f}% na B3: o fundo tratou o rendimento como "
+                "não isento; confira o informe do administrador")  # fmt: skip
+    elif not retido and x.preco and x.quantidade:
+        devido = (bruto * aliquota).quantize(CENTAVO, rounding=ROUND_DOWN)
+        obs += (f"; sem retenção: o IR de {aliquota * 100:.0f}% (cerca de {reais(devido)}) devia "
+                "ter sido retido pelo fundo, que responde por ele (PN Cosit 1/2002); procure o "
+                "administrador. A pessoa física não recolhe DARF")  # fmt: skip
+    elif not retido:
+        obs += ("; a B3 não trouxe o valor por cota: confira no informe do administrador se "
+                "houve retenção")  # fmt: skip
+    if retido or motivo:
+        avisos.append(f"{x.data}: rendimento de {x.codigo}: {obs}")
+    return _criar(item, TipoProvento.RENDIMENTO_FII_TRIBUTADO, bruto, retida, x.data.year, obs)
 
 
 def _rendimento_fundo_infra(item: LinhaB3, avisos: list[str]) -> Provento:
