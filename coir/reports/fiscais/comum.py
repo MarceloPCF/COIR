@@ -129,7 +129,8 @@ def _total(
 
 
 # ------------------------------------------------------------------ 5. operações finalizadas
-def _obs(m: Movimento, isento: bool) -> str:
+def _obs(m: Movimento, isencao: str) -> str:
+    """Marcas da coluna Obs.; `isencao` é a de `isencao_do_movimento` ("total", "parcial" ou "")."""
     marcas: list[str] = []
     if m.categoria is Categoria.DAY_TRADE:
         marcas.append("DT")
@@ -139,8 +140,9 @@ def _obs(m: Movimento, isento: bool) -> str:
         marcas.append("pó")
     if m.isento_pme:
         marcas.append("isento PME")
-    elif m.isentavel and isento:
-        marcas.append("isento")
+    elif m.isentavel and isencao:
+        # recompra de venda a descoberto: o limite é o do mês de cada venda, não o da recompra
+        marcas.append("isento" if isencao == "total" else "isento em parte")
     if m.tipo is TipoAtivo.ETF_RF:
         marcas.append("trib. exclusiva")
     if m.tipo is TipoAtivo.FUNDO_INFRA:

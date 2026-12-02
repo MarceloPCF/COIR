@@ -10,6 +10,7 @@ from coir.domain.fiscal import (
     Categoria,
     Movimento,
     TipoAtivo,
+    isencao_do_movimento,
 )
 from coir.domain.nota import CategoriaCusto
 from coir.domain.relatorio import DadosRelatorio
@@ -76,7 +77,7 @@ def _por_ativo_mes_a_mes(secoes: tuple[Secao, ...]) -> tuple[Secao, ...]:
 
 
 def operacoes_finalizadas(d: DadosRelatorio) -> Relatorio:
-    isento = {m.mes: _cat(m, Categoria.COMUM).isento > 0 for m in _meses(d)}
+    comuns = {m.mes: _cat(m, Categoria.COMUM) for m in _meses(d)}
     colunas = (
         Coluna("Data", T.DATA),
         Coluna("Ativo"),
@@ -116,7 +117,7 @@ def operacoes_finalizadas(d: DadosRelatorio) -> Relatorio:
                 None if futuro else m.valor,
                 m.resultado,
                 perc,
-                _obs(m, isento.get(m.data.month, False)),
+                _obs(m, isencao_do_movimento(m, comuns.get(m.data.month))),
             )
         )
     secoes = tuple(
@@ -140,6 +141,11 @@ def operacoes_finalizadas(d: DadosRelatorio) -> Relatorio:
             "Abertura: custo médio baixado (ou receita da venda, na recompra de "
             "posição vendida). Encerramento: alienação líquida (ou custo da "
             "recompra). Futuros: resultado dos ajustes no encerramento.",
+            "Recompra de venda a descoberto: a isenção segue o limite de R$ 20 mil do mês da "
+            "venda, não o da recompra. Com vendas em meses diferentes, o resultado se reparte "
+            "pela quantidade vendida em cada mês (critério do COIR, sem regra expressa da "
+            'Receita) e cada parte segue o limite do seu mês; "isento em parte": só algumas '
+            "partes ficaram isentas.",
         ),
     )
 

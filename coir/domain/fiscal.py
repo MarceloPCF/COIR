@@ -375,6 +375,9 @@ class ResultadoCategoria(Modelo):
     # trade (parâmetro day_trade_na_soma_limite, ligado)
     vendas_limite: Decimal = ZERO
     isento: Decimal = ZERO  # só COMUM: ganho de ações à vista isento
+    # só COMUM: meses (1º dia) do limite que deixaram isento o resultado isentável deste mês: o
+    # próprio mês e, na recompra de venda a descoberto, o mês de cada venda (marca "isento")
+    meses_isentos: tuple[date, ...] = ()
     prejuizo_anterior: Decimal = ZERO  # saldo (<= 0) de meses anteriores
     base: Decimal = ZERO  # resultado + prejuízo anterior, se positivo
     prejuizo_a_compensar: Decimal = ZERO  # saldo (<= 0) que passa ao mês seguinte
@@ -532,3 +535,18 @@ class Apuracao(Modelo):
     def pendentes(self, titular: int, ano: int, mes: int) -> list[AtivoIsolado]:
         """Ativos isolados com operação ou evento fora do cálculo neste mês."""
         return [i for i in self.isolados if i.titular == titular and (ano, mes) in i.meses]
+
+
+def isencao_do_movimento(m: Movimento, comum: ResultadoCategoria | None) -> str:
+    """Quanto do resultado isentável do movimento saiu isento na apuração do mês dele: "total",
+    "parcial" ou "". Cada parte segue o limite do seu mês de referência: o do movimento, ou, na
+    recompra de venda a descoberto, o de cada mês da venda (`limites` ou `mes_limite`). Quem
+    chama confere antes se o movimento conta na isenção (`conta_na_isencao`)."""
+    if comum is None or not comum.meses_isentos:
+        return ""
+    refs = [ref for ref, _ in m.limites] or [m.mes_limite or m.data]
+    meses = {date(r.year, r.month, 1) for r in refs}
+    isentos = meses.intersection(comum.meses_isentos)
+    if not isentos:
+        return ""
+    return "total" if isentos == meses else "parcial"
