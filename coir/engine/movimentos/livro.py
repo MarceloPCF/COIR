@@ -17,6 +17,7 @@ from coir.domain.fiscal import (
     Movimento,
     NotaMotor,
     OperacaoMotor,
+    ParteLimite,
     TipoAtivo,
     TipoEvento,
     Visao,
@@ -256,7 +257,7 @@ class Livro:
         categoria: Categoria, cv: str | None, quantidade: Decimal, valor: Decimal,
         custos: Decimal = ZERO, baixa: Baixa | None = None, venda_acao: Decimal = ZERO,
         isentavel: bool = False, mes_limite: date | None = None, isento_pme: bool = False,
-        limites: tuple[tuple[date, Decimal], ...] = (), toca_posicao: bool = True,
+        limites: tuple[ParteLimite, ...] = (), toca_posicao: bool = True,
         base_irrf: Decimal = ZERO, grupo: Grupo | None = None,
         evento: TipoEvento | None = None,
     ) -> None:  # fmt: skip

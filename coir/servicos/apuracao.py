@@ -9,6 +9,7 @@ liquidação antecipada, ou o vencimento (pregão + prazo), com aviso se a B3 n�
 
 import re
 from collections.abc import Sequence
+from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
@@ -27,8 +28,10 @@ from coir.db.modelos import (
 )
 from coir.db.sessao import conectar
 from coir.domain.fiscal import (
+    ZERO,
     AjusteFuturo,
     Apuracao,
+    Categoria,
     Evento,
     Grupo,
     Movimento,
@@ -36,18 +39,20 @@ from coir.domain.fiscal import (
     NotaMotor,
     OperacaoMotor,
     PosicaoAtivo,
+    ResultadoCategoria,
     SaldoInicial,
     TermoAberto,
     TipoAjuste,
     TipoAtivo,
     TipoEvento,
     Visao,
+    partes_da_recompra,
 )
 from coir.domain.nota import CategoriaCusto, NegocioBMF, NotaExtraida
 from coir.domain.parametros import IsencaoPME, ParametrosFiscais, ReferenciasFiscais
 from coir.domain.referencias import RE_SERIE_OPCAO, Referencias, codigo_atual
 from coir.engine.apuracao import apurar
-from coir.engine.apuracao import conta_na_isencao as conta_na_isencao  # para a tela
+from coir.engine.apuracao import conta_na_isencao as conta_na_isencao  # também para a tela
 from coir.engine.calendario import liquidacao_termo, vencimento_opcao
 from coir.engine.futuros import movimentos_futuros
 from coir.engine.movimentos import carteira, movimentar, termos_em_aberto
@@ -420,3 +425,54 @@ def apurar_banco(
     res = apurar(notas, eventos, fiscais.parametros, fiscais.calendario, ate, custos, saldos)
     trilha.apuracao(res)
     return res
+
+
+@dataclass(frozen=True)
+class ParteDaRecompra:
+    """Uma parte da recompra de venda a descoberto na memória de cálculo do mês: o mês da venda,
+    a quantidade e o resultado da parte, a soma das vendas de ações desse mês (a que decide o
+    limite) e se a parte saiu isenta na apuração."""
+
+    data: date  # da recompra
+    ticker: str
+    mes_venda: date  # 1º dia do mês da venda a descoberto
+    quantidade: Decimal
+    resultado: Decimal
+    vendas_do_mes: Decimal  # vendas de ações do mês da venda, todas as corretoras
+    isento: bool
+
+
+def partes_das_recompras(
+    apuracao: Apuracao, titular: int, ano: int, mes: int, params: ParametrosFiscais
+) -> list[ParteDaRecompra]:
+    """As recompras de venda a descoberto do mês cujo limite de isenção vem de outro mês, parte a
+    parte (o motor reparte; aqui só se junta o que a apuração já decidiu). Só as que contam na
+    isenção (ações à vista): opção, FII e termo nunca são isentos. A recompra com venda no próprio
+    mês fica de fora: o limite é o do mês, como no resto da memória."""
+
+    comuns: dict[tuple[int, int], ResultadoCategoria] = {
+        (x.ano, x.mes): r for x in apuracao.meses if x.titular == titular
+        for r in x.categorias if r.categoria is Categoria.COMUM
+    }  # fmt: skip
+
+    def comum(a: int, m: int) -> ResultadoCategoria | None:
+        return comuns.get((a, m))
+
+    deste = comum(ano, mes)
+    isentos = deste.meses_isentos if deste else ()
+    primeiro = date(ano, mes, 1)
+    saida: list[ParteDaRecompra] = []
+    for x in apuracao.movimentos:
+        if (x.titular != titular or (x.data.year, x.data.month) != (ano, mes)
+                or not conta_na_isencao(x, params)):  # fmt: skip
+            continue
+        partes = partes_da_recompra(x)
+        if not partes or (len(partes) == 1 and partes[0].mes == primeiro):
+            continue
+        for p in partes:
+            venda = comum(p.mes.year, p.mes.month)
+            saida.append(ParteDaRecompra(
+                data=x.data, ticker=x.ticker, mes_venda=p.mes, quantidade=p.quantidade,
+                resultado=p.resultado, vendas_do_mes=venda.vendas_limite if venda else ZERO,
+                isento=p.mes in isentos))  # fmt: skip
+    return saida

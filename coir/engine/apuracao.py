@@ -416,8 +416,8 @@ def _categoria(
         for m in movs:
             if conta_na_isencao(m, params):
                 if m.limites:  # vendas a descoberto de meses diferentes: cada mês a sua parte
-                    for ref, parte in m.limites:
-                        por_ref[(ref.year, ref.month)] += parte
+                    for parte in m.limites:
+                        por_ref[(parte.mes.year, parte.mes.month)] += parte.resultado
                     continue
                 ref = m.mes_limite or m.data
                 por_ref[(ref.year, ref.month)] += m.resultado

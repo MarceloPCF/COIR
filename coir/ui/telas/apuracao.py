@@ -30,7 +30,7 @@ from coir.reports.agrupar import (
 from coir.reports.fiscais import GRUPOS, MESES, NOME_CATEGORIA, NOME_GRUPO
 from coir.reports.modelo import Coluna, TipoColuna, Valor, formatar
 from coir.servicos import carteira
-from coir.servicos.apuracao import conta_na_isencao
+from coir.servicos.apuracao import ParteDaRecompra, conta_na_isencao, partes_das_recompras
 from coir.servicos.estado import Estado
 from coir.ui import mascara, tabela
 
@@ -59,6 +59,15 @@ COLUNAS_MOV = (
     Coluna("Valor", T.DINHEIRO),
     Coluna("Custo baixado", T.DINHEIRO),
     Coluna("Resultado", T.DINHEIRO),
+    Coluna("Isenção"),
+)
+COLUNAS_PARTES = (
+    Coluna("Recompra", T.DATA),
+    Coluna("Ativo"),
+    Coluna("Mês da venda"),
+    Coluna("Qtd.", T.QUANTIDADE),
+    Coluna("Resultado", T.DINHEIRO),
+    Coluna("Vendas de ações no mês da venda", T.DINHEIRO),
     Coluna("Isenção"),
 )
 CURTA = {Categoria.COMUM: "Comum", Categoria.DAY_TRADE: "Day trade", Categoria.FII: "FII"}
@@ -194,9 +203,12 @@ def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
             and x.data.month == m.mes
             and (x.resultado or x.cv == "V")
         ]
+        partes = partes_das_recompras(
+            estado_apuracao[0], m.titular, m.ano, m.mes, estado.fiscais.parametros
+        )
         memoria.clear()
         with memoria:
-            _memoria(estado, m, movs, mapa)
+            _memoria(estado, m, movs, partes, mapa)
 
     ui.timer(0.01, carregar, once=True)
 
@@ -213,7 +225,41 @@ def _par(rotulo: str, valor: str, classe: str = "") -> None:
         ui.label(valor).classes(f"coir-numero text-sm text-right {classe}")
 
 
-def _memoria(estado: Estado, m: MesApurado, movs: list[Movimento], mapa: dict[int, int]) -> None:
+def _partes(partes: list[ParteDaRecompra]) -> None:
+    """Recompras de venda a descoberto com o limite de outro mês: uma linha por mês da venda."""
+    ui.label("Recompras de venda a descoberto: limite do mês de cada venda").classes(
+        "coir-titulo text-base"
+    )
+    tabela.grade(
+        COLUNAS_PARTES,
+        [
+            (
+                p.data,
+                p.ticker,
+                f"{p.mes_venda:%m/%Y}",
+                p.quantidade,
+                p.resultado,
+                p.vendas_do_mes,
+                "isento" if p.isento else "tributável",
+            )
+            for p in partes
+        ],
+        pelo_conteudo=True,
+    ).mark("partes-recompra")
+    ui.label(
+        "O resultado da recompra se reparte entre os meses das vendas a descoberto, na proporção "
+        "da quantidade vendida em cada mês, e cada parte segue o limite de isenção do mês da "
+        "venda (critério do COIR; resultado na recompra pela IN RFB 1.585/2015 art. 76)."
+    ).classes("coir-subtitulo text-xs")
+
+
+def _memoria(
+    estado: Estado,
+    m: MesApurado,
+    movs: list[Movimento],
+    partes: list[ParteDaRecompra],
+    mapa: dict[int, int],
+) -> None:
     ui.label(f"Memória de {MESES[m.mes - 1].lower()} de {m.ano}").classes(
         "coir-titulo text-xl mt-2"
     )
@@ -287,6 +333,8 @@ def _memoria(estado: Estado, m: MesApurado, movs: list[Movimento], mapa: dict[in
                         f"{_r(f.irrf_mes)} / {_r(f.irrf_anterior)} / {_r(f.irrf_a_compensar)}",
                     )
                     _par("Imposto a pagar / pago", f"{_r(f.a_pagar)} / {_r(f.pago)}")
+    if partes:
+        _partes(partes)
     ui.label(f"Movimentos do mês com resultado ({len(movs)})").classes("coir-campo-rotulo")
     if not movs:
         ui.label("Nenhuma venda ou resultado neste mês.").classes("coir-vazio w-full")
