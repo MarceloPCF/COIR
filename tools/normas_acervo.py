@@ -57,14 +57,22 @@ def _decodifica(b: bytes) -> str:
         return b.decode("latin-1")
 
 
+# Tags casadas sem diferenciar maiúsculas e com o fechamento como o navegador aceita: espaço,
+# quebra de linha e atributos antes do ">" (``</script >``, ``</script foo="bar">``,
+# ``</SCRIPT\n>``). Ver a regra py/bad-tag-filter do CodeQL.
+_SCRIPT_STYLE = re.compile(r"(?is)<script\b.*?</script\b[^>]*>|<style\b.*?</style\b[^>]*>")
+_TACHADO = re.compile(r"(?is)<(strike|s|del)\b[^>]*>(.*?)</\1\b[^>]*>")
+_QUEBRA = re.compile(r"(?i)<br\b[^>]*>|</(?:p|div|li|tr|h\d)\b[^>]*>")
+_NAV_HEADER = re.compile(r"(?is)<nav\b.*?</nav\b[^>]*>|<header\b.*?</header\b[^>]*>")
+
+
 def _texto_html(h: str) -> str:
-    h = re.sub(r"(?is)<script.*?</script>|<style.*?</style>", "", h)
-    h = re.sub(
-        r"(?is)<(strike|s|del)\b[^>]*>(.*?)</\1>",
+    h = _SCRIPT_STYLE.sub("", h)
+    h = _TACHADO.sub(
         lambda m: " [[REVOGADO: " + re.sub(r"<[^>]+>", " ", m.group(2)) + "]] ",
         h,
     )
-    h = re.sub(r"(?i)<br\s*/?>|</p>|</div>|</li>|</tr>|</h\d>", "\n", h)
+    h = _QUEBRA.sub("\n", h)
     t = html.unescape(re.sub(r"<[^>]+>", " ", h))
     t = re.sub(r"[ \t\r\xa0]+", " ", t)
     return re.sub(r"\n\s*\n+", "\n", t).strip()
@@ -207,7 +215,7 @@ def govbr(nome: str, raiz: str, destino: Path, limite: int = 150) -> list[str]:
         except OSError:
             continue
         i, j = h.find('id="content"'), h.find('id="portal-footer')
-        corpo = re.sub(r"(?is)<nav.*?</nav>|<header.*?</header>", "", h[i:j] if i > 0 else h)
+        corpo = _NAV_HEADER.sub("", h[i:j] if i > 0 else h)
         arquivo = url[len(raiz) :].strip("/").replace("/", "__") or "raiz"
         (pasta / f"{arquivo}.txt").write_text(
             _cabecalho(url) + _texto_html(corpo), encoding="utf-8"
