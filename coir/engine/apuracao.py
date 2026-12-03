@@ -407,6 +407,7 @@ def _categoria(
     total = sum(por_grupo.values(), ZERO)
     vendas = no_limite = ZERO
     isento = ZERO
+    isentos: list[date] = []
     if cat is Categoria.COMUM:
         vendas = comuns_mes.get((dia.year, dia.month), ZERO)
         no_limite = vendas_mes.get((dia.year, dia.month), ZERO)
@@ -425,6 +426,7 @@ def _categoria(
             limite = params.decimal("limite_isencao_acoes", fim_do_mes(ano, mes))
             if vendas_mes.get((ano, mes), ZERO) <= limite and (isentavel > 0 or not compensa):
                 isento += isentavel
+                isentos.append(date(ano, mes, 1))
                 por_grupo[Grupo.A_VISTA] -= isentavel
                 total -= isentavel
         # custo lançado à mão em mês de ganho isento: reduz o isento antes de reduzir o tributável,
@@ -441,7 +443,7 @@ def _categoria(
     return ResultadoCategoria(
         categoria=cat, por_grupo={g: centavos(v) for g, v in por_grupo.items()},
         resultado=resultado, vendas_acoes=centavos(vendas), vendas_limite=centavos(no_limite),
-        isento=centavos(isento),
+        isento=centavos(isento), meses_isentos=tuple(sorted(isentos)),
         prejuizo_anterior=prejuizo_anterior, base=base,
         prejuizo_a_compensar=saldo if saldo < 0 else ZERO, aliquota=aliquota,
         imposto=truncar(base * aliquota),

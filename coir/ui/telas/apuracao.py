@@ -17,6 +17,7 @@ from coir.domain.fiscal import (
     Movimento,
     ResultadoCategoria,
     TipoAtivo,
+    isencao_do_movimento,
 )
 from coir.erros import CoirError
 from coir.reports.agrupar import (
@@ -293,8 +294,9 @@ def _memoria(estado: Estado, m: MesApurado, movs: list[Movimento], mapa: dict[in
 
     def isencao(x: Movimento) -> str:
         # units fora do limite (ex.: UBBR11 em 2008): tributadas, nunca marcadas "isento"
-        if conta_na_isencao(x, params) and comum and comum.isento:
-            return "isento"
+        # recompra de venda a descoberto: o limite é o do mês de cada venda, não o da recompra
+        if conta_na_isencao(x, params) and (situacao := isencao_do_movimento(x, comum)):
+            return "isento" if situacao == "total" else "isento em parte"
         return "PME" if x.isento_pme else ""
 
     def valores(lista: list[Movimento]) -> list[tuple[Valor, ...]]:

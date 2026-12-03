@@ -159,7 +159,10 @@ Respostas do usuário e pareceres do `especialista-fiscal-b3`; todos os valores 
     usuário em 01/12/2026; antes, a recompra inteira usava só o mês da primeira venda). Casos em
     `tests/fiscal_cases/test_venda_descoberto_meses.py`. A tela Simulação aceita a venda a
     descoberto (posição do titular), com avisos próprios; recusa a de direito de subscrição e o
-    evento corporativo sobre a posição vendida.
+    evento corporativo sobre a posição vendida. A marca da coluna Obs. (Operações finalizadas) e
+    da memória de cálculo da Apuração segue o mesmo limite: "isento" só se todas as partes saíram
+    isentas, "isento em parte" se só algumas, sem marca se nenhuma (parecer do especialista de
+    02/12/2026). Casos em `tests/fiscal_cases/test_marca_isento_recompra.py`.
 - **Ativo isolado (falta um evento; decisões do usuário de 03/11/2026, parecer do especialista):**
   quando o livro de um ativo não fecha (ex.: exercício maior que a série, evento sem posição), o
   ativo sai do cálculo a partir desse dia e o resto da apuração segue. Não é regra da IN, é
