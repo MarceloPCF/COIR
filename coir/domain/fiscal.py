@@ -271,6 +271,15 @@ class Evento(Modelo):
 
 
 # --------------------------------------------------------------------------------------- saídas
+class ParteLimite(Modelo):
+    """Parte da recompra de venda a descoberto que segue o limite de isenção de um mês da venda
+    (critério proporcional, decisão do usuário de 01/12/2026)."""
+
+    mes: date  # 1º dia do mês da venda a descoberto
+    quantidade: Decimal  # parte da quantidade recomprada que cobre as vendas desse mês
+    resultado: Decimal  # parte do resultado da recompra, em centavos
+
+
 class Movimento(Modelo):
     """Um passo na posição de um ativo (regra 12: todo valor apurado sai daqui)."""
 
@@ -296,9 +305,9 @@ class Movimento(Modelo):
     venda_acao_a_vista: Decimal = ZERO  # valor bruto que entra no limite de isenção
     isentavel: bool = False  # resultado de ação à vista (comum): isento se vendas <= limite
     mes_limite: date | None = None  # recompra de venda a descoberto: o limite é o do mês da venda
-    # recompra de vendas a descoberto de meses diferentes: (mês, parte do resultado) de cada mês
-    # da venda, na proporção da quantidade (vazio quando há um mês só: vale `mes_limite`)
-    limites: tuple[tuple[date, Decimal], ...] = ()
+    # recompra de vendas a descoberto de meses diferentes: a parte de cada mês da venda, na
+    # proporção da quantidade (vazio quando há um mês só: vale `mes_limite`)
+    limites: tuple[ParteLimite, ...] = ()
     isento_pme: bool = False  # venda de ações de PME (Lei 13.043): fora da apuração e do limite
     base_irrf: Decimal = ZERO  # venda comum bruta na base do IRRF 0,005% (repartição por ficha);
     # em opção, o prêmio com sinal (a compra é negativa: a base é a soma do dia, se positiva)
@@ -544,9 +553,23 @@ def isencao_do_movimento(m: Movimento, comum: ResultadoCategoria | None) -> str:
     chama confere antes se o movimento conta na isenção (`conta_na_isencao`)."""
     if comum is None or not comum.meses_isentos:
         return ""
-    refs = [ref for ref, _ in m.limites] or [m.mes_limite or m.data]
+    refs = [p.mes for p in m.limites] or [m.mes_limite or m.data]
     meses = {date(r.year, r.month, 1) for r in refs}
     isentos = meses.intersection(comum.meses_isentos)
     if not isentos:
         return ""
     return "total" if isentos == meses else "parcial"
+
+
+def partes_da_recompra(m: Movimento) -> tuple[ParteLimite, ...]:
+    """As partes da recompra de venda a descoberto, cada uma com o mês da venda: as de `limites`
+    (meses diferentes) ou, com um mês só, a quantidade que cobriu a posição vendida inteira, com
+    o resultado todo. Vazio se o movimento não é recompra de venda a descoberto."""
+    if m.limites:
+        return m.limites
+    if m.cv != "C" or m.mes_limite is None:
+        return ()
+    # a compra que passa do zero: só a parte que cobriu a posição vendida tem resultado
+    coberta = m.quantidade - max(m.quantidade_apos, ZERO)
+    mes = date(m.mes_limite.year, m.mes_limite.month, 1)
+    return (ParteLimite(mes=mes, quantidade=coberta, resultado=m.resultado),)

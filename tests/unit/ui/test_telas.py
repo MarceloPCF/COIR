@@ -32,6 +32,7 @@ from coir.servicos.notas import listar
 from coir.ui import tema
 from coir.ui.app import montar
 from tests.apoio import cpf_de_teste
+from tests.fiscal_cases.apoio import Livro
 from tools import notas_ficticias
 from tools.banco_demo import criar, extrator, notas
 
@@ -699,6 +700,47 @@ async def test_apuracao_abre_a_memoria_do_mes(demo: Path) -> None:
         user.find(marker="movimentos-por-ativo").trigger("rowClicked", {"data": linha})
         await user.should_see("Resultado por ativo")
         assert len(movimentos.options["rowData"]) == 13
+
+
+@pytest.mark.asyncio
+async def test_apuracao_mostra_as_partes_da_recompra_de_venda_a_descoberto(demo: Path) -> None:
+    """Recompra em agosto de vendas a descoberto de junho (no limite) e julho (acima dele): a
+    memória de agosto mostra uma linha por mês da venda, com a quantidade, o resultado, as vendas
+    do mês e a isenção de cada parte (dados fictícios; a apuração vem do motor)."""
+    livro = Livro()
+    livro.nota(date(2026, 5, 5), livro.op("C", "XXXX3", 10000, "10"))
+    livro.nota(date(2026, 6, 10), livro.op("V", "YYYY3", 1000, "15"))
+    livro.nota(date(2026, 7, 15), livro.op("V", "YYYY3", 1000, "15"),
+               livro.op("V", "XXXX3", 500, "12"))  # fmt: skip
+    livro.nota(date(2026, 8, 18), livro.op("C", "YYYY3", 2000, "12"))
+    apuracao = livro.apurar(date(2026, 8, 31))
+    estado = _estado(demo)
+    estado.titular, estado.ano = 1, 2026
+    estado.apuracao = lambda ate: apuracao  # type: ignore[method-assign]
+    estado.notas_das_operacoes = lambda: {}  # type: ignore[method-assign]
+    async with user_simulation(lambda: montar(estado)) as user:
+        await user.open("/apuracao")
+        await user.should_see("Apurado até", retries=ESPERA)
+        grade = user.find(marker="grade-apuracao").elements.pop()
+        assert isinstance(grade, ui.aggrid)
+        julho = next(r for r in grade.options["rowData"] if r["c0"] == "Julho")
+        user.find(marker="grade-apuracao").trigger("rowClicked", {"data": julho})
+        await user.should_see("Memória de julho de 2026")
+        await user.should_not_see("Recompras de venda a descoberto: limite do mês de cada venda")
+        agosto = next(r for r in grade.options["rowData"] if r["c0"] == "Agosto")
+        user.find(marker="grade-apuracao").trigger("rowClicked", {"data": agosto})
+        await user.should_see("Recompras de venda a descoberto: limite do mês de cada venda")
+        partes = user.find(marker="partes-recompra").elements.pop()
+        assert isinstance(partes, ui.aggrid)
+        linhas = [[r[f"c{i}"] for i in range(7)] for r in partes.options["rowData"]]
+        assert linhas == [
+            ["18/08/2026", "YYYY3", "06/2026", "1.000", "3.000,00", "15.000,00", "isento"],
+            ["18/08/2026", "YYYY3", "07/2026", "1.000", "3.000,00", "21.000,00", "tributável"],
+        ]
+        # a coluna Isenção dos movimentos continua com a marca do movimento inteiro
+        movimentos = user.find(marker="movimentos-mes").elements.pop()
+        assert isinstance(movimentos, ui.aggrid)
+        assert [r["c9"] for r in movimentos.options["rowData"]] == ["isento em parte"]
 
 
 @pytest.mark.asyncio
