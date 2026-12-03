@@ -11,6 +11,7 @@ from coir.domain.fiscal import (
     Categoria,
     Grupo,
     OperacaoMotor,
+    ParteLimite,
     TipoAtivo,
     Visao,
 )
@@ -136,14 +137,15 @@ def _aplicar_parte(
     # a descoberto em meses diferentes repartem o resultado na proporção da quantidade vendida
     # em cada mês (critério proporcional, decisão do usuário de 01/12/2026)
     mes_limite = pos.descoberto_desde if o.op.cv == "C" and pos.quantidade < 0 else None
-    limites: tuple[tuple[date, Decimal], ...] = ()
+    limites: tuple[ParteLimite, ...] = ()
     pme = False
     if o.op.cv == "C":
         antes = pos.quantidade
         partes = pos.cobrir_descoberto(p.quantidade)
         baixa = pos.comprar(p.quantidade, p.valor)
         # só o resultado isentável precisa do limite de cada mês (opção, FII etc.: nunca isentos)
-        limites = _repartir(baixa.resultado, partes) if isentavel else ()
+        coberta = min(p.quantidade, max(-antes, ZERO))
+        limites = _repartir(baixa.resultado, coberta, partes) if isentavel else ()
         _lote_pme(pos, o.op, dia, p.quantidade, p.valor, antes)
         venda_acao = ZERO
         if pos.quantidade >= 0:
@@ -195,16 +197,23 @@ def _aplicar_parte(
                     grupo=Grupo.TERMO if termo else None)  # fmt: skip
 
 
-def _repartir(resultado: Decimal, partes: dict[date, Decimal]) -> tuple[tuple[date, Decimal], ...]:
-    """O resultado da recompra por mês da venda a descoberto, em centavos (a última parte leva o
-    resto, para a soma bater). Um mês só: vazio (vale o `mes_limite`)."""
+def _repartir(resultado: Decimal, coberta: Decimal,
+              partes: dict[date, Decimal]) -> tuple[ParteLimite, ...]:  # fmt: skip
+    """O resultado da recompra por mês da venda a descoberto, em centavos, e a quantidade
+    recomprada (`coberta`: a que cobriu a posição vendida) que cobre cada mês, em 8 casas; a
+    última parte leva o resto, para as somas baterem. Um mês só: vazio (vale o `mes_limite`)."""
     if len(partes) < 2:
         return ()
     meses = sorted(partes)
-    centavo = Decimal("0.01")
-    saida = [(mes, (resultado * partes[mes]).quantize(centavo, rounding=ROUND_HALF_UP))
-             for mes in meses[:-1]]  # fmt: skip
-    saida.append((meses[-1], resultado - sum((v for _, v in saida), ZERO)))
+    centavo, casas = Decimal("0.01"), Decimal("1E-8")
+    saida: list[ParteLimite] = []
+    for mes in meses[:-1]:
+        q = (coberta * partes[mes]).quantize(casas, rounding=ROUND_HALF_UP)
+        r = (resultado * partes[mes]).quantize(centavo, rounding=ROUND_HALF_UP)
+        saida.append(ParteLimite(mes=mes, quantidade=q, resultado=r))
+    q = coberta - sum((x.quantidade for x in saida), ZERO)
+    r = resultado - sum((x.resultado for x in saida), ZERO)
+    saida.append(ParteLimite(mes=meses[-1], quantidade=q, resultado=r))
     return tuple(saida)
 
 

@@ -68,7 +68,7 @@ def test_recompra_repartida_meio_isenta_meio_tributada() -> None:
     livro.nota(DEZ, livro.op("V", "YYYY3", 1000, "15"), livro.op("V", "XXXX3", 500, "12"))
     livro.nota(JAN, livro.op("C", "YYYY3", 2000, "12"))
     m, situacao = _recompra(livro, date(2027, 1, 31))
-    assert [v for _, v in m.limites] == [D(3000), D(3000)] and situacao == "parcial"
+    assert [p.resultado for p in m.limites] == [D(3000), D(3000)] and situacao == "parcial"
     assert categoria(livro.apurar(date(2027, 1, 31)), 2027, 1, Categoria.COMUM).meses_isentos == (
         date(2026, 11, 1),)  # fmt: skip
     assert _obs(livro, 2027)[(JAN, "YYYY3")] == "isento em parte, recompra"
