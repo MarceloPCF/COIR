@@ -8,7 +8,7 @@ Este projeto segue o [Versionamento Semântico](https://semver.org/lang/pt-BR/) 
 
 O formato deste arquivo segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/).
 
-## [Não lançado]
+## [3.1.6] - 2026-12-03
 
 ### Adicionado
 - **Esconder os valores**: o olho no topo da janela troca os valores em R$ de todas as telas por `•••••` (cartões, tabelas, totais, avisos e os números dos gráficos), para mostrar a tela a alguém ou gravar um vídeo. Quantidades, preço médio, preços e percentuais continuam à mostra. Outro clique mostra de novo, e a escolha fica gravada para as próximas aberturas. Nada muda no cálculo, nos relatórios exportados, no PDF da DARF nem no que os botões de copiar da Declaração copiam. Os campos que já vêm com um valor (valor pago da DARF, outros custos, saldos iniciais) mostram pontos até receberem o clique.
@@ -408,6 +408,7 @@ Até 2.0.4 o repositório usava tags fora do padrão e sem Releases. Elas foram 
 
 Entre abril de 2025 e junho de 2026 houve atualizações sem tag (`xp_rico_clear.py`, `acoes.csv`, `opcoes.csv` e a planilha-modelo); elas estão incorporadas à 2.1.0.
 
+[3.1.6]: https://github.com/MarceloPCF/COIR/releases/tag/v3.1.6
 [3.1.5]: https://github.com/MarceloPCF/COIR/releases/tag/v3.1.5
 [3.1.4]: https://github.com/MarceloPCF/COIR/releases/tag/v3.1.4
 [3.1.3]: https://github.com/MarceloPCF/COIR/releases/tag/v3.1.3
