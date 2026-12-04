@@ -39,3 +39,13 @@ coleta,caminho,total_14d,unicos_14d
 2026-12-03,/MarceloPCF/COIR/pulse,7,3
 2026-12-03,/MarceloPCF/COIR/releases,10,6
 2026-12-03,/MarceloPCF/COIR/tree/main,4,4
+2026-12-04,/MarceloPCF/COIR,60,18
+2026-12-04,/MarceloPCF/COIR/actions,6,3
+2026-12-04,/MarceloPCF/COIR/actions/workflows/site.yml,5,1
+2026-12-04,/MarceloPCF/COIR/actions/workflows/stats.yml,7,1
+2026-12-04,/MarceloPCF/COIR/graphs/traffic,5,1
+2026-12-04,/MarceloPCF/COIR/issues,4,3
+2026-12-04,/MarceloPCF/COIR/pulls,54,4
+2026-12-04,/MarceloPCF/COIR/pulse,6,2
+2026-12-04,/MarceloPCF/COIR/releases,6,4
+2026-12-04,/MarceloPCF/COIR/tree/main,4,4
