@@ -466,7 +466,50 @@ Parecer do `especialista-fiscal-b3` e decisões do usuário; casos em
 ## Proventos (F7a, 19/10/2026)
 `coir/engine/proventos.py`, a partir da movimentação da B3; casos em `tests/fiscal_cases/test_proventos.py`.
 - Dividendo de ação ou unit: isento (Lei 9.249/1995 art. 10), código 09.
-- Dividendo de BDR: não é isento (a Lei 9.249/1995 art. 10 só alcança lucros de pessoa jurídica tributada no País). É rendimento do exterior, sujeito ao carnê-leão e ao ajuste anual pela leitura literal (Lei 7.713/1988 art. 8º; a Lei 14.754/2023 art. 3º §1º I só alcança operações fora do País). O COIR só lista, com aviso: faltam o imposto retido no exterior e a tabela progressiva (parecer de 16/11/2026).
+- Dividendo de BDR: não é isento (a Lei 9.249/1995 art. 10 só alcança lucros de pessoa jurídica tributada no País). É rendimento de fonte no exterior (AD SRF 25/2000 item 2 I), sujeito ao carnê-leão no mês do recebimento e ao ajuste anual (Lei 7.713/1988 arts. 3º e 8º; IN RFB 1.500/2014 art. 53 II, "lucros e dividendos"; IN SRF 208/2002 art. 16). Até a 3.1.6 o COIR só listava, com aviso (parecer de 16/11/2026).
+  Parecer de 06/12/2026, implementado em `coir/engine/carne_leao.py` (casos BDR-CL em
+  `tests/fiscal_cases/bdr_carne_leao_casos.yaml` e `tests/fiscal_cases/test_bdr_carne_leao.py`):
+  - Regime: carnê-leão + DAA em todos os anos (confiança alta até 2023). Desde 2024 continua o
+    carnê-leão (confiança média): a Lei 14.754/2023 só alcança operações "fora do País" (art. 3º §1º I)
+    e trata o BDR como ativo no País (art. 21 I d, ao lado de ADR/GDR "no exterior" no inciso II); a
+    leitura de 15% na DAA não tem norma citada. Parâmetro `bdr_dividendo_regime` (`carne_leao`;
+    alternativa `lei_14754` desde 2024-01-01).
+  - Base: o dividendo bruto, antes do imposto retido no exterior, do IOF e da tarifa do depositário
+    (Lei 7.713 art. 3º caput: "sem qualquer dedução"). A B3 só traz o líquido em R$: o COIR pede o bruto
+    e o imposto do informe do banco depositário e não estima (líquido / 0,7 é palpite).
+  - Conversão: valores em US$ pelo dólar de compra (PTAX) do último dia útil da 1ª quinzena do mês
+    anterior ao recebimento (RIR/2018 art. 119; IN 1.500 art. 53 §1º; P&R IRPF 2026, pergunta 171).
+  - Carnê-leão: tabela mensal do mês do recebimento (Lei 11.482/2007 art. 1º), sobre a soma do mês;
+    desde 05/2023 com o desconto simplificado mensal (IN 1.500 art. 56 §3º), sem as demais deduções
+    (o COIR não as conhece); desde 2026 com a redução da Lei 15.270 (Lei 9.250 art. 3º-A; IN 1.500
+    art. 55). Imposto pago no exterior compensado no mês até o carnê-leão do mês, se houver acordo ou
+    reciprocidade (EUA: AD SRF 28/2000); a sobra passa aos meses seguintes até dezembro e à DAA (IN 208
+    art. 16 §§6º e 8º). DARF 0190 até o último dia útil do mês seguinte (RIR art. 123), mínimo de R$ 10
+    acumulado e multa/juros como no 6015 (Lei 9.430 arts. 61 e 68). Carnê-leão devido e não pago
+    sujeita à multa isolada de 50% (Lei 9.430 art. 44 II a): aviso.
+  - DAA: ficha Rendimentos Tributáveis Recebidos de PF/Exterior (coluna Exterior, mês do recebimento;
+    coluna Carnê-Leão/DARF 0190 com o principal pago); imposto pago no exterior na ficha Imposto
+    Pago/Retido (o programa aplica o limite anual); o BDR continua em Bens e Direitos 04.04 pelo custo.
+    O COIR não calcula o imposto anual (depende dos outros rendimentos).
+  - Implementação: tipo `DIVIDENDO_BDR` (fora dos isentos e da exclusiva); o usuário digita o bruto e o
+    imposto em US$ de cada crédito (tabela `informe_bdr`, migração 0014) e o país (com ou sem acordo ou
+    reciprocidade). Sem o informe de algum crédito, o mês fica sem cálculo (pendência na tela, nunca
+    estimado) e os meses seguintes, também nos anos seguintes, saem como valor provisório. Dólar em `data/dolar_quinzena.csv`
+    (PTAX de compra da API Olinda do Banco Central, `python -m tools.referencias dolar`); tabela mensal
+    em `data/irpf_tabela_mensal.csv`, com vigência (Lei 11.482/2007 art. 1º); parâmetros
+    `bdr_dividendo_regime`, `carne_leao_darf_codigo`, `carne_leao_desconto_simplificado` e
+    `reducao_mensal_*` em `data/parametros_fiscais.csv`. Arredondamento: soma em US$ do mês convertida
+    uma vez, ROUND_HALF_UP no centavo; imposto da tabela truncado no centavo (ROUND_DOWN);
+    redução ROUND_HALF_UP, limitada ao imposto. Outros rendimentos do carnê-leão do mês
+    (tabela `carne_leao_outros`) entram na mesma base; o imposto pago no exterior compensa só até
+    (imposto com o exterior - imposto sem ele) (IN 208 art. 16 §6º). DARF 0190 ao lado da 6015 na tela
+    DARF; pagamentos separados pela chave fixa `darf_pagamento.codigo` (6015 ou 0190; o código impresso vem do parâmetro vigente). Ficha PF/Exterior pelo mapeamento
+    `pf_exterior` de `data/irpf/AAAA.yaml`; imposto pago no exterior na linha `imposto_exterior` da
+    ficha Imposto Pago/Retido (linha 02, "Imposto pago no exterior pelo titular e pelos dependentes",
+    entre a 01 "Imposto complementar" e a 03 "Imposto sobre a renda na fonte (Lei 11.033/2004)", pela
+    impressão da DIRPF 2026 lida pelo importador `coir/importers/dirpf.py`; confiança alta para o
+    exercício 2026, média para 2025, provisória para 2027; o total compensável do ano, Lei 9.250/1995
+    art. 12 VI).
 - Rendimento ou dividendo distribuído por ETF de ações desde 01/01/2024: IRRF de 15% na distribuição, definitivo para a pessoa física (Lei 14.754/2023 arts. 18 II, 24 e 32 I); ficha exclusiva 06 pelo líquido (linha `rendimento_etf`, parâmetro `rendimento_etf_exclusivo`). Antes de 2024 a IN 1.585 (arts. 24 a 27) não trata da distribuição: só aviso. De ETF de renda fixa: exclusiva na fonte na distribuição (Lei 13.043/2014 art. 2º §4º; IN 1.585 arts. 29 III e 30 II), ficha 06 pelo líquido (linha `rendimento_etf_rf`). Nenhum dos dois entra na apuração mensal; vale o informe do administrador. Casos em `tests/fiscal_cases/test_proventos_etf_bdr_bens.py`.
 - Dividendo pago em bens (ações ou cotas de outra empresa): evento `DIVIDENDO_EM_BENS`, lançado na tela Eventos. O valor atribuído no aviso aos acionistas é rendimento isento da companhia que pagou (Lei 9.249/1995 art. 10; linha 09), fora da apuração mensal. O bem entra na posição na data da entrega; o custo é o valor atribuído ou, quando menor, o valor corrente na entrega (IN 1.585 art. 58 §3º IV; Lei 7.713/1988 art. 16 V), com aviso: critério do COIR, conservador (parâmetro `custo_dividendo_em_bens`; `valor_atribuido` usa sempre o do aviso). A posição na companhia que pagou não muda.
 - JCP: exclusivo (código 10, pelo líquido). O preço unitário da B3 é o bruto por ação, o que mostra a
@@ -632,7 +675,7 @@ não tem o dado, avisar em vez de calcular.
 - Perda na venda de ação de PME: não compensa e não aparece como isento negativo (Lei 13.043/2014 art. 17 §2º). O COIR já fazia assim.
 - Venda que cruza o zero no mesmo pregão: vale a ordem dos negócios (a primeira venda zera a posição, a seguinte abre a descoberto pelo próprio preço). Não há norma de preço médio de venda; a média do dia que a corretora mostra é só exibição, e o imposto total é o mesmo.
 - Base do IRRF de 0,005% em opções: a soma dos prêmios recebidos e pagos no dia, se positiva (IN 1.585 art. 63 II e §1º II), e não a venda bruta. Só muda, em centavos, a repartição do IRRF entre a ficha de comuns e a de FII. Nota com um valor só de IRRF para day trade e operação comum: sem caso real, fica como está (as notas lidas trazem os dois valores).
-- Custo do ativo recebido como dividendo: o valor corrente na entrega quando for menor que o atribuído no aviso (conservador), com aviso; o lançamento é o evento "Dividendo pago em bens" da tela Eventos, e o valor atribuído vai para os isentos 09. Rendimento de ETF: exclusiva 06 pelo líquido (ETF de ações só desde 2024). Dividendo de BDR: só aviso, sem cálculo. Detalhes na seção Proventos. VAMO3 -> AMOB3 (dez/2024): segue só a cisão do pacote; a parte paga como dividendo em ações da Automob não é proposta (decisão do usuário).
+- Custo do ativo recebido como dividendo: o valor corrente na entrega quando for menor que o atribuído no aviso (conservador), com aviso; o lançamento é o evento "Dividendo pago em bens" da tela Eventos, e o valor atribuído vai para os isentos 09. Rendimento de ETF: exclusiva 06 pelo líquido (ETF de ações só desde 2024). Dividendo de BDR: carnê-leão (DARF 0190) e ficha PF/Exterior, com o informe do depositário. Detalhes na seção Proventos. VAMO3 -> AMOB3 (dez/2024): segue só a cisão do pacote; a parte paga como dividendo em ações da Automob não é proposta (decisão do usuário).
 
 ## Pontos do v2.02 a corrigir (ver docs/PLANO.md, Diagnóstico)
 - Isenção inferida por "IRRF < R$ 1" (falha com 2+ corretoras; pode isentar ETF).

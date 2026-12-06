@@ -139,6 +139,12 @@ Uma ficha aparece em todos os temas que trata. Confiança e tipo de leitura vêm
 
 ### BDR
 
+- [Ato Declaratório SRF nº 25, de 18 de abril de 2000](ad-srf-25-2000.md) — leitura íntegra; confiança alta
+- [Ato Declaratório SRF nº 28, de 26 de abril de 2000](ad-srf-28-2000.md) — leitura íntegra; confiança alta
+- [Instrução Normativa SRF nº 208, de 27 de setembro de 2002](in-srf-208-2002.md) — leitura parcial; confiança média
+- [Instrução Normativa RFB nº 1.500, de 29 de outubro de 2014](in-rfb-1500-2014.md) — leitura íntegra; confiança alta
+- [Lei nº 11.482, de 31 de maio de 2007](lei-11482-2007.md) — leitura parcial; confiança alta
+- [Lei nº 14.754, de 12 de dezembro de 2023](lei-14754-2023.md) — leitura íntegra; confiança alta
 - [Instrução Normativa RFB nº 1.585, de 31 de agosto de 2015](in-rfb-1585-2015.md) — leitura íntegra; confiança alta
 - [Instrução Normativa RFB nº 2.164, de 25 de outubro de 2023](in-rfb-2164-2023.md) — leitura íntegra; confiança alta
 - [Instrução Normativa RFB nº 2.180, de 11 de março de 2024](in-rfb-2180-2024.md) — leitura parcial; confiança média
@@ -198,6 +204,10 @@ Uma ficha aparece em todos os temas que trata. Confiança e tipo de leitura vêm
 
 ### Proventos e JCP
 
+- [Ato Declaratório SRF nº 25, de 18 de abril de 2000](ad-srf-25-2000.md) — leitura íntegra; confiança alta
+- [Ato Declaratório SRF nº 28, de 26 de abril de 2000](ad-srf-28-2000.md) — leitura íntegra; confiança alta
+- [Instrução Normativa SRF nº 208, de 27 de setembro de 2002](in-srf-208-2002.md) — leitura parcial; confiança média
+- [Lei nº 11.482, de 31 de maio de 2007](lei-11482-2007.md) — leitura parcial; confiança alta
 - [Decreto nº 9.580, de 22 de novembro de 2018 (Regulamento do Imposto sobre a Renda — RIR/2018)](decreto-9580-2018-rir.md) — leitura parcial; confiança alta
 - [Instrução Normativa RFB nº 1.500, de 29 de outubro de 2014](in-rfb-1500-2014.md) — leitura íntegra; confiança alta
 - [Instrução Normativa RFB nº 1.585, de 31 de agosto de 2015](in-rfb-1585-2015.md) — leitura íntegra; confiança alta
@@ -343,6 +353,10 @@ Uma ficha aparece em todos os temas que trata. Confiança e tipo de leitura vêm
 
 | Ficha | Leitura | Confiança |
 |---|---|---|
+| [Ato Declaratório SRF nº 25, de 18 de abril de 2000](ad-srf-25-2000.md) | íntegra | alta |
+| [Ato Declaratório SRF nº 28, de 26 de abril de 2000](ad-srf-28-2000.md) | íntegra | alta |
+| [Instrução Normativa SRF nº 208, de 27 de setembro de 2002](in-srf-208-2002.md) | parcial | média |
+| [Lei nº 11.482, de 31 de maio de 2007](lei-11482-2007.md) | parcial | alta |
 | [Decreto nº 9.580, de 22 de novembro de 2018 (Regulamento do Imposto sobre a Renda — RIR/2018)](decreto-9580-2018-rir.md) | parcial | alta |
 | [Instrução Normativa RFB nº 1.022, de 5 de abril de 2010 (revogada)](in-rfb-1022-2010.md) | parcial | alta |
 | [Instrução Normativa RFB nº 1.500, de 29 de outubro de 2014](in-rfb-1500-2014.md) | íntegra | alta |

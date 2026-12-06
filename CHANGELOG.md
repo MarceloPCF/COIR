@@ -8,6 +8,15 @@ Este projeto segue o [Versionamento Semântico](https://semver.org/lang/pt-BR/) 
 
 O formato deste arquivo segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/).
 
+## [Não lançado]
+
+### Adicionado
+- **Carnê-leão do dividendo de BDR**: o dividendo de BDR é rendimento do exterior e não é isento. Até aqui o COIR só avisava. Agora a tela Proventos ganhou a seção **Dividendos de BDR · carnê-leão**, onde você digita, para cada crédito da B3, o bruto e o imposto retido em US$ do informe do banco depositário (a B3 mostra só o líquido em R$). O COIR converte pelo dólar de compra do último dia útil da 1ª quinzena do mês anterior e calcula o carnê-leão do mês pela tabela mensal. Ele aplica o desconto simplificado desde 05/2023 e a redução da Lei 15.270 desde 2026. Compensa o imposto pago nos EUA (ou em outro país com acordo ou reciprocidade) até o imposto do mês, e a sobra passa para os meses seguintes do ano. Cada mês mostra **Como foi calculado**, passo a passo. A DARF 0190 aparece na tela DARF ao lado da 6015, com vencimento, multa e juros de mora e o acúmulo abaixo de R$ 10. O pagamento é registrado separado. Na tela Declaração entra a ficha **Rendimentos de PF/Exterior** (coluna Exterior e coluna Carnê-Leão com a DARF paga) e o imposto pago no exterior na ficha Imposto pago. Os outros rendimentos do carnê-leão do mesmo mês (aluguel, pensão, trabalho sem vínculo) podem ser informados para a DARF sair com o total. Com outras deduções, use o Carnê-Leão Web da Receita. Sem o informe de um crédito, o mês fica sem cálculo e aparece nas Pendências. O pacote de referências ganha duas tabelas: o dólar de compra de cada quinzena (Banco Central) e a tabela mensal do IRPF desde 2008.
+
+### Alterado
+- **Dividendo de BDR em Proventos**: tem cartão e cor próprios no gráfico e na tabela, como "Dividendo de BDR (carnê-leão)", também no relatório de patrimônio.
+- **Tela DARF**: ganhou a coluna Código (6015 ou 0190).
+
 ## [3.1.6] - 2026-12-03
 
 ### Adicionado
