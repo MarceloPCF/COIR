@@ -227,3 +227,16 @@ imposto_pago:
     - chave: ir_fonte_lei_11033
       codigo: "03"
       descricao: "Imposto sobre a renda na fonte (Lei 11.033/2004)"
+    - chave: imposto_exterior
+      codigo: "02"
+      descricao: "Imposto pago no exterior pelo titular e pelos dependentes"
+      por_fonte: false
+      nota: "imposto retido no exterior sobre os dividendos de BDR, convertido pelo dólar da quinzena; o programa limita a compensação à diferença com e sem os rendimentos do exterior (IN SRF 208/2002 art. 16; parecer de 06/12/2026; número da linha: confiança média, confira no programa)"
+
+pf_exterior:
+  fonte: >-
+    Programa IRPF, ficha Rendimentos Tributáveis Recebidos de PF/Exterior (pelo
+    titular), coluna Exterior no mês do recebimento e coluna Carnê-Leão (DARF pago, código 0190,
+    só o principal); P&R IRPF 2026 perguntas 130 e 271; Lei 7.713/1988 art. 8º; AD SRF 25/2000
+    item 2 I (dividendo de BDR); parecer de 06/12/2026
+  ficha: "Rendimentos Tributáveis Recebidos de PF/Exterior"

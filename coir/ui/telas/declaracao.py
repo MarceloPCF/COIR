@@ -22,6 +22,7 @@ T = TipoColuna
 FICHAS = (
     ("bens", "Bens e Direitos"),
     ("dividas", "Dívidas e ônus reais"),
+    ("pf", "Rendimentos de PF/Exterior"),
     ("isentos", "Rendimentos isentos"),
     ("exclusivos", "Tributação exclusiva"),
     ("rv", "Renda variável"),
@@ -189,6 +190,8 @@ def _ficha(chave: str, f: FichasIrpf, mapa: MapeamentoIrpf,
                 with ui.row().classes("items-start gap-2 no-wrap w-full"):
                     ui.label(x.discriminacao).classes("coir-subtitulo text-sm grow")
                     _copiar(x.discriminacao)
+    elif chave == "pf":
+        _pf_exterior(f, mapa, lancado)
     elif chave in ("isentos", "exclusivos", "pago"):
         ficha = "imposto_pago" if chave == "pago" else chave
         _rendimentos([r for r in f.rendimentos if r.ficha == ficha], chave, mapa, lancado)
@@ -198,6 +201,29 @@ def _ficha(chave: str, f: FichasIrpf, mapa: MapeamentoIrpf,
         if not f.fii:
             ui.label("Sem operações com FII ou Fiagro no ano.").classes("coir-vazio w-full")
         _meses(f.fii, "fii", lancado, duas=False)
+
+
+def _pf_exterior(f: FichasIrpf, mapa: MapeamentoIrpf, lancado: Callable[[str], None]) -> None:
+    """Dividendos de BDR (carnê-leão): coluna Exterior no mês do recebimento e o principal da
+    DARF 0190 paga na coluna Carnê-Leão."""
+    if not f.pf_exterior or mapa.pf_exterior is None:
+        ui.label("Nenhum dividendo de BDR com o carnê-leão calculado no ano.").classes(
+            "coir-vazio w-full")  # fmt: skip
+        return
+    ui.label(f"Ficha {mapa.pf_exterior.ficha}, pelo titular. O cálculo de cada mês está na tela "
+             "Proventos; o imposto pago no exterior vai na ficha Imposto pago/retido."
+             ).classes("coir-subtitulo text-xs")  # fmt: skip
+    for x in f.pf_exterior:
+        with ui.row().classes("coir-folha w-full items-center gap-6").mark(f"pf-{x.mes:02d}"):
+            ui.label(MESES[x.mes - 1]).classes("coir-titulo w-[100px]")
+            with ui.column().classes("gap-0"):
+                ui.label("Exterior").classes("coir-campo-rotulo")
+                _copiar(_programa(x.exterior), _mostrar(x.exterior))
+            with ui.column().classes("gap-0"):
+                ui.label("Carnê-Leão (DARF 0190 pago)").classes("coir-campo-rotulo")
+                _copiar(_programa(x.carne_leao), _mostrar(x.carne_leao))
+            ui.space()
+            lancado(f"pf:{x.mes:02d}")
 
 
 def _rendimentos(rs: list[RendimentoIrpf], chave: str, mapa: MapeamentoIrpf,

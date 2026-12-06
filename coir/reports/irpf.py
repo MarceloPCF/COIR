@@ -34,6 +34,7 @@ from coir.domain.irpf import (
     LinhaFicha,
     MapeamentoIrpf,
     MesFichaIrpf,
+    MesPfExterior,
     RendimentoIrpf,
     TipoBem,
 )
@@ -414,6 +415,61 @@ def _fii_ativa(meses: list[MesApurado]) -> bool:
                or m.ficha(Ficha.FII).irrf_mes for m in meses)  # fmt: skip
 
 
+def _pf_exterior(d: DadosRelatorio, mapa: MapeamentoIrpf, avisos: list[str]
+                 ) -> tuple[list[MesPfExterior], list[RendimentoIrpf]]:  # fmt: skip
+    """Ficha de rendimentos de PF/Exterior (dividendos de BDR no mês do recebimento, DARF 0190
+    paga só pelo principal: P&R IRPF 2026 pergunta 271) e o imposto pago no exterior do ano
+    (o programa limita a compensação: IN SRF 208/2002 art. 16)."""
+    meses = [m for m in d.carne_leao if m.titular == d.titular and m.ano == d.ano]
+    if not meses:
+        return [], []
+    if mapa.pf_exterior is None:
+        avisos.append(
+            "Dividendos de BDR no ano: o mapeamento deste exercício não tem a ficha de "
+            "rendimentos de PF/Exterior; declare pelo cálculo da tela Proventos"
+        )
+        return [], []
+    sem_calculo = [m for m in meses if not m.calculado]
+    if sem_calculo:
+        avisos.append("Dividendos de BDR sem o carnê-leão calculado em "
+                      + ", ".join(f"{m.mes:02d}/{m.ano}" for m in sem_calculo)
+                      + " (" + "; ".join(sorted({m.pendencia for m in sem_calculo}))
+                      + "): a ficha de PF/Exterior e o imposto pago no exterior ficam "
+                      "incompletos. Informe os dados na tela Proventos")  # fmt: skip
+    pagos = set(d.carne_leao_pagos)
+    nao_pagas = [m for m in meses if m.darf and (m.ano, m.mes) not in pagos]
+    if nao_pagas:
+        avisos.append("Carnê-leão (DARF 0190) devido e sem pagamento registrado em "
+                      + ", ".join(f"{m.mes:02d}/{m.ano}" for m in nao_pagas)
+                      + ": fica fora da coluna Carnê-Leão. Pague com multa e juros (tela DARF); "
+                      "o carnê-leão não pago está sujeito à multa isolada de 50% (Lei 9.430/1996 "
+                      "art. 44 II a)")  # fmt: skip
+    avisos.append("Carnê-leão: o COIR calcula só com os dividendos de BDR e os outros rendimentos "
+                  "do carnê-leão que você informou, com o desconto simplificado e sem as demais "
+                  "deduções (dependentes, pensão, previdência, livro-caixa). Com outros "
+                  "rendimentos ou deduções, use o Carnê-Leão Web da Receita")  # fmt: skip
+    if d.ano >= 2024:
+        avisos.append("Dividendo de BDR desde 2024: há quem defenda 15% na declaração anual (Lei "
+                      "14.754/2023); o COIR segue o carnê-leão, porque a lei só alcança aplicações "
+                      "fora do País e trata o BDR como ativo no País (art. 21 I d)")  # fmt: skip
+    por_mes: dict[int, list[Decimal]] = {}
+    for m in meses:
+        if m.calculado:
+            linha = por_mes.setdefault(m.mes, [ZERO, ZERO])
+            linha[0] += m.rendimento
+            if m.darf and (m.ano, m.mes) in pagos:
+                linha[1] += m.darf
+    ficha = [MesPfExterior(mes=mes, exterior=v[0], carne_leao=v[1])
+             for mes, v in sorted(por_mes.items())]  # fmt: skip
+    imposto = sum((m.imposto_exterior for m in meses if m.calculado), ZERO)
+    pago: list[RendimentoIrpf] = []
+    if imposto and mapa.imposto_pago.tem("imposto_exterior"):
+        linha = mapa.imposto_pago.linha("imposto_exterior")
+        pago.append(RendimentoIrpf(ficha="imposto_pago", chave=linha.chave, codigo=linha.codigo,
+                                   cnpj=None, fonte=linha.descricao, valor=imposto))  # fmt: skip
+    return ficha, pago
+
+
 def fichas(d: DadosRelatorio) -> FichasIrpf | None:
     """As fichas do ano; None se o exercício não tem mapeamento em data/irpf/."""
     mapa = d.irpf
@@ -428,6 +484,8 @@ def fichas(d: DadosRelatorio) -> FichasIrpf | None:
     meses = _meses(d)
     bens = _bens(d, mapa, avisos)
     rendimentos = _rendimentos(d, mapa, avisos)
+    pf_exterior, imposto_exterior = _pf_exterior(d, mapa, avisos)
+    rendimentos += imposto_exterior
     avisos.append("Resultado negativo até o mês anterior (janeiro): o prejuízo recalculado pelo "
                   "COIR a partir das notas, que é o que se comprova. Se a declaração do ano "
                   "anterior trouxe outro valor, a diferença só muda o imposto do mês em que o "
@@ -446,6 +504,7 @@ def fichas(d: DadosRelatorio) -> FichasIrpf | None:
         rendimentos=tuple(rendimentos),
         renda_variavel=tuple(_mes_comuns(m, mapa) for m in meses),
         fii=tuple(_mes_fii(m) for m in meses) if _fii_ativa(meses) else (),
+        pf_exterior=tuple(pf_exterior),
         avisos=tuple(dict.fromkeys(avisos)),
     )  # fmt: skip
 
@@ -512,6 +571,17 @@ def declaracao(d: DadosRelatorio) -> Relatorio:
     secoes.append(Secao("Dívidas e ônus reais", colunas, tuple(linhas), total if linhas else None,
                         nota="Posição vendida em aberto (opção lançada, venda a descoberto) pelo "
                         "valor recebido; sem norma específica (critério do COIR)."))  # fmt: skip
+    pf = d.irpf.pf_exterior if d.irpf is not None else None
+    if f.pf_exterior and pf is not None:
+        colunas = (Coluna("Mês"), Coluna("Exterior", T.DINHEIRO),
+                   Coluna("Carnê-Leão (DARF 0190 pago)", T.DINHEIRO))  # fmt: skip
+        linhas = [(MESES[x.mes - 1], x.exterior, x.carne_leao) for x in f.pf_exterior]
+        total = ("Total", sum((x.exterior for x in f.pf_exterior), ZERO),
+                 sum((x.carne_leao for x in f.pf_exterior), ZERO))  # fmt: skip
+        secoes.append(Secao(pf.ficha, colunas, tuple(linhas), total,
+                            nota="Dividendos de BDR pelo bruto do informe do depositário, "
+                            "em R$ pelo dólar da quinzena; o cálculo está na tela "
+                            "Proventos."))  # fmt: skip
     colunas = (Coluna("Código"), Coluna("CNPJ da fonte pagadora"),
                Coluna("Fonte pagadora / descrição"), Coluna("Valor", T.DINHEIRO))  # fmt: skip
     for ficha, titulo in (("isentos", "Rendimentos isentos e não tributáveis"),

@@ -107,6 +107,13 @@ class SecaoRendimentos(Modelo):
             raise KeyError(f"linha {chave!r} sem mapeamento") from erro
 
 
+class SecaoPfExterior(Modelo):
+    """Ficha dos rendimentos tributáveis recebidos de pessoa física e do exterior (carnê-leão)."""
+
+    fonte: str
+    ficha: str
+
+
 class MapeamentoIrpf(Modelo):
     exercicio: int
     ano_calendario: int
@@ -117,6 +124,7 @@ class MapeamentoIrpf(Modelo):
     isentos: SecaoRendimentos
     exclusivos: SecaoRendimentos
     imposto_pago: SecaoRendimentos
+    pf_exterior: SecaoPfExterior | None = None  # sem a seção, a ficha não é preenchida
 
     @model_validator(mode="after")
     def _ano(self) -> "MapeamentoIrpf":
@@ -178,6 +186,15 @@ class MesFichaIrpf(Modelo):
         return next(x for x in self.linhas if x.rotulo == rotulo)
 
 
+class MesPfExterior(Modelo):
+    """Um mês da ficha de rendimentos de PF/Exterior: os dividendos de BDR em R$ (coluna
+    Exterior) e o principal da DARF 0190 paga (coluna Carnê-Leão)."""
+
+    mes: int
+    exterior: Decimal
+    carne_leao: Decimal
+
+
 class FichasIrpf(Modelo):
     """O que o COIR preenche na declaração de um titular e ano (relatório, tela 14 e comparação
     com a DIRPF entregue)."""
@@ -190,4 +207,5 @@ class FichasIrpf(Modelo):
     rendimentos: tuple[RendimentoIrpf, ...]
     renda_variavel: tuple[MesFichaIrpf, ...]
     fii: tuple[MesFichaIrpf, ...]
+    pf_exterior: tuple[MesPfExterior, ...] = ()
     avisos: tuple[str, ...] = ()

@@ -16,8 +16,9 @@ from pathlib import Path
 
 from sqlalchemy import select
 
-from coir.db.modelos import DarfPagamento, Titular
+from coir.db.modelos import DARF_CARNE_LEAO, DARF_RENDA_VARIAVEL, DarfPagamento, Titular
 from coir.db.sessao import conectar
+from coir.domain.carne_leao import MesCarneLeao
 from coir.domain.fiscal import ZERO, JurosMora, MesApurado, MultaMora
 from coir.domain.parametros import ReferenciasFiscais
 from coir.engine.darf import juros_mora, multa_mora
@@ -27,6 +28,9 @@ from coir.servicos import trilha
 log = logging.getLogger(__name__)
 PASTA_COMPROVANTES = "comprovantes"
 LIMITE_COMPROVANTE = 10 * 1024 * 1024
+# de qual DARF é o pagamento gravado (chave fixa; o código impresso vem do parâmetro vigente)
+RENDA_VARIAVEL = DARF_RENDA_VARIAVEL
+CARNE_LEAO = DARF_CARNE_LEAO
 
 
 class Situacao(StrEnum):
@@ -57,6 +61,7 @@ class LinhaDarf:
     pagamento: Pagamento | None
     juros: JurosMora | None = None  # Selic + 1% (mesmas datas da multa)
     pendencia: str = ""  # ativo isolado (falta evento): o valor pode mudar
+    natureza: str = RENDA_VARIAVEL  # chave do pagamento: RENDA_VARIAVEL ou CARNE_LEAO
 
     @property
     def total(self) -> Decimal:
@@ -87,9 +92,14 @@ def devido_em(linha: LinhaDarf, dia: date, fiscais: ReferenciasFiscais) -> Decim
     return linha.principal + multa.valor + juros.valor
 
 
-def pagamentos(banco: Path, titular: int) -> dict[tuple[int, int], Pagamento]:
+def pagamentos(banco: Path, titular: int,
+               codigo: str = RENDA_VARIAVEL) -> dict[tuple[int, int], Pagamento]:  # fmt: skip
     with conectar(banco) as fabrica, fabrica() as s:
-        linhas = s.scalars(select(DarfPagamento).where(DarfPagamento.titular_id == titular))
+        linhas = s.scalars(
+            select(DarfPagamento).where(
+                DarfPagamento.titular_id == titular, DarfPagamento.codigo == codigo
+            )
+        )
         return {
             (p.ano, p.mes): Pagamento(p.data_pagamento, p.valor_pago, p.comprovante, p.observacao)
             for p in linhas
@@ -103,39 +113,63 @@ def darfs(
     """Uma linha por mês com DARF ou com valor acumulado abaixo do mínimo."""
     linhas: list[LinhaDarf] = []
     for m in meses:
-        competencia = date(m.ano, m.mes, 1)
-        codigo = fiscais.parametros.texto("darf_codigo", competencia)
-        pago = pagos.get((m.ano, m.mes))
-        pendencia = pendencia_do_mes(m)
-        if (m.ano, m.mes) >= (hoje.year, hoje.month):
-            if m.darf > 0 or m.darf_acumulado > 0:
-                linhas.append(LinhaDarf(m.ano, m.mes, codigo, None, m.darf + m.darf_acumulado,
-                                        Situacao.EM_APURACAO, None, pago,
-                                        pendencia=pendencia))  # fmt: skip
-        elif m.darf > 0 and m.vencimento is not None:
-            multa: MultaMora | None = None
-            juros: JurosMora | None = None
-            ate: date | None = None
-            if pago is not None:
-                situacao, ate = Situacao.PAGA, pago.data
-            elif hoje > m.vencimento:
-                situacao, ate = Situacao.EM_ATRASO, hoje
-            else:
-                situacao = Situacao.A_PAGAR
-            if ate is not None:
-                multa = multa_mora(m.darf, competencia, m.vencimento, ate, fiscais.parametros,
-                                   fiscais.calendario)  # fmt: skip
-                juros = juros_mora(m.darf, competencia, m.vencimento, ate, fiscais.parametros,
-                                   fiscais.calendario, fiscais.selic)  # fmt: skip
-            linhas.append(LinhaDarf(m.ano, m.mes, codigo, m.vencimento, m.darf, situacao, multa,
-                                    pago, juros, pendencia))  # fmt: skip
-        elif m.darf_acumulado > 0:
-            linhas.append(LinhaDarf(m.ano, m.mes, codigo, None, m.darf_acumulado,
-                                    Situacao.ACUMULADA, None, pago,
-                                    pendencia=pendencia))  # fmt: skip
+        codigo = fiscais.parametros.texto("darf_codigo", date(m.ano, m.mes, 1))
+        linha = _linha(m.ano, m.mes, codigo, m.darf, m.darf_acumulado, m.vencimento,
+                       pagos.get((m.ano, m.mes)), hoje, fiscais, pendencia_do_mes(m))  # fmt: skip
+        if linha is not None:
+            linhas.append(linha)
     if meses:
         trilha.darfs(meses[0].titular, linhas)
     return linhas
+
+
+def darfs_carne_leao(meses: list[MesCarneLeao], pagos: dict[tuple[int, int], Pagamento],
+                     hoje: date, fiscais: ReferenciasFiscais) -> list[LinhaDarf]:  # fmt: skip
+    """DARFs 0190 do carnê-leão do dividendo de BDR (mesmas regras de mora do 6015: Lei
+    9.430/1996 arts. 61 e 68). Mês sem cálculo (falta o informe ou a cotação) não gera linha."""
+    linhas: list[LinhaDarf] = []
+    for m in meses:
+        if not m.calculado:
+            continue
+        codigo = fiscais.parametros.texto("carne_leao_darf_codigo", date(m.ano, m.mes, 1))
+        linha = _linha(m.ano, m.mes, codigo, m.darf, m.darf_acumulado, m.vencimento,
+                       pagos.get((m.ano, m.mes)), hoje, fiscais, m.pendencia,
+                       CARNE_LEAO)  # fmt: skip
+        if linha is not None:
+            linhas.append(linha)
+    return linhas
+
+
+def _linha(ano: int, mes: int, codigo: str, darf: Decimal, acumulado: Decimal,
+           vencimento: date | None, pago: Pagamento | None, hoje: date,
+           fiscais: ReferenciasFiscais, pendencia: str,
+           natureza: str = RENDA_VARIAVEL) -> LinhaDarf | None:  # fmt: skip
+    competencia = date(ano, mes, 1)
+    if (ano, mes) >= (hoje.year, hoje.month):
+        if darf > 0 or acumulado > 0:
+            return LinhaDarf(ano, mes, codigo, None, darf + acumulado, Situacao.EM_APURACAO,
+                             None, pago, pendencia=pendencia, natureza=natureza)  # fmt: skip
+    elif darf > 0 and vencimento is not None:
+        multa: MultaMora | None = None
+        juros: JurosMora | None = None
+        ate: date | None = None
+        if pago is not None:
+            situacao, ate = Situacao.PAGA, pago.data
+        elif hoje > vencimento:
+            situacao, ate = Situacao.EM_ATRASO, hoje
+        else:
+            situacao = Situacao.A_PAGAR
+        if ate is not None:
+            multa = multa_mora(darf, competencia, vencimento, ate, fiscais.parametros,
+                               fiscais.calendario)  # fmt: skip
+            juros = juros_mora(darf, competencia, vencimento, ate, fiscais.parametros,
+                               fiscais.calendario, fiscais.selic)  # fmt: skip
+        return LinhaDarf(ano, mes, codigo, vencimento, darf, situacao, multa, pago, juros,
+                         pendencia, natureza)  # fmt: skip
+    elif acumulado > 0:
+        return LinhaDarf(ano, mes, codigo, None, acumulado, Situacao.ACUMULADA, None, pago,
+                         pendencia=pendencia, natureza=natureza)  # fmt: skip
+    return None
 
 
 def pendencia_do_mes(m: MesApurado) -> str:
@@ -155,7 +189,7 @@ def pendencia_do_mes(m: MesApurado) -> str:
 def registrar_pagamento(
     banco: Path, dados: Path, titular: int, ano: int, mes: int, data_pagamento: date,
     valor: Decimal, agora: datetime, comprovante: tuple[str, bytes] | None = None,
-    observacao: str = "",
+    observacao: str = "", codigo: str = RENDA_VARIAVEL,
 ) -> None:  # fmt: skip
     """Grava (ou substitui) o pagamento da DARF da competência; o comprovante (PDF) vai para
     ``<dados>/comprovantes/<ano>/`` com nome sem CPF."""
@@ -175,17 +209,18 @@ def registrar_pagamento(
             raise ImportacaoError(f"o comprovante não é PDF: {Path(nome).name}")
         if len(conteudo) > LIMITE_COMPROVANTE:
             raise ImportacaoError("o comprovante passa de 10 MB")
+        prefixo = "darf" if codigo == RENDA_VARIAVEL else f"darf-{codigo}"
         relativo = (
-            Path(PASTA_COMPROVANTES) / str(ano) / f"darf-{ano}-{mes:02d}-titular{titular}.pdf"
+            Path(PASTA_COMPROVANTES) / str(ano) / f"{prefixo}-{ano}-{mes:02d}-titular{titular}.pdf"
         )
     with conectar(banco) as fabrica, fabrica.begin() as s:
         if s.get(Titular, titular) is None:
             raise ImportacaoError(f"titular {titular} não cadastrado")
         registro = s.scalar(select(DarfPagamento).where(
             DarfPagamento.titular_id == titular, DarfPagamento.ano == ano,
-            DarfPagamento.mes == mes))  # fmt: skip
+            DarfPagamento.mes == mes, DarfPagamento.codigo == codigo))  # fmt: skip
         if registro is None:
-            registro = DarfPagamento(titular_id=titular, ano=ano, mes=mes)
+            registro = DarfPagamento(titular_id=titular, ano=ano, mes=mes, codigo=codigo)
             s.add(registro)
         registro.data_pagamento = data_pagamento
         registro.valor_pago = valor
@@ -198,14 +233,15 @@ def registrar_pagamento(
             except OSError as erro:
                 raise ImportacaoError(f"não foi possível guardar o comprovante: {erro}") from erro
             registro.comprovante = relativo.as_posix()
-    log.info("pagamento de DARF registrado: titular %d, %02d/%d", titular, mes, ano)
+    log.info("pagamento de DARF %s registrado: titular %d, %02d/%d", codigo, titular, mes, ano)
 
 
-def excluir_pagamento(banco: Path, titular: int, ano: int, mes: int) -> None:
+def excluir_pagamento(banco: Path, titular: int, ano: int, mes: int,
+                      codigo: str = RENDA_VARIAVEL) -> None:  # fmt: skip
     """Desfaz o registro (o comprovante continua na pasta de dados)."""
     with conectar(banco) as fabrica, fabrica.begin() as s:
         registro = s.scalar(select(DarfPagamento).where(
             DarfPagamento.titular_id == titular, DarfPagamento.ano == ano,
-            DarfPagamento.mes == mes))  # fmt: skip
+            DarfPagamento.mes == mes, DarfPagamento.codigo == codigo))  # fmt: skip
         if registro is not None:
             s.delete(registro)

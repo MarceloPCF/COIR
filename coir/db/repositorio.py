@@ -9,6 +9,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
 from coir.db.modelos import (
+    DARF_RENDA_VARIAVEL,
     ArquivoImportado,
     Ativo,
     Conta,
@@ -547,12 +548,14 @@ def versoes_anteriores(sessao: Session, registro: NotaCorretagem) -> list[NotaAn
 
 
 def darfs_pagas_desde(sessao: Session, titular: int, ano: int, mes: int) -> int:
-    """Quantas DARFs do titular foram pagas com competência em ``mes/ano`` ou depois."""
+    """Quantas DARFs de renda variável (6015) do titular foram pagas com competência em
+    ``mes/ano`` ou depois (a DARF 0190 do carnê-leão não depende das notas)."""
     consulta = (
         select(func.count())
         .select_from(DarfPagamento)
         .where(
             DarfPagamento.titular_id == titular,
+            DarfPagamento.codigo == DARF_RENDA_VARIAVEL,
             or_(
                 DarfPagamento.ano > ano,
                 (DarfPagamento.ano == ano) & (DarfPagamento.mes >= mes),

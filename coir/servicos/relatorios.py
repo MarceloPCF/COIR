@@ -28,6 +28,8 @@ from coir.reports.fiscais import TODOS, relatorios
 from coir.reports.saida_csv import escrever_csv
 from coir.reports.saida_pdf import escrever_pdf
 from coir.reports.saida_xlsx import escrever_xlsx
+from coir.servicos import carne_leao as servico_carne_leao
+from coir.servicos import darf as servico_darf
 from coir.servicos import outros_custos, saldos_iniciais
 from coir.servicos.apuracao import Entradas, entradas
 from coir.servicos.proventos import proventos_banco
@@ -131,6 +133,9 @@ def dados_banco(
     minimo = aviso_irpf_minimo(tid, ano, apuracao.meses, params)
     if minimo:
         avisos_irpf.append(minimo)
+    meses_carne_leao = servico_carne_leao.calcular(banco, tid, lista_proventos, fiscais)
+    pagos_0190 = servico_darf.pagamentos(banco, tid, servico_darf.CARNE_LEAO) if any(
+        m.ano == ano for m in meses_carne_leao) else {}  # fmt: skip
     return DadosRelatorio(
         titular=tid, nome=nome, cpf=cpf, ano=ano, gerado_em=gerado_em,
         codigo_darf=params.texto("darf_codigo", date(ano, 1, 1)),
@@ -141,6 +146,7 @@ def dados_banco(
         notas=livro, proventos=tuple(lista_proventos), avisos_proventos=tuple(avisos_proventos),
         irpf=irpf, info_ativos=info, custodia=tuple(custodia),
         custodia_anterior=tuple(custodia_anterior), avisos_irpf=tuple(avisos_irpf),
+        carne_leao=tuple(meses_carne_leao), carne_leao_pagos=tuple(sorted(pagos_0190)),
     )  # fmt: skip
 
 

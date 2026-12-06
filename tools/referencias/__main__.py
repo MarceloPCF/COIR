@@ -7,6 +7,7 @@
   uv run python -m tools.referencias pregao [--data AAAA-MM-DD] (0: com pregão; 10: sem pregão)
   uv run python -m tools.referencias cvm [--cache pasta] [--resumo r.md]
   uv run python -m tools.referencias selic [--data AAAA-MM-DD] [--resumo r.md]
+  uv run python -m tools.referencias dolar [--data AAAA-MM-DD] [--resumo r.md]
   uv run python -m tools.referencias setores [--cadastro cad_cia_aberta.csv] [--resumo r.md]
 
 ``atualizar`` coleta as fontes públicas, regrava em data/ os arquivos gerados que mudaram e escreve
@@ -28,6 +29,10 @@ CVM. As linhas antigas continuam (a tabela nunca apaga).
 ``selic`` refaz só ``selic_mensal.csv`` (série 4390 do BCB, meses encerrados), sem consultar a B3.
 Como o ``cvm``, não muda a data do pacote: serve para pôr a Selic em dia antes de cada versão do
 programa (juros da DARF em atraso), mesmo com a coleta da B3 parada.
+
+``dolar`` refaz só ``dolar_quinzena.csv`` (PTAX de compra do BCB do último dia útil da primeira
+quinzena de cada mês, pelo mês de recebimento seguinte: a conversão do dividendo de BDR para o
+carnê-leão). Como o ``selic``, não muda a data do pacote.
 
 ``setores`` refaz só ``setores_cvm.csv`` (setor de atividade de cada companhia, do cadastro de
 companhias abertas da CVM, para a rosca da Carteira) e lista os setores que
@@ -78,6 +83,10 @@ def main(argv: list[str] | None = None) -> int:
     taxa.add_argument("--data", type=date.fromisoformat, default=date.today())
     taxa.add_argument("--pasta", type=Path, default=DATA)
     taxa.add_argument("--resumo", type=Path, default=None)
+    cambio = sub.add_parser("dolar", help="só o dólar da quinzena (PTAX de compra do BCB)")
+    cambio.add_argument("--data", type=date.fromisoformat, default=date.today())
+    cambio.add_argument("--pasta", type=Path, default=DATA)
+    cambio.add_argument("--resumo", type=Path, default=None)
     setor = sub.add_parser("setores", help="só o setor das companhias (cadastro da CVM)")
     setor.add_argument("--pasta", type=Path, default=DATA)
     setor.add_argument("--cadastro", type=Path, default=None, help="cad_cia_aberta.csv baixado")
@@ -180,6 +189,29 @@ def main(argv: list[str] | None = None) -> int:
                  + "".join(f"\n- {m}" for m in resumo.selic_nova))  # fmt: skip
         if args.resumo is not None:
             args.resumo.write_text(texto, encoding="utf-8")
+        print(texto)
+        print(f"arquivos alterados: {', '.join(mudaram) or 'nenhum'}")
+        return 0
+    if args.comando == "dolar":
+        resumo = gerar.Resumo()
+        linhas = gerar.juntar_dolar(
+            gerar.ler_csv(args.pasta / "dolar_quinzena.csv"),
+            gerar.ler_dolar(fontes.dolar(args.data), args.data),
+            resumo,
+        )
+        mudaram = gerar.gravar(args.pasta, {
+            "dolar_quinzena.csv": gerar.texto_csv(gerar.COLUNAS_DOLAR, linhas),
+            # a data do pacote não muda (é a da última coleta completa); a lista de fontes, sim
+            "pacote.json": gerar.pacote_json(args.pasta, gerar.data_do_pacote(args.pasta)),
+        })  # fmt: skip
+        texto = (
+            f"Dólar da quinzena até {linhas[-1]['mes'] if linhas else '-'}; "
+            f"{len(resumo.dolar_novo)} meses novos ou revistos"
+        )
+        if args.resumo is not None:
+            args.resumo.write_text(
+                texto + "".join(f"\n- {m}" for m in resumo.dolar_novo), encoding="utf-8"
+            )
         print(texto)
         print(f"arquivos alterados: {', '.join(mudaram) or 'nenhum'}")
         return 0

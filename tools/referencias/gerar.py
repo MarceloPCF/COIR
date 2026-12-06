@@ -22,6 +22,9 @@ Arquivos gerados (os curados à mão, como ``ativos.csv``, continuam valendo por
   (``ler_eventos_pacote``) soma as origens; divergência entre fontes não entra e vai para o
   resumo do PR (``historico.py``);
 - ``selic_mensal.csv``: série 4390 do BCB, só meses encerrados;
+- ``dolar_quinzena.csv``: PTAX de compra do dólar do último dia útil da primeira quinzena do mês
+  anterior, por mês de recebimento (rendimento do exterior: RIR/2018 art. 119; IN SRF 208/2002
+  art. 16 §2º), só quando a quinzena já acabou;
 - ``proventos_b3.csv``: proventos em dinheiro (dividendo, JCP, rendimento) com data de aprovação,
   data com, pagamento e valor por ação (o crédito do JCP; a B3 só lista os últimos meses, nunca
   apaga);
@@ -384,6 +387,29 @@ def ler_selic(resposta: Sequence[Mapping[str, str]], ate: date) -> dict[str, str
     return saida
 
 
+def ler_dolar(resposta: Sequence[Mapping[str, object]], ate: date) -> dict[str, tuple[str, str]]:
+    """PTAX de fechamento -> mês de recebimento AAAA-MM -> (data, compra): a cotação de compra do
+    último dia útil da primeira quinzena (até o dia 15) do mês anterior ao do recebimento (RIR/2018
+    art. 119; IN SRF 208/2002 art. 16 §2º). Só entra a quinzena já encerrada antes de ``ate``."""
+    por_dia: dict[date, str] = {}
+    for r in resposta:
+        dia = date.fromisoformat(str(r["dataHoraCotacao"])[:10])
+        compra = Decimal(str(r["cotacaoCompra"])).quantize(Decimal("0.0001"))
+        if compra <= 0:
+            raise GeracaoError(f"PTAX do dólar: cotação inválida em {dia}")
+        por_dia[dia] = _numero(compra)
+    quinzena: dict[tuple[int, int], date] = {}
+    for dia in por_dia:
+        if dia.day <= 15 and dia > quinzena.get((dia.year, dia.month), date.min):
+            quinzena[(dia.year, dia.month)] = dia
+    saida: dict[str, tuple[str, str]] = {}
+    for (ano, mes), dia in quinzena.items():
+        if date(ano, mes, 15) < ate:
+            seguinte = (ano + 1, 1) if mes == 12 else (ano, mes + 1)
+            saida[f"{seguinte[0]}-{seguinte[1]:02d}"] = (dia.isoformat(), por_dia[dia])
+    return saida
+
+
 # ---------------------------------------------------------------------------- tabelas
 def ler_csv(caminho: Path) -> list[dict[str, str]]:
     if not caminho.is_file():
@@ -409,6 +435,7 @@ class Resumo:
     )  # (antigo, novo, visto até)
     eventos_novos: list[str] = field(default_factory=list[str])
     selic_nova: list[str] = field(default_factory=list[str])
+    dolar_novo: list[str] = field(default_factory=list[str])
     emissores_novos: list[str] = field(default_factory=list[str])
     cnpj_mudou: list[str] = field(default_factory=list[str])
     proventos_novos: list[str] = field(default_factory=list[str])
@@ -438,6 +465,7 @@ class Resumo:
             ("Eventos corporativos novos", self.eventos_novos),
             ("Nomes de pregão novos", self.nomes_novos),
             ("Meses de Selic novos ou revistos", self.selic_nova),
+            ("Dólar da quinzena novo ou revisto (mês de recebimento)", self.dolar_novo),
             ("Emissores novos (CNPJ)", self.emissores_novos),
             ("CNPJ novo para emissor já conhecido (revise o Bens e Direitos)", self.cnpj_mudou),
             (
@@ -470,7 +498,7 @@ class Resumo:
     @property
     def vazio(self) -> bool:
         return not (self.ativos_novos or self.trocas_candidatas or self.eventos_novos
-                    or self.selic_nova or self.emissores_novos or self.cnpj_mudou
+                    or self.selic_nova or self.dolar_novo or self.emissores_novos or self.cnpj_mudou
                     or self.proventos_novos or self.historico_novos
                     or self.divergencias or self.saidas or self.nomes_novos)  # fmt: skip
 
@@ -835,6 +863,23 @@ def juntar_selic(anteriores: list[dict[str, str]], novos: Mapping[str, str],
     return [{"mes": m, "taxa": taxas[m]} for m in sorted(taxas)]
 
 
+COLUNAS_DOLAR = ("mes", "data", "compra")
+
+
+def juntar_dolar(anteriores: list[dict[str, str]], novos: Mapping[str, tuple[str, str]],
+                 resumo: Resumo) -> list[dict[str, str]]:  # fmt: skip
+    """Meses novos e revisões do BCB; nunca apaga."""
+    linhas = {r["mes"]: (r["data"], r["compra"]) for r in anteriores}
+    for mes, (dia, compra) in sorted(novos.items()):
+        if linhas.get(mes) != (dia, compra):
+            antes = linhas.get(mes)
+            resumo.dolar_novo.append(
+                f"{mes}: {compra} de {dia}" + (f" (era {antes[1]} de {antes[0]})" if antes else "")
+            )
+            linhas[mes] = (dia, compra)
+    return [{"mes": m, "data": linhas[m][0], "compra": linhas[m][1]} for m in sorted(linhas)]
+
+
 @dataclass(frozen=True)
 class Coleta:
     """O que as fontes devolveram numa coleta (bruto, para o gerador ser testável sem rede)."""
@@ -850,6 +895,7 @@ class Coleta:
         default_factory=dict[str, list[Mapping[str, object]]]
     )  # emissor -> linhas da aba "Proventos em dinheiro" (todas as páginas)
     nomes: Sequence[Mapping[str, str]] = ()  # do COTAHIST
+    dolar: Sequence[Mapping[str, object]] = ()  # PTAX de fechamento (vazio em coleta antiga)
 
     def salvar(self, pasta: Path) -> None:
         """Respostas brutas em ``pasta`` (para reprocessar sem rede e depurar)."""
@@ -859,7 +905,7 @@ class Coleta:
                             ("selic", self.selic), ("data", self.data.isoformat()),
                             ("fundos", self.fundos), ("historico", self.historico),
                             ("sem_resposta", list(self.sem_resposta)),
-                            ("nomes", list(self.nomes))):  # fmt: skip
+                            ("nomes", list(self.nomes)), ("dolar", list(self.dolar))):  # fmt: skip
             (pasta / f"{nome}.json").write_text(json.dumps(valor, ensure_ascii=False),
                                                 encoding="utf-8")  # fmt: skip
 
@@ -871,11 +917,12 @@ class Coleta:
         fundos = ler("fundos") if (pasta / "fundos.json").is_file() else []  # coleta antiga
         historico = ler("historico") if (pasta / "historico.json").is_file() else {}
         nomes = ler("nomes") if (pasta / "nomes.json").is_file() else []
+        dolar = ler("dolar") if (pasta / "dolar.json").is_file() else []
         return cls(data=date.fromisoformat(ler("data")),
                    instrumentos=(pasta / "instrumentos.csv").read_bytes(),
                    empresas=ler("empresas"), eventos=ler("eventos"), selic=ler("selic"),
                    sem_resposta=tuple(ler("sem_resposta")), fundos=fundos,
-                   historico=historico, nomes=nomes)  # fmt: skip
+                   historico=historico, nomes=nomes, dolar=dolar)  # fmt: skip
 
 
 RESPOSTA_RUIM = (KeyError, IndexError, TypeError, ValueError, AttributeError, InvalidOperation)
@@ -921,6 +968,13 @@ def _gerar(pasta: Path, coleta: Coleta) -> tuple[dict[str, str], Resumo]:
             ler_csv(pasta / "emissores_b3.csv"), ler_emissores(coleta.empresas, coleta.fundos,
                                                                resumo), coleta.data, resumo)),
     }  # fmt: skip
+    if coleta.dolar:
+        arquivos["dolar_quinzena.csv"] = texto_csv(
+            COLUNAS_DOLAR,
+            juntar_dolar(
+                ler_csv(pasta / "dolar_quinzena.csv"), ler_dolar(coleta.dolar, coleta.data), resumo
+            ),
+        )
     nomes = juntar_nomes(ler_csv(pasta / "nomes_pregao_b3.csv"),
                          [*coleta.nomes, *nomes_renda_fixa(coleta.fundos, coleta.data)],
                          resumo)  # fmt: skip

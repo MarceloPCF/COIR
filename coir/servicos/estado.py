@@ -27,6 +27,7 @@ from coir.config import (
 from coir.db import repositorio as repo
 from coir.db.modelos import EventoCorporativo, NotaCorretagem, Titular
 from coir.db.sessao import NOME_BANCO, Migracao, conectar, migrar
+from coir.domain.carne_leao import MesCarneLeao
 from coir.domain.fiscal import Apuracao, Movimento, PosicaoAtivo, TermoAberto, Visao
 from coir.domain.irpf import FichasIrpf, MapeamentoIrpf
 from coir.domain.parametros import ReferenciasFiscais
@@ -49,6 +50,7 @@ from coir.servicos import (
     operacoes,
     saidas,
 )
+from coir.servicos import carne_leao as servico_carne_leao
 from coir.servicos.apuracao import (
     Entradas,
     apurar_banco,
@@ -416,7 +418,8 @@ class Estado:
         def calcular() -> list[darf.LinhaDarf]:
             meses = [m for m in self.apuracao(self.fim_do_ano()).meses
                      if m.titular == titular and m.ano == ano]  # fmt: skip
-            return darf.darfs(meses, darf.pagamentos(self.banco, titular), hoje, self.fiscais)
+            linhas = darf.darfs(meses, darf.pagamentos(self.banco, titular), hoje, self.fiscais)
+            return _ordenadas(linhas + self._darfs_carne_leao(hoje, ano))
 
         return self._guardado(("darfs", titular, ano, hoje), calcular)
 
@@ -428,9 +431,29 @@ class Estado:
 
         def calcular() -> list[darf.LinhaDarf]:
             meses = [m for m in self.apuracao(hoje).meses if m.titular == titular]
-            return darf.darfs(meses, darf.pagamentos(self.banco, titular), hoje, self.fiscais)
+            linhas = darf.darfs(meses, darf.pagamentos(self.banco, titular), hoje, self.fiscais)
+            return _ordenadas(linhas + self._darfs_carne_leao(hoje))
 
         return self._guardado(("darfs-todos", titular, hoje), calcular)
+
+    def carne_leao(self) -> list[MesCarneLeao]:
+        """Carnê-leão do dividendo de BDR do titular escolhido (todos os anos)."""
+        if not self.existe or self.titular is None:
+            return []
+        titular = self.titular
+
+        def calcular() -> list[MesCarneLeao]:
+            lista, _ = self.proventos()
+            return servico_carne_leao.calcular(self.banco, titular, lista, self.fiscais)
+
+        return self._guardado(("carne-leao", titular), calcular)
+
+    def _darfs_carne_leao(self, hoje: date, ano: int | None = None) -> list[darf.LinhaDarf]:
+        meses = [m for m in self.carne_leao() if ano is None or m.ano == ano]
+        if not meses or self.titular is None:
+            return []
+        pagos = darf.pagamentos(self.banco, self.titular, darf.CARNE_LEAO)
+        return darf.darfs_carne_leao(meses, pagos, hoje, self.fiscais)
 
     # ------------------------------------------------------------- declaração anual (tela 14)
     def fichas_irpf(self) -> tuple[FichasIrpf | None, MapeamentoIrpf | None]:
@@ -522,6 +545,9 @@ class Estado:
                       "bonificação(ões) sem custo atribuído", "/eventos"),
             Pendencia(len(self.ativos_que_sairam()),
                       "ativo(s) na carteira que pararam de negociar", "/eventos"),
+            Pendencia(sum(len(m.sem_informe) for m in self.carne_leao()),
+                      "dividendo(s) de BDR sem o informe do depositário (carnê-leão)",
+                      "/proventos"),
             Pendencia(len(avisos), "aviso(s) da apuração para conferir"
                       + (f" ({', '.join(map(str, anos_avisos))})" if anos_avisos else ""),
                       "/apuracao", anos_avisos[-1] if anos_avisos else None),
@@ -621,3 +647,8 @@ class Estado:
                 self.banco, self.refs, self.fiscais, titular, ate, base=self.entradas()
             ),
         )
+
+
+def _ordenadas(linhas: list[darf.LinhaDarf]) -> list[darf.LinhaDarf]:
+    """Por competência; no mesmo mês, a de renda variável (6015) antes do carnê-leão (0190)."""
+    return sorted(linhas, key=lambda x: (x.ano, x.mes, x.natureza != darf.RENDA_VARIAVEL))

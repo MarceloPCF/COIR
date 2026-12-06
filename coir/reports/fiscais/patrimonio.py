@@ -136,6 +136,7 @@ NOME_PROVENTO = {
     TipoProvento.RENDIMENTO_ETF: "Rendimento de ETF",
     TipoProvento.RENDIMENTO_ETF_RF: "Rendimento de ETF de renda fixa",
     TipoProvento.RESTITUICAO_CAPITAL: "Restituição de capital",
+    TipoProvento.DIVIDENDO_BDR: "Dividendo de BDR (carnê-leão)",
     TipoProvento.FORA_DO_ESCOPO: "Só aviso (o COIR não calcula)",
 }  # fmt: skip
 
@@ -197,6 +198,11 @@ def proventos(d: DadosRelatorio) -> Relatorio:
         (TipoProvento.ATUALIZACAO, "Atualização de proventos pela Selic (tributação exclusiva)",
          True, "Lei 8.981/1995 art. 65 §4º c; IRRF retido pela empresa (renda fixa). Código 06 ou "
          "12 na ficha exclusiva, conforme o informe da empresa."),
+        (TipoProvento.DIVIDENDO_BDR,
+         "Dividendos de BDR (rendimento do exterior: carnê-leão e ficha PF/Exterior)", False,
+         "AD SRF 25/2000 item 2 I; Lei 7.713/1988 art. 8º: não são isentos. Valor líquido "
+         "creditado pela B3; a declaração usa o bruto do informe do banco depositário, convertido "
+         "pelo dólar da quinzena (tela Proventos, seção do carnê-leão)."),
         (TipoProvento.REEMBOLSO_BTC, "Reembolsos de proventos de ações emprestadas (BTC)", False,
          "IN RFB 1.585/2015 art. 74 até 2025; desde 2026 (Lei 15.265/2025) isento por equivalência "
          "para dividendos (lei omissa)."),

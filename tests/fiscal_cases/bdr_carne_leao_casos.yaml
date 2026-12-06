@@ -1,0 +1,168 @@
+# Dividendo de BDR: carnê-leão e declaração anual (parecer do especialista fiscal, 06/12/2026)
+#
+# Casos fechados à mão para a implementação. Dados fictícios (nenhum dado do usuário).
+# Cotações: PTAX do BCB (API Olinda, CotacaoDolarPeriodo), consultada em 06/12/2026.
+# Regra de centavos (critério do COIR, sem norma): soma-se o valor em US$ do mês (mesma cotação
+# para todos os recebimentos do mês) e converte-se uma vez, arredondando ao centavo (ROUND_HALF_UP).
+# Os números abaixo foram escolhidos para dar centavos exatos, salvo onde indicado.
+#
+# Fontes (íntegra lida em 06/12/2026, salvo indicação):
+#  - Lei 7.713/1988 art. 3º caput (rendimento bruto, sem dedução) e art. 8º (carnê-leão de fonte no exterior)
+#  - IN RFB 1.500/2014 art. 53 II ("lucros e dividendos" de fontes do exterior) e §1º (conversão),
+#    art. 54, art. 55 (tabelas do Anexo II e redução do Anexo X, red. IN 2.299/2025), art. 56 §§1º e 3º
+#  - RIR/2018 arts. 115 (imposto pago no exterior, limite), 119 (conversão, Lei 9.250 art. 6º),
+#    123 (vencimento: último dia útil do mês seguinte, Lei 8.383/1991 art. 6º)
+#  - IN SRF 208/2002 art. 16 §§1º, 2º, 5º a 8º (espelho normaslegais; SIJUT não localizado)
+#  - Lei 11.482/2007 art. 1º (tabelas mensais), Lei 9.250/1995 art. 3º-A (redução 2026) e art. 4º §2º
+#  - AD SRF 25/2000 item 2 I; AD SRF 28/2000 (reciprocidade com os EUA)
+#  - Lei 14.754/2023 arts. 2º a 4º e 21 I d; IN RFB 2.180/2024 arts. 9º, 12 e 57 (só na alternativa)
+#  - P&R IRPF 2026 perguntas 130, 132, 140, 142, 171, 267, 269, 271
+
+parametros_usados:
+  bdr_dividendo_regime: carne_leao      # alternativa lei_14754 só desde 2024-01-01
+  carne_leao_deducoes_legais: nao_aplica # dependentes, pensão, previdência, livro-caixa: o COIR não sabe
+  desconto_simplificado_mensal: 0.25     # desde 2023-05-01 (Lei 9.250 art. 4º §2º; IN 1.500 art. 56 §3º)
+  outros_rendimentos_carne_leao_mes: 0   # o usuário pode informar; sem isso, aviso
+
+cotacoes_ptax:   # dólar EUA, fechamento PTAX
+  - {data: 2021-05-14, compra: "5.2695", venda: "5.2701"}   # 15/05/2021 foi sábado
+  - {data: 2021-08-13, compra: "5.2468", venda: "5.2474"}   # 14 e 15/08/2021, fim de semana
+  - {data: 2024-02-15, compra: "4.9704", venda: "4.9710"}
+  - {data: 2024-03-15, compra: "4.9931", venda: "4.9937"}
+  - {data: 2025-09-15, compra: "5.3202", venda: "5.3208"}
+  - {data: 2025-10-20, compra: "5.3765", venda: "5.3771"}
+  - {data: 2026-01-15, compra: "5.3840", venda: "5.3846"}
+
+tabelas_mensais_usadas:
+  "2015-04/2023-04": [[1903.98, 0, 0], [2826.65, 0.075, 142.80], [3751.05, 0.15, 354.80], [4664.68, 0.225, 636.13], [null, 0.275, 869.36]]
+  "2024-02/2025-04": [[2259.20, 0, 0], [2826.65, 0.075, 169.44], [3751.05, 0.15, 381.44], [4664.68, 0.225, 662.77], [null, 0.275, 896.00]]
+  "2025-05/":        [[2428.80, 0, 0], [2826.65, 0.075, 182.16], [3751.05, 0.15, 394.16], [4664.68, 0.225, 675.49], [null, 0.275, 908.73]]
+
+casos:
+
+  - id: BDR-CL-01
+    titulo: "2021: dois dividendos de BDR dos EUA no mesmo mês, imposto dos EUA compensado, sem DARF"
+    confianca: alta
+    entradas:
+      - {ativo: BDR_A, pais_fonte: EUA, credito_b3: 2021-06-15, bruto_usd: "560.00", imposto_exterior_usd: "168.00"}
+      - {ativo: BDR_B, pais_fonte: EUA, credito_b3: 2021-06-28, bruto_usd: "240.00", imposto_exterior_usd: "72.00"}
+    passos:
+      - "mês do recebimento: 06/2021 (IN 1.500 art. 3º §3º; carnê-leão no mês do recebimento)"
+      - "cotação: compra do último dia útil da 1ª quinzena do mês anterior = 14/05/2021, 5,2695 (RIR art. 119)"
+      - "total US$ 800,00 x 5,2695 = R$ 4.215,60; imposto US$ 240,00 x 5,2695 = R$ 1.264,68"
+      - "tabela 04/2015 a 04/2023 (Lei 11.482 art. 1º IX); sem desconto simplificado (só desde 05/2023)"
+      - "4.215,60 x 22,5% = 948,51; 948,51 - 636,13 = 312,38 (carnê-leão antes da compensação)"
+      - "limite do mês = carnê-leão com os rendimentos do exterior (312,38) - sem eles (0) = 312,38 (IN 208 art. 16 §6º)"
+      - "EUA: reciprocidade (AD SRF 28/2000; P&R 142) -> compensa min(1.264,68; 312,38) = 312,38"
+    saidas_esperadas:
+      rendimento_mes_brl: "4215.60"
+      imposto_exterior_mes_brl: "1264.68"
+      carne_leao_bruto: "312.38"
+      compensado_no_mes: "312.38"
+      carne_leao_a_pagar: "0.00"
+      darf_0190: null
+      saldo_imposto_exterior_a_compensar: "952.30"   # meses seguintes até dezembro e DAA (IN 208 art. 16 §8º)
+      daa_2022:
+        ficha_rendimentos_pf_exterior: {mes: 6, exterior: "4215.60", darf_0190_pago: "0.00"}
+        imposto_pago_no_exterior: "1264.68"   # total do ano; o programa limita à diferença com/sem
+        bens_e_direitos: "BDR continua em 04.04 (Brasil), pelo custo; o dividendo não muda o custo"
+
+  - id: BDR-CL-01b
+    titulo: "continuação: saldo do imposto dos EUA de junho compensa o carnê-leão de setembro (fonte sem retenção)"
+    confianca: media   # IN 208 art. 16 §§6º e 8º não limitam por país; sem norma expressa sobre compensar entre países
+    entradas:
+      - {ativo: BDR_C, pais_fonte: "país sem retenção", credito_b3: 2021-09-20, bruto_usd: "1000.00", imposto_exterior_usd: "0.00"}
+      - {saldo_anterior_imposto_exterior_brl: "952.30"}
+    passos:
+      - "cotação: compra de 13/08/2021 = 5,2468 -> R$ 5.246,80"
+      - "5.246,80 x 27,5% = 1.442,87; 1.442,87 - 869,36 = 573,51"
+      - "compensa o saldo de junho: min(952,30; 573,51) = 573,51"
+    saidas_esperadas:
+      carne_leao_bruto: "573.51"
+      compensado_no_mes: "573.51"
+      carne_leao_a_pagar: "0.00"
+      saldo_imposto_exterior_para_daa: "378.79"
+      daa_2022:
+        ficha_rendimentos_pf_exterior: [{mes: 6, exterior: "4215.60"}, {mes: 9, exterior: "5246.80"}]
+        imposto_pago_no_exterior: "1264.68"
+    alternativa_sem_compensacao_entre_paises: {darf_0190: "573.51", vencimento: 2021-10-29}
+
+  - id: BDR-CL-02
+    titulo: "2025: dividendo de BDR de fonte sem retenção, carnê-leão com DARF a pagar e pago em atraso"
+    confianca: alta
+    entradas:
+      - {ativo: BDR_D, pais_fonte: "país sem retenção", credito_b3: 2025-10-20, bruto_usd: "2000.00", imposto_exterior_usd: "0.00"}
+      - {pagamento_darf: 2025-12-15}
+    passos:
+      - "cotação: compra de 15/09/2025 = 5,3202 -> 2.000,00 x 5,3202 = R$ 10.640,40"
+      - "desconto simplificado mensal = 25% x 2.428,80 = 607,20 (IN 1.500 art. 56 §3º); base = 10.033,20"
+      - "10.033,20 x 27,5% = 2.759,13; 2.759,13 - 908,73 = 1.850,40"
+      - "nada a compensar; DARF 0190 até o último dia útil de 11/2025 = 28/11/2025 (RIR art. 123)"
+      - "pago em 15/12/2025: multa de 01/12 a 15/12 = 15 dias x 0,33% = 4,95% -> 91,5948 -> 91,59 (Lei 9.430 art. 61; mesma rotina do 6015)"
+      - "juros: nenhum mês entre 11/2025 e 12/2025; 1% no mês do pagamento -> 18,504 -> 18,50"
+    saidas_esperadas:
+      rendimento_mes_brl: "10640.40"
+      base_calculo: "10033.20"
+      carne_leao_a_pagar: "1850.40"
+      darf_0190: {principal: "1850.40", vencimento: 2025-11-28}
+      atraso_em_2025-12-15: {multa: "91.59", juros: "18.50", total: "1960.49"}
+      daa_2026:
+        ficha_rendimentos_pf_exterior: {mes: 10, exterior: "10640.40", darf_0190_pago: "1850.40"}  # só o principal (P&R 271)
+        imposto_pago_no_exterior: "0.00"
+    alternativa_lei_14754: {rendimento_brl: "10754.20", cotacao: "venda 20/10/2025 = 5,3771", imposto_daa_15pct: "1613.13", darf_mensal: null}
+
+  - id: BDR-CL-03
+    titulo: "2024: US$ 100 de dividendo com 30% retidos nos EUA; regime adotado (carnê-leão) e alternativa (Lei 14.754)"
+    confianca: media   # regime desde 2024 sem manifestação da RFB; cálculo de cada regime: alta
+    entradas:
+      - {ativo: BDR_E, pais_fonte: EUA, credito_b3: 2024-03-15, imposto_pago_em: 2024-03-15, bruto_usd: "100.00", imposto_exterior_usd: "30.00"}
+    passos_carne_leao:
+      - "cotação: compra de 15/02/2024 = 4,9704 -> R$ 497,04; imposto 30,00 x 4,9704 = 149,112 -> 149,11"
+      - "desconto simplificado = 25% x 2.259,20 = 564,80 > 497,04 -> base 0 -> carnê-leão 0; nada compensado no mês"
+      - "149,11 seguem para os meses seguintes até dezembro e para a DAA"
+    saidas_esperadas:
+      carne_leao_a_pagar: "0.00"
+      darf_0190: null
+      saldo_imposto_exterior_a_compensar: "149.11"
+      daa_2025:
+        ficha_rendimentos_pf_exterior: {mes: 3, exterior: "497.04", darf_0190_pago: "0.00"}
+        imposto_pago_no_exterior: "149.11"
+      efeito_na_daa_informativo:   # o COIR NÃO calcula (depende dos outros rendimentos)
+        contribuinte_na_faixa_de_27_5: "imposto adicional ~136,69 (497,04 x 27,5%), compensado até esse limite -> 0; sobram ~12,42, perdidos"
+        contribuinte_isento_no_ano: "imposto adicional 0, compensação 0"
+    alternativa_lei_14754:
+      - "rendimento: venda de 15/03/2024 = 4,9937 -> R$ 499,37; 15% = 74,9055 -> 74,91"
+      - "imposto pago: compra de 15/03/2024 = 4,9931 -> 149,793 -> 149,79; dedução limitada a 74,91 -> 0 a pagar; 74,88 perdidos (Lei 14.754 art. 4º §§1º, 2º e 4º)"
+    variante_sem_retencao:
+      carne_leao: "0.00 (abaixo da faixa isenta)"
+      daa_carne_leao: "~ +136,69 na faixa de 27,5%; 0 se isento no ano"
+      daa_lei_14754: "74,91 em qualquer faixa"
+
+  - id: BDR-CL-04
+    titulo: "2026: redução mensal da Lei 15.270/2025 no carnê-leão"
+    confianca: media   # Anexo X da IN 1.500 não lido; fórmula lida na Lei 9.250 art. 3º-A
+    entradas:
+      - {ativo: BDR_F, pais_fonte: "país sem retenção", credito_b3: 2026-02-10, bruto_usd: "1100.00", imposto_exterior_usd: "0.00"}
+    passos:
+      - "cotação: compra de 15/01/2026 = 5,3840 -> R$ 5.922,40"
+      - "desconto 607,20 -> base 5.315,20; 5.315,20 x 27,5% = 1.461,68; - 908,73 = 552,95"
+      - "redução (rendimento entre 5.000,01 e 7.350,00): 978,62 - 0,133145 x 5.922,40 = 978,62 - 788,537948 = 190,082052 -> 190,08"
+      - "carnê-leão = 552,95 - 190,08 = 362,87; DARF até 31/03/2026"
+    saidas_esperadas:
+      reducao_lei_15270: "190.08"
+      carne_leao_a_pagar: "362.87"
+      darf_0190: {principal: "362.87", vencimento: 2026-03-31}
+    variante_ate_5000:
+      entradas: {bruto_usd: "900.00"}
+      calculo: "900 x 5,3840 = 4.845,60; base 4.238,40; x 22,5% = 953,64; - 675,49 = 278,15; redução até 312,89 limitada ao imposto -> 278,15"
+      carne_leao_a_pagar: "0.00"
+
+  - id: BDR-CL-05
+    titulo: "só o líquido da B3, sem o informe do depositário: o COIR não calcula"
+    confianca: alta
+    entradas:
+      - {ativo: BDR_G, credito_b3: 2021-06-15, valor_liquido_brl: "100.00", bruto_usd: null, imposto_exterior_usd: null}
+    saidas_esperadas:
+      calculo: null
+      aviso: "valor líquido (já sem o imposto retido no exterior, o IOF e a tarifa do depositário); informe o bruto e o imposto do informe do banco depositário"
+      proibido: "estimar o bruto por líquido / 0,70 (palpite: alíquota, câmbio, IOF e tarifa variam)"

@@ -134,9 +134,10 @@ def test_dividendo_de_bdr_e_rendimento_em_acao_ficam_fora_com_aviso() -> None:
         mov(date(2025, 3, 4), "Rendimento", "BBAS3 - BANCO DO BRASIL", "10", "0.1", "1", i=2),
         mov(date(2025, 3, 5), "Rendimento", "KNRI11 - KINEA", "10", "1", "10", i=3),
     )  # fmt: skip
-    assert [p.tipo for p in lista] == [TipoProvento.FORA_DO_ESCOPO, TipoProvento.FORA_DO_ESCOPO,
+    assert [p.tipo for p in lista] == [TipoProvento.DIVIDENDO_BDR, TipoProvento.FORA_DO_ESCOPO,
                                        TipoProvento.RENDIMENTO_FII]  # fmt: skip
-    assert any("BDR" in a for a in avisos) and any("rendimento em ACAO" in a for a in avisos)
+    assert "carnê-leão" in lista[0].observacao  # o carnê-leão é da seção própria, sem aviso
+    assert not any("BDR" in a for a in avisos) and any("rendimento em ACAO" in a for a in avisos)
 
 
 def test_transferidos_se_anulam_e_par_aberto_avisa() -> None:

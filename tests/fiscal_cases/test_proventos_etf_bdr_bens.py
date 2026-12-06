@@ -72,14 +72,15 @@ def test_rendimento_de_etf_de_renda_fixa_e_exclusivo_em_qualquer_ano() -> None:
     assert (b.liquido, b.bruto, b.irrf) == (D(85), D(85), D(0))
 
 
-def test_dividendo_de_bdr_so_avisa_com_a_leitura_do_carne_leao() -> None:
-    """Lei 9.249/1995 art. 10 (só PJ tributada no País); Lei 7.713/1988 art. 8º. O COIR não
-    calcula: faltam o imposto retido no exterior e a tabela progressiva."""
+def test_dividendo_de_bdr_vai_ao_carne_leao_pelo_informe_do_depositario() -> None:
+    """Lei 9.249/1995 art. 10 (só PJ tributada no País); AD SRF 25/2000 item 2 I; Lei 7.713/1988
+    art. 8º. O valor da B3 é o líquido: o bruto vem do informe do depositário (parecer de
+    06/12/2026); o cálculo é do coir.engine.carne_leao."""
     [p], avisos = _proventos(mov(date(2025, 3, 3), "Dividendo", "XBDR34 - EMPRESA X", "10", "1",
                                  "10"))  # fmt: skip
-    assert p.tipo is TipoProvento.FORA_DO_ESCOPO
-    [aviso] = avisos
-    assert "não é isento" in aviso and "carnê-leão" in aviso and "depositário" in aviso
+    assert p.tipo is TipoProvento.DIVIDENDO_BDR and p.liquido == p.bruto == D(10)
+    assert "não é isento" in p.observacao and "carnê-leão" in p.observacao
+    assert "depositário" in p.observacao and not avisos
 
 
 @pytest.mark.parametrize("ano_calendario", [2024, 2025, 2026])

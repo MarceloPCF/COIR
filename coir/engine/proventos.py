@@ -245,7 +245,7 @@ def _provento(
         if tipo_ativo in ISENTO_DIVIDENDO:
             tipo = TipoProvento.DIVIDENDO
         elif tipo_ativo is TipoAtivo.BDR:
-            obs = AVISO_BDR
+            tipo, obs = TipoProvento.DIVIDENDO_BDR, AVISO_BDR
         elif tipo_ativo in (TipoAtivo.ETF, TipoAtivo.ETF_RF):
             return _rendimento_etf(item, tipo_ativo, params)
         else:
@@ -311,10 +311,11 @@ def _provento(
 
 
 AVISO_BDR = (
-    "dividendo de BDR: rendimento do exterior, não é isento (a Lei 9.249/1995 art. 10 só alcança "
-    "empresa tributada no Brasil). Pela leitura literal da lei fica sujeito ao carnê-leão e ao "
-    "ajuste anual (Lei 7.713/1988 art. 8º), com o imposto pago no exterior a compensar; o COIR "
-    "não calcula. Confira o informe do banco depositário"
+    "dividendo de BDR: rendimento de fonte no exterior, não é isento (a Lei 9.249/1995 art. 10 só "
+    "alcança empresa tributada no Brasil). Vai ao carnê-leão no mês do recebimento e à declaração "
+    "anual (Lei 7.713/1988 art. 8º; IN RFB 1.500/2014 art. 53 II; AD SRF 25/2000). O valor da B3 é "
+    "o líquido, já sem o imposto retido no exterior, o IOF e a tarifa: informe o bruto em US$ e o "
+    "imposto retido, do informe do banco depositário, para o COIR calcular"
 )
 
 

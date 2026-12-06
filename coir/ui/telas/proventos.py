@@ -9,11 +9,13 @@ from decimal import Decimal
 from nicegui import run, ui
 from nicegui.events import ValueChangeEventArguments
 
+from coir.domain.carne_leao import InformeBdr, MesCarneLeao
 from coir.domain.fiscal import ZERO
 from coir.domain.proventos import FundoNaoIsento, MotivoNaoIsento, Provento, TipoProvento
 from coir.erros import CoirError
 from coir.reports.fiscais import MESES, NOME_PROVENTO
 from coir.reports.modelo import Coluna, TipoColuna, Valor
+from coir.servicos import carne_leao as servico_carne_leao
 from coir.servicos.estado import Estado
 from coir.servicos.proventos import (
     apagar_fundo_nao_isento,
@@ -23,6 +25,7 @@ from coir.servicos.proventos import (
     marcar_fundo_nao_isento,
 )
 from coir.ui import clique, mascara, tabela, tema
+from coir.ui.telas import carne_leao
 
 T = TipoColuna
 COLUNAS = (
@@ -46,6 +49,7 @@ CARTOES = (
     (TipoProvento.ATUALIZACAO, "Atualização (Selic) · exclusiva"),
     (TipoProvento.RENDIMENTO_ETF, "Rendimentos de ETF · exclusiva (06)"),
     (TipoProvento.RENDIMENTO_ETF_RF, "Rendimentos de ETF de renda fixa · exclusiva (06)"),
+    (TipoProvento.DIVIDENDO_BDR, "Dividendos de BDR · carnê-leão (líquido da B3)"),
 )
 COM_IRRF = (TipoProvento.JCP, TipoProvento.ATUALIZACAO, TipoProvento.RENDIMENTO_ETF,
             TipoProvento.RENDIMENTO_ETF_RF, TipoProvento.RENDIMENTO_FII_TRIBUTADO)  # fmt: skip
@@ -61,6 +65,7 @@ SERIES: tuple[tuple[TipoProvento, dict[str, str]], ...] = (
     (TipoProvento.RENDIMENTO_ETF, {"color": tema.CORES_GRAFICO[7]}),
     (TipoProvento.RENDIMENTO_ETF_RF, {"color": tema.CORES_GRAFICO[8]}),
     (TipoProvento.RENDIMENTO_FII_TRIBUTADO, {"color": tema.CORES_GRAFICO[9]}),
+    (TipoProvento.DIVIDENDO_BDR, {"color": tema.CORES_GRAFICO[4]}),
 )
 
 
@@ -100,6 +105,16 @@ def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
             marcados = await run.io_bound(fundos_nao_isentos, estado.banco, estado.titular)
             if corpo.is_deleted:
                 return
+        bdr = [p for p in todos if p.tipo is TipoProvento.DIVIDENDO_BDR
+               and p.data.year == estado.ano]  # fmt: skip
+        dados_bdr, erro_bdr = None, ""
+        if bdr and estado.titular is not None:
+            try:
+                dados_bdr = await run.io_bound(_dados_bdr, estado, estado.titular)
+            except CoirError as erro:
+                erro_bdr = f"Carnê-leão do BDR: não foi possível calcular: {erro}"
+            if corpo.is_deleted:
+                return
         do_ano = [p for p in todos if p.ano_declaracao == estado.ano]
         with corpo:
             if not do_ano:
@@ -120,6 +135,13 @@ def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
             fundos = sorted({p.codigo for p in todos if p.tipo in FII})
             if fundos:
                 _fundos_nao_isentos(estado, fundos, marcados or [], recarregar)
+            if erro_bdr:
+                ui.label(erro_bdr).classes("coir-negativo")
+            if dados_bdr is not None and estado.ano is not None:
+                meses, informados, outros = dados_bdr
+                carne_leao.secao(estado, estado.ano, bdr,
+                                 [m for m in meses if m.ano == estado.ano], informados, outros,
+                                 recarregar)  # fmt: skip
 
     async def recarregar() -> None:
         ao_mudar()
@@ -132,6 +154,20 @@ def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
 
 
 FII = (TipoProvento.RENDIMENTO_FII, TipoProvento.RENDIMENTO_FII_TRIBUTADO)
+
+
+DadosBdr = tuple[list[MesCarneLeao], dict[str, InformeBdr], dict[tuple[int, int, int], Decimal]]
+
+
+def _dados_bdr(estado: Estado, titular: int) -> DadosBdr:
+    """Carnê-leão, informes do depositário e outros rendimentos do titular (uma ida ao banco)."""
+    return (
+        estado.carne_leao(),
+        servico_carne_leao.informes(estado.banco, titular),
+        servico_carne_leao.outros(estado.banco, titular),
+    )
+
+
 MOTIVOS = {
     MotivoNaoIsento.DEZ_POR_CENTO: "Tenho 10% ou mais das cotas ou dos rendimentos",
     MotivoNaoIsento.PESSOAS_LIGADAS: "Pessoas ligadas somam 30% ou mais (desde 2024)",
