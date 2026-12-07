@@ -27,6 +27,7 @@ from nicegui import helpers as nicegui_helpers
 from nicegui.elements.upload_files import SmallFileUpload
 from nicegui.testing.user import User
 from nicegui.testing.user_interaction import UserInteraction
+from nicegui.testing.user_navigate import UserNavigate
 from nicegui.testing.user_simulation import user_simulation
 
 from coir.servicos import atualizacao
@@ -105,31 +106,35 @@ def sem_efeitos_externos(monkeypatch: pytest.MonkeyPatch) -> list[str]:
         monkeypatch.setattr(os, "startfile", lambda p, *a, **k: abertos.append(str(p)))
     monkeypatch.setattr(webbrowser, "open", lambda url, *a, **k: abertos.append(url) or True)
     monkeypatch.setattr(dialogos, "_powershell", lambda inicial: None)
-    # o reload da simulação tira o endereço do histórico e só o devolve ao reabrir: dois reloads
-    # seguidos (dois cliques rápidos) davam IndexError no próprio NiceGUI de teste, não no COIR
-    from nicegui.testing.user_navigate import UserNavigate
-
-    def recarregar(self: UserNavigate) -> None:
-        if self.user.back_history:
-            alvo = self.user.back_history[-1]
-            self.user.back_history.pop()
-            background_tasks.create(self.user.open(alvo, clear_forward_history=False),
-                                    name=f"reload {alvo}")  # fmt: skip
-
-    monkeypatch.setattr(UserNavigate, "reload", recarregar)
     return abertos
 
 
 class Andamento:
-    """Conta os cálculos em thread (run.io_bound) para esperar a tela assentar; com ``atraso``,
-    cada cálculo demora um pouco (simula a máquina lenta do usuário)."""
+    """Conta os cálculos em thread (run.io_bound) e as recargas da página (ui.navigate.reload)
+    para esperar a tela assentar; com ``atraso``, cada cálculo demora um pouco (simula a máquina
+    lenta do usuário)."""
 
     def __init__(self, monkeypatch: pytest.MonkeyPatch, atraso: float = 0.0) -> None:
         self.ativos = 0
+        self.recargas: list[asyncio.Task[Any]] = []
         self.trava = threading.Lock()
         self.atraso = atraso
         self.sorteio = random.Random(11)
         original = run.io_bound
+
+        # O reload da simulação tira o endereço do histórico e só o devolve quando a página
+        # reabre, em segundo plano. Um clique que navegasse nesse intervalo dava IndexError no
+        # NiceGUI de teste (back_history[-1] vazio): o assentar espera a página reabrir.
+        def recarregar(navegar: UserNavigate) -> None:
+            historico = navegar.user.back_history
+            # dois reloads sem esperar: o segundo não acha endereço e não faz nada (de propósito;
+            # o reload da NiceGUI levantaria IndexError)
+            if historico:
+                alvo = historico.pop()
+                reabrir = navegar.user.open(alvo, clear_forward_history=False)
+                self.recargas.append(background_tasks.create(reabrir, name=f"reload {alvo}"))
+
+        monkeypatch.setattr(UserNavigate, "reload", recarregar)
 
         async def contado(f: Any, *args: Any, **kwargs: Any) -> Any:
             espera = self.sorteio.uniform(0, self.atraso) if self.atraso else 0.0
@@ -165,14 +170,17 @@ class Andamento:
 
         monkeypatch.setattr(run, "io_bound", contado)
 
+    def _parado(self) -> bool:
+        return self.ativos == 0 and all(t.done() for t in self.recargas)
+
     async def assentar(self, folga: float = 0.15) -> None:
         for _ in range(600):
-            if self.ativos == 0:
+            if self._parado():
                 await asyncio.sleep(folga)
-                if self.ativos == 0:
+                if self._parado():
                     return
             await asyncio.sleep(0.05)
-        raise AssertionError("cálculos não terminaram em 30 s")
+        raise AssertionError("cálculos ou recargas da página não terminaram em 30 s")
 
 
 def _sem_rede(url: str) -> bytes:
@@ -326,6 +334,34 @@ async def test_valores_errados_em_todos_os_campos_e_cliques_em_todos_os_botoes(
             await _clicar_tudo(user, andamento, registro, f"{rota} [{valor[:12]!r}]", vistos)
     if rota not in SEM_CAMPOS_NEM_BOTOES:  # a tela foi mexida de fato, não só aberta
         assert len(registro.passos) > 2 * len(AMOSTRA), registro.passos[:5]
+    assert not registro.erros and not registro.avisos, str(registro)
+
+
+@pytest.mark.asyncio
+async def test_clique_que_navega_logo_depois_de_recarregar_a_pagina(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, registro: Registro,
+    sem_efeitos_externos: list[str],
+) -> None:  # fmt: skip
+    """O que deixava o teste acima instável em /inicio: "Voltar à padrão" recarrega a página e
+    "Concluir" navega logo em seguida. A página demora a reabrir (máquina carregada)."""
+    estado = _estado(criar(tmp_path / "dados"))
+    andamento = Andamento(monkeypatch)
+    abrir = User.open
+
+    async def abrir_devagar(user: User, path: str, *, clear_forward_history: bool = True) -> Any:
+        await asyncio.sleep(0.3)
+        return await abrir(user, path, clear_forward_history=clear_forward_history)
+
+    monkeypatch.setattr(User, "open", abrir_devagar)
+    async with user_simulation(lambda: montar(estado)) as user:
+        await user.open(INICIO.rota)
+        await andamento.assentar(0.05)
+        for nome in ("Voltar à padrão", "concluir"):
+            registro.onde = f"/inicio botão {nome!r}"
+            [botao] = [b for b in _da_tela(user, ui.button) if _marca(b) == nome]
+            UserInteraction(user, {botao}, None).click()
+            await andamento.assentar(0.05)
+    assert andamento.recargas, "o 'Voltar à padrão' não recarregou a página"
     assert not registro.erros and not registro.avisos, str(registro)
 
 
