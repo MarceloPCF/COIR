@@ -9,8 +9,8 @@ cabeçalhos) só libera o script desta página, pelo hash, e as duas conexões e
 
 import base64
 import hashlib
-import re
 import sys
+from html.parser import HTMLParser
 from pathlib import Path
 
 REPO, V2 = Path(sys.argv[1]), Path(sys.argv[2])
@@ -577,9 +577,39 @@ CSP = (
 )
 
 
+class _Scripts(HTMLParser):
+    """Conteúdo de cada <script> executável da página (o JSON-LD é dado e não roda)."""
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=False)
+        self.scripts: list[str] = []
+        self._partes: list[str] | None = None
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        tipo = (dict(attrs).get("type") or "").lower()
+        if tag == "script" and tipo in ("", "text/javascript", "module"):
+            self._partes = []
+
+    def handle_data(self, data: str) -> None:
+        if self._partes is not None:
+            self._partes.append(data)
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag == "script" and self._partes is not None:
+            self.scripts.append("".join(self._partes))
+            self._partes = None
+
+
+def scripts_da_pagina(pagina: str) -> list[str]:
+    leitor = _Scripts()
+    leitor.feed(pagina)
+    leitor.close()
+    return leitor.scripts
+
+
 def com_csp(pagina: str) -> str:
     """Preenche a CSP com o hash de cada script da página (o JSON-LD é dado, não roda)."""
-    scripts = re.findall(r"<script>(.*?)</script>", pagina, re.S)
+    scripts = scripts_da_pagina(pagina)
     hashes = " ".join(
         "'sha256-" + base64.b64encode(hashlib.sha256(s.encode("utf-8")).digest()).decode() + "'"
         for s in scripts

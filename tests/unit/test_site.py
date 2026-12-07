@@ -4,6 +4,7 @@ repositório, nos endereços de sempre, com todo link interno resolvendo."""
 import base64
 import hashlib
 import re
+from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
@@ -96,6 +97,36 @@ def test_cada_pagina_tem_um_endereco_so(tmp_path: Path) -> None:
     assert f"Sitemap: {SITE}sitemap.xml" in robots
 
 
+class _Scripts(HTMLParser):
+    """Conteúdo de cada <script> executável, lido como o navegador lê (o JSON-LD não roda)."""
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=False)
+        self.scripts: list[str] = []
+        self._partes: list[str] | None = None
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        tipo = (dict(attrs).get("type") or "").lower()
+        if tag == "script" and tipo in ("", "text/javascript", "module"):
+            self._partes = []
+
+    def handle_data(self, data: str) -> None:
+        if self._partes is not None:
+            self._partes.append(data)
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag == "script" and self._partes is not None:
+            self.scripts.append("".join(self._partes))
+            self._partes = None
+
+
+def scripts_da_pagina(pagina: str) -> list[str]:
+    leitor = _Scripts()
+    leitor.feed(pagina)
+    leitor.close()
+    return leitor.scripts
+
+
 def test_toda_pagina_tem_politica_de_seguranca(tmp_path: Path) -> None:
     """O GitHub Pages não manda cabeçalhos: a CSP e a política de referência vão no <meta>.
     Script só com o hash dele na CSP; página sem script não roda nenhum."""
@@ -108,7 +139,7 @@ def test_toda_pagina_tem_politica_de_seguranca(tmp_path: Path) -> None:
         assert len(csp) == 1, caminho
         assert "object-src 'none'" in csp[0] and "base-uri 'none'" in csp[0], caminho
         assert '<meta name="referrer" content="strict-origin-when-cross-origin">' in texto, caminho
-        scripts = re.findall(r"<script>(.*?)</script>", texto, re.S)
+        scripts = scripts_da_pagina(texto)
         if not scripts:
             assert "script-src 'none'" in csp[0], caminho
         for s in scripts:
