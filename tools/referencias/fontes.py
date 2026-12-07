@@ -41,6 +41,13 @@ TIPOS_FUNDO = ("FII", "FIAGRO", "ETF", "ETF-RF", "ETF-FII", "FI-INFRA", "FIP", "
 # como ganho líquido (IN RFB 1.585/2015 art. 32 §1º I a) e fica com o tipo FIP
 FIP_ALIQUOTA_ZERO = {"FIP IE": "FIP-IE", "FIP PD&I": "FIP-PDI", "FIP PDI": "FIP-PDI"}
 BCB_SELIC = "https://api.bcb.gov.br/dados/serie/bcdata.sgs.4390/dados?formato=json"
+# PTAX de fechamento do dólar (compra e venda) de cada dia útil de um período, pela API Olinda
+BCB_PTAX = (
+    "https://olinda.bcb.gov.br/olinda/servico/PTAX/versao/v1/odata/CotacaoDolarPeriodo("
+    "dataInicial=@dataInicial,dataFinalCotacao=@dataFinalCotacao)?@dataInicial='{inicio}'"
+    "&@dataFinalCotacao='{fim}'&$format=json&$select=cotacaoCompra,dataHoraCotacao"
+)
+DOLAR_DESDE = date(2007, 12, 1)  # a quinzena de dezembro de 2007 vale para janeiro de 2008
 CVM_FRE = "https://dados.cvm.gov.br/dados/CIA_ABERTA/DOC/FRE/DADOS/fre_cia_aberta_{ano}.zip"
 B3_COTAHIST = "https://bvmf.bmfbovespa.com.br/InstDados/SerHist/COTAHIST_A{ano}.ZIP"
 ANOS_FRE = range(2010, 2024)  # o FRE de 2024 em diante não tem mais a tabela de desdobramentos
@@ -272,6 +279,17 @@ def selic(obter: Baixar = baixar) -> list[Mapping[str, str]]:
     return cast(list[Mapping[str, str]], resposta)
 
 
+def dolar(ate: date, obter: Baixar = baixar) -> list[Mapping[str, object]]:
+    """PTAX de fechamento do dólar de cada dia útil de ``DOLAR_DESDE`` até ``ate`` (uma consulta
+    só, uns 5 mil dias). Lista vazia ou fora do formato falha alto."""
+    url = BCB_PTAX.format(inicio=f"{DOLAR_DESDE:%m-%d-%Y}", fim=f"{ate:%m-%d-%Y}")
+    resposta = _json(obter(url), "PTAX do dólar")
+    valores = resposta.get("value") if isinstance(resposta, dict) else None
+    if not isinstance(valores, list) or not valores:
+        raise GeracaoError("PTAX do dólar: resposta inesperada")
+    return cast(list[Mapping[str, object]], valores)
+
+
 def setores_cvm(obter: Baixar = baixar) -> list[dict[str, str]]:
     """Setor de atividade de cada companhia (``SETOR_ATIV`` do cadastro de companhias abertas da
     CVM). O cadastro é refeito todo dia útil: não vai para o cache. Sem nenhum setor, o formato
@@ -325,7 +343,7 @@ def coletar(dia: date, obter: Baixar = baixar, pausa: float = 0.2,
     lista_fundos, falhas_fundos = fundos(obter, pausa)
     nomes, falhas_nomes = nomes_recentes(dia, sufixos, obter)
     return Coleta(data=dia, instrumentos=bruto, empresas=companhias, eventos=por_emissor,
-                  selic=selic(obter),
+                  selic=selic(obter), dolar=dolar(dia, obter),
                   sem_resposta=tuple(falhas + falhas_historico + falhas_fundos + falhas_nomes),
                   fundos=lista_fundos, historico=por_historico, nomes=nomes)  # fmt: skip
 

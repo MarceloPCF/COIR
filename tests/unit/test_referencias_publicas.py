@@ -92,6 +92,57 @@ def test_comando_selic_so_toca_a_selic(tmp_path: Path, monkeypatch: pytest.Monke
     assert sorted(p.name for p in tmp_path.iterdir()) == ["pacote.json", "selic_mensal.csv"]
 
 
+def _ptax(*dias: tuple[str, str]) -> list[dict[str, object]]:
+    return [{"cotacaoCompra": float(c), "dataHoraCotacao": f"{d} 13:09:27.123"} for d, c in dias]
+
+
+PTAX = _ptax(("2025-09-12", "5.4321"), ("2025-09-15", "5.3365"), ("2025-09-16", "5.3001"),
+             ("2025-10-15", "5.4512"), ("2025-11-14", "5.3010"),
+             ("2025-11-17", "5.2900"))  # fmt: skip
+
+
+def test_dolar_da_quinzena_pelo_mes_do_recebimento() -> None:
+    """RIR/2018 art. 119: dólar de compra do último dia útil da 1ª quinzena do mês anterior ao
+    recebimento. 15/11/2025 foi sábado: vale a sexta, 14/11. A quinzena que fecha no dia da coleta
+    ainda não entra (a PTAX do dia sai à tarde)."""
+    assert gerar.ler_dolar(PTAX, date(2025, 11, 20)) == {
+        "2025-10": ("2025-09-15", "5.3365"),
+        "2025-11": ("2025-10-15", "5.4512"),
+        "2025-12": ("2025-11-14", "5.3010"),  # a PTAX tem 4 casas
+    }
+    assert "2025-11" not in gerar.ler_dolar(PTAX, date(2025, 10, 15))
+    with pytest.raises(GeracaoError, match="cotação inválida"):
+        gerar.ler_dolar(_ptax(("2025-09-15", "0")), date(2025, 10, 1))
+
+
+def test_juntar_dolar_revisa_e_nunca_apaga() -> None:
+    resumo = gerar.Resumo()
+    anteriores = [{"mes": "2025-09", "data": "2025-08-15", "compra": "5.4000"},
+                  {"mes": "2025-10", "data": "2025-09-15", "compra": "5.3000"}]  # fmt: skip
+    linhas = gerar.juntar_dolar(anteriores, gerar.ler_dolar(PTAX, date(2025, 10, 20)), resumo)
+    assert linhas == [{"mes": "2025-09", "data": "2025-08-15", "compra": "5.4000"},
+                      {"mes": "2025-10", "data": "2025-09-15", "compra": "5.3365"},
+                      {"mes": "2025-11", "data": "2025-10-15", "compra": "5.4512"}]  # fmt: skip
+    assert resumo.dolar_novo == ["2025-10: 5.3365 de 2025-09-15 (era 5.3000 de 2025-09-15)",
+                                 "2025-11: 5.4512 de 2025-10-15"]  # fmt: skip
+
+
+def test_comando_dolar_so_toca_o_dolar(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """``dolar`` regrava só ``dolar_quinzena.csv`` e a lista de arquivos do pacote, sem mudar
+    a data."""
+    from tools.referencias.__main__ import main
+
+    monkeypatch.setattr(fontes, "dolar", lambda _ate: PTAX)  # pyright: ignore[reportUnknownLambdaType]
+    pacote = '{"formato": 3, "data": "2025-09-01"}\n'
+    (tmp_path / "pacote.json").write_text(pacote, encoding="utf-8")
+    assert main(["dolar", "--data", "2025-10-20", "--pasta", str(tmp_path)]) == 0
+    assert _linhas((tmp_path / "dolar_quinzena.csv").read_text(encoding="utf-8")) == [
+        "2025-10,2025-09-15,5.3365", "2025-11,2025-10-15,5.4512"]  # fmt: skip
+    assert (
+        json.loads((tmp_path / "pacote.json").read_text(encoding="utf-8"))["data"] == "2025-09-01"
+    )
+
+
 def test_reprocessar_e_deterministico_e_nao_apaga_historico(tmp_path: Path) -> None:
     arquivos, _ = gerar.gerar(tmp_path, _coleta())
     gerar.gravar(tmp_path, arquivos)

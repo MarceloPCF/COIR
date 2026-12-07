@@ -154,6 +154,30 @@ class IsencaoPME(Modelo):
         return self.aquisicao_desde <= dia <= self.aquisicao_ate
 
 
+class FaixaMensal(Modelo):
+    """Faixa da tabela progressiva mensal do IRPF (Lei 11.482/2007 art. 1º), vigente de ``inicio``
+    a ``fim`` (inclusivos; None = em aberto): até ``ate`` (None = acima da faixa anterior), a
+    ``aliquota`` com a ``parcela`` a deduzir."""
+
+    inicio: date
+    fim: date | None = None
+    ate: Decimal | None = None
+    aliquota: Decimal
+    parcela: Decimal
+    fonte: str = ""
+
+    def vigente(self, dia: date) -> bool:
+        return self.inicio <= dia and (self.fim is None or dia <= self.fim)
+
+
+class CotacaoDolar(Modelo):
+    """Dólar de compra (PTAX do BCB) do último dia útil da primeira quinzena do mês anterior ao
+    recebimento: a conversão do rendimento do exterior (RIR/2018 art. 119)."""
+
+    data: date
+    compra: Decimal
+
+
 class ReferenciasFiscais(Modelo):
     parametros: ParametrosFiscais
     tipos: TiposAtivo
@@ -162,3 +186,12 @@ class ReferenciasFiscais(Modelo):
     # Selic acumulada no mês (% a.m.), por (ano, mês): juros de mora da DARF (Lei 9.430/1996
     # art. 61 §3º e art. 5º §3º). data/selic_mensal.csv, só meses completos (BCB, SGS 4390).
     selic: dict[tuple[int, int], Decimal] = {}
+    # tabela progressiva mensal (data/irpf_tabela_mensal.csv): carnê-leão do dividendo de BDR
+    tabela_mensal: tuple[FaixaMensal, ...] = ()
+    # dólar da quinzena por (ano, mês) do recebimento (data/dolar_quinzena.csv, BCB)
+    dolar: dict[tuple[int, int], CotacaoDolar] = {}
+
+    def faixas(self, dia: date) -> list[FaixaMensal]:
+        """Faixas da tabela mensal vigente em ``dia``, da isenta à última; [] sem tabela."""
+        return sorted((f for f in self.tabela_mensal if f.vigente(dia)),
+                      key=lambda f: (f.ate is None, f.ate or 0))  # fmt: skip

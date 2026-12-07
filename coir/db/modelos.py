@@ -295,6 +295,36 @@ class FundoNaoIsento(Base):
     registrado_em: Mapped[datetime]
 
 
+class InformeBdr(Base):
+    """Dados do informe do banco depositário para um dividendo de BDR (o carnê-leão é sobre o
+    bruto; a B3 só traz o líquido). ``chave``: a da linha em ``movimentacao_b3``."""
+
+    __tablename__ = "informe_bdr"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    titular_id: Mapped[int] = mapped_column(ForeignKey("titular.id"))
+    chave: Mapped[str] = mapped_column(String(64), unique=True)
+    bruto_usd: Mapped[Decimal]
+    imposto_usd: Mapped[Decimal]
+    compensa: Mapped[bool]  # país da fonte com acordo ou reciprocidade
+    registrado_em: Mapped[datetime]
+
+
+class CarneLeaoOutros(Base):
+    """Outros rendimentos do carnê-leão no mês (aluguel, pensão, trabalho sem vínculo...),
+    informados pelo usuário para a DARF 0190 do mês sair com o total."""
+
+    __tablename__ = "carne_leao_outros"
+    __table_args__ = (UniqueConstraint("titular_id", "ano", "mes"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    titular_id: Mapped[int] = mapped_column(ForeignKey("titular.id"))
+    ano: Mapped[int]
+    mes: Mapped[int]
+    valor: Mapped[Decimal]
+    registrado_em: Mapped[datetime]
+
+
 class PrejuizoInicial(Base):
     """Prejuízo a compensar em 31/12 de ``ano`` informado pelo usuário que começa sem o histórico
     de notas (um por titular): comum, day trade e FII, positivos (ficha de dezembro da DIRPF)."""
@@ -326,17 +356,25 @@ class IrpfLancado(Base):
     marcado_em: Mapped[datetime]
 
 
+DARF_RENDA_VARIAVEL = "6015"
+DARF_CARNE_LEAO = "0190"
+
+
 class DarfPagamento(Base):
     """Pagamento de uma DARF (fato lançado pelo usuário): competência, data e valor pagos e o
-    comprovante guardado em ``<dados>/comprovantes/`` (nome sem CPF)."""
+    comprovante guardado em ``<dados>/comprovantes/`` (nome sem CPF). ``codigo`` diz de qual DARF
+    é o pagamento: ``DARF_RENDA_VARIAVEL`` ou ``DARF_CARNE_LEAO``. É uma chave fixa (o código de
+    receita quando a tabela foi criada): o código impresso no documento vem do parâmetro vigente
+    (``darf_codigo``, ``carne_leao_darf_codigo``), e um código novo da Receita não muda a chave."""
 
     __tablename__ = "darf_pagamento"
-    __table_args__ = (UniqueConstraint("titular_id", "ano", "mes"),)
+    __table_args__ = (UniqueConstraint("titular_id", "ano", "mes", "codigo"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
     titular_id: Mapped[int] = mapped_column(ForeignKey("titular.id"))
     ano: Mapped[int]  # competência (mês de apuração)
     mes: Mapped[int]
+    codigo: Mapped[str] = mapped_column(String(4), server_default=DARF_RENDA_VARIAVEL)
     data_pagamento: Mapped[date]
     valor_pago: Mapped[Decimal]
     comprovante: Mapped[str | None] = mapped_column(Text)  # caminho relativo à pasta de dados

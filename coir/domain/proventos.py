@@ -33,7 +33,11 @@ class TipoProvento(StrEnum):
     # ETF de renda fixa: exclusiva na fonte na distribuição (Lei 13.043/2014 art. 2º §4º; IN RFB
     # 1.585/2015 arts. 29 III e 30 II); ficha exclusiva 06 pelo líquido
     RENDIMENTO_ETF_RF = "RENDIMENTO_ETF_RF"
-    FORA_DO_ESCOPO = "FORA_DO_ESCOPO"  # BDR, ETF antes de 2024, rendimento em ação: só aviso
+    # dividendo de BDR: rendimento de fonte no exterior, carnê-leão no mês e declaração anual
+    # (AD SRF 25/2000 item 2 I; Lei 7.713/1988 art. 8º); o valor é o líquido creditado pela B3, o
+    # bruto vem do informe do depositário (coir.engine.carne_leao)
+    DIVIDENDO_BDR = "DIVIDENDO_BDR"
+    FORA_DO_ESCOPO = "FORA_DO_ESCOPO"  # ETF antes de 2024, rendimento em ação: só aviso
 
 
 class MotivoNaoIsento(StrEnum):

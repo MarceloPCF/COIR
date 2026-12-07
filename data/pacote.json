@@ -19,6 +19,7 @@
   "bcb": {
    "licenca": "ODbL-1.0",
    "arquivos": [
+    "dolar_quinzena.csv",
     "selic_mensal.csv"
    ]
   },
@@ -54,6 +55,7 @@
    "arquivos": [
     "feriados.csv",
     "irpf",
+    "irpf_tabela_mensal.csv",
     "isencao_pme.csv",
     "parametros_fiscais.csv",
     "vencimentos_opcoes.csv"

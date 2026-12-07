@@ -10,29 +10,38 @@ O que cada norma diz (vigência, artigos, pontos em aberto) está na base normat
 |---|---|---|
 | LC 224/2025 | 8 | [lc-224-2025.md](normas/lc-224-2025.md) |
 | LC 236/2026 | 2 | [lc-236-2026.md](normas/lc-236-2026.md) |
+| Lei 4.862/1965 | 2 | — |
 | Lei 6.404/1976 | 11 | [lei-6404-1976.md](normas/lei-6404-1976.md) |
-| Lei 7.713/1988 | 16 | [lei-7713-1988.md](normas/lei-7713-1988.md) |
+| Lei 7.713/1988 | 23 | [lei-7713-1988.md](normas/lei-7713-1988.md) |
 | Lei 8.668/1993 | 10 | [lei-8668-1993.md](normas/lei-8668-1993.md) |
 | Lei 8.981/1995 | 14 | [lei-8981-1995.md](normas/lei-8981-1995.md) |
 | Lei 9.249/1995 | 24 | [lei-9249-1995.md](normas/lei-9249-1995.md) |
-| Lei 9.250/1995 | 10 | [lei-9250-1995.md](normas/lei-9250-1995.md) |
-| Lei 9.430/1996 | 20 | [lei-9430-1996.md](normas/lei-9430-1996.md) |
+| Lei 9.250/1995 | 24 | [lei-9250-1995.md](normas/lei-9250-1995.md) |
+| Lei 9.430/1996 | 27 | [lei-9430-1996.md](normas/lei-9430-1996.md) |
 | Lei 9.779/1999 | 2 | [lei-9779-1999.md](normas/lei-9779-1999.md) |
 | Lei 9.959/2000 | 8 | [lei-9959-2000.md](normas/lei-9959-2000.md) |
-| Lei 11.033/2004 | 55 | [lei-11033-2004.md](normas/lei-11033-2004.md) |
+| Lei 11.033/2004 | 56 | [lei-11033-2004.md](normas/lei-11033-2004.md) |
 | Lei 11.051/2004 | 5 | [lei-11051-2004.md](normas/lei-11051-2004.md) |
 | Lei 11.196/2005 | 1 | [lei-11196-2005.md](normas/lei-11196-2005.md) |
 | Lei 11.312/2006 | 6 | — |
 | Lei 11.478/2007 | 8 | [lei-11478-2007.md](normas/lei-11478-2007.md) |
+| Lei 11.482/2007 | 15 | [lei-11482-2007.md](normas/lei-11482-2007.md) |
+| Lei 11.945/2009 | 1 | — |
 | Lei 12.350/2010 | 1 | [lei-12350-2010.md](normas/lei-12350-2010.md) |
 | Lei 12.431/2011 | 11 | [lei-12431-2011.md](normas/lei-12431-2011.md) |
+| Lei 12.469/2011 | 4 | — |
 | Lei 13.043/2014 | 40 | [lei-13043-2014.md](normas/lei-13043-2014.md) |
+| Lei 13.149/2015 | 2 | — |
 | Lei 14.130/2021 | 7 | [lei-14130-2021.md](normas/lei-14130-2021.md) |
-| Lei 14.754/2023 | 20 | [lei-14754-2023.md](normas/lei-14754-2023.md) |
+| Lei 14.663/2023 | 2 | — |
+| Lei 14.754/2023 | 23 | [lei-14754-2023.md](normas/lei-14754-2023.md) |
+| Lei 14.848/2024 | 1 | — |
+| Lei 15.191/2025 | 1 | — |
 | Lei 15.265/2025 | 22 | [lei-15265-2025.md](normas/lei-15265-2025.md) |
-| Lei 15.270/2025 | 17 | [lei-15270-2025.md](normas/lei-15270-2025.md) |
+| Lei 15.270/2025 | 26 | [lei-15270-2025.md](normas/lei-15270-2025.md) |
 | MP 497/2010 | 3 | [mp-497-2010.md](normas/mp-497-2010.md) |
 | IN RFB 1.022/2010 | 5 | [in-rfb-1022-2010.md](normas/in-rfb-1022-2010.md) |
+| IN RFB 1.500/2014 | 6 | [in-rfb-1500-2014.md](normas/in-rfb-1500-2014.md) |
 | IN RFB 1.585/2015 | 161 | [in-rfb-1585-2015.md](normas/in-rfb-1585-2015.md) |
 | IN RFB 1.700/2017 | 2 | [in-rfb-1700-2017.md](normas/in-rfb-1700-2017.md) |
 | IN RFB 1.916/2019 | 1 | [in-rfb-1916-2019.md](normas/in-rfb-1916-2019.md) |
@@ -51,16 +60,17 @@ O que cada norma diz (vigência, artigos, pontos em aberto) está na base normat
 | SC Cosit 227/2018 | 3 | [sc-cosit-227-2018.md](normas/sc-cosit-227-2018.md) |
 | P&R IRPF | 2 | [pr-irpf.md](normas/pr-irpf.md) |
 | P&R IRPF 2022 | 2 | [pr-irpf.md](normas/pr-irpf.md) |
-| P&R IRPF 2026 | 28 | [pr-irpf.md](normas/pr-irpf.md) |
+| P&R IRPF 2026 | 32 | [pr-irpf.md](normas/pr-irpf.md) |
 | Manual MIR | 4 | [manual-mir.md](normas/manual-mir.md) |
 | Manual MIR 2026 | 3 | [manual-mir.md](normas/manual-mir.md) |
 | Programa IRPF | 15 | — |
 | CTN | 10 | [lei-5172-1966-ctn.md](normas/lei-5172-1966-ctn.md) |
 | Súmula STJ 360 | 1 | — |
 | REsp 1.149.022/SP | 1 | — |
-| RIR/2018 | 12 | [decreto-9580-2018-rir.md](normas/decreto-9580-2018-rir.md) |
+| RIR/2018 | 16 | [decreto-9580-2018-rir.md](normas/decreto-9580-2018-rir.md) |
 | Instrução Normativa SRF 25/2001 | 6 | — |
 | Instrução Normativa SRF 41/1998 | 5 | [in-srf-41-1998.md](normas/in-srf-41-1998.md) |
+| Instrução Normativa SRF 208/2002 | 6 | [in-srf-208-2002.md](normas/in-srf-208-2002.md) |
 
 ## Fontes dos dados públicos (pacote de referências)
 
@@ -83,6 +93,7 @@ fonte (`data/eventos_cvm.csv` e `data/eventos_b3.csv`), e cada linha diz de onde
 | CVM, informe mensal de FII (tabela `geral`) e de Fiagro | `https://dados.cvm.gov.br/dados/FII/DOC/INF_MENSAL/DADOS/inf_mensal_fii_AAAA.zip` (2016 em diante) e `https://dados.cvm.gov.br/dados/FIAGRO/DOC/INF_MENSAL/DADOS/inf_mensal_fiagro_AAAAMM.zip` (últimos doze meses) | CNPJ, nome e ISIN da cota de cada fundo negociado em bolsa. O ISIN é declarado pelo fundo: o que dois fundos declararam fica de fora. | `python -m tools.referencias cvm` → `fundos_cvm.csv` |
 | CVM, cadastro de companhias abertas, campo `SETOR_ATIV` (setor de atividade) | `https://dados.cvm.gov.br/dados/CIA_ABERTA/CAD/DADOS/cad_cia_aberta.csv` (atualizado todo dia útil) | Setor de atividade de cada companhia, por CNPJ, com o texto da CVM. Vale o registro ativo; entre registros da mesma situação, o mais recente. A rosca da Carteira mostra o setor num grupo curto do COIR (`setores_grupos.csv`, curadoria); a classificação setorial da bolsa não é usada. | `python -m tools.referencias setores` → `setores_cvm.csv` |
 | Banco Central, série 4390 (Selic mensal) | `https://api.bcb.gov.br/dados/serie/bcdata.sgs.4390/dados?formato=json` | Taxa Selic de cada mês encerrado. | `selic_mensal.csv` |
+| Banco Central, PTAX (API Olinda, `CotacaoDolarPeriodo`) | `https://olinda.bcb.gov.br/olinda/servico/PTAX/versao/v1/odata/CotacaoDolarPeriodo(...)` (uma consulta desde 01/12/2007) | Dólar de compra de cada dia útil; fica o do último dia útil até o dia 15 de cada mês, para o recebimento do mês seguinte (dividendo de BDR no carnê-leão). | `python -m tools.referencias dolar` → `dolar_quinzena.csv` |
 
 Regras da combinação (`tools/referencias/gerar.py`, `historico.py`):
 
@@ -229,6 +240,11 @@ Licenças e atribuição (`data/LICENCA_DADOS.md` acompanha as tabelas):
 - `docs/regras-fiscais.md` — DARF paga em atraso: multa de mora: o COIR calcula como o Sicalc. A LC 236/2026 (vigor na publicação; 04/09/2026) deu ao art. 138 a
 - `docs/regras-fiscais.md` — Critérios do COIR: 1. Multa de mora depois da LC 236/2026: mantida como o Sicalc (ver a seção da DARF).
 
+## Lei 4.862/1965
+
+- `tests/fiscal_cases/test_bdr_carne_leao.py` — test_dois_informes_no_mes_um_sem_acordo: …240, compensa) + US$ 200 de país sem acordo (retido 60, não compensa; Lei 9.250/1995 art. 12 VI e Lei 4.862/1965 art. 5º). Rendimento 1.000 x 5,2695 = 5.269,50; x 27,5% - 869,36 = 579,75. Exterior compensável…
+- `tests/fiscal_cases/test_bdr_carne_leao.py` — test_pais_sem_acordo_nao_compensa: Imposto de país sem acordo nem reciprocidade não se compensa (Lei 9.250/1995 art. 12 VI; Lei 4.862/1965 art. 5º; IN SRF 208/2002 art. 16 §1º): o carnê-leão de 06/2021 (312,38) vai inteiro para a DARF.
+
 ## Lei 6.404/1976
 
 - `data/parametros_fiscais.csv` — direito_vencido_data: IN RFB 1.585/2015 art. 60 §3º (analogia: perda na data do vencimento); Lei 6.404 art. 171 §4º (prazo decadencial): o direito comprado não exercido vira perda no fim do prazo de subscrição do pacote da B3, ou na data da baixa na B3 sem ele; alternativa baixa_b3 (critério do COIR)
@@ -245,19 +261,26 @@ Licenças e atribuição (`data/LICENCA_DADOS.md` acompanha as tabelas):
 
 ## Lei 7.713/1988
 
+- `coir/engine/carne_leao.py` — módulo: …carnê-leão no mês do recebimento e declaração anual em todos os anos (AD SRF 25/2000 item 2 I; Lei 7.713/1988 art. 8º; IN RFB 1.500/2014 art. 53 II). Desde 2024 continua: a Lei 14.754/2023 só alcança…
 - `coir/engine/movimentos/eventos.py` — _acima_do_custo: …= ganho_capital): ganho de capital fora de bolsa, no GCAP, no mês do crédito do dinheiro (Lei 7.713/1988 art. 3º; IN 1.585 art. 58 §8º; SC Cosit 37/2020 por analogia); com isolar, o ativo sai do cálculo.…
 - `coir/engine/movimentos/eventos.py` — _dividendo_em_bens: …pago, e a norma manda usar o valor corrente na data da aquisição (IN RFB 1.585/2015 art. 58 §3º IV; Lei 7.713/1988 art. 16 V); o COIR fica com o menor entre o atribuído e o corrente (parâmetro…
 - `coir/engine/movimentos/eventos.py` — _exercicio_direito: …sem resultado, e o recibo (ou a ação) subscrito entra pelo valor pago mais o custo dos direitos usados (Lei 7.713/1988 art. 16 caput e §2º; IN RFB 1.585/2015 art. 58 caput; art. 60 II a e §1º, por analogia com a opção…
 - `coir/engine/proventos.py` — módulo: …só alcança PJ tributada no País); é rendimento do exterior, sujeito ao carnê-leão pela leitura literal (Lei 7.713/1988 art. 8º; a Lei 14.754/2023 art. 3º §1º I só alcança operações fora do País). O COIR não calcula…
+- `data/irpf/2025.yaml` — pf_exterior: Programa IRPF, ficha Rendimentos Tributáveis Recebidos de PF/Exterior (pelo titular), coluna Exterior no mês do recebimento e coluna Carnê-Leão (DARF pago, código 0190, só o principal); P&R IRPF 2026 perguntas 130 e 271; Lei 7.713/1988 art. 8º; AD SRF 25/2000 item 2 I (dividendo de BDR); critério do COIR
+- `data/irpf/2026.yaml` — pf_exterior: Programa IRPF, ficha Rendimentos Tributáveis Recebidos de PF/Exterior (pelo titular), coluna Exterior no mês do recebimento e coluna Carnê-Leão (DARF pago, código 0190, só o principal); P&R IRPF 2026 perguntas 130 e 271; Lei 7.713/1988 art. 8º; AD SRF 25/2000 item 2 I (dividendo de BDR); critério do COIR
+- `data/irpf/2027.yaml` — pf_exterior: Programa IRPF, ficha Rendimentos Tributáveis Recebidos de PF/Exterior (pelo titular), coluna Exterior no mês do recebimento e coluna Carnê-Leão (DARF pago, código 0190, só o principal); P&R IRPF 2026 perguntas 130 e 271; Lei 7.713/1988 art. 8º; AD SRF 25/2000 item 2 I (dividendo de BDR); critério do COIR
+- `data/parametros_fiscais.csv` — bdr_dividendo_regime: AD SRF 25/2000 item 2 I; Lei 7.713/1988 art. 8º; IN RFB 1.500/2014 art. 53 II: dividendo de BDR é rendimento de fonte no exterior, no carnê-leão e na declaração; desde 2024 continua (a Lei 14.754/2023 só alcança operações fora do País, art. 3º §1º I, e põe o BDR no País, art. 21 I d; confiança média)
 - `data/parametros_fiscais.csv` — custo_dividendo_em_bens: Lei 9.249/1995 art. 10 (o dividendo é isento pelo valor atribuído no aviso). Custo do bem recebido: o valor atribuído ou, quando menor, o valor corrente na data da entrega (IN RFB 1.585/2015 art. 58 §3º IV; Lei 7.713/1988 art. 16 V); critério do COIR, conservador. Alternativa: valor_atribuido
 - `data/parametros_fiscais.csv` — restituicao_capital_acima_do_custo: IN RFB 1.585/2015 art. 58 §8º (a restituição em dinheiro reduz o custo das ações); o que passar do custo não vira custo negativo: custo e PM a zero, e o excedente é ganho de capital fora de bolsa, no GCAP, no mês do crédito do dinheiro, fora da apuração mensal (Lei 7.713/1988 art. 3º §§2º a 4º; SC Cosit 37/2020 e 131/2016, por analogia; critério do COIR, sem norma expressa). Ação e unit. Alternativa: isolar (o ativo sai do cálculo, como até a 3.1.4)
-- `docs/regras-fiscais.md` — Proventos: …no País). É rendimento do exterior, sujeito ao carnê-leão e ao ajuste anual pela leitura literal (Lei 7.713/1988 art. 8º; a Lei 14.754/2023 art. 3º §1º I só alcança operações fora do País). O COIR só lista, com…
+- `docs/regras-fiscais.md` — Proventos: (Lei 7.713 art. 3º caput: "sem qualquer dedução"). A B3 só traz o líquido em R$: o COIR pede o bruto
+- `docs/regras-fiscais.md` — Proventos: …no exterior (AD SRF 25/2000 item 2 I), sujeito ao carnê-leão no mês do recebimento e ao ajuste anual (Lei 7.713/1988 arts. 3º e 8º; IN RFB 1.500/2014 art. 53 II, "lucros e dividendos"; IN SRF 208/2002 art. 16). Até…
 - `docs/regras-fiscais.md` — Proventos: …o custo é o valor atribuído ou, quando menor, o valor corrente na entrega (IN 1.585 art. 58 §3º IV; Lei 7.713/1988 art. 16 V), com aviso: Critério do COIR, conservador (parâmetro `custo_dividendo_em_bens`;…
 - `docs/regras-fiscais.md` — R22: …janela usa a Subscrição simples, que marca o lote isento (critério conservador: nunca reduz imposto) | Lei 7.713/1988 art. 16 caput, §2º e §4º; IN RFB 1.585/2015 art. 58 caput, §§4º, 6º e 7º, e art. 60 II a e §1º…
+- `tests/fiscal_cases/test_bdr_carne_leao.py` — módulo: …PTAX reais do BCB). Os casos estão em ``bdr_carne_leao_casos.yaml``. Fontes: AD SRF 25/2000 item 2 I e Lei 7.713/1988 arts. 3º e 8º (rendimento do exterior, bruto, no carnê-leão); IN RFB 1.500/2014 art. 53 II e §1º;…
 - `tests/fiscal_cases/test_direito_exercido.py` — módulo: …do crédito. - Custo das ações subscritas = preço de subscrição pago + custo médio dos direitos usados (Lei 7.713/1988 art. 16 caput e §2º; IN RFB 1.585/2015 art. 58 caput; art. 60 II a e §1º, por analogia com a opção…
 - `tests/fiscal_cases/test_petz_auau.py` — módulo: …pela companhia: 0,71 / 4,39 = 16,17312073%. - O resgate da PN é alienação: dinheiro menos o custo da PN (Lei 7.713/1988 art. 3º §3º; SC Cosit 37/2020, CETIP/BM&FBOVESPA, com a mesma estrutura de ON + PN resgatável).…
 - `tests/fiscal_cases/test_proventos_etf_bdr_bens.py` — módulo: …art. 10 só alcança PJ tributada no País); rendimento do exterior, carnê-leão pela leitura literal (Lei 7.713/1988 art. 8º; a Lei 14.754/2023 art. 3º §1º I só alcança operações fora do País). Só aviso, sem…
-- `tests/fiscal_cases/test_proventos_etf_bdr_bens.py` — test_dividendo_de_bdr_so_avisa_com_a_leitura_do_carne_leao: Lei 9.249/1995 art. 10 (só PJ tributada no País); Lei 7.713/1988 art. 8º. O COIR não calcula: faltam o imposto retido no exterior e a tabela progressiva.
+- `tests/fiscal_cases/test_proventos_etf_bdr_bens.py` — test_dividendo_de_bdr_vai_ao_carne_leao_pelo_informe_do_depositario: Lei 9.249/1995 art. 10 (só PJ tributada no País); AD SRF 25/2000 item 2 I; Lei 7.713/1988 art. 8º. O valor da B3 é o líquido: o bruto vem do informe do depositário (critério do COIR); o…
 - `tests/fiscal_cases/test_proventos_etf_bdr_bens.py` — test_dividendo_em_bens_fica_pelo_valor_de_mercado_quando_menor_com_aviso: Leitura conservadora (IN RFB 1.585/2015 art. 58 §3º IV; Lei 7.713/1988 art. 16 V): mercado na entrega 1.900,00, abaixo do atribuído: custo 1.900,00. Venda por 2.200,00:…
 - `tests/fiscal_cases/test_raiz55.py` — módulo: …e primeiro de RAIZ55 em 03/11/2026. Nada muda na quantidade nem nos direitos. Regra: não há alienação (Lei 7.713/1988 art. 3º §3º), e o custo e a quantidade continuam os mesmos. Na nota, a quantidade é a de ações e o…
 - `tests/fiscal_cases/test_restituicao_acima_do_custo.py` — módulo: …reduz o custo (IN RFB 1.585/2015 art. 58 §8º). O que passar do custo não vira custo negativo (Lei 7.713/1988 art. 16; RIR/2018 art. 141 §2º): custo e PM a zero, e o excedente é ganho de capital fora de bolsa…
@@ -307,7 +330,7 @@ Licenças e atribuição (`data/LICENCA_DADOS.md` acompanha as tabelas):
 - `data/parametros_fiscais.csv` — custo_dividendo_em_bens: Lei 9.249/1995 art. 10 (o dividendo é isento pelo valor atribuído no aviso). Custo do bem recebido: o valor atribuído ou, quando menor, o valor corrente na data da entrega (IN RFB 1.585/2015 art. 58 §3º IV; Lei 7.713/1988 art. 16 V); critério do COIR, conservador. Alternativa: valor_atribuido
 - `docs/regras-fiscais.md` — Declaração anual: como crédito contra a companhia (IN SRF 41/1998 art. 3º e parágrafo único; Lei 9.249/1995 art.
 - `docs/regras-fiscais.md` — Oferta pública (IPO e follow-on; critério do COIR): com o custo por ação lido do comunicado da companhia na CVM (`cvm_ipe`), mostrado antes de lançar (Lei 9.249
-- `docs/regras-fiscais.md` — Proventos: Dividendo de BDR: não é isento (a Lei 9.249/1995 art. 10 só alcança lucros de pessoa jurídica tributada no País). É rendimento do exterior, sujeito…
+- `docs/regras-fiscais.md` — Proventos: Dividendo de BDR: não é isento (a Lei 9.249/1995 art. 10 só alcança lucros de pessoa jurídica tributada no País). É rendimento de fonte no exterior…
 - `docs/regras-fiscais.md` — Proventos: Dividendo de ação ou unit: isento (Lei 9.249/1995 art. 10), código 09.
 - `docs/regras-fiscais.md` — Proventos: …na tela Eventos. O valor atribuído no aviso aos acionistas é rendimento isento da companhia que pagou (Lei 9.249/1995 art. 10; linha 09), fora da apuração mensal. O bem entra na posição na data da entrega; o custo é…
 - `tests/fiscal_cases/test_casos_fiscais.py` — test_bonificacao_ajusta_a_quantidade_da_serie_sem_custo: R8 (Lei 9.249/1995 art. 10 §1º e IN RFB 1.585/2015 art. 58: o custo atribuído da bonificação vai para as ações) e…
@@ -316,17 +339,31 @@ Licenças e atribuição (`data/LICENCA_DADOS.md` acompanha as tabelas):
 - `tests/fiscal_cases/test_proventos.py` — módulo: Proventos a partir da movimentação da B3. Fontes: Lei 9.249/1995 arts. 9º e 10 (JCP exclusivo; dividendos isentos); LC 224/2025 art. 8º e art. 14 III (JCP a 17,5%…
 - `tests/fiscal_cases/test_proventos.py` — test_jcp_creditado_no_ano_anterior_com_a_mesma_aliquota: …B3 ou informe), declarado em 2024 e a receber em 31/12/2024 (IN SRF 41/1998 art. 3º e parágrafo único; Lei 9.249/1995 art. 9º §2º).
 - `tests/fiscal_cases/test_proventos_etf_bdr_bens.py` — módulo: …IN RFB 1.585/2015 arts. 29 III e 30 II): exclusiva 06, pelo líquido. - Dividendo de BDR: não é isento (a Lei 9.249/1995 art. 10 só alcança PJ tributada no País); rendimento do exterior, carnê-leão pela leitura literal…
-- `tests/fiscal_cases/test_proventos_etf_bdr_bens.py` — test_dividendo_de_bdr_so_avisa_com_a_leitura_do_carne_leao: Lei 9.249/1995 art. 10 (só PJ tributada no País); Lei 7.713/1988 art. 8º. O COIR não calcula: faltam o imposto retido no exterior e a tabela progressiva.
+- `tests/fiscal_cases/test_proventos_etf_bdr_bens.py` — test_dividendo_de_bdr_vai_ao_carne_leao_pelo_informe_do_depositario: Lei 9.249/1995 art. 10 (só PJ tributada no País); AD SRF 25/2000 item 2 I; Lei 7.713/1988 art. 8º. O valor da B3…
 - `tests/fiscal_cases/test_proventos_etf_bdr_bens.py` — test_dividendo_em_bens_nao_entra_na_apuracao_do_mes_da_entrega: O dividendo é rendimento isento (Lei 9.249/1995 art. 10): sem resultado, sem venda no limite de R$ 20 mil e sem imposto em junho.
 
 ## Lei 9.250/1995
 
+- `coir/engine/carne_leao.py` — módulo: …do mês do recebimento (Lei 11.482/2007 art. 1º), desde 05/2023 com o desconto simplificado mensal (Lei 9.250/1995 art. 4º §2º; IN 1.500 art. 56 §3º) e desde 2026 com a redução da Lei 15.270/2025 (Lei 9.250 art.…
+- `coir/engine/carne_leao.py` — reducao_mensal: Redução da Lei 9.250/1995 art. 3º-A (Lei 15.270/2025) sobre o rendimento tributável do mês, limitada ao imposto da tabela (§1º); zero fora da vigência.
 - `coir/engine/obrigatoriedade.py` — aviso_irpf_minimo: Total informativo dos ganhos líquidos em bolsa que entram na base do IR mínimo (Lei 9.250/1995 art. 16-A §1º I, incluído pela Lei 15.270/2025, desde o ano-calendário 2026): os ganhos tributados…
 - `coir/engine/obrigatoriedade.py` — módulo: Avisos da declaração anual: obrigatoriedade pelos dados de bolsa e total informativo do IR mínimo (Lei 9.250 art. 16-A). Obrigatoriedade (critério do COIR, leitura conservadora). Os critérios vêm de…
 - `data/parametros_fiscais.csv` — aliquota_irrf_dividendos_acima_limite: Lei 15.270/2025 (Lei 9.250 art. 6º-A caput e §§1º e 2º)
+- `data/parametros_fiscais.csv` — carne_leao_desconto_simplificado: Lei 9.250/1995 art. 4º §2º (Lei 14.663/2023); IN RFB 1.500/2014 art. 56 §3º: desconto simplificado mensal de 25% do limite da faixa isenta da tabela mensal
 - `data/parametros_fiscais.csv` — dividendos_limite_mensal_mesma_pj: Lei 15.270/2025 (Lei 9.250 art. 6º-A): acima de R$ 50 mil no mês da mesma PJ há retenção de 10% sobre o total
 - `data/parametros_fiscais.csv` — irpf_minimo_renda_anual: Lei 9.250/1995 art. 16-A (incl. Lei 15.270/2025): IR mínimo de quem recebe mais de R$ 600 mil no ano; os ganhos líquidos em bolsa, inclusive os isentos, entram na base (§1º I); só aviso informativo (critério do COIR)
+- `data/parametros_fiscais.csv` — reducao_mensal_ate: Lei 9.250/1995 art. 3º-A II e §2º (Lei 15.270/2025): acima deste rendimento, sem redução
+- `data/parametros_fiscais.csv` — reducao_mensal_constante: Lei 9.250/1995 art. 3º-A II (Lei 15.270/2025): redução = 978,62 - 0,133145 x rendimento
+- `data/parametros_fiscais.csv` — reducao_mensal_fator: Lei 9.250/1995 art. 3º-A II (Lei 15.270/2025)
+- `data/parametros_fiscais.csv` — reducao_mensal_integral: Lei 9.250/1995 art. 3º-A I (Lei 15.270/2025)
+- `data/parametros_fiscais.csv` — reducao_mensal_maxima: Lei 9.250/1995 art. 3º-A I (Lei 15.270/2025): rendimento tributável do mês até reducao_mensal_integral, redução de até R$ 312,89 (imposto zero), limitada ao imposto da tabela (§1º)
+- `docs/regras-fiscais.md` — Proventos: (o COIR não as conhece); desde 2026 com a redução da Lei 15.270 (Lei 9.250 art. 3º-A; IN 1.500
 - `docs/regras-fiscais.md` — Proventos: Lei 9.250/1995 art. 22 II); não soma no limite de R$ 20 mil nem compensa prejuízo da bolsa (Lei
+- `docs/regras-fiscais.md` — Proventos: exercício 2026, média para 2025, provisória para 2027; o total compensável do ano, Lei 9.250/1995
+- `tests/fiscal_cases/test_bdr_carne_leao.py` — módulo: …dia útil da 1ª quinzena do mês anterior) e 123 (vencimento); Lei 11.482/2007 art. 1º (tabelas mensais); Lei 9.250/1995 art. 4º §2º (desconto simplificado mensal, desde 05/2023) e art. 3º-A (redução da Lei 15.270/2025,…
+- `tests/fiscal_cases/test_bdr_carne_leao.py` — test_cl04_reducao_da_lei_15270_em_2026: BDR-CL-04 (02/2026): US$ 1.100 x 5,3840 = 5.922,40; base 5.315,20 x 27,5% - 908,73 = 552,95; redução 978,62 - 0,133145 x 5.922,40 = 190,08 (Lei 9.250 art. 3º-A II); carnê-leão 362,87, DARF até 31/03/2026.
+- `tests/fiscal_cases/test_bdr_carne_leao.py` — test_dois_informes_no_mes_um_sem_acordo: 06/2021: US$ 800 dos EUA (retido 240, compensa) + US$ 200 de país sem acordo (retido 60, não compensa; Lei 9.250/1995 art. 12 VI e Lei 4.862/1965 art. 5º). Rendimento 1.000 x 5,2695 = 5.269,50; x 27,5% - 869,36 =…
+- `tests/fiscal_cases/test_bdr_carne_leao.py` — test_pais_sem_acordo_nao_compensa: Imposto de país sem acordo nem reciprocidade não se compensa (Lei 9.250/1995 art. 12 VI; Lei 4.862/1965 art. 5º; IN SRF 208/2002 art. 16 §1º): o carnê-leão de 06/2021 (312,38) vai inteiro para a DARF.
 - `tests/fiscal_cases/test_obrigatoriedade_dirpf.py` — test_ir_minimo_informa_os_ganhos_de_bolsa_desde_2026: Lei 9.250 art. 16-A §1º I (Lei 15.270/2025), critério do COIR: total informativo. 2026: C 1.000 PETR4 a 10,00; V…
 - `tests/fiscal_cases/test_petz_auau.py` — módulo: …mensal; a perda não compensa ganhos da bolsa. - Isenção do resgate: até R$ 35 mil alienados no mês (Lei 9.250/1995 art. 22 II). - A incorporação em si segue o parâmetro incorporacao_acoes_tratamento (custo…
 - `tests/fiscal_cases/test_proventos.py` — módulo: …e 21 (reembolso de BTC); IN 1.585 art. 58 §8º (restituição de capital reduz o custo); Lei 15.270/2025 (Lei 9.250 art. 6º-A: IRRF de 10% sobre o total dos dividendos da mesma PJ no mês acima de R$ 50 mil). Critérios…
@@ -336,6 +373,7 @@ Licenças e atribuição (`data/LICENCA_DADOS.md` acompanha as tabelas):
 
 - `coir/engine/apuracao.py` — módulo: …cada uma consumiu (`fichas.py`). - DARF 6015: abaixo de R$ 10 acumula, inclusive para o ano seguinte (Lei 9.430/1996 art. 68 §1º); vence no último dia útil do mês seguinte (RIR/2018 art. 915).
 - `coir/engine/calendario.py` — módulo: …por parâmetro). - DARF: último dia útil (bancário) do mês seguinte ao da apuração (RIR/2018 art. 915; Lei 9.430/1996 art. 68 §1º para o acúmulo abaixo do mínimo). - Opções sobre ações: regra de…
+- `coir/engine/carne_leao.py` — módulo: …e 8º). - DARF 0190 até o último dia útil do mês seguinte (RIR/2018 art. 123); abaixo de R$ 10 acumula (Lei 9.430/1996 art. 68).
 - `coir/engine/darf.py` — módulo: Multa e juros de mora da DARF paga em atraso (Lei 9.430/1996 art. 61). Juros (art. 61 §3º c/c art. 5º §3º): a Selic acumulada de cada mês, da do mês seguinte…
 - `data/parametros_fiscais.csv` — darf_minimo: Lei 9.430/1996 art. 68 caput e §1º (abaixo do mínimo acumula)
 - `data/parametros_fiscais.csv` — juros_mora_mes_pagamento: Lei 9.430/1996 art. 61 §3º c/c art. 5º §3º (1% no mês do pagamento; Selic acumulada nos meses entre o vencimento e o pagamento)
@@ -343,8 +381,14 @@ Licenças e atribuição (`data/LICENCA_DADOS.md` acompanha as tabelas):
 - `data/parametros_fiscais.csv` — multa_mora_teto: Lei 9.430/1996 art. 61 §2º (limite de 20%)
 - `docs/regras-fiscais.md` — DARF paga em atraso: multa de mora: 0,33% por dia de atraso sobre o principal, com teto de 20% (Lei 9.430/1996 art. 61 caput e
 - `docs/regras-fiscais.md` — Perguntas 6 a 20 da revisão: leitura conservadora: acumulando no ano seguinte (Lei 9.430/1996 art. 68 §1º; migração 0010).
+- `docs/regras-fiscais.md` — Proventos: acumulado e multa/juros como no 6015 (Lei 9.430 arts. 61 e 68). Carnê-leão devido e não pago
+- `docs/regras-fiscais.md` — Proventos: sujeita à multa isolada de 50% (Lei 9.430 art. 44 II a): aviso.
 - `docs/regras-fiscais.md` — R12: …(o último dia útil do ano não é útil: Res. CMN 4.880/2020 art. 3º) + acúmulo | RIR/2018 art. 915; Lei 9.430/1996 art. 68 caput e §1º | A
 - `docs/regras-fiscais.md` — R13: R13 | Atraso: multa 0,33%/dia limitada a 20% + juros Selic (do mês seguinte ao vencimento até o mês anterior ao pagamento + 1% no mês do pagamento) | `data/selic_mensal.csv` (BCB SGS 4390) | Lei 9.430/1996 art. 61 | A
+- `tests/fiscal_cases/test_bdr_carne_leao.py` — módulo: …com/sem o rendimento; sobra para os meses seguintes e a DAA); AD SRF 28/2000 (reciprocidade com os EUA); Lei 9.430/1996 arts. 61 e 68 (mora e mínimo da DARF).
+- `tests/fiscal_cases/test_bdr_carne_leao.py` — test_cl02_darf_a_pagar_e_pago_em_atraso: …DARF 0190 até 28/11/2025 (RIR art. 123). Pago em 15/12/2025: multa 4,95% = 91,59 e juros 1% = 18,50 (Lei 9.430/1996 art. 61).
+- `tests/fiscal_cases/test_bdr_carne_leao.py` — test_darf_abaixo_do_minimo_acumula_na_virada_do_ano: Lei 9.430/1996 art. 68 §1º (soma aos períodos seguintes, sem limite de ano): 12/2021, US$ 360 x 5,4193 =…
+- `tests/fiscal_cases/test_bdr_carne_leao.py` — test_darf_abaixo_do_minimo_acumula_para_o_proximo_mes: Lei 9.430/1996 art. 68: 06/2021, US$ 365 x 5,2695 = 1.923,37; x 7,5% - 142,80 = 1,45 (abaixo de R$ 10, acumula);…
 - `tests/fiscal_cases/test_casos_fiscais.py` — test_t4_darf_abaixo_de_10_acumula_e_vira_o_ano: R12: DARF abaixo de R$ 10 acumula, inclusive para o ano seguinte (Lei 9.430/1996 art. 68 §1º); vence no último dia útil do mês seguinte (RIR/2018 art. 915). Dez/23 7,00 + Jan/24 4,00 = 11,00, vencimento 29/02/2024.
 - `tests/fiscal_cases/test_irrf_fichas.py` — test_darf_acumulada_marca_os_meses_que_ela_pagou: Lei 9.430/1996 art. 68 §1º: fevereiro/2026 com imposto 6,00 (ganho 40 em ações; vendas acima de 20.000) acumula;…
 - `tests/fiscal_cases/test_irrf_fichas.py` — test_darf_de_janeiro_paga_o_acumulado_de_dezembro: Lei 9.430/1996 art. 68 §1º: dezembro/2025 com imposto 6,00 acumula e entra na DARF de janeiro/2026 (6,00 + 8,25 = 14,25): o "pago" de dezembro é 6,00 no relatório de 2025.
@@ -398,6 +442,7 @@ Licenças e atribuição (`data/LICENCA_DADOS.md` acompanha as tabelas):
 - `docs/regras-fiscais.md` — Critérios do COIR: venda de ação no limite (Lei 11.033/2004 art. 3º I; critério do COIR,
 - `docs/regras-fiscais.md` — Critérios do COIR: seguido no COIR, que substitui o critério do COIR). Base: Lei 11.033 art. 3º I e IN
 - `docs/regras-fiscais.md` — Proventos: Rendimento de FII/Fiagro: isento (Lei 11.033 art. 3º III) se o fundo cumpre os requisitos; o do
+- `docs/regras-fiscais.md` — Proventos: entre a 01 "Imposto complementar" e a 03 "Imposto sobre a renda na fonte (Lei 11.033/2004)", pela
 - `docs/regras-fiscais.md` — Proventos: §4º c; Lei 11.033 art. 1º), como as fontes retêm (22,5% nos dados reais); código 06 ou 12 conforme
 - `docs/regras-fiscais.md` — R16: …e quando verificá-los. Casos em `tests/fiscal_cases/test_fii_nao_isento.py` | Lei 11.033/2004 art. 3º III e §§1º a 4º (alt. Lei 14.130/2021 e Lei 14.754/2023); Lei 8.668/1993 arts. 17, 19 II,…
 - `docs/regras-fiscais.md` — R23: …a 3º, art. 16 I a e art. 18 §2º; Lei 11.312/2006 art. 2º; Lei 14.754/2023 arts. 17, 24, 26, 32 I e 46; Lei 11.033/2004 art. 3º I; Lei 8.981/1995 art. 72 §4º; SC Cosit 145 e 166/2021; critério do COIR | A no limite e…
@@ -461,6 +506,28 @@ Licenças e atribuição (`data/LICENCA_DADOS.md` acompanha as tabelas):
 - `tests/fiscal_cases/test_fundo_infra.py` — test_rendimentos_distribuidos_vao_para_a_exclusiva_06: Critério do COIR: rendimento de FI-Infra (Lei 12.431 art. 3º §§1º e 2º) e de FIP-IE (Lei 11.478 art. 2º §3º diz isento, mas o programa só aceita a exclusiva 06) na exclusiva 06, em linhas separadas;…
 - `tests/fiscal_cases/test_proventos.py` — test_amortizacao_de_fi_infra_e_de_fii_reduz_o_custo: Lei 12.431/2011 art. 3º e IN 1.585 art. 34 (FI-Infra; para FIP-IE, Lei 11.478/2007 art. 2º §2º e IN art. 33): a amortização reduz o custo das cotas. A de FII também, desde o…
 
+## Lei 11.482/2007
+
+- `coir/engine/carne_leao.py` — módulo: …em US$ e converte-se uma vez, arredondando ao centavo. - Imposto: tabela mensal do mês do recebimento (Lei 11.482/2007 art. 1º), desde 05/2023 com o desconto simplificado mensal (Lei 9.250/1995 art. 4º §2º; IN 1.500…
+- `data/irpf_tabela_mensal.csv` — 2008-01-01: Lei 11.482/2007 art. 1º II
+- `data/irpf_tabela_mensal.csv` — 2009-01-01: Lei 11.482/2007 art. 1º III (Lei 11.945/2009)
+- `data/irpf_tabela_mensal.csv` — 2010-01-01: Lei 11.482/2007 art. 1º IV
+- `data/irpf_tabela_mensal.csv` — 2011-04-01: Lei 11.482/2007 art. 1º V (Lei 12.469/2011)
+- `data/irpf_tabela_mensal.csv` — 2012-01-01: Lei 11.482/2007 art. 1º VI (Lei 12.469/2011)
+- `data/irpf_tabela_mensal.csv` — 2013-01-01: Lei 11.482/2007 art. 1º VII (Lei 12.469/2011)
+- `data/irpf_tabela_mensal.csv` — 2014-01-01: Lei 11.482/2007 art. 1º VIII (Lei 12.469/2011; Lei 13.149/2015)
+- `data/irpf_tabela_mensal.csv` — 2015-04-01: Lei 11.482/2007 art. 1º IX (Lei 13.149/2015)
+- `data/irpf_tabela_mensal.csv` — 2023-05-01: Lei 11.482/2007 art. 1º X (Lei 14.663/2023)
+- `data/irpf_tabela_mensal.csv` — 2024-02-01: Lei 11.482/2007 art. 1º XI (Lei 14.848/2024)
+- `data/irpf_tabela_mensal.csv` — 2025-05-01: Lei 11.482/2007 art. 1º XII (Lei 15.191/2025)
+- `docs/regras-fiscais.md` — Proventos: Carnê-leão: tabela mensal do mês do recebimento (Lei 11.482/2007 art. 1º), sobre a soma do mês;
+- `docs/regras-fiscais.md` — Proventos: em `data/irpf_tabela_mensal.csv`, com vigência (Lei 11.482/2007 art. 1º); parâmetros
+- `tests/fiscal_cases/test_bdr_carne_leao.py` — módulo: …arts. 115, 119 (dólar de compra do último dia útil da 1ª quinzena do mês anterior) e 123 (vencimento); Lei 11.482/2007 art. 1º (tabelas mensais); Lei 9.250/1995 art. 4º §2º (desconto simplificado mensal, desde…
+
+## Lei 11.945/2009
+
+- `data/irpf_tabela_mensal.csv` — 2009-01-01: Lei 11.482/2007 art. 1º III (Lei 11.945/2009)
+
 ## Lei 12.350/2010
 
 - `data/parametros_fiscais.csv` — day_trade_mesma_corretora: MP 497/2010 art. 21 (conv. Lei 12.350/2010 art. 45): mesma corretora
@@ -478,6 +545,13 @@ Licenças e atribuição (`data/LICENCA_DADOS.md` acompanha as tabelas):
 - `tests/fiscal_cases/test_proventos.py` — test_amortizacao_de_fi_infra_e_de_fii_reduz_o_custo: Lei 12.431/2011 art. 3º e IN 1.585 art. 34 (FI-Infra; para FIP-IE, Lei 11.478/2007 art. 2º §2º e IN art. 33): a…
 - `tests/fiscal_cases/test_proventos.py` — test_rendimento_de_fi_infra_com_retencao_avisa: Fundo desenquadrado retém na fonte (Lei 12.431 art. 3º §§5º e 6º): preço x quantidade acima do líquido vira aviso; o lançamento continua pelo líquido.
 - `tests/fiscal_cases/test_proventos.py` — test_rendimento_de_fi_infra_vai_para_a_exclusiva_sem_irrf: Lei 12.431/2011 art. 3º §§1º e 2º: alíquota zero, exclusivamente na fonte. 100 cotas x 1,2345 = 123,45 líquido = bruto; não é rendimento de FII (isentos).
+
+## Lei 12.469/2011
+
+- `data/irpf_tabela_mensal.csv` — 2011-04-01: Lei 11.482/2007 art. 1º V (Lei 12.469/2011)
+- `data/irpf_tabela_mensal.csv` — 2012-01-01: Lei 11.482/2007 art. 1º VI (Lei 12.469/2011)
+- `data/irpf_tabela_mensal.csv` — 2013-01-01: Lei 11.482/2007 art. 1º VII (Lei 12.469/2011)
+- `data/irpf_tabela_mensal.csv` — 2014-01-01: Lei 11.482/2007 art. 1º VIII (Lei 12.469/2011; Lei 13.149/2015)
 
 ## Lei 13.043/2014
 
@@ -522,6 +596,11 @@ Licenças e atribuição (`data/LICENCA_DADOS.md` acompanha as tabelas):
 - `tests/fiscal_cases/test_proventos_etf_bdr_bens.py` — test_rendimento_de_etf_de_renda_fixa_e_exclusivo_em_qualquer_ano: Lei 13.043/2014 art. 2º §4º; IN RFB 1.585/2015 arts. 29 III e 30 II. 500 cotas a 0,20 = bruto 100,00; líquido 85,00. Sem o preço na linha, o bruto fica igual ao líquido.
 - `tests/fiscal_cases/test_venda_a_termo.py` — test_venda_a_termo_de_lote_isento_de_pme_para_o_motor: Sem norma para a isenção de PME (Lei 13.043/2014 art. 16) na entrega do termo e sem caso real: o motor para, sem palpite (regra 5).
 
+## Lei 13.149/2015
+
+- `data/irpf_tabela_mensal.csv` — 2014-01-01: Lei 11.482/2007 art. 1º VIII (Lei 12.469/2011; Lei 13.149/2015)
+- `data/irpf_tabela_mensal.csv` — 2015-04-01: Lei 11.482/2007 art. 1º IX (Lei 13.149/2015)
+
 ## Lei 14.130/2021
 
 - `coir/engine/proventos.py` — _sem_isencao: …(Lei 11.033/2004 art. 3º §1º), ou o Fiagro antes de 11/06/2021 (parâmetro fiagro_rendimento_isento; Lei 14.130/2021, veto derrubado no DOU de 11/06/2021).
@@ -532,28 +611,44 @@ Licenças e atribuição (`data/LICENCA_DADOS.md` acompanha as tabelas):
 - `tests/fiscal_cases/test_fii_nao_isento.py` — módulo: …a responsabilidade é da fonte (PN Cosit 1/2002; decisão P2). O Fiagro só é isento desde 11/06/2021 (Lei 14.130/2021, veto derrubado no DOU de 11/06/2021). Bruto = quantidade x preço (o preço é o valor por cota…
 - `tests/fiscal_cases/test_fii_nao_isento.py` — test_fiagro_com_rendimento_antes_da_lei_14130_continua_isento: Código hoje de Fiagro que pagou rendimento em 2020, quando ainda era FII (isento): sem vigência do parâmetro fiagro_rendimento_isento (que começa com a Lei 14.130/2021), o rendimento fica isento e o cálculo não falha.
 
+## Lei 14.663/2023
+
+- `data/irpf_tabela_mensal.csv` — 2023-05-01: Lei 11.482/2007 art. 1º X (Lei 14.663/2023)
+- `data/parametros_fiscais.csv` — carne_leao_desconto_simplificado: Lei 9.250/1995 art. 4º §2º (Lei 14.663/2023); IN RFB 1.500/2014 art. 56 §3º: desconto simplificado mensal de 25% do limite da faixa isenta da tabela mensal
+
 ## Lei 14.754/2023
 
+- `coir/engine/carne_leao.py` — módulo: …(AD SRF 25/2000 item 2 I; Lei 7.713/1988 art. 8º; IN RFB 1.500/2014 art. 53 II). Desde 2024 continua: a Lei 14.754/2023 só alcança operações fora do País (art. 3º §1º I) e põe o BDR no País (art. 21 I d). - Base: o…
 - `coir/engine/movimentos/eventos.py` — _amortizacao_etf: …x amortização / valor patrimonial devolve custo; o restante é rendimento com IRRF de 15%, definitivo (Lei 14.754/2023 arts. 18 II, 24 caput e §2º c/c art. 17 §2º III e §5º II b; art. 32 I). O COIR não tem o valor…
 - `coir/engine/movimentos/eventos.py` — _amortizacao_fip: …/ valor patrimonial é devolução de custo; o restante é rendimento com IRRF de 15%, definitivo (Lei 14.754/2023 art. 24 caput e §2º c/c art. 17 §2º III e §5º II b; art. 32 I). O COIR não tem o valor…
 - `coir/engine/movimentos/livro.py` — _avisar_come_cotas: Desde 2024 o FIP que não é entidade de investimento tem tributação periódica (Lei 14.754/2023 art. 26), e o imposto pago nela aumenta o custo da cota (art. 17 §2º II). O COIR não tem esse…
 - `coir/engine/proventos.py` — _rendimento_etf: …Lei 13.043/2014 art. 2º §4º; IN RFB 1.585/2015 arts. 29 III e 30 II. ETF de ações: só desde 01/01/2024 (Lei 14.754/2023 arts. 18 II, 24 e 32 I; parâmetro rendimento_etf_exclusivo); antes, sem norma lida, fica só o…
 - `coir/engine/proventos.py` — módulo: …País); é rendimento do exterior, sujeito ao carnê-leão pela leitura literal (Lei 7.713/1988 art. 8º; a Lei 14.754/2023 art. 3º §1º I só alcança operações fora do País). O COIR não calcula (faltam o imposto retido no…
+- `data/parametros_fiscais.csv` — bdr_dividendo_regime: AD SRF 25/2000 item 2 I; Lei 7.713/1988 art. 8º; IN RFB 1.500/2014 art. 53 II: dividendo de BDR é rendimento de fonte no exterior, no carnê-leão e na declaração; desde 2024 continua (a Lei 14.754/2023 só alcança operações fora do País, art. 3º §1º I, e põe o BDR no País, art. 21 I d; confiança média)
 - `data/parametros_fiscais.csv` — etf_amortizacao_custo: Lei 14.754/2023 arts. 18 II, 24 caput e §2º c/c art. 17 §2º III e §5º II b; art. 32 I: só a parcela custo x amortização / valor patrimonial devolve custo, o restante é rendimento com IRRF de 15%, definitivo; sem a parcela do informe, reduz até zero com aviso (critério do COIR, conservador)
 - `data/parametros_fiscais.csv` — fii_isencao_minimo_cotistas: Lei 11.033/2004 art. 3º §1º I e III (red. Lei 14.754/2023 art. 41; enquadramento até 30/06/2024): 100 cotistas e o grupo de pessoas ligadas sem 30% ou mais das cotas
 - `data/parametros_fiscais.csv` — fip_amortizacao_custo: Lei 14.754/2023 art. 24 caput e §2º c/c art. 17 §2º III e §5º II b; art. 32 I; sem a parcela do informe, reduz até zero com aviso (critério do COIR, conservador)
 - `data/parametros_fiscais.csv` — fip_venda_bolsa: IN RFB 1.585/2015 art. 32 §1º I a e §3º; Lei 11.312/2006 art. 2º §1º I (não revogado: Lei 14.754/2023 art. 46)
 - `data/parametros_fiscais.csv` — rendimento_etf_exclusivo: Lei 14.754/2023 arts. 18 II, 24 caput e 32 I: IRRF de 15% na data da distribuição, definitivo para a pessoa física; ficha exclusiva 06 pelo líquido
+- `docs/regras-fiscais.md` — Proventos: carnê-leão (confiança média): a Lei 14.754/2023 só alcança operações "fora do País" (art. 3º §1º I)
 - `docs/regras-fiscais.md` — Proventos: custo do informe reduz o custo (Lei 14.754/2023 arts. 18 II, 24 e 17 §5º II b), sempre com aviso.
-- `docs/regras-fiscais.md` — Proventos: …do exterior, sujeito ao carnê-leão e ao ajuste anual pela leitura literal (Lei 7.713/1988 art. 8º; a Lei 14.754/2023 art. 3º §1º I só alcança operações fora do País). O COIR só lista, com aviso: faltam o imposto…
 - `docs/regras-fiscais.md` — Proventos: …por ETF de ações desde 01/01/2024: IRRF de 15% na distribuição, definitivo para a pessoa física (Lei 14.754/2023 arts. 18 II, 24 e 32 I); ficha exclusiva 06 pelo líquido (linha `rendimento_etf`, parâmetro…
 - `docs/regras-fiscais.md` — R16: …| Lei 11.033/2004 art. 3º III e §§1º a 4º (alt. Lei 14.130/2021 e Lei 14.754/2023); Lei 8.668/1993 arts. 17, 19 II, 20-C e 20-F; IN RFB 1.585/2015 arts. 35 §1º e 40 §2º; PN Cosit…
 - `docs/regras-fiscais.md` — R23: …é rendimento tributado na fonte, só avisado. Venda de FIP desde 2024: aviso de que o come-cotas (Lei 14.754 art. 26) aumentaria o custo e o COIR não tem o dado. FIDC: isolado por desenho, com motivo próprio…
+- `tests/fiscal_cases/test_bdr_carne_leao.py` — test_regime_alternativo_nao_calcula: Parâmetro ``bdr_dividendo_regime`` diferente de carne_leao (ex.: a leitura da Lei 14.754): o COIR não calcula o carnê-leão.
 - `tests/fiscal_cases/test_fip_fidc.py` — módulo: …em bolsa (IN RFB 1.585/2015 art. 32 §1º I a e §3º; Lei 11.312/2006 art. 2º §1º I, não revogado pela Lei 14.754/2023 art. 46), na categoria comum (Lei 8.981/1995 art. 72 §4º). - Amortização de FIP até 31/12/2023:…
 - `tests/fiscal_cases/test_proventos_etf_bdr_bens.py` — módulo: …COIR). - Rendimento distribuído por ETF de ações desde 01/01/2024: IRRF de 15% na data da distribuição (Lei 14.754/2023 arts. 18 II e 24 caput), definitivo para a pessoa física (art. 32 I): ficha de tributação…
 - `tests/fiscal_cases/test_proventos_etf_bdr_bens.py` — test_rendimento_de_etf_de_acoes_desde_2024_e_exclusivo_pelo_liquido: Caso B10-b: 1.000 cotas a 0,10 = bruto 100,00; IRRF de 15% = 15,00; líquido 85,00 creditado pela B3. Exclusiva 06: 85,00 (Lei 14.754/2023 arts. 18 II, 24 e 32 I).
 - `tests/fiscal_cases/test_restituicao_acima_do_custo.py` — módulo: …- ETF de ações desde 2024: só a parcela custo x amortização / valor patrimonial devolve custo (Lei 14.754/2023 arts. 18 II, 24 e 17 §2º III e §5º II b). - BDR acima do custo: sem norma; o ativo fica isolado.
 - `tests/fiscal_cases/test_restituicao_acima_do_custo.py` — test_r7_amortizacao_de_etf_desde_2024_pela_parcela_de_custo: C 100 ETFX11 a 100,00; amortização de 500,00 com VP 125,00: parcela de custo 400,00 (Lei 14.754/2023 art. 17 §5º II b); custo 9.600,00. V 100 a 101,00: ganho 500,00, imposto 75,00. Com o valor…
+
+## Lei 14.848/2024
+
+- `data/irpf_tabela_mensal.csv` — 2024-02-01: Lei 11.482/2007 art. 1º XI (Lei 14.848/2024)
+
+## Lei 15.191/2025
+
+- `data/irpf_tabela_mensal.csv` — 2025-05-01: Lei 11.482/2007 art. 1º XII (Lei 15.191/2025)
 
 ## Lei 15.265/2025
 
@@ -583,17 +678,26 @@ Licenças e atribuição (`data/LICENCA_DADOS.md` acompanha as tabelas):
 ## Lei 15.270/2025
 
 - `coir/engine/apuracao.py` — _bonificacao_lei_15270: Bonificação em ações com valor atribuído, no período da Lei 15.270/2025: a bonificação feita com lucros é emprego de lucros e conta no limite mensal de dividendos da…
+- `coir/engine/carne_leao.py` — módulo: …simplificado mensal (Lei 9.250/1995 art. 4º §2º; IN 1.500 art. 56 §3º) e desde 2026 com a redução da Lei 15.270/2025 (Lei 9.250 art. 3º-A). Sem as demais deduções (o COIR não as conhece). Centavos do imposto…
+- `coir/engine/carne_leao.py` — reducao_mensal: Redução da Lei 9.250/1995 art. 3º-A (Lei 15.270/2025) sobre o rendimento tributável do mês, limitada ao imposto da tabela (§1º); zero fora da vigência.
 - `coir/engine/obrigatoriedade.py` — aviso_irpf_minimo: …ganhos líquidos em bolsa que entram na base do IR mínimo (Lei 9.250/1995 art. 16-A §1º I, incluído pela Lei 15.270/2025, desde o ano-calendário 2026): os ganhos tributados (resultado positivo do mês, por categoria) e…
 - `coir/engine/proventos.py` — módulo: …ignoradas, mas cada par tem de fechar (senão, aviso). Débito de provento fora desse padrão falha alto. - Lei 15.270/2025 (desde 2026): dividendos da mesma empresa no mês acima de R$ 50 mil têm IRRF de 10% sobre o…
 - `data/parametros_fiscais.csv` — aliquota_irrf_dividendos_acima_limite: Lei 15.270/2025 (Lei 9.250 art. 6º-A caput e §§1º e 2º)
 - `data/parametros_fiscais.csv` — dividendos_limite_mensal_mesma_pj: Lei 15.270/2025 (Lei 9.250 art. 6º-A): acima de R$ 50 mil no mês da mesma PJ há retenção de 10% sobre o total
 - `data/parametros_fiscais.csv` — irpf_minimo_renda_anual: Lei 9.250/1995 art. 16-A (incl. Lei 15.270/2025): IR mínimo de quem recebe mais de R$ 600 mil no ano; os ganhos líquidos em bolsa, inclusive os isentos, entram na base (§1º I); só aviso informativo (critério do COIR)
+- `data/parametros_fiscais.csv` — reducao_mensal_ate: Lei 9.250/1995 art. 3º-A II e §2º (Lei 15.270/2025): acima deste rendimento, sem redução
+- `data/parametros_fiscais.csv` — reducao_mensal_constante: Lei 9.250/1995 art. 3º-A II (Lei 15.270/2025): redução = 978,62 - 0,133145 x rendimento
+- `data/parametros_fiscais.csv` — reducao_mensal_fator: Lei 9.250/1995 art. 3º-A II (Lei 15.270/2025)
+- `data/parametros_fiscais.csv` — reducao_mensal_integral: Lei 9.250/1995 art. 3º-A I (Lei 15.270/2025)
+- `data/parametros_fiscais.csv` — reducao_mensal_maxima: Lei 9.250/1995 art. 3º-A I (Lei 15.270/2025): rendimento tributável do mês até reducao_mensal_integral, redução de até R$ 312,89 (imposto zero), limitada ao imposto da tabela (§1º)
 - `docs/regras-fiscais.md` — Perguntas 6 a 20 da revisão: leitura conservadora: 12. Aviso da Lei 15.270: a bonificação em ações com valor atribuído, desde 2026, gera aviso
 - `docs/regras-fiscais.md` — Perguntas 6 a 20 da revisão: leitura conservadora: Direitos e o aviso da Lei 15.270 não mudam.
+- `docs/regras-fiscais.md` — Proventos: (o COIR não as conhece); desde 2026 com a redução da Lei 15.270 (Lei 9.250 art. 3º-A; IN 1.500
 - `docs/regras-fiscais.md` — Proventos: Lei 15.270/2025 (desde 2026): só aviso, somando os dividendos líquidos da mesma empresa (raiz do
 - `docs/regras-fiscais.md` — Proventos: com o fator 1 - alíquota no JCP; sem origem única, aviso. Desde 2026 o aviso da Lei 15.270
 - `docs/regras-fiscais.md` — R14: R14 | Dividendos > R$ 50 mil/mês da mesma PJ: IRRF 10% sobre o total; IRPFM para renda anual > R$ 600 mil | Registrar IRRF do provento; relatório informativo (IRPFM fora do escopo v3.0) | Lei 15.270/2025 | A
 - `docs/regras-fiscais.md` — Regras fiscais — renda variável pessoa física (base para coir/engine): anteriores. Novidade vigente desde 01/01/2026: Lei 15.270/2025 (dividendos e IRPF mínimo).
+- `tests/fiscal_cases/test_bdr_carne_leao.py` — módulo: …Lei 9.250/1995 art. 4º §2º (desconto simplificado mensal, desde 05/2023) e art. 3º-A (redução da Lei 15.270/2025, desde 2026); IN SRF 208/2002 art. 16 §§6º e 8º (compensação até a diferença com/sem o…
 - `tests/fiscal_cases/test_lei_15270_bonificacao.py` — módulo: Aviso da Lei 15.270/2025 para bonificação em ações (critério do COIR, leitura conservadora): desde 2026, a bonificação…
 - `tests/fiscal_cases/test_obrigatoriedade_dirpf.py` — test_ir_minimo_informa_os_ganhos_de_bolsa_desde_2026: Lei 9.250 art. 16-A §1º I (Lei 15.270/2025), critério do COIR: total informativo. 2026: C 1.000 PETR4 a 10,00; V 500 a 20,00 em março…
 - `tests/fiscal_cases/test_proventos.py` — módulo: …arts. 20 e 21 (reembolso de BTC); IN 1.585 art. 58 §8º (restituição de capital reduz o custo); Lei 15.270/2025 (Lei 9.250 art. 6º-A: IRRF de 10% sobre o total dos dividendos da mesma PJ no mês acima de R$ 50…
@@ -613,6 +717,15 @@ Licenças e atribuição (`data/LICENCA_DADOS.md` acompanha as tabelas):
 - `docs/regras-fiscais.md` — Critérios do COIR: Day trade só na mesma corretora também antes de 28/07/2010 (IN SRF 25/2001 art. 31 §6º; IN RFB 1.022/2010 art. 54 §6º, redação original).
 - `tests/fiscal_cases/test_casos_fiscais.py` — test_compra_e_venda_em_corretoras_diferentes_antes_de_2010_nao_e_day_trade: IN SRF 25/2001 art. 31 §6º (e IN RFB 1.022/2010 art. 54 §6º, redação original): a operação iniciada numa instituição e encerrada em outra, com…
 - `tests/fiscal_cases/test_casos_fiscais.py` — test_t7_compra_e_venda_em_corretoras_diferentes_nao_e_day_trade: …e encerrada em outra, com liquidação física, também não era day trade (IN SRF 25/2001 art. 31 §6º; IN RFB 1.022/2010 art. 54 §6º, redação original). Compra de 100 a 10,00 numa corretora e venda de 100 a 11,00 em…
+
+## IN RFB 1.500/2014
+
+- `coir/engine/carne_leao.py` — módulo: …do recebimento e declaração anual em todos os anos (AD SRF 25/2000 item 2 I; Lei 7.713/1988 art. 8º; IN RFB 1.500/2014 art. 53 II). Desde 2024 continua: a Lei 14.754/2023 só alcança operações fora do País (art. 3º §1º…
+- `data/parametros_fiscais.csv` — bdr_dividendo_regime: AD SRF 25/2000 item 2 I; Lei 7.713/1988 art. 8º; IN RFB 1.500/2014 art. 53 II: dividendo de BDR é rendimento de fonte no exterior, no carnê-leão e na declaração; desde 2024 continua (a Lei 14.754/2023 só alcança operações fora do País, art. 3º §1º I, e põe o BDR no País, art. 21 I d; confiança média)
+- `data/parametros_fiscais.csv` — carne_leao_darf_codigo: IN RFB 1.500/2014 art. 107; Agenda Tributária RFB: carnê-leão (IRPF de rendimentos recebidos de PF ou do exterior), código 0190
+- `data/parametros_fiscais.csv` — carne_leao_desconto_simplificado: Lei 9.250/1995 art. 4º §2º (Lei 14.663/2023); IN RFB 1.500/2014 art. 56 §3º: desconto simplificado mensal de 25% do limite da faixa isenta da tabela mensal
+- `docs/regras-fiscais.md` — Proventos: …2 I), sujeito ao carnê-leão no mês do recebimento e ao ajuste anual (Lei 7.713/1988 arts. 3º e 8º; IN RFB 1.500/2014 art. 53 II, "lucros e dividendos"; IN SRF 208/2002 art. 16). Até a 3.1.6 o COIR só listava, com…
+- `tests/fiscal_cases/test_bdr_carne_leao.py` — módulo: …SRF 25/2000 item 2 I e Lei 7.713/1988 arts. 3º e 8º (rendimento do exterior, bruto, no carnê-leão); IN RFB 1.500/2014 art. 53 II e §1º; RIR/2018 arts. 115, 119 (dólar de compra do último dia útil da 1ª quinzena do…
 
 ## IN RFB 1.585/2015
 
@@ -880,12 +993,15 @@ Licenças e atribuição (`data/LICENCA_DADOS.md` acompanha as tabelas):
 - `coir/engine/futuros.py` — módulo: …ocasião da liquidação do contrato, cessão ou encerramento da posição". IN RFB 1.585/2015 art. 61 e P&R IRPF 2026 pergunta 728: resultado de cada contrato = soma algébrica dos ajustes diários entre a abertura e o…
 - `data/irpf/2025.yaml` — bens: Programa IRPF 2026, ficha Bens e Direitos; Manual do MIR (bens financeiros); P&R IRPF 2026 pergunta 720 (um item por ação, total das corretoras); leiaute DIRPF 2023 reg. 27
 - `data/irpf/2025.yaml` — imposto_pago: Programa IRPF 2026, ficha Imposto pago/retido (leiaute DIRPF 2023 reg. 20); IN RFB 1.585/2015 art. 63 §8º III; o saldo de day trade de dezembro só por restituição (art. 65 §§9º e 12 II; P&R IRPF 2026 pergunta 715)
+- `data/irpf/2025.yaml` — pf_exterior: Programa IRPF, ficha Rendimentos Tributáveis Recebidos de PF/Exterior (pelo titular), coluna Exterior no mês do recebimento e coluna Carnê-Leão (DARF pago, código 0190, só o principal); P&R IRPF 2026 perguntas 130 e 271; Lei 7.713/1988 art. 8º; AD SRF 25/2000 item 2 I (dividendo de BDR); critério do COIR
 - `data/irpf/2025.yaml` — renda_variavel: Programa IRPF 2026, ficha "Renda variável - operações comuns/day trade" (leiaute DIRPF 2023 reg. 40); P&R IRPF 2026 pergunta 707; IN RFB 1.585/2015 art. 62 I
 - `data/irpf/2026.yaml` — bens: Programa IRPF 2026, ficha Bens e Direitos; Manual do MIR (bens financeiros); P&R IRPF 2026 pergunta 720 (um item por ação, total das corretoras); leiaute DIRPF 2023 reg. 27
 - `data/irpf/2026.yaml` — imposto_pago: Programa IRPF 2026, ficha Imposto pago/retido (leiaute DIRPF 2023 reg. 20); IN RFB 1.585/2015 art. 63 §8º III; o saldo de day trade de dezembro só por restituição (art. 65 §§9º e 12 II; P&R IRPF 2026 pergunta 715)
+- `data/irpf/2026.yaml` — pf_exterior: Programa IRPF, ficha Rendimentos Tributáveis Recebidos de PF/Exterior (pelo titular), coluna Exterior no mês do recebimento e coluna Carnê-Leão (DARF pago, código 0190, só o principal); P&R IRPF 2026 perguntas 130 e 271; Lei 7.713/1988 art. 8º; AD SRF 25/2000 item 2 I (dividendo de BDR); critério do COIR
 - `data/irpf/2026.yaml` — renda_variavel: Programa IRPF 2026, ficha "Renda variável - operações comuns/day trade" (leiaute DIRPF 2023 reg. 40); P&R IRPF 2026 pergunta 707; IN RFB 1.585/2015 art. 62 I
 - `data/irpf/2027.yaml` — bens: Programa IRPF 2026, ficha Bens e Direitos; Manual do MIR (bens financeiros); P&R IRPF 2026 pergunta 720 (um item por ação, total das corretoras); leiaute DIRPF 2023 reg. 27
 - `data/irpf/2027.yaml` — imposto_pago: Programa IRPF 2026, ficha Imposto pago/retido (leiaute DIRPF 2023 reg. 20); IN RFB 1.585/2015 art. 63 §8º III; o saldo de day trade de dezembro só por restituição (art. 65 §§9º e 12 II; P&R IRPF 2026 pergunta 715)
+- `data/irpf/2027.yaml` — pf_exterior: Programa IRPF, ficha Rendimentos Tributáveis Recebidos de PF/Exterior (pelo titular), coluna Exterior no mês do recebimento e coluna Carnê-Leão (DARF pago, código 0190, só o principal); P&R IRPF 2026 perguntas 130 e 271; Lei 7.713/1988 art. 8º; AD SRF 25/2000 item 2 I (dividendo de BDR); critério do COIR
 - `data/irpf/2027.yaml` — renda_variavel: Programa IRPF 2026, ficha "Renda variável - operações comuns/day trade" (leiaute DIRPF 2023 reg. 40); P&R IRPF 2026 pergunta 707; IN RFB 1.585/2015 art. 62 I
 - `data/parametros_fiscais.csv` — darf_codigo: P&R IRPF 2026 pergunta 730; Agenda Tributária RFB (código de renda variável PF)
 - `data/parametros_fiscais.csv` — opcoes_linha_acoes_tipos_objeto: programa IRPF, ficha Renda variável: "Mercado de opções - ações" para opção sobre ação; ETF, índice e outros em "Mercado de opções - outros" (P&R IRPF 2026 pergunta 707 distingue cotas de fundo de índice de ações); unit como ação, coerente com o Bens e Direitos do programa (código 03.01, ações inclusive units)
@@ -893,6 +1009,7 @@ Licenças e atribuição (`data/LICENCA_DADOS.md` acompanha as tabelas):
 - `docs/regras-fiscais.md` — Declaração anual: P&R IRPF 2026 pergunta 723, que trata de lote isolado).
 - `docs/regras-fiscais.md` — Declaração anual: `opcoes_linha_acoes_tipos_objeto`; P&R IRPF 2026 pergunta 707 separa cotas de fundo de índice de
 - `docs/regras-fiscais.md` — Outros custos dedutíveis: **A conferir:** a íntegra da SC 42/2020 e o P&R IRPF 2026 foram lidos em 10/11/2026 (docs/normas/); o PDF da SC confirma a ementa; as leis foram lidas em compiladores.
+- `docs/regras-fiscais.md` — Proventos: anterior ao recebimento (RIR/2018 art. 119; IN 1.500 art. 53 §1º; P&R IRPF 2026, pergunta 171).
 - `docs/regras-fiscais.md` — R11: …encerramento ou vencimento | Lei 11.051/2004 art. 32 (caput e §2º II); IN RFB 1.585/2015 art. 61; P&R IRPF 2026 pergunta 728 | A
 - `docs/regras-fiscais.md` — R20: …1.585/2015 art. 16 §2º; IN RFB 1.585/2015 arts. 33 (§8º: sem retenção), 34, 63 e 64; Manual MIR; P&R IRPF 2026 perguntas 736 e 738; critérios do COIR | A (alíquota, retenção do FIP-IE, rendimento do FI-Infra na 06,…
 - `docs/regras-fiscais.md` — R21: …com a opção que vira pó), arts. 56 §3º, 58 e 64; SC Cosit 166/2021; Lei 6.404 art. 171 §4º; P&R IRPF 2026 pergunta 727; critério do COIR | M (sem norma específica)
@@ -962,11 +1079,15 @@ Licenças e atribuição (`data/LICENCA_DADOS.md` acompanha as tabelas):
 
 - `coir/engine/apuracao.py` — módulo: …inclusive para o ano seguinte (Lei 9.430/1996 art. 68 §1º); vence no último dia útil do mês seguinte (RIR/2018 art. 915).
 - `coir/engine/calendario.py` — módulo: …de termo (datas sempre por parâmetro). - DARF: último dia útil (bancário) do mês seguinte ao da apuração (RIR/2018 art. 915; Lei 9.430/1996 art. 68 §1º para o acúmulo abaixo do mínimo). - Opções sobre ações: regra…
+- `coir/engine/carne_leao.py` — módulo: …US$, convertido pelo dólar de compra do último dia útil da primeira quinzena do mês anterior ao recebimento (RIR/2018 art. 119; IN 1.500 art. 53 §1º). Centavos (critério do COIR): soma-se o mês em US$ e converte-se uma…
 - `coir/engine/simulacao.py` — ultimo_mes: Último mês simulável: a DARF dele vence no mês seguinte (RIR/2018 art. 915), que o calendário tem de cobrir; a de dezembro venceria em janeiro do ano que ele não tem.
 - `data/parametros_fiscais.csv` — aliquota_comum: Lei 11.033/2004 art. 2º II; RIR/2018 art. 839
+- `docs/regras-fiscais.md` — Proventos: anterior ao recebimento (RIR/2018 art. 119; IN 1.500 art. 53 §1º; P&R IRPF 2026, pergunta 171).
 - `docs/regras-fiscais.md` — R12: …| `data/feriados.csv` (o último dia útil do ano não é útil: Res. CMN 4.880/2020 art. 3º) + acúmulo | RIR/2018 art. 915; Lei 9.430/1996 art. 68 caput e §1º | A
 - `docs/regras-fiscais.md` — R18: …| IN RFB 1.585/2015 arts. 47 I b, 58, 59 I e §2º IV, 62 II e III e 63 III a; RIR/2018 art. 848; critério do COIR | A no momento e na isenção; M no PM da data da liquidação e na soma do…
 - `docs/regras-fiscais.md` — R7: …do COIR) | SC Cosit 227/2018 §§17-18; IN RFB 1.585/2015 art. 56 §§3º e 4º; P&R IRPF 2026 pergunta 708 (RIR/2018 art. 841 §2º) | A
+- `tests/fiscal_cases/test_bdr_carne_leao.py` — módulo: …7.713/1988 arts. 3º e 8º (rendimento do exterior, bruto, no carnê-leão); IN RFB 1.500/2014 art. 53 II e §1º; RIR/2018 arts. 115, 119 (dólar de compra do último dia útil da 1ª quinzena do mês anterior) e 123…
+- `tests/fiscal_cases/test_bdr_carne_leao.py` — test_cotacoes_da_tabela_conferem_com_os_casos: PTAX de compra do último dia útil até o dia 15 do mês anterior (RIR/2018 art. 119).
 - `tests/fiscal_cases/test_casos_fiscais.py` — test_eventos_ajustam_quantidade_e_custo_sem_resultado: R8: bonificação soma quantidade com custo atribuído; desdobramento e grupamento só a quantidade; redução de capital reduz o custo (RIR/2018 art. 843 §1º e §3º II; IN RFB 1.585/2015 art. 58 §§1º, 7º e 8º).
 - `tests/fiscal_cases/test_casos_fiscais.py` — test_t4_darf_abaixo_de_10_acumula_e_vira_o_ano: R12: DARF abaixo de R$ 10 acumula, inclusive para o ano seguinte (Lei 9.430/1996 art. 68 §1º); vence no último dia útil do mês seguinte (RIR/2018 art. 915). Dez/23 7,00 + Jan/24 4,00 = 11,00, vencimento 29/02/2024.
 - `tests/fiscal_cases/test_restituicao_acima_do_custo.py` — módulo: …(IN RFB 1.585/2015 art. 58 §8º). O que passar do custo não vira custo negativo (Lei 7.713/1988 art. 16; RIR/2018 art. 141 §2º): custo e PM a zero, e o excedente é ganho de capital fora de bolsa (Lei 7.713/1988…
@@ -989,3 +1110,12 @@ Licenças e atribuição (`data/LICENCA_DADOS.md` acompanha as tabelas):
 - `tests/fiscal_cases/test_irpf_declaracao.py` — test_jcp_pago_mais_de_um_ano_depois_do_credito_fica_a_receber_nos_dois_31_12: …com 26/12/2023 pago em 09/01/2025. Creditado e não pago: a receber em 31/12/2023 e em 31/12/2024 (IN SRF 41/1998 art. 3º parágrafo único); em 2025, de 425,00 para 0,00, sem rendimento novo.
 - `tests/fiscal_cases/test_proventos.py` — test_jcp_com_data_com_em_janeiro_e_retencao_do_ano_anterior_so_avisa: …pago em 30/01/2026, 1.000 x 0,50 bruto. Crédito na data com (a mais tarde entre aprovação e data com: IN SRF 41/1998 art. 3º; IN RFB 1.700/2017 art. 75 §10). 3a: retenção de 17,5% (líquido 412,50): ano 2026, bruto…
 - `tests/fiscal_cases/test_proventos.py` — test_jcp_creditado_no_ano_anterior_com_a_mesma_aliquota: …para perceber); com ela (pacote da B3 ou informe), declarado em 2024 e a receber em 31/12/2024 (IN SRF 41/1998 art. 3º e parágrafo único; Lei 9.249/1995 art. 9º §2º).
+
+## Instrução Normativa SRF 208/2002
+
+- `coir/engine/carne_leao.py` — módulo: …rendimentos do exterior; a sobra passa aos meses seguintes do ano e à declaração, nunca a outro ano (IN SRF 208/2002 art. 16 §§6º e 8º). - DARF 0190 até o último dia útil do mês seguinte (RIR/2018 art. 123); abaixo de…
+- `docs/regras-fiscais.md` — Proventos: …e ao ajuste anual (Lei 7.713/1988 arts. 3º e 8º; IN RFB 1.500/2014 art. 53 II, "lucros e dividendos"; IN SRF 208/2002 art. 16). Até a 3.1.6 o COIR só listava, com aviso (critério do COIR).
+- `tests/fiscal_cases/test_bdr_carne_leao.py` — módulo: …(desconto simplificado mensal, desde 05/2023) e art. 3º-A (redução da Lei 15.270/2025, desde 2026); IN SRF 208/2002 art. 16 §§6º e 8º (compensação até a diferença com/sem o rendimento; sobra para os meses seguintes e…
+- `tests/fiscal_cases/test_bdr_carne_leao.py` — test_cl01_dois_dividendos_dos_eua_compensados_sem_darf: …- 636,13 = 312,38. Compensa min(1.264,68; 312,38); sobram 952,30 para os meses seguintes e a DAA (IN SRF 208/2002 art. 16 §§6º e 8º; AD SRF 28/2000).
+- `tests/fiscal_cases/test_bdr_carne_leao.py` — test_outros_rendimentos_entram_na_base_e_limitam_a_compensacao: …x 27,5% - 869,36 = 1.114,93; sem, 3.000 x 15% - 354,80 = 95,20. Limite da compensação 1.019,73 (IN SRF 208/2002 art. 16 §6º): do imposto do exterior (1.264,68) compensa 1.019,73 e sobram 244,95; DARF 1.114,93 -…
+- `tests/fiscal_cases/test_bdr_carne_leao.py` — test_pais_sem_acordo_nao_compensa: Imposto de país sem acordo nem reciprocidade não se compensa (Lei 9.250/1995 art. 12 VI; Lei 4.862/1965 art. 5º; IN SRF 208/2002 art. 16 §1º): o carnê-leão de 06/2021 (312,38) vai inteiro para a DARF.

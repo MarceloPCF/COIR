@@ -16,6 +16,8 @@ Origem e licença de cada grupo de tabelas (CVM e Banco Central sob ODbL; B3 sob
 | `mercados_bovespa.csv` | tipo de mercado impresso → mercado normalizado | `tipo_mercado`, `mercado` |
 | `contratos_futuros.csv` | raiz do contrato → mercado, multiplicador, moeda da cotação (BRL/USD), liquidação (FINANCEIRA/FISICA) e linha da apuração (indice, dolar, commodity), com vigência | `raiz`, `mercado`, `multiplicador`, `moeda`, `liquidacao`, `grupo`, `inicio`, `fim` |
 | `selic_mensal.csv` | Selic acumulada no mês (% a.m.), para os juros de mora da DARF; só meses completos (a API devolve o mês corrente parcial), contíguos, 2 casas | `mes` (AAAA-MM), `taxa` |
+| `dolar_quinzena.csv` | **gerado** (`python -m tools.referencias dolar`): dólar de compra (PTAX, Banco Central) do último dia útil da 1ª quinzena de cada mês, pelo mês de recebimento seguinte, para converter o dividendo de BDR no carnê-leão (RIR/2018 art. 119); a cotação tem de ser do mês anterior, até o dia 15; 4 casas | `mes` (AAAA-MM do recebimento), `data`, `compra` |
+| `irpf_tabela_mensal.csv` | tabela progressiva mensal do IRPF (carnê-leão), uma linha por faixa e vigência; a faixa isenta tem alíquota 0 e a última faixa fica sem `ate` | `inicio`, `fim`, `ate`, `aliquota`, `parcela`, `fonte` |
 | `trocas_ticker.csv` | ticker impresso que valia como outro até uma data | `ticker_impresso`, `ticker`, `ate` |
 | `procedencia.csv` | categoria (`projeto`, `curadoria`, `norma`, `cvm`, `bcb` ou `b3`), licença e fonte de cada arquivo desta pasta; nas tabelas de eventos, a coluna `origem` de cada linha tem de ser da categoria do arquivo. Arquivo novo sem linha aqui faz o teste falhar (`uv run python -m tools.procedencia`) | `arquivo`, `categoria`, `licenca`, `fonte` |
 | `pacote.json` | formato do esquema de `data/` (3), data da última coleta pública e os arquivos de cada fonte com a licença (o app usa pacote baixado de formato que conhece, 2 ou 3, e mais novo) | `formato`, `data`, `fontes` |
@@ -60,3 +62,8 @@ Ativo sem cadastro não é chutado: a extração falha dizendo para atualizar as
 `selic_mensal.csv`: série 4390 do Banco Central (SGS), a mesma da consulta Selic do Sicalc. Para
 atualizar, baixar `https://api.bcb.gov.br/dados/serie/bcdata.sgs.4390/dados?formato=csv` e manter só os
 meses já encerrados; o carregamento recusa mês repetido, buraco na sequência e taxa com mais de 2 casas.
+
+`irpf_tabela_mensal.csv`: transcrita da Lei 11.482/2007 art. 1º (incisos de cada ano, com as
+alterações das Leis 11.945/2009, 12.469/2011, 13.149/2015, 14.663/2023, 14.848/2024 e 15.191/2025); cada linha
+traz o inciso na coluna `fonte`. O carregamento recusa faixas sobrepostas, limites fora de ordem e
+período sem a faixa isenta ou com mais de uma faixa aberta.

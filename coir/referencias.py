@@ -21,6 +21,7 @@ from coir.domain.fiscal import TipoAtivo
 from coir.domain.irpf import MapeamentoIrpf
 from coir.domain.parametros import (
     Calendario,
+    FaixaMensal,
     IsencaoPME,
     Parametro,
     ParametrosFiscais,
@@ -30,7 +31,7 @@ from coir.domain.parametros import (
 )
 from coir.domain.referencias import ContratoFuturo, Referencias, TrocaTicker
 from coir.erros import ConfiguracaoError
-from coir.fontes.leitura import linhas, mapa
+from coir.fontes.leitura import linhas, mapa, opcionais
 from coir.fontes.provedores import b3, bcb, cvm
 from coir.parsing.numeros import compactar
 from coir.recursos import pasta_data
@@ -204,4 +205,39 @@ def carregar_fiscais(pasta: Path | None = None) -> ReferenciasFiscais:
     }  # fmt: skip
     selic = bcb.selic(base)
     return ReferenciasFiscais(parametros=parametros, tipos=TiposAtivo(tabela=tipos),
-                              calendario=calendario, pme=pme, selic=selic)  # fmt: skip
+                              calendario=calendario, pme=pme, selic=selic,
+                              tabela_mensal=tabela_mensal(base),
+                              dolar=bcb.dolar_quinzena(base))  # fmt: skip
+
+
+TABELA_MENSAL = "irpf_tabela_mensal.csv"
+
+
+def tabela_mensal(pasta: Path) -> tuple[FaixaMensal, ...]:
+    """Tabela progressiva mensal (Lei 11.482/2007 art. 1º). Ausente (pacote antigo): vazia, e o
+    motor avisa no mês que precisar dela. Em cada vigência as faixas sobem e só a última fica em
+    aberto; vigências não se sobrepõem."""
+    try:
+        faixas = tuple(
+            FaixaMensal(inicio=date.fromisoformat(f["inicio"]), fim=_data(f["fim"]),
+                        ate=Decimal(f["ate"]) if f["ate"] else None,
+                        aliquota=Decimal(f["aliquota"]), parcela=Decimal(f["parcela"]),
+                        fonte=f["fonte"])
+            for f in opcionais(pasta / TABELA_MENSAL)
+        )  # fmt: skip
+    except (ValueError, ArithmeticError, ValidationError) as erro:
+        raise ConfiguracaoError(f"{TABELA_MENSAL}: linha ilegível ({erro})") from erro
+    periodos: dict[tuple[date, date | None], list[FaixaMensal]] = {}
+    for f in faixas:
+        periodos.setdefault((f.inicio, f.fim), []).append(f)
+    anterior: date | None = None
+    for (inicio, fim), lista in sorted(periodos.items(), key=lambda p: p[0][0]):
+        limites = [f.ate for f in lista]
+        abertos = [x for x in limites if x is None]
+        fechados = [x for x in limites if x is not None]
+        if (len(abertos) != 1 or limites[-1] is not None or fechados != sorted(set(fechados))
+                or lista[0].aliquota != 0 or (anterior is not None and inicio <= anterior)
+                or (fim is not None and fim < inicio)):  # fmt: skip
+            raise ConfiguracaoError(f"{TABELA_MENSAL}: faixas de {inicio} inválidas")
+        anterior = fim or date.max
+    return faixas
