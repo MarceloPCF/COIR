@@ -11,7 +11,7 @@ from coir.domain.fiscal import NaturezaEvento, TipoEvento
 from coir.erros import CoirError
 from coir.servicos import eventos
 from coir.servicos.eventos import AVISO_INCORPORACAO_ACOES, DadosEvento, EventoLancado, Proposta
-from coir.ui import clique
+from coir.ui import clique, ocupado
 from coir.ui.entrada import valor_br
 from coir.ui.telas.eventos.abas import Aba, _Form, _numero, _Tela
 from coir.ui.telas.eventos.textos import (
@@ -39,6 +39,9 @@ class _Painel:
     def __init__(self, tela: _Tela, chave: str, aba: Aba | None) -> None:
         self.tela, self.chave, self.aba = tela, chave, aba
         self.form = _Form(self._vazio())
+        # gravar e excluir passam pelo motor (segundos): o segundo clique, antes de a cortina
+        # cobrir a tela, não grava o mesmo evento outra vez (erro de 07/12/2026)
+        self.gravando = False
         self.area = ui.column().classes("coir-folha min-w-[380px] flex-1 gap-2").mark(
             self.m("painel-evento"))  # fmt: skip
 
@@ -151,17 +154,23 @@ class _Painel:
 
     @clique.longo
     async def _gravar(self) -> None:
+        if self.gravando:
+            return
         d = self._ler()
         pedidos = None if d is None else self._lote(d)
         if pedidos is None:
             return
         t = self.tela
+        self.gravando = True
         try:
-            await run.io_bound(eventos.salvar_lote, t.estado.banco, t.titular, pedidos,
-                               t.estado.refs, t.estado.fiscais)  # fmt: skip
+            with ocupado.processando("Gravando o evento"):
+                await run.io_bound(eventos.salvar_lote, t.estado.banco, t.titular, pedidos,
+                                   t.estado.refs, t.estado.fiscais)  # fmt: skip
         except CoirError as erro:
             ui.notify(str(erro), type="negative", multi_line=True, timeout=12000)
             return
+        finally:
+            self.gravando = False
         t.estado.invalidar()
         t.ao_mudar()
         ui.notify("Evento gravado. Carteira e apuração refeitas.", type="positive")
@@ -173,14 +182,19 @@ class _Painel:
     @clique.longo
     async def _excluir(self) -> None:
         t = self.tela
-        if self.form.evento_id is None:
+        if self.form.evento_id is None or self.gravando:
             return
+        self.gravando = True
         try:
-            await run.io_bound(eventos.excluir, t.estado.banco, t.titular, self.form.evento_id,
-                               t.estado.refs, t.estado.fiscais, t.estado.pasta_refs)  # fmt: skip
+            with ocupado.processando("Excluindo o evento"):
+                await run.io_bound(eventos.excluir, t.estado.banco, t.titular,
+                                   self.form.evento_id, t.estado.refs, t.estado.fiscais,
+                                   t.estado.pasta_refs)  # fmt: skip
         except CoirError as erro:
             ui.notify(str(erro), type="negative")
             return
+        finally:
+            self.gravando = False
         t.estado.invalidar()
         t.ao_mudar()
         ui.notify("Evento excluído.", type="positive")

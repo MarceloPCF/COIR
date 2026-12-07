@@ -8,6 +8,7 @@ from datetime import date, datetime
 from pathlib import Path
 
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from coir import auditoria
@@ -118,7 +119,14 @@ def _gravar(
     _preencher(s, registro, d, chaves[0], ativo)
     if evento_id is None:
         s.add(registro)
-    s.flush()
+    try:
+        s.flush()
+    except IntegrityError as erro:
+        # outra gravação do mesmo evento (clique duplo em Gravar, lançamento automático) terminou
+        # entre a conferência acima e esta: a chave única do banco barra a cópia
+        if "evento_corporativo.chave" not in str(erro.orig):
+            raise
+        raise ImportacaoError("evento igual já lançado (gravado agora há pouco)") from erro
     return registro.id
 
 
