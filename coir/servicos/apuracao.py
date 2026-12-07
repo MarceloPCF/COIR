@@ -107,8 +107,11 @@ def _vencimento(prazo: str, serie: str, refs: ReferenciasFiscais) -> date:
     if m is None:
         raise ReferenciaError(f"opção {serie} sem prazo de vencimento impresso (lido {prazo!r})")
     semanal = RE_SEMANAL.search(serie)
-    return vencimento_opcao(2000 + int(m["ano"]), int(m["mes"]), refs.calendario,
-                            int(semanal["semana"]) if semanal else None)  # fmt: skip
+    try:
+        return vencimento_opcao(2000 + int(m["ano"]), int(m["mes"]), refs.calendario,
+                                int(semanal["semana"]) if semanal else None)  # fmt: skip
+    except ReferenciaError as erro:
+        raise ReferenciaError(f"opção {serie} (prazo {prazo}): {erro}") from erro
 
 
 def _objeto_tipo(serie: str, publicas: Referencias, refs: ReferenciasFiscais) -> TipoAtivo | None:

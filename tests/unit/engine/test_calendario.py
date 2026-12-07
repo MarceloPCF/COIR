@@ -77,15 +77,51 @@ def test_vencimento_antes_e_depois_de_maio_de_2021(ano: int, mes: int, esperado:
     ("ano", "mes", "semana", "esperado"),
     [
         (2024, 3, 5, date(2024, 3, 28)),  # 29/03 Sexta-feira Santa
-        (2026, 5, 1, date(2026, 4, 30)),  # 01/05 feriado: recua para abril
+        (2026, 4, 1, date(2026, 4, 2)),  # 03/04 Sexta-feira Santa
+        (2026, 5, 2, date(2026, 5, 8)),  # 01/05 feriado: a numeração não muda (08/05 é W2)
         (2026, 12, 4, date(2026, 12, 23)),  # 25/12 e 24/12 sem pregão
-        (2027, 1, 1, date(2026, 12, 30)),  # 01/01 e 31/12 (último dia útil) sem pregão
+        (2027, 1, 1, date(2027, 1, 8)),  # data/vencimentos_opcoes_excecoes.csv (DATVEN da B3)
+        (2027, 1, 4, date(2027, 1, 29)),  # idem: 29/01 é a 5ª sexta, mas a B3 chamou de W4
     ],
 )
 def test_vencimento_de_opcao_semanal(ano: int, mes: int, semana: int, esperado: date) -> None:
     """Opções semanais (B3, desde 29/01/2024): Wn vence na n-ésima sexta do mês, ou no pregão
-    anterior."""
+    anterior. Todas as datas conferem com o campo DATVEN do COTAHIST da B3."""
     assert vencimento_opcao(ano, mes, CAL, semana) == esperado
+
+
+def test_semanal_que_recuaria_para_o_mes_anterior_falha_alto() -> None:
+    """A W1 de maio/2026 seria 01/05 (feriado) e recuaria para 30/04, mas a B3 chamou essa série
+    de W5 de abril e não abriu W1 de maio (COTAHIST, DATVEN). Uma data assim jogaria o resultado
+    da opção que vira pó em outro mês (ou ano: W1 de janeiro/2027 em 30/12/2026 seria 2026, e a
+    B3 vence em 08/01/2027) — sem a data da B3 em data/, falha em vez de chutar."""
+    with pytest.raises(ReferenciaError, match=r"W1 de 05/2026 cairia em 30/04/2026"):
+        vencimento_opcao(2026, 5, CAL, 1)
+
+
+@pytest.mark.parametrize(
+    ("ano", "mes", "esperado"),
+    [
+        (2026, 4, date(2026, 4, 30)),  # sextas 3, 10, 17, 24; 01/05 feriado -> quinta 30/04
+        (2026, 12, date(2026, 12, 30)),  # sextas 4, 11, 18, 25; 01/01 feriado e 31/12 sem pregão
+        (2026, 5, date(2026, 5, 29)),  # mês com 5 sextas: inalterado
+        (2025, 1, date(2025, 1, 31)),
+    ],
+)
+def test_w5_em_mes_com_quatro_sextas_recua_do_feriado(ano: int, mes: int, esperado: date) -> None:
+    """Contrato B3 de opções com vencimentos semanais (OC 006/2026-VPC, Anexos 1 e 2): vence nas
+    sextas do mês; sem sessão, no pregão imediatamente anterior. A B3 lista a W5 de abril/2026
+    em 30/04/2026 e a de dezembro/2026 em 30/12/2026 (COTAHIST, campo DATVEN); antes, o motor
+    falhava com "sem 5ª ocorrência" e a tela Opções não abria."""
+    assert vencimento_opcao(ano, mes, CAL, 5) == esperado
+
+
+@pytest.mark.parametrize(("ano", "mes"), [(2026, 2), (2026, 6), (2026, 11)])
+def test_w5_sem_feriado_que_recue_para_o_mes_falha_alto(ano: int, mes: int) -> None:
+    """Fev, jun e nov/2026 têm 4 sextas e a seguinte (06/03, 03/07, 04/12) tem pregão: não há
+    W5 nesses meses, e uma série assim na nota é erro de leitura, nunca uma data inventada."""
+    with pytest.raises(ReferenciaError, match="sem 5ª ocorrência"):
+        vencimento_opcao(ano, mes, CAL, 5)
 
 
 def test_darf_de_novembro_no_ultimo_dia_util_antes_do_fim_do_ano() -> None:

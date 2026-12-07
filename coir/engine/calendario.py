@@ -66,14 +66,26 @@ def vencimento_opcao(ano: int, mes: int, cal: Calendario, semana: int | None = N
         )
     regra = regras[0]
     ordem = regra.ordem if semana is None else semana
+    if regra.ajuste not in ("anterior", "seguinte"):
+        raise ReferenciaError(f"ajuste de vencimento inválido: {regra.ajuste!r}")
     primeiro = date(ano, mes, 1)
     dia = primeiro + timedelta(days=(regra.dia_semana - primeiro.weekday()) % 7)
     dia += timedelta(weeks=ordem - 1)
-    if dia.month != mes:
-        raise ReferenciaError(f"vencimento de opções: sem {ordem}ª ocorrência em {mes:02d}/{ano}")
-    if regra.ajuste not in ("anterior", "seguinte"):
-        raise ReferenciaError(f"ajuste de vencimento inválido: {regra.ajuste!r}")
-    return _pregao(dia, -UM_DIA if regra.ajuste == "anterior" else UM_DIA, cal)
+    vencimento = _pregao(dia, -UM_DIA if regra.ajuste == "anterior" else UM_DIA, cal)
+    # vale a data já ajustada, que é a da B3 (DATVEN): mês com só 4 sextas tem W5 quando a 5ª,
+    # no mês seguinte, é feriado e recua para este (W5 de abril/2026 em 30/04; de dezembro/2026
+    # em 30/12). O contrário, uma semanal que recuaria para o mês anterior, a B3 numera de outro
+    # jeito (sem W1 em maio/2026; W1 de janeiro/2027 em 08/01): falha em vez de inventar a data
+    if vencimento.month != mes:
+        if dia.month != mes:
+            raise ReferenciaError(
+                f"vencimento de opções: sem {ordem}ª ocorrência em {mes:02d}/{ano}"
+            )
+        raise ReferenciaError(
+            f"vencimento de opções: W{ordem} de {mes:02d}/{ano} cairia em {vencimento:%d/%m/%Y}, "
+            "fora do mês; falta a data da B3 em data/vencimentos_opcoes_excecoes.csv"
+        )
+    return vencimento
 
 
 def liquidacao_termo(pregao: date, prazo_dias: int, cal: Calendario) -> date:

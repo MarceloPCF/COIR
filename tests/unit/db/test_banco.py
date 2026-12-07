@@ -784,6 +784,18 @@ def test_serie_semanal_so_com_strike_antes_do_w() -> None:
     assert RE_SEMANAL.search("ABEVW5") is None and RE_SEMANAL.search("PETRW290") is None
 
 
+def test_w5_de_abril_de_2026_pelo_prazo_impresso_na_nota() -> None:
+    """Nota com prazo "04/26" e série W5 (abril/2026 só tem 4 sextas; 01/05 feriado): vence em
+    30/04/2026, como no DATVEN da B3, e a opção que vira pó dá resultado em abril (R10). Antes a
+    tela Opções parava com "sem 5ª ocorrência em 04/2026"."""
+    from coir.servicos.apuracao import _vencimento  # pyright: ignore[reportPrivateUsage]
+
+    assert _vencimento("04/26", "ABEVD166W5", FISCAIS) == date(2026, 4, 30)
+    assert _vencimento("12/26", "BBDCX165W5", FISCAIS) == date(2026, 12, 30)
+    with pytest.raises(ReferenciaError, match=r"opção ABEVB150W5 \(prazo 02/26\): .*sem 5ª"):
+        _vencimento("02/26", "ABEVB150W5", FISCAIS)  # fevereiro/2026: 4 sextas, 06/03 com pregão
+
+
 def test_futuro_de_mercado_sem_linha_na_apuracao_falha_alto() -> None:
     """Contrato de um mercado sem linha na apuração (ex.: crédito) não cai em "outros" calado;
     juros tem linha própria desde a F8 (ficha do IRPF, "Mercado futuro - juros")."""
