@@ -1,6 +1,6 @@
 """Calendário: dias úteis, DARF, vencimento de opções e liquidação de termo (data/)."""
 
-from datetime import date
+from datetime import date, timedelta
 
 import pytest
 
@@ -14,6 +14,7 @@ from coir.engine.calendario import (
     vencimento_opcao,
 )
 from coir.erros import ReferenciaError
+from tools import gerar_feriados
 from tools.gerar_feriados import pascoa
 
 CAL = referencias.carregar_fiscais().calendario
@@ -107,7 +108,11 @@ def test_pregao_nas_excecoes_de_2014_e_2020() -> None:
 
 def test_ano_fora_do_calendario_falha_alto() -> None:
     with pytest.raises(ReferenciaError, match="calendário"):
-        dia_util(date(2031, 1, 2), CAL)
+        dia_util(date(CAL.ultimo_ano + 1, 1, 2), CAL)
+    with pytest.raises(ReferenciaError, match="calendário"):
+        vencimento_darf(CAL.ultimo_ano, 12, CAL)  # vence em janeiro do ano que falta
+    with pytest.raises(ReferenciaError, match="calendário"):
+        dia_util(date(CAL.primeiro_ano - 1, 12, 31), CAL)
 
 
 def test_liquidacao_de_termo_no_pregao_seguinte() -> None:
@@ -122,3 +127,94 @@ def test_calendario_cobre_2028() -> None:
     assert pascoa(2028) == date(2028, 4, 16)
     assert not dia_util(date(2028, 2, 29), CAL) and not dia_util(date(2028, 12, 29), CAL)
     assert dia_util(date(2028, 12, 28), CAL)
+
+
+def test_tabela_igual_ao_gerador() -> None:
+    """data/feriados.csv é a saída de tools/gerar_feriados.py, sem edição à mão: um ano novo ou
+    uma correção entra pelo gerador (com a fonte nele), e o CSV é gerado de novo."""
+    arquivo = gerar_feriados.DESTINO.read_text(encoding="utf-8").splitlines()
+    gerado = [f"{d.isoformat()},{t},{n}" for a in range(CAL.primeiro_ano, CAL.ultimo_ano + 1)
+              for d, t, n in gerar_feriados.feriados(a)]  # fmt: skip
+    assert arquivo == ["data,tipo,descricao", *gerado]
+
+
+def test_horizonte_do_calendario() -> None:
+    """Até 2031 (ver tools/gerar_feriados.py: ULTIMO_ANO): DARF de nov/2031 e vencimentos de
+    opções de prazo longo. O que passa do último calendário publicado pela B3 é projeção."""
+    assert (CAL.primeiro_ano, CAL.ultimo_ano) == (2008, gerar_feriados.ULTIMO_ANO) == (2008, 2031)
+    for linha in gerar_feriados.DESTINO.read_text(encoding="utf-8").splitlines()[1:]:
+        projecao = int(linha[:4]) > gerar_feriados.ULTIMO_OFICIAL
+        assert linha.endswith(f"({gerar_feriados.PROJECAO})") is projecao, linha
+
+
+# Domingo de Páscoa: datas da lista de feriados nacionais da ANBIMA (Paixão de Cristo + 2 dias)
+# e, para 2027, do OC 057/2026-VNC da B3 (Sexta-feira Santa em 26/03/2027)
+# É a conferência independente do pascoa() do gerador, que os testes por ano abaixo reusam.
+PASCOA_PUBLICADA = {
+    2027: date(2027, 3, 28), 2028: date(2028, 4, 16), 2029: date(2029, 4, 1),
+    2030: date(2030, 4, 21), 2031: date(2031, 4, 13),
+}  # fmt: skip
+
+
+@pytest.mark.parametrize(("ano", "domingo"), sorted(PASCOA_PUBLICADA.items()))
+def test_pascoa_confere_com_a_fonte(ano: int, domingo: date) -> None:
+    assert pascoa(ano) == domingo
+
+
+def _fixos(ano: int) -> list[date]:
+    """Feriados nacionais de data fixa: Lei 662/1949 art. 1º (red. Lei 10.607/2002), Lei
+    6.802/1980 (12/10) e Lei 14.759/2023 (20/11, desde 2024)."""
+    dias = [(1, 1), (4, 21), (5, 1), (9, 7), (10, 12), (11, 2), (11, 15), (12, 25)]
+    if ano >= 2024:
+        dias.append((11, 20))
+    return [date(ano, m, d) for m, d in dias]
+
+
+def _moveis(ano: int) -> list[date]:
+    """Carnaval (segunda e terça) e Corpus Christi (Res. CMN 4.880/2020 art. 6º) e Sexta-feira
+    Santa (Lei 9.093/1995 art. 2º), pela Páscoa."""
+    p = pascoa(ano)
+    return [p - timedelta(days=n) for n in (48, 47, 2)] + [p + timedelta(days=60)]
+
+
+@pytest.mark.parametrize("ano", range(2008, 2032))
+def test_todo_ano_tem_os_feriados_nacionais(ano: int) -> None:
+    """Cada ano da tabela: nenhum feriado nacional (fixo ou móvel) é dia útil nem tem pregão; o
+    último dia útil do ano não tem expediente bancário e a véspera de Natal não tem pregão."""
+    for dia in _fixos(ano) + _moveis(ano):
+        assert not dia_util(dia, CAL) and not dia_de_pregao(dia, CAL), dia
+    for dia in _moveis(ano):
+        assert dia.weekday() < 5 and dia in CAL.nao_uteis, dia
+    ultimo = date(ano, 12, 31)
+    while ultimo.weekday() >= 5 or ultimo in _fixos(ano):
+        ultimo -= timedelta(days=1)
+    assert ultimo in CAL.nao_uteis
+    vespera = date(ano, 12, 24)
+    if vespera.weekday() < 5 and vespera != ultimo:
+        assert dia_util(vespera, CAL) and not dia_de_pregao(vespera, CAL)
+
+
+def test_2027_igual_ao_oficio_da_b3() -> None:
+    """OC 057/2026-VNC (17/11/2026), Quadro A: os 12 dias úteis de 2027 sem sessão de negociação.
+    24/12 e 31/12 têm "expediente interno nas instituições bancárias"; 25/01 e 09/07 (feriados de
+    São Paulo) têm pregão normal (Quadro B)."""
+    sem_pregao = [d for d in (date(2027, 1, 1) + timedelta(days=n) for n in range(365))
+                  if d.weekday() < 5 and not dia_de_pregao(d, CAL)]  # fmt: skip
+    assert sem_pregao == [
+        date(2027, 1, 1), date(2027, 2, 8), date(2027, 2, 9), date(2027, 3, 26),
+        date(2027, 4, 21), date(2027, 5, 27), date(2027, 9, 7), date(2027, 10, 12),
+        date(2027, 11, 2), date(2027, 11, 15), date(2027, 12, 24), date(2027, 12, 31),
+    ]  # fmt: skip
+    assert dia_util(date(2027, 12, 24), CAL) and not dia_util(date(2027, 12, 31), CAL)
+    assert dia_de_pregao(date(2027, 1, 25), CAL) and dia_de_pregao(date(2027, 7, 9), CAL)
+
+
+def test_vencimentos_nos_anos_projetados() -> None:
+    """DARF de nov/2031 antes do último dia útil (31/12/2031, quarta); opção de dez/2029 na 3ª
+    sexta (21/12); W5 de mar/2029 recua da Sexta-feira Santa (30/03) para 29/03; o 20/11/2030
+    (quarta) é feriado nacional."""
+    assert vencimento_darf(2031, 11, CAL) == date(2031, 12, 30)
+    assert vencimento_darf(2028, 11, CAL) == date(2028, 12, 28)
+    assert vencimento_opcao(2029, 12, CAL) == date(2029, 12, 21)
+    assert vencimento_opcao(2029, 3, CAL, 5) == date(2029, 3, 29)
+    assert not dia_util(date(2030, 11, 20), CAL)

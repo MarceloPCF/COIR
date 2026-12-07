@@ -134,7 +134,8 @@ class Calendario(Modelo):
         if not self.primeiro_ano <= dia.year <= self.ultimo_ano:
             raise ReferenciaError(
                 f"calendário de feriados sem o ano {dia.year} (data/feriados.csv cobre "
-                f"{self.primeiro_ano}-{self.ultimo_ano})"
+                f"{self.primeiro_ano}-{self.ultimo_ano}): o calendário vem com o programa, "
+                "instale a versão mais nova do COIR"
             )
 
 
