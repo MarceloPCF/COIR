@@ -264,7 +264,9 @@ Respostas do usuário e pareceres do `especialista-fiscal-b3`; todos os valores 
 - **ETF de renda fixa:** fora da apuração e do DARF; ganho listado para a DIRPF (Lei 13.043/2014).
 - **Calendário:** dois calendários em `data/feriados.csv` (bancário para o DARF; pregão B3 para
   opções e termo): feriados de São Paulo fecharam a B3 até 2021; 24/12 sem pregão; exceções de 2014
-  (Copa) e 2020 (feriados de SP antecipados).
+  (Copa) e 2020 (feriados de SP antecipados). A Sexta-feira Santa não está na Res. CMN 4.880/2020
+  art. 6º (é feriado religioso, Lei 9.093/1995 art. 2º), mas a B3, os bancos e a ANBIMA a tratam
+  como feriado nacional; o CSV a marca como dia não útil bancário.
 - **Comparação com o gabarito (DARFs pagos):** cada DARF confere (até R$ 1,00) ou tem a diferença
   explicada em `COIR_DADOS/gabarito/darf-explicados.csv` (fora do repositório). Causas encontradas,
   todas defeitos da planilha v2: saldo de prejuízo pelo PM por conta (o COIR usa o PM por titular);
@@ -596,8 +598,11 @@ corretoras diferentes, com código e contas próprios (decisão do usuário). Fi
   movimentação da B3 traz. O parecer preferia o CNPJ do fundo; com a troca de código, a marcação
   antiga deixa de alcançar o código novo sem aviso (marque de novo). A lista de fundos da tela sai
   dos que já pagaram rendimento.
-- `data/feriados.csv` cobre até 2028: estender antes de apurar dezembro de 2028 (a tela Simulação
-  vai até novembro de 2028).
+- `data/feriados.csv` cobre de 2008 a 2031 (3.1.7). 2027 confere com o calendário da B3 (OC
+  057/2026-VNC); 2028 a 2031 são projeção pelas mesmas regras (feriados nacionais conferidos com a
+  lista da ANBIMA), marcada na descrição. Quando a B3 publicar o ano seguinte, conferir e trocar
+  `ULTIMO_OFICIAL` em `tools/gerar_feriados.py`. Depois de 2031 o programa para com erro
+  (a tela Simulação vai até novembro de 2031).
 
 ## Decisões da revisão contra a base normativa (10/11/2026)
 
