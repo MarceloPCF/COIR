@@ -17,6 +17,9 @@ O formato deste arquivo segue o [Keep a Changelog](https://keepachangelog.com/pt
 - **Dividendo de BDR em Proventos**: tem cartão e cor próprios no gráfico e na tabela, como "Dividendo de BDR (carnê-leão)", também no relatório de patrimônio.
 - **Tela DARF**: ganhou a coluna Código (6015 ou 0190).
 
+### Corrigido
+- **Opção semanal W5 em mês com só 4 sextas-feiras**: a tela Opções parava com "Não foi possível calcular: vencimento de opções: sem 5ª ocorrência em 04/2026". Quando a sexta-feira seguinte é feriado (01/05/2026, 01/01/2027), a B3 antecipa o vencimento para o pregão anterior e a série fica com o mês de antes: a W5 de abril/2026 vence em 30/04/2026 e a W5 de dezembro/2026 em 30/12/2026. O COIR agora calcula essas datas. Uma semanal cuja data recuaria para o mês anterior não recebe mais uma data inventada (a W1 de janeiro/2027 dava 30/12/2026, e o resultado da opção que vira pó caía no ano errado): o COIR usa a data publicada pela B3 (08/01/2027) e, sem ela, avisa em vez de adivinhar.
+
 ## [3.1.6] - 2026-12-03
 
 ### Adicionado
