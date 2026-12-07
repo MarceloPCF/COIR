@@ -1,8 +1,15 @@
 # ruff: noqa: E501  (modelos HTML em linhas longas)
 """Gera o site/index.html do site (o visual do site da v2, marinho e verde, com o texto da v3; escolha
 do usuário de 26/10/2026). Uso: uv run python tools/site/gerar_sites.py . tools/site/site-v2.html
+
+Os links para o manual e para a página da v2 usam o endereço da pasta (o mesmo da canônica de cada
+uma), nunca ``.../index.html``. A política de segurança (CSP, no <meta>: o GitHub Pages não manda
+cabeçalhos) só libera o script desta página, pelo hash, e as duas conexões externas que ele faz.
 """
 
+import base64
+import hashlib
+import re
 import sys
 from pathlib import Path
 
@@ -278,7 +285,8 @@ SCRIPT_FORMS = """
       .then(function (r) { return r.ok ? r.json() : Promise.reject(); })
       .then(function (rel) {
         var zip = (rel.assets || []).filter(function (a) { return /^COIR-.*-windows\\.zip$/i.test(a.name); })[0];
-        if (!zip) { return; }
+        // só troca o link por um download das Releases deste repositório
+        if (!zip || !/^https:\\/\\/github\\.com\\/MarceloPCF\\/COIR\\/releases\\/download\\//.test(zip.browser_download_url)) { return; }
         botao.href = zip.browser_download_url;
         var mb = (zip.size / 1048576).toFixed(0);
         var num = (rel.tag_name || '').replace(/^v/i, '');
@@ -305,6 +313,8 @@ HEAD_META = """<meta charset="utf-8">
 <meta name="description" content="Programa gratuito para Windows que importa notas de corretagem SINACOR e planilhas da B3, calcula o preço médio, apura o IR mensal de renda variável, gera o DARF e prepara a declaração anual. Seus dados não saem do computador.">
 <meta name="google-site-verification" content="vDjlNKkJJRVfJJTE-ybAxmtGzT-z72kWETuAConlxOg">
 <link rel="canonical" href="https://coir.com.br/">{ROBOTS}
+<meta http-equiv="Content-Security-Policy" content="{CSP}">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <link rel="icon" href="{R}favicon.svg" type="image/svg+xml">
 <meta name="theme-color" content="{TEMA}">
 <meta property="og:title" content="COIR — IR da bolsa no seu computador">
@@ -416,7 +426,7 @@ def inicial(raiz: str, exemplo: bool) -> str:
         <p class="resumo">{RESUMO}</p>
         <div class="acoes">
           <a class="botao principal" id="baixar" href="{GH}/releases/latest/download/COIR-windows.zip">Baixar para Windows</a>
-          <a class="botao secundario" href="{raiz}docs/manual/index.html">Ler o manual</a>
+          <a class="botao secundario" href="{raiz}docs/manual/">Ler o manual</a>
         </div>
         <p class="versao" id="versao">Gratuito, para Windows 10 ou 11. Não precisa instalar nada.</p>
       </div>
@@ -462,7 +472,7 @@ def inicial(raiz: str, exemplo: bool) -> str:
 <section id="telas-lista">
   <div class="wrap">
     <h2>As telas do COIR</h2>
-    <p class="intro">O que cada tela do programa faz. O <a href="{raiz}docs/manual/index.html">manual</a> tem o passo a passo de cada uma.</p>
+    <p class="intro">O que cada tela do programa faz. O <a href="{raiz}docs/manual/">manual</a> tem o passo a passo de cada uma.</p>
     <dl class="planilhas">
 {telas}
     </dl>
@@ -538,7 +548,7 @@ def inicial(raiz: str, exemplo: bool) -> str:
 
 <footer>
   <div class="wrap">
-    <span>COIR é gratuito e software livre (licença AGPL-3.0). <a href="{GH}">Código-fonte</a> · <a href="{raiz}legacy/index.html">Versão 2 (planilha)</a> · <a href="{raiz}docs/manual/se-nao-abrir.html">Se não abrir</a></span>
+    <span>COIR é gratuito e software livre (licença AGPL-3.0). <a href="{GH}">Código-fonte</a> · <a href="{raiz}legacy/">Versão 2 (planilha)</a> · <a href="{raiz}docs/manual/se-nao-abrir.html">Se não abrir</a></span>
     <span>Suporte: <a href="mailto:{EMAIL_SUPORTE}">{EMAIL_SUPORTE}</a> · <a href="{INSTAGRAM}">Instagram</a> e <a href="{YOUTUBE}">YouTube</a>: {PERFIL} · Não substitui a orientação de um contador.</span>
     <span>Guias: <a href="{raiz}guias/extrair-notas-de-corretagem-sinacor-para-excel/">Notas de corretagem SINACOR para Excel</a> · <a href="{raiz}guias/planilhas-darf-irrf-irpf/">DARF, IRRF e declaração do IRPF</a> · <a href="{raiz}guias/corretoras-e-mercados-compativeis/">Corretoras e mercados compatíveis</a></span>
   </div>
@@ -560,10 +570,27 @@ def inicial(raiz: str, exemplo: bool) -> str:
 """
 
 
+CSP = (
+    "default-src 'self'; script-src {HASHES}; style-src 'self' 'unsafe-inline'; img-src 'self' data:; "
+    "connect-src https://api.github.com https://formspree.io; form-action 'self' https://formspree.io; "
+    "object-src 'none'; base-uri 'none'"
+)
+
+
+def com_csp(pagina: str) -> str:
+    """Preenche a CSP com o hash de cada script da página (o JSON-LD é dado, não roda)."""
+    scripts = re.findall(r"<script>(.*?)</script>", pagina, re.S)
+    hashes = " ".join(
+        "'sha256-" + base64.b64encode(hashlib.sha256(s.encode("utf-8")).digest()).decode() + "'"
+        for s in scripts
+    )
+    return pagina.replace("{CSP}", CSP.replace("{HASHES}", hashes or "'none'"), 1)
+
+
 def gravar(caminho: Path, texto: str) -> None:
     caminho.parent.mkdir(parents=True, exist_ok=True)
     caminho.write_text(texto, encoding="utf-8", newline="\n")
     print(caminho.relative_to(REPO).as_posix(), len(texto.splitlines()), "linhas")
 
 
-gravar(REPO / "site" / "index.html", inicial("./", exemplo=False))  # publicado na raiz
+gravar(REPO / "site" / "index.html", com_csp(inicial("./", exemplo=False)))  # publicado na raiz

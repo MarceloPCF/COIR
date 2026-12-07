@@ -8,6 +8,8 @@
 <meta name="description" content="Programa gratuito para Windows que importa notas de corretagem SINACOR e planilhas da B3, calcula o preço médio, apura o IR mensal de renda variável, gera o DARF e prepara a declaração anual. Seus dados não saem do computador.">
 <meta name="google-site-verification" content="vDjlNKkJJRVfJJTE-ybAxmtGzT-z72kWETuAConlxOg">
 <link rel="canonical" href="https://coir.com.br/">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-LA+LkDG6Ddxj6wfebNnTUL6826nt0wSAIhdoCOYPG3Y='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src https://api.github.com https://formspree.io; form-action 'self' https://formspree.io; object-src 'none'; base-uri 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <link rel="icon" href="./favicon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#102a43">
 <meta property="og:title" content="COIR — IR da bolsa no seu computador">
@@ -200,7 +202,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:10px 40px;justify-content:space-bet
         <p class="resumo">O imposto de renda da bolsa calculado no seu computador: importa as notas de corretagem e as planilhas da B3, calcula o preço médio, apura o IR de cada mês, prepara o DARF e as fichas da declaração anual. Gratuito, e seus dados não saem do computador.</p>
         <div class="acoes">
           <a class="botao principal" id="baixar" href="https://github.com/MarceloPCF/COIR/releases/latest/download/COIR-windows.zip">Baixar para Windows</a>
-          <a class="botao secundario" href="./docs/manual/index.html">Ler o manual</a>
+          <a class="botao secundario" href="./docs/manual/">Ler o manual</a>
         </div>
         <p class="versao" id="versao">Gratuito, para Windows 10 ou 11. Não precisa instalar nada.</p>
       </div>
@@ -278,7 +280,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:10px 40px;justify-content:space-bet
 <section id="telas-lista">
   <div class="wrap">
     <h2>As telas do COIR</h2>
-    <p class="intro">O que cada tela do programa faz. O <a href="./docs/manual/index.html">manual</a> tem o passo a passo de cada uma.</p>
+    <p class="intro">O que cada tela do programa faz. O <a href="./docs/manual/">manual</a> tem o passo a passo de cada uma.</p>
     <dl class="planilhas">
       <div><dt>Painel</dt><dd>A DARF da vez, as pendências de todos os anos e o resultado mês a mês.</dd></div>
       <div><dt>Importar</dt><dd>Notas em PDF (também com senha) e planilhas da B3, com conferência de cada nota.</dd></div>
@@ -388,7 +390,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:10px 40px;justify-content:space-bet
 
 <footer>
   <div class="wrap">
-    <span>COIR é gratuito e software livre (licença AGPL-3.0). <a href="https://github.com/MarceloPCF/COIR">Código-fonte</a> · <a href="./legacy/index.html">Versão 2 (planilha)</a> · <a href="./docs/manual/se-nao-abrir.html">Se não abrir</a></span>
+    <span>COIR é gratuito e software livre (licença AGPL-3.0). <a href="https://github.com/MarceloPCF/COIR">Código-fonte</a> · <a href="./legacy/">Versão 2 (planilha)</a> · <a href="./docs/manual/se-nao-abrir.html">Se não abrir</a></span>
     <span>Suporte: <a href="mailto:suporte.coir@gmail.com">suporte.coir@gmail.com</a> · <a href="https://www.instagram.com/coirapp/">Instagram</a> e <a href="https://www.youtube.com/@coirapp">YouTube</a>: @coirapp · Não substitui a orientação de um contador.</span>
     <span>Guias: <a href="./guias/extrair-notas-de-corretagem-sinacor-para-excel/">Notas de corretagem SINACOR para Excel</a> · <a href="./guias/planilhas-darf-irrf-irpf/">DARF, IRRF e declaração do IRPF</a> · <a href="./guias/corretoras-e-mercados-compativeis/">Corretoras e mercados compatíveis</a></span>
   </div>
@@ -486,7 +488,8 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:10px 40px;justify-content:space-bet
       .then(function (r) { return r.ok ? r.json() : Promise.reject(); })
       .then(function (rel) {
         var zip = (rel.assets || []).filter(function (a) { return /^COIR-.*-windows\.zip$/i.test(a.name); })[0];
-        if (!zip) { return; }
+        // só troca o link por um download das Releases deste repositório
+        if (!zip || !/^https:\/\/github\.com\/MarceloPCF\/COIR\/releases\/download\//.test(zip.browser_download_url)) { return; }
         botao.href = zip.browser_download_url;
         var mb = (zip.size / 1048576).toFixed(0);
         var num = (rel.tag_name || '').replace(/^v/i, '');

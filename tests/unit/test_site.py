@@ -1,16 +1,17 @@
 """O site publicado (tools/site/montar_site.py): as páginas de site/ e o que elas usam do
 repositório, nos endereços de sempre, com todo link interno resolvendo."""
 
+import base64
+import hashlib
 import re
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
 from tools.site import montar_site
 
-# a página da v2 aponta para um favicon que nunca existiu (só o ícone da aba falta)
-QUEBRADOS_CONHECIDOS = {"legacy/favicon.svg"}
 NA_RAIZ = ("index.html", "novidades.html", "fontes.html", "sitemap.xml", "robots.txt", "CNAME",
-           "favicon.svg", ".nojekyll")  # fmt: skip
+           "favicon.svg", ".nojekyll", "404.html")  # fmt: skip
+SITE = "https://coir.com.br/"
 
 
 def _links(pagina: Path, raiz: Path) -> list[str]:
@@ -51,4 +52,66 @@ def test_site_montado_com_os_enderecos_de_sempre_e_sem_link_quebrado(tmp_path: P
         for alvo in _links(pagina, destino)
         if not (destino / alvo).is_file()
     }
-    assert quebrados == QUEBRADOS_CONHECIDOS
+    assert quebrados == set()
+
+
+def _paginas(destino: Path) -> dict[str, str]:
+    """Caminho publicado -> HTML, sem o arquivo de verificação do Search Console."""
+    return {
+        p.relative_to(destino).as_posix(): p.read_text(encoding="utf-8")
+        for p in destino.rglob("*.html")
+        if not p.name.startswith("google")
+    }
+
+
+def test_cada_pagina_tem_um_endereco_so(tmp_path: Path) -> None:
+    """Search Console, "Página alternativa com tag canônica adequada" (dez/2026): o Google achou
+    https://coir.com.br/index.html pelos links "Início" do manual. Cada página indexável tem uma
+    canônica que aponta para ela mesma (a pasta no lugar de index.html), nenhum link interno usa
+    .../index.html e o sitemap traz exatamente essas canônicas."""
+    destino = tmp_path / "_site"
+    montar_site.montar(destino)
+    paginas = _paginas(destino)
+    indexaveis: set[str] = set()
+    for caminho, texto in paginas.items():
+        if 'name="robots" content="noindex' in texto:
+            assert 'rel="canonical"' not in texto, caminho
+            continue
+        esperado = SITE + (
+            caminho.removesuffix("index.html") if caminho.endswith("index.html") else caminho
+        )
+        assert re.findall(r'<link rel="canonical" href="([^"]+)"', texto) == [esperado], caminho
+        assert re.search(r'<meta name="description" content="[^"]{50,}"', texto), caminho
+        indexaveis.add(esperado)
+        for ref in re.findall(r'href="([^"#?]*)', texto):
+            interno = not urlparse(ref).scheme or ref.startswith(SITE)
+            assert not (interno and ref.endswith("index.html")), f"{caminho}: {ref}"
+    assert SITE in indexaveis and SITE + "docs/manual/" in indexaveis
+    assert SITE + "docs/manual/telas/notas.html" in indexaveis
+    sitemap = (destino / "sitemap.xml").read_text(encoding="utf-8")
+    locs = re.findall(r"<loc>([^<]+)</loc>", sitemap)
+    assert locs[0] == SITE and len(locs) == len(set(locs))
+    assert set(locs) == indexaveis
+    robots = (destino / "robots.txt").read_text(encoding="utf-8")
+    assert f"Sitemap: {SITE}sitemap.xml" in robots
+
+
+def test_toda_pagina_tem_politica_de_seguranca(tmp_path: Path) -> None:
+    """O GitHub Pages não manda cabeçalhos: a CSP e a política de referência vão no <meta>.
+    Script só com o hash dele na CSP; página sem script não roda nenhum."""
+    destino = tmp_path / "_site"
+    montar_site.montar(destino)
+    for caminho, texto in _paginas(destino).items():
+        if caminho == "legacy/index.html":  # página da v2, guardada como estava
+            continue
+        csp = re.findall(r'<meta http-equiv="Content-Security-Policy" content="([^"]+)"', texto)
+        assert len(csp) == 1, caminho
+        assert "object-src 'none'" in csp[0] and "base-uri 'none'" in csp[0], caminho
+        assert '<meta name="referrer" content="strict-origin-when-cross-origin">' in texto, caminho
+        scripts = re.findall(r"<script>(.*?)</script>", texto, re.S)
+        if not scripts:
+            assert "script-src 'none'" in csp[0], caminho
+        for s in scripts:
+            hash_ = base64.b64encode(hashlib.sha256(s.encode("utf-8")).digest()).decode()
+            assert f"'sha256-{hash_}'" in csp[0], caminho
+        assert "unsafe-eval" not in csp[0] and "script-src 'unsafe-inline'" not in csp[0], caminho
