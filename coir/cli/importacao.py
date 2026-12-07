@@ -61,7 +61,7 @@ def importar(
     for criado in rel.titulares_criados:
         print(f"Titular criado: {criado} (coir titular listar / renomear)")
     arquivo_exp = explicacoes or dados / "gabarito" / "divergencias-conhecidas.csv"
-    conhecidas = {(e.nota, e.data) for e in carregar_explicacoes(arquivo_exp)}
+    conhecidas = {(e.nota, e.data) for e in carregar_explicacoes(arquivo_exp) if e.explica_rejeicao}
     novas = [r for r in rel.rejeitadas if (r.nota, r.data) not in conhecidas]
     for r in rel.rejeitadas:
         marca = "" if r in novas else " (conhecida)"

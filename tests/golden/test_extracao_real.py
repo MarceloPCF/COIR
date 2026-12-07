@@ -67,7 +67,7 @@ def test_todas_as_notas_extraidas_e_conciliadas(
     tempo.conferir(LIMITE_EXTRACAO)
     if not CONHECIDAS.is_file():
         pytest.skip("divergencias-conhecidas.csv ausente na pasta do gabarito")
-    conhecidas = {(e.nota, e.data) for e in carregar_explicacoes(CONHECIDAS)}
+    conhecidas = {(e.nota, e.data) for e in carregar_explicacoes(CONHECIDAS) if e.explica_rejeicao}
     assert [r for r in res.rejeitadas if (r.nota, r.data) not in conhecidas] == []
 
 
@@ -77,9 +77,10 @@ def test_candidato_igual_ao_gabarito_ou_explicado(
     if not CONHECIDAS.is_file():
         pytest.skip("divergencias-conhecidas.csv ausente na pasta do gabarito")
     mapa = MapaPseudonimos.carregar(GABARITO / PASTA_PRIVADA / ARQUIVO_MAPA)
-    cand = candidato.montar(normalizadas, mapa)
+    cand = candidato.montar(normalizadas, mapa, pme=referencias.carregar_fiscais().pme)
     esperado = com_tickers_da_data(carregar(GABARITO), referencias.carregar())
-    rel = comparar(esperado, cand, Tolerancias.carregar(), ["negocios", "notas"])
+    # "operacoes" inclui o "negocios" (quantidade e valor) e confere também custos e IRRF por linha
+    rel = comparar(esperado, cand, Tolerancias.carregar(), ["operacoes", "notas"])
     linhas = [f"{d.nivel} {d.chave} {d.campo}" for d in rel.divergencias]
     linhas += rel.faltando + rel.sobrando
     explicacoes = carregar_explicacoes(CONHECIDAS)
