@@ -280,6 +280,13 @@ Respostas do usuário e pareceres do `especialista-fiscal-b3`; todos os valores 
   segue a marcação D da nota; e, nas opções de milho da BM&F de 2022, reparte pela quantidade de
   contratos, compras inclusive. Nenhum dos lados erra o imposto; ficam explicadas em
   `COIR_DADOS/gabarito/divergencias-conhecidas.csv`, sem mudar o cálculo.
+- **Custos por operação no gabarito (revisão de 07/12/2026):** as 151 diferenças de custos por
+  operação da conferência da 3.1.6 (70 notas: futuros da XP de 2022 a 2024, um day trade de índice e
+  uma nota de opções da BTG) têm a soma da nota igual à da planilha. A planilha reparte os custos de
+  futuros por contrato, separando mercadoria e categoria quando a nota as mistura, e as duas notas da
+  BTG em partes iguais; o COIR segue o valor financeiro (IN RFB 1.585/2015 art. 56 §4º; decisão de
+  16/11/2026). No CSV de divergências conhecidas a coluna opcional `campo` limita a explicação a um
+  campo (`custos`); a linha com campo não marca a nota rejeitada como conhecida.
 
 - **Comparação com uma planilha externa (`coir gabarito externo`, operações finalizadas exportadas
   de outro sistema de IR):** compara o resultado por dia, corretora e ativo e por mês e mercado.

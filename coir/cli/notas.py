@@ -93,7 +93,7 @@ def notas_extrair(
     (saida / "extracao.md").write_text("\n".join(md), encoding="utf-8")
     print("\n".join(md[2:6]))
     arquivo_exp = explicacoes or _destino(gabarito) / "divergencias-conhecidas.csv"
-    conhecidas = {(e.nota, e.data) for e in carregar_explicacoes(arquivo_exp)}
+    conhecidas = {(e.nota, e.data) for e in carregar_explicacoes(arquivo_exp) if e.explica_rejeicao}
     novas = [r for r in res.rejeitadas if (r.nota, r.data) not in conhecidas]
     for r in res.rejeitadas:
         marca = "" if r in novas else " (conhecida)"

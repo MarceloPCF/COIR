@@ -263,36 +263,61 @@ def comparar(
 @dataclass(frozen=True)
 class Explicacao:
     """Divergência conhecida (critério do COIR ou erro da planilha): nota e data do pregão e,
-    opcionalmente, o papel (sem papel, vale para a nota toda)."""
+    opcionalmente, o papel (sem papel, vale para a nota toda) e o campo comparado (ex.: só
+    ``custos``; sem campo, vale para todos e também para a nota rejeitada)."""
 
     nota: str
     data: date
     papel: str
     motivo: str
+    campo: str = ""
 
     def cobre(self, texto: str) -> bool:
         if f"'{self.nota}'" not in texto or repr(self.data) not in texto:
             return False
+        # a chave termina em ")"; depois do campo vem ":" (CLI) ou o fim do texto (teste golden)
+        marca = f") {self.campo}"
+        if self.campo and not (texto.endswith(marca) or f"{marca}:" in texto):
+            return False
         return not self.papel or f"'{self.papel}'" in texto
+
+    @property
+    def explica_rejeicao(self) -> bool:
+        """Só a explicação sem campo cobre a nota rejeitada na extração ou na importação: a que
+        explica um campo (a repartição dos custos, por exemplo) pressupõe a nota lida."""
+        return not self.campo
+
+
+CAMPOS_EXPLICAVEIS = frozenset({"quantidade", "total", "custos", "irrf"})  # da operação
 
 
 def carregar_explicacoes(caminho: Path) -> list[Explicacao]:
-    """CSV com colunas nota, data (AAAA-MM-DD), papel (opcional), motivo. Ausente: nenhuma."""
+    """CSV com colunas nota, data (AAAA-MM-DD), papel (opcional), motivo e campo (opcional; a
+    coluna pode faltar). Ausente: nenhuma. O campo é de operação e exige o papel: sem ele, a
+    explicação cobriria também a soma da nota, que deve continuar conferida."""
     if not caminho.is_file():
         return []
     with caminho.open(encoding="utf-8", newline="") as arquivo:
         try:
-            return [
+            explicacoes = [
                 Explicacao(
                     x["nota"].strip(),
                     date.fromisoformat(x["data"].strip()),
                     (x.get("papel") or "").strip(),
                     x["motivo"].strip(),
+                    (x.get("campo") or "").strip(),
                 )
                 for x in csv.DictReader(arquivo)
             ]
         except (KeyError, ValueError) as erro:
             raise GabaritoError(f"Arquivo de divergências conhecidas inválido: {caminho}") from erro
+    for e in explicacoes:
+        if e.campo and (e.campo not in CAMPOS_EXPLICAVEIS or not e.papel):
+            raise GabaritoError(
+                f"Arquivo de divergências conhecidas inválido: {caminho} (nota {e.nota}: campo "
+                f"{e.campo!r} exige o papel e um destes: {', '.join(sorted(CAMPOS_EXPLICAVEIS))})"
+            )
+    return explicacoes
 
 
 def explicacao(texto: str, explicacoes: Iterable[Explicacao]) -> Explicacao | None:

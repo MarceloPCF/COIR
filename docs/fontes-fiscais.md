@@ -42,7 +42,7 @@ O que cada norma diz (vigência, artigos, pontos em aberto) está na base normat
 | MP 497/2010 | 3 | [mp-497-2010.md](normas/mp-497-2010.md) |
 | IN RFB 1.022/2010 | 5 | [in-rfb-1022-2010.md](normas/in-rfb-1022-2010.md) |
 | IN RFB 1.500/2014 | 6 | [in-rfb-1500-2014.md](normas/in-rfb-1500-2014.md) |
-| IN RFB 1.585/2015 | 161 | [in-rfb-1585-2015.md](normas/in-rfb-1585-2015.md) |
+| IN RFB 1.585/2015 | 162 | [in-rfb-1585-2015.md](normas/in-rfb-1585-2015.md) |
 | IN RFB 1.700/2017 | 2 | [in-rfb-1700-2017.md](normas/in-rfb-1700-2017.md) |
 | IN RFB 1.916/2019 | 1 | [in-rfb-1916-2019.md](normas/in-rfb-1916-2019.md) |
 | Res. CMN 4.880/2020 | 1 | [res-cmn-4880-2020.md](normas/res-cmn-4880-2020.md) |
@@ -798,6 +798,7 @@ Licenças e atribuição (`data/LICENCA_DADOS.md` acompanha as tabelas):
 - `data/parametros_fiscais.csv` — restituicao_capital_acima_do_custo: IN RFB 1.585/2015 art. 58 §8º (a restituição em dinheiro reduz o custo das ações); o que passar do custo não vira custo negativo: custo e PM a zero, e o excedente é ganho de capital fora de bolsa, no GCAP, no mês do crédito do dinheiro, fora da apuração mensal (Lei 7.713/1988 art. 3º §§2º a 4º; SC Cosit 37/2020 e 131/2016, por analogia; critério do COIR, sem norma expressa). Ação e unit. Alternativa: isolar (o ativo sai do cálculo, como até a 3.1.4)
 - `data/trocas_ticker.csv` — PETZ3: B3 COTAHIST: último negócio de PETZ3 em 02/01/2026; AUAU3 desde 05/01/2026 (RI: relação 1:1, abertura deduzida de R$ 0,71); CNPJ muda (18328118000109 -> 53153938000108): incorporação tratada como troca curada, custo mantido (IN RFB 1.585/2015 art. 58 §6º); R$ 0,71 por ação à parte: resgate de PN, SC Cosit 37/2020
 - `docs/regras-fiscais.md` — Critérios do COIR: A IN RFB 1.585/2015 art. 56 §§3º e 4º admite deduzir os custos necessários e permite ratear os do
+- `docs/regras-fiscais.md` — Critérios do COIR: BTG em partes iguais; o COIR segue o valor financeiro (IN RFB 1.585/2015 art. 56 §4º; decisão de
 - `docs/regras-fiscais.md` — Critérios do COIR: Venda a descoberto: resultado na recompra (IN RFB 1.585/2015 art. 76; Lei 13.043/2014 art. 9º
 - `docs/regras-fiscais.md` — Critérios do COIR: é isento (IN RFB 1.585/2015 art. 59 §2º IV); a venda entra na soma do limite do mês dela.
 - `docs/regras-fiscais.md` — Declaração anual: Bens e Direitos pelo custo de aquisição (IN RFB 1.585/2015 art. 58), também no ano da compra; a

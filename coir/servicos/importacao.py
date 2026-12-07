@@ -717,13 +717,15 @@ def por_arquivo(
 
 def divergencias_conhecidas(dados: Path) -> frozenset[tuple[str, object]]:
     """(nota, data) das rejeições já analisadas (gabarito/divergencias-conhecidas.csv, colunas
-    nota e data AAAA-MM-DD); sem o arquivo, nenhuma."""
+    nota e data AAAA-MM-DD); sem o arquivo, nenhuma. A linha com a coluna ``campo`` preenchida
+    explica só um campo da comparação com o gabarito, não a rejeição."""
     arquivo = dados / "gabarito" / "divergencias-conhecidas.csv"
     if not arquivo.is_file():
         return frozenset()
     with arquivo.open(encoding="utf-8", newline="") as entrada:
         try:
             return frozenset((x["nota"].strip(), date.fromisoformat(x["data"].strip()))
-                             for x in csv.DictReader(entrada))  # fmt: skip
+                             for x in csv.DictReader(entrada)
+                             if not (x.get("campo") or "").strip())  # fmt: skip
         except (KeyError, ValueError) as erro:
             raise ImportacaoError(f"{arquivo.name} ilegível: {erro}") from erro
