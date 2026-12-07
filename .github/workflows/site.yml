@@ -36,6 +36,8 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 0  # histórico completo: a data de cada página no sitemap.xml
 
       - name: Montar o site
         run: python3 tools/site/montar_site.py _site
