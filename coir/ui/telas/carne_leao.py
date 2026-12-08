@@ -51,7 +51,7 @@ def secao(estado: Estado, ano: int, bdr: list[Provento], meses: list[MesCarneLea
           recarregar: Callable[[], Awaitable[None]]) -> None:  # fmt: skip
     """``bdr``: os dividendos de BDR recebidos no ano; ``meses``: o carnê-leão do ano."""
 
-    @clique.longo
+    @clique.unico
     async def salvar_informe(p: Provento, bruto: str, imposto: str, pais: str) -> None:
         valor, retido = valor_br(bruto or ""), valor_br(imposto or "0")
         if valor is None or retido is None:
@@ -61,12 +61,12 @@ def secao(estado: Estado, ano: int, bdr: list[Provento], meses: list[MesCarneLea
         await _gravar(servico.informar, estado.banco, estado.fiscais, p.chave, informe,
                       estado.agora(), mensagem="Informe gravado.")  # fmt: skip
 
-    @clique.longo
+    @clique.unico
     async def apagar_informe(p: Provento) -> None:
         await _gravar(servico.informar, estado.banco, estado.fiscais, p.chave, None,
                       estado.agora(), mensagem="Informe apagado.")  # fmt: skip
 
-    @clique.longo
+    @clique.unico
     async def salvar_outros(mes: int, texto: str) -> None:
         valor = valor_br(texto or "0")
         if valor is None:
