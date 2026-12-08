@@ -142,6 +142,9 @@ class NotaMotor(Modelo):
     irrf_day_trade: Decimal  # 1% impresso
     operacoes: tuple[OperacaoMotor, ...] = ()
     ajustes: tuple[AjusteFuturo, ...] = ()
+    # Tarifa de Transferência de Ativos da B3 impressa na nota (parte de `custos`): não incide no
+    # day trade (OC 025/2025-VPC), e vai só às operações comuns (parâmetro tta_fora_do_day_trade)
+    tta: Decimal = ZERO
 
 
 class PosicaoFuturo(Modelo):

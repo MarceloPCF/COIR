@@ -264,6 +264,17 @@ def custos_dedutiveis(nota: NotaExtraida, total: Decimal, params: ParametrosFisc
     return total - custodia
 
 
+def tarifa_transferencia(nota: NotaExtraida) -> Decimal:
+    """Tarifa de Transferência de Ativos da B3 impressa na nota Bovespa (parte dos custos
+    dedutíveis; o motor a leva só às operações comuns, OC 025/2025-VPC)."""
+    resumo = nota.resumo_bovespa
+    return sum(
+        (c.valor for c in (resumo.custos if resumo else ())
+         if c.categoria is CategoriaCusto.TRANSFERENCIA),
+        Decimal(0),
+    )  # fmt: skip
+
+
 def _assinado(n: NegocioBMF) -> Decimal:
     return n.valor if n.dc == "C" else -n.valor  # como na conciliação (sem indicador: débito)
 
@@ -298,7 +309,7 @@ def entradas(sessao: Session, refs: Referencias, fiscais: ReferenciasFiscais) ->
                 id=r.id, titular=r.conta.titular_id, conta=r.conta_id,
                 corretora=r.conta.corretora.nome, numero=r.numero, data=r.data_pregao,
                 custos=custos_dedutiveis(nota, r.custos_total, fiscais.parametros),
-                irrf=r.irrf, irrf_day_trade=r.irrf_day_trade,
+                irrf=r.irrf, irrf_day_trade=r.irrf_day_trade, tta=tarifa_transferencia(nota),
                 operacoes=_nota_bovespa(r, nota, fiscais, tickers, refs, termos) if bovespa else (),
                 ajustes=() if bovespa else _ajustes(nota, refs),
             )

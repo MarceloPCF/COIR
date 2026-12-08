@@ -60,6 +60,9 @@ class _Op:
     nota: NotaMotor
     op: OperacaoMotor
     custos: Decimal
+    # parte da Tarifa de Transferência de Ativos da nota, fora de `custos` até o day trade do dia
+    # ser separado (vai só às partes comuns: day_trade._tta_nas_comuns)
+    tta: Decimal = ZERO
 
     @property
     def valor(self) -> Decimal:

@@ -43,7 +43,7 @@ O que cada norma diz (vigência, artigos, pontos em aberto) está na base normat
 | MP 497/2010 | 3 | [mp-497-2010.md](normas/mp-497-2010.md) |
 | IN RFB 1.022/2010 | 5 | [in-rfb-1022-2010.md](normas/in-rfb-1022-2010.md) |
 | IN RFB 1.500/2014 | 6 | [in-rfb-1500-2014.md](normas/in-rfb-1500-2014.md) |
-| IN RFB 1.585/2015 | 162 | [in-rfb-1585-2015.md](normas/in-rfb-1585-2015.md) |
+| IN RFB 1.585/2015 | 166 | [in-rfb-1585-2015.md](normas/in-rfb-1585-2015.md) |
 | IN RFB 1.700/2017 | 2 | [in-rfb-1700-2017.md](normas/in-rfb-1700-2017.md) |
 | IN RFB 1.916/2019 | 1 | [in-rfb-1916-2019.md](normas/in-rfb-1916-2019.md) |
 | Res. CMN 4.880/2020 | 2 | [res-cmn-4880-2020.md](normas/res-cmn-4880-2020.md) |
@@ -58,7 +58,7 @@ O que cada norma diz (vigência, artigos, pontos em aberto) está na base normat
 | SC Cosit 153/2016 | 1 | [sc-cosit-153-2016.md](normas/sc-cosit-153-2016.md) |
 | SC Cosit 166/2021 | 3 | [sc-cosit-166-2021.md](normas/sc-cosit-166-2021.md) |
 | SC Cosit 224/2014 | 4 | [sc-cosit-224-2014.md](normas/sc-cosit-224-2014.md) |
-| SC Cosit 227/2018 | 3 | [sc-cosit-227-2018.md](normas/sc-cosit-227-2018.md) |
+| SC Cosit 227/2018 | 4 | [sc-cosit-227-2018.md](normas/sc-cosit-227-2018.md) |
 | P&R IRPF | 2 | [pr-irpf.md](normas/pr-irpf.md) |
 | P&R IRPF 2022 | 2 | [pr-irpf.md](normas/pr-irpf.md) |
 | P&R IRPF 2026 | 32 | [pr-irpf.md](normas/pr-irpf.md) |
@@ -741,6 +741,7 @@ Licenças e atribuição (`data/LICENCA_DADOS.md` acompanha as tabelas):
 - `coir/engine/movimentos/__init__.py` — módulo: …pelo preço do próprio negócio); compras; exercícios; vendas; vencimento (pó). Fontes: - Day trade: IN RFB 1.585/2015 art. 65 (mesmo ativo, mesmo dia, mesma corretora; antes da MP 497/2010, a operação entre…
 - `coir/engine/movimentos/day_trade.py` — _day_trade: …marcou D formam o day trade quando a marcação é consistente; senão, a ordem dos negócios impressa (IN RFB 1.585/2015 art. 65 §3º).
 - `coir/engine/movimentos/day_trade.py` — _fatiar: IN RFB 1.585/2015 art. 65 §3º: casa pela ordem (1º negócio de compra com o 1º de venda). Os primeiros negócios até a…
+- `coir/engine/movimentos/day_trade.py` — _tta_nas_comuns: …comuns dela no dia (operações inteiras, excedentes do day trade e exercícios), na proporção do valor (IN RFB 1.585/2015 art. 56 §4º), como a B3 cobra. Nota sem day trade: cada operação volta a ter a sua parte (o mesmo…
 - `coir/engine/movimentos/day_trade.py` — módulo: Day trade: compra e venda do mesmo ativo no mesmo dia e corretora, casadas pela ordem dos negócios (IN RFB 1.585/2015 art. 65 §3º); o excedente vira operação comum.
 - `coir/engine/movimentos/eventos.py` — _acima_do_custo: …e o excedente só é avisado (critério do COIR, critérios do COIR). O custo fiscal é o do titular (IN RFB 1.585/2015 art. 58 caput): só a visão TITULAR decide e avisa; nas outras, o custo vai a zero sem aviso. -…
 - `coir/engine/movimentos/eventos.py` — _amortizacao_fip: …fip_amortizacao_custo = excedente): o imposto na fonte só incide sobre o que exceder o custo (IN RFB 1.585/2015 art. 32 §2º; Lei 11.312/2006 art. 2º §2º): a amortização reduz o custo até zero, e o excedente é…
@@ -801,6 +802,8 @@ Licenças e atribuição (`data/LICENCA_DADOS.md` acompanha as tabelas):
 - `data/parametros_fiscais.csv` — reembolso_btc_norma_omissa: IN RFB 1.585/2015 art. 74 caput e §1º I a (reembolso de dividendos de BTC expressamente isento)
 - `data/parametros_fiscais.csv` — rendimento_etf_exclusivo: IN RFB 1.585/2015 arts. 24 a 27 não tratam da distribuição de rendimentos de ETF de ações: sem norma lida, o COIR só avisa
 - `data/parametros_fiscais.csv` — restituicao_capital_acima_do_custo: IN RFB 1.585/2015 art. 58 §8º (a restituição em dinheiro reduz o custo das ações); o que passar do custo não vira custo negativo: custo e PM a zero, e o excedente é ganho de capital fora de bolsa, no GCAP, no mês do crédito do dinheiro, fora da apuração mensal (Lei 7.713/1988 art. 3º §§2º a 4º; SC Cosit 37/2020 e 131/2016, por analogia; critério do COIR, sem norma expressa). Ação e unit. Alternativa: isolar (o ativo sai do cálculo, como até a 3.1.4)
+- `data/parametros_fiscais.csv` — tta_fora_do_day_trade: IN RFB 1.585/2015 art. 56 §§3º e 4º; Ofício Circular B3 025/2025-VPC (a Tarifa de Transferência de Ativos, cobrada desde 01/08/2025, não incide no day trade): a tarifa da nota vai só às partes comuns, pelo valor
+- `data/parametros_fiscais.csv` — tta_fora_do_day_trade: antes da Tarifa de Transferência de Ativos da B3: a taxa de transferência impressa na nota é rateada pela nota inteira (IN RFB 1.585/2015 art. 56 §4º)
 - `data/trocas_ticker.csv` — PETZ3: B3 COTAHIST: último negócio de PETZ3 em 02/01/2026; AUAU3 desde 05/01/2026 (RI: relação 1:1, abertura deduzida de R$ 0,71); CNPJ muda (18328118000109 -> 53153938000108): incorporação tratada como troca curada, custo mantido (IN RFB 1.585/2015 art. 58 §6º); R$ 0,71 por ação à parte: resgate de PN, SC Cosit 37/2020
 - `docs/regras-fiscais.md` — Critérios do COIR: A IN RFB 1.585/2015 art. 56 §§3º e 4º admite deduzir os custos necessários e permite ratear os do
 - `docs/regras-fiscais.md` — Critérios do COIR: BTG em partes iguais; o COIR segue o valor financeiro (IN RFB 1.585/2015 art. 56 §4º; decisão de
@@ -824,7 +827,7 @@ Licenças e atribuição (`data/LICENCA_DADOS.md` acompanha as tabelas):
 - `docs/regras-fiscais.md` — R3: R3 | FII/Fiagro: 20%; sem isenção 20 mil; prejuízo só com ganho FII | Categoria FII (não existe no v2.02) | IN RFB 1.585/2015 | A
 - `docs/regras-fiscais.md` — R4: …de termo, leilão de fração), excluídos units (R4a), ETF, BDR, FII, direitos e o lote isento de PME (IN 1.585 art. 67 §3º); a isenção alcança só o ganho das vendas comuns à vista (art. 59 §2º I e IV). Critério do…
 - `docs/regras-fiscais.md` — R6: …0,005% vai para a declaração anual e o de DT só restituição | Lei 9.959/2000 art. 8º §§4º, 5º e 8º; IN RFB 1.585/2015 arts. 63 §§8º e 9º e 65 §§8º, 9º e 12; P&R IRPF 2026 perguntas 714 e 715; a página "Retenções" da…
-- `docs/regras-fiscais.md` — R7: …fica fora (parâmetro `custodia_no_custo = false`, critério do COIR) | SC Cosit 227/2018 §§17-18; IN RFB 1.585/2015 art. 56 §§3º e 4º; P&R IRPF 2026 pergunta 708 (RIR/2018 art. 841 §2º) | A
+- `docs/regras-fiscais.md` — R7: …do COIR). Casos em `tests/fiscal_cases/test_tarifa_transferencia.py` | SC Cosit 227/2018 §§17-18; IN RFB 1.585/2015 art. 56 §§3º e 4º; P&R IRPF 2026 pergunta 708 (RIR/2018 art. 841 §2º); Ofício Circular B3…
 - `docs/regras-fiscais.md` — R8: …Data do evento: data ex | evento_corporativo na linha do tempo do ativo (tela 7) | IN RFB 1.585/2015 art. 58 caput, §§6º, 7º e 8º (restituição de capital), art. 60 §2º; P&R IRPF 2022 pergunta 578…
 - `docs/regras-fiscais.md` — R9: …(ON→3, PN→4, PNA→5, PNB→6, UNT→11); sem classe: classe da abertura da série, depois opcoes.csv | IN RFB 1.585/2015 | M
 - `tests/fiscal_cases/test_casos_fiscais.py` — test_bonificacao_ajusta_a_quantidade_da_serie_sem_custo: R8 (Lei 9.249/1995 art. 10 §1º e IN RFB 1.585/2015 art. 58: o custo atribuído da bonificação vai para as ações) e ajuste de proventos da B3 nas…
@@ -891,6 +894,7 @@ Licenças e atribuição (`data/LICENCA_DADOS.md` acompanha as tabelas):
 - `tests/fiscal_cases/test_soma_limite_isencao.py` — módulo: …custos. Fontes: Lei 11.033/2004 art. 3º I ("valor das alienações [...] para o conjunto de ações"); IN RFB 1.585/2015 art. 59 I ("total das alienações desse ativo") e §2º I e IV (a isenção não se aplica a day trade,…
 - `tests/fiscal_cases/test_soma_limite_isencao.py` — test_day_trade_de_unit_ou_etf_fica_fora_da_soma: …(venda 8.000,00; ganho 200,00; IRRF 2,00). Units (R4a, parâmetro units_na_isencao = false) e ETF (IN RFB 1.585/2015 art. 59 §2º II) não são ações para o limite: soma 15.000,00, ganho comum isento 5.000,00, imposto…
 - `tests/fiscal_cases/test_soma_limite_isencao.py` — test_mes_so_de_day_trade_acima_do_limite_nao_avisa: …19,50 / 20,00, venda 25.000,00, ganho 625,00; imposto 20% = 125,00; IRRF de 1% sobre o ganho = 6,25 (IN RFB 1.585/2015 art. 65 §§8º e 11); DARF 118,75. A soma passa do limite, mas não há ganho comum que pudesse ser…
+- `tests/fiscal_cases/test_tarifa_transferencia.py` — módulo: …trade; a página de tarifas da B3 dá 0,0026% sobre o valor de cada operação, de compra e de venda; - IN RFB 1.585/2015 art. 56 §3º: dedução dos custos necessários à realização das operações (a TTA nasce de cada…
 - `tests/fiscal_cases/test_termo_liquidacao_antecipada.py` — módulo: …do COIR, casos TA-1 a TA-3). - A alienação a termo se dá "no vencimento ou liquidação antecipada" (IN RFB 1.585/2015 art. 59 §2º IV); na compra a termo, o custo é o preço a termo e a data de aquisição é a da…
 - `tests/fiscal_cases/test_termo_liquidacao_antecipada.py` — test_ta_4a_venda_a_descoberto_coberta_pelo_termo_sem_b3_fica_no_vencimento_com_aviso: …úteis: 10 a 12/02), e o aviso forte troca o do serviço, com o resultado em jogo e o mês provável (IN RFB 1.585/2015 art. 59 §2º IV e art. 62 I).
 - `tests/fiscal_cases/test_venda_a_termo.py` — módulo: …B7 do critério do COIR). - A alienação se dá na liquidação do contrato, no vencimento ou antecipada (IN RFB 1.585/2015 art. 59 §2º IV), e não no pregão da venda. - Ganho do vendedor descoberto: preço a termo - preço…
@@ -983,7 +987,8 @@ Licenças e atribuição (`data/LICENCA_DADOS.md` acompanha as tabelas):
 
 - `data/parametros_fiscais.csv` — custodia_no_custo: SC Cosit 227/2018 §§17-18 (taxa de custódia não é custo nem despesa da operação; fundamento geral); critério do COIR (leitura conservadora)
 - `docs/regras-fiscais.md` — Critérios do COIR: 2. Taxa de custódia: sai do custo e não reduz a alienação (SC Cosit 227/2018 §§17-18; parâmetro
-- `docs/regras-fiscais.md` — R7: …na nota; a taxa de custódia fica fora (parâmetro `custodia_no_custo = false`, critério do COIR) | SC Cosit 227/2018 §§17-18; IN RFB 1.585/2015 art. 56 §§3º e 4º; P&R IRPF 2026 pergunta 708 (RIR/2018 art. 841 §2º) | A
+- `docs/regras-fiscais.md` — R7: …critério do COIR). Casos em `tests/fiscal_cases/test_tarifa_transferencia.py` | SC Cosit 227/2018 §§17-18; IN RFB 1.585/2015 art. 56 §§3º e 4º; P&R IRPF 2026 pergunta 708 (RIR/2018 art. 841 §2º);…
+- `tests/fiscal_cases/test_tarifa_transferencia.py` — módulo: …necessários à realização das operações (a TTA nasce de cada negócio, ao contrário da custódia, SC Cosit 227/2018 §§17-18); - IN RFB 1.585/2015 art. 56 §4º: rateio proporcional ao valor financeiro de cada operação.…
 
 ## P&R IRPF
 
@@ -1021,7 +1026,7 @@ Licenças e atribuição (`data/LICENCA_DADOS.md` acompanha as tabelas):
 - `docs/regras-fiscais.md` — R20: …1.585/2015 art. 16 §2º; IN RFB 1.585/2015 arts. 33 (§8º: sem retenção), 34, 63 e 64; Manual MIR; P&R IRPF 2026 perguntas 736 e 738; critérios do COIR | A (alíquota, retenção do FIP-IE, rendimento do FI-Infra na 06,…
 - `docs/regras-fiscais.md` — R21: …com a opção que vira pó), arts. 56 §3º, 58 e 64; SC Cosit 166/2021; Lei 6.404 art. 171 §4º; P&R IRPF 2026 pergunta 727; critério do COIR | M (sem norma específica)
 - `docs/regras-fiscais.md` — R6: …| Lei 9.959/2000 art. 8º §§4º, 5º e 8º; IN RFB 1.585/2015 arts. 63 §§8º e 9º e 65 §§8º, 9º e 12; P&R IRPF 2026 perguntas 714 e 715; a página "Retenções" da RFB (19/11/2025) restringe o DT ao imposto de DT:…
-- `docs/regras-fiscais.md` — R7: …= false`, critério do COIR) | SC Cosit 227/2018 §§17-18; IN RFB 1.585/2015 art. 56 §§3º e 4º; P&R IRPF 2026 pergunta 708 (RIR/2018 art. 841 §2º) | A
+- `docs/regras-fiscais.md` — R7: …| SC Cosit 227/2018 §§17-18; IN RFB 1.585/2015 art. 56 §§3º e 4º; P&R IRPF 2026 pergunta 708 (RIR/2018 art. 841 §2º); Ofício Circular B3 025/2025-VPC | A
 - `tests/fiscal_cases/test_casos_fiscais.py` — test_exercicio_parcial_e_sobra_vira_po_no_vencimento: R9/R10 (IN RFB 1.585/2015 arts. 58 e 60; P&R IRPF 2026, opções): titular de 1.000 calls exerce 600 no vencimento; as 400 restantes viram pó (perde 40% do prêmio de 1.000 = -400); o custo das ações leva 600 do prêmio.
 - `tests/fiscal_cases/test_casos_fiscais.py` — test_futuros_resultado_no_encerramento_da_posicao: R11: Lei 11.051/2004 art. 32; IN 1.585 art. 61; P&R IRPF 2026 pergunta 728 (resultado na liquidação ou encerramento). Compra de 1 WINM24 em 25/03/2024; ajustes de 25…
 - `tests/fiscal_cases/test_casos_fiscais.py` — test_irrf_de_day_trade_e_consumido_primeiro: IRRF em saldo único (Lei 9.959/2000 art. 8º §4º; IN 1.585 art. 65 §8º; P&R IRPF 2026 pergunta 714): abate o imposto total do mês. Consome primeiro o de day trade (não vai para a…
@@ -1092,7 +1097,7 @@ Licenças e atribuição (`data/LICENCA_DADOS.md` acompanha as tabelas):
 - `docs/regras-fiscais.md` — Proventos: anterior ao recebimento (RIR/2018 art. 119; IN 1.500 art. 53 §1º; P&R IRPF 2026, pergunta 171).
 - `docs/regras-fiscais.md` — R12: …| `data/feriados.csv` (o último dia útil do ano não é útil: Res. CMN 4.880/2020 art. 3º) + acúmulo | RIR/2018 art. 915; Lei 9.430/1996 art. 68 caput e §1º | A
 - `docs/regras-fiscais.md` — R18: …| IN RFB 1.585/2015 arts. 47 I b, 58, 59 I e §2º IV, 62 II e III e 63 III a; RIR/2018 art. 848; critério do COIR | A no momento e na isenção; M no PM da data da liquidação e na soma do…
-- `docs/regras-fiscais.md` — R7: …do COIR) | SC Cosit 227/2018 §§17-18; IN RFB 1.585/2015 art. 56 §§3º e 4º; P&R IRPF 2026 pergunta 708 (RIR/2018 art. 841 §2º) | A
+- `docs/regras-fiscais.md` — R7: …| SC Cosit 227/2018 §§17-18; IN RFB 1.585/2015 art. 56 §§3º e 4º; P&R IRPF 2026 pergunta 708 (RIR/2018 art. 841 §2º); Ofício Circular B3 025/2025-VPC | A
 - `tests/fiscal_cases/test_bdr_carne_leao.py` — módulo: …7.713/1988 arts. 3º e 8º (rendimento do exterior, bruto, no carnê-leão); IN RFB 1.500/2014 art. 53 II e §1º; RIR/2018 arts. 115, 119 (dólar de compra do último dia útil da 1ª quinzena do mês anterior) e 123…
 - `tests/fiscal_cases/test_bdr_carne_leao.py` — test_cotacoes_da_tabela_conferem_com_os_casos: PTAX de compra do último dia útil até o dia 15 do mês anterior (RIR/2018 art. 119).
 - `tests/fiscal_cases/test_casos_fiscais.py` — test_eventos_ajustam_quantidade_e_custo_sem_resultado: R8: bonificação soma quantidade com custo atribuído; desdobramento e grupamento só a quantidade; redução de capital reduz o custo (RIR/2018 art. 843 §1º e §3º II; IN RFB 1.585/2015 art. 58 §§1º, 7º e 8º).
