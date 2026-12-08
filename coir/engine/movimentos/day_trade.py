@@ -5,6 +5,7 @@ negócios (IN RFB 1.585/2015 art. 65 §3º); o excedente vira operação comum."
 
 from collections import defaultdict
 from collections.abc import Sequence
+from dataclasses import replace
 from datetime import date
 from decimal import Decimal
 
@@ -12,6 +13,7 @@ from coir.domain.fiscal import (
     ZERO,
     TipoAtivo,
 )
+from coir.domain.formato import reais
 from coir.engine.movimentos.livro import (
     MERCADOS_ACAO_A_VISTA,
     MERCADOS_DT,
@@ -26,6 +28,7 @@ from coir.engine.movimentos.livro import (
     _proporcao,
 )
 from coir.engine.posicao import Baixa
+from coir.engine.rateio import ratear
 from coir.erros import MotorError
 
 
@@ -83,6 +86,64 @@ def _day_trade(
         compras += sobra_c
         vendas += sobra_v
     return compras, vendas, exercicios
+
+
+def _tta_nas_comuns(
+    livro: Livro, dia: date, ops: Sequence[_Op], compras: list[_Peca], vendas: list[_Peca],
+    exercicios: list[_Op],
+) -> tuple[list[_Peca], list[_Peca], list[_Op]]:  # fmt: skip
+    """A Tarifa de Transferência de Ativos da B3 não incide no day trade (OC 025/2025-VPC): a de
+    cada nota vai às partes comuns dela no dia (operações inteiras, excedentes do day trade e
+    exercícios), na proporção do valor (IN RFB 1.585/2015 art. 56 §4º), como a B3 cobra. Nota sem
+    day trade: cada operação volta a ter a sua parte (o mesmo rateio da nota inteira). Nota com a
+    tarifa e sem parte comum (a B3 não a cobraria): fica fora dos custos, com aviso."""
+    por_nota: dict[int, Decimal] = defaultdict(Decimal)
+    for o in ops:
+        por_nota[o.nota.id] += o.tta
+    if not any(por_nota.values()):
+        return compras, vendas, exercicios
+    itens: list[_Peca | _Op] = [*compras, *vendas, *exercicios]
+
+    def nota_de(x: _Peca | _Op) -> int:
+        return (x.base if isinstance(x, _Peca) else x).nota.id
+
+    parcelas: dict[int, Decimal] = {}  # id() da peça -> parcela da tarifa
+    for nota_id, total in por_nota.items():
+        if not total:
+            continue
+        da_nota = [x for x in itens if nota_de(x) == nota_id]
+        if not da_nota:
+            nota = next(o.nota for o in ops if o.nota.id == nota_id)
+            livro.avisos.append(
+                f"{dia}: nota {nota.numero} ({nota.corretora}) com tarifa de transferência de "
+                f"ativos de {reais(total)} e só day trade, em que a B3 não a cobra: a tarifa fica "
+                "fora dos custos (confira a nota)"
+            )
+            continue
+        pesos = [x.bruto if isinstance(x, _Peca) else x.op.total for x in da_nota]
+        da_operacao = sum((o.op.total for o in ops if o.nota.id == nota_id), ZERO)
+        if sum(pesos, ZERO) == da_operacao:  # nenhuma parte foi ao day trade
+            for x in da_nota:
+                parcelas[id(x)] = (x.base if isinstance(x, _Peca) else x).tta
+            continue
+        for x, parte in zip(da_nota, ratear(total, pesos), strict=True):
+            parcelas[id(x)] = parte
+
+    def com_tta[T: (_Peca, _Op)](x: T) -> T:
+        parte = parcelas.get(id(x), ZERO)
+        if isinstance(x, _Op):
+            return replace(x, custos=x.custos + parte, tta=ZERO)
+        if not parte:
+            return x
+        # compra: o custo sobe; venda: a alienação líquida cai
+        return replace(x, custos=x.custos + parte,
+                       valor=x.valor + (parte if x.base.op.cv == "C" else -parte))  # fmt: skip
+
+    return (
+        [com_tta(x) for x in compras],
+        [com_tta(x) for x in vendas],
+        [com_tta(x) for x in exercicios],
+    )
 
 
 ORDEM = "day trade (IN 1.585 art. 65 §3º: 1ª compra com a 1ª venda, pela ordem impressa)"

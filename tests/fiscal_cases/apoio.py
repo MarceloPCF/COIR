@@ -75,14 +75,16 @@ class Livro:
     def nota(
         self, dia: date, *ops: OperacaoMotor, custos: str = "0", irrf: str = "0",
         irrf_dt: str = "0", corretora: str = "XP", conta: int = 1,
-        ajustes: Sequence[AjusteFuturo] = (),
+        ajustes: Sequence[AjusteFuturo] = (), tta: str = "0",
     ) -> NotaMotor:  # fmt: skip
+        """`custos`: total dedutível da nota; `tta`: a parte dele que é a Tarifa de Transferência
+        de Ativos da B3."""
         n = NotaMotor(
             id=next(self._ids), titular=self.titular, conta=conta, corretora=corretora,
             numero=str(len(self.notas) + 1), data=dia, custos=D(custos), irrf=D(irrf),
             irrf_day_trade=D(irrf_dt),
             operacoes=tuple(o.model_copy(update={"ordem": i}) for i, o in enumerate(ops)),
-            ajustes=tuple(ajustes),
+            ajustes=tuple(ajustes), tta=D(tta),
         )  # fmt: skip
         self.notas.append(n)
         return n

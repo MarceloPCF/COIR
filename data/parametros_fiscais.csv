@@ -4,6 +4,8 @@ aliquota_day_trade,0.20,2005-01-01,,Lei 11.033/2004 art. 2º I
 aliquota_fii,0.20,1999-01-01,,Lei 8.668/1993 art. 18 II (red. Lei 9.779/1999); inclui day trade de FII
 limite_isencao_acoes,20000.00,2005-01-01,,Lei 11.033/2004 art. 3º I (valor bruto das alienações de ações à vista no mês)
 units_na_isencao,false,2005-01-01,,critério do COIR: units fora do limite e da isenção
+tta_fora_do_day_trade,false,2000-01-01,2025-07-31,"antes da Tarifa de Transferência de Ativos da B3: a taxa de transferência impressa na nota é rateada pela nota inteira (IN RFB 1.585/2015 art. 56 §4º)"
+tta_fora_do_day_trade,true,2025-08-01,,"IN RFB 1.585/2015 art. 56 §§3º e 4º; Ofício Circular B3 025/2025-VPC (a Tarifa de Transferência de Ativos, cobrada desde 01/08/2025, não incide no day trade): a tarifa da nota vai só às partes comuns, pelo valor"
 custodia_no_custo,false,2005-01-01,,SC Cosit 227/2018 §§17-18 (taxa de custódia não é custo nem despesa da operação; fundamento geral); critério do COIR (leitura conservadora)
 day_trade_na_soma_limite,true,2005-01-01,,"Lei 11.033/2004 art. 3º I; IN RFB 1.585/2015 art. 59 I e §2º I e IV, art. 67 §3º (só a PME tem regra de não computar); CTN art. 111 II: toda venda de ação do mês entra na soma do limite de R$ 20 mil, inclusive em day trade; a isenção alcança só o ganho das vendas comuns (critério do COIR, leitura literal)"
 prejuizo_mes_isento_compensavel,true,2005-01-01,,Lei 8.981/1995 art. 72 §4º; Manual MIR 2026

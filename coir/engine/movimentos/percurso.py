@@ -6,7 +6,7 @@ vencimento) e o isolamento do ativo que o motor não consegue apurar."""
 from calendar import monthrange
 from collections import defaultdict
 from collections.abc import Iterable, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date, timedelta
 from decimal import Decimal
 
@@ -24,7 +24,7 @@ from coir.domain.fiscal import (
     Visao,
 )
 from coir.domain.parametros import ParametrosFiscais
-from coir.engine.movimentos.day_trade import _day_trade
+from coir.engine.movimentos.day_trade import _day_trade, _tta_nas_comuns
 from coir.engine.movimentos.eventos import (
     _chave_evento,
     _cisao,
@@ -290,8 +290,13 @@ def _ler_notas(
             continue  # nota BM&F: só ajustes (futuros.py)
         if nota.ajustes:
             raise MotorError(f"nota {nota.numero}: operações Bovespa e ajustes BM&F juntos")
-        custos = ratear(nota.custos, [o.total for o in nota.operacoes])
-        for op, custo in zip(nota.operacoes, custos, strict=True):
+        # a TTA da B3 não incide no day trade (OC 025/2025-VPC): a parte dela fica à parte até o
+        # casamento do dia (day_trade._tta_nas_comuns); sem day trade, a soma é o rateio de sempre
+        tta = nota.tta if parametros.booleano("tta_fora_do_day_trade", nota.data) else ZERO
+        totais = [o.total for o in nota.operacoes]
+        ttas = ratear(tta, totais)
+        custos = [c - t for c, t in zip(ratear(nota.custos, totais), ttas, strict=True)]
+        for op, custo, parte in zip(nota.operacoes, custos, ttas, strict=True):
             livro.tickers[op.ativo] = op.ticker
             livro.tipos[op.ativo] = op.tipo
             if op.tipo is TipoAtivo.OPCAO:
@@ -305,7 +310,12 @@ def _ler_notas(
                     livro.avisos.append(aviso)
             if op.tipo is TipoAtivo.FIP and op.cv == "V" and livro.visao is Visao.TITULAR:
                 _avisar_come_cotas(livro, op.ticker, nota.data, parametros)
-            item = _Op(nota, op, custo)
+            # o termo liquida em outro dia e nunca é day trade: a TTA entra direto
+            item = (
+                _Op(nota, op, custo + parte)
+                if op.mercado == "TERMO"
+                else _Op(nota, op, custo, parte)
+            )
             if op.mercado == "TERMO":
                 if op.liquidacao_termo is None:
                     raise MotorError(f"nota {nota.numero} de {nota.data}, {op.ticker}: termo sem "
@@ -359,6 +369,7 @@ def _percorrer(
         _avisar_conjugadas(livro, lidas.vendas_a_termo, lidas.compras_a_vista)
     ate_hoje = _eventos_ate(livro, eventos, ate)
     ops, tiradas, ate_hoje, meses = _isolar(livro, lidas.ops, ate_hoje)
+    tiradas = [(dia, replace(o, custos=o.custos + o.tta, tta=ZERO)) for dia, o in tiradas]
     livro.parametros = parametros
     fins = {x.pme_ate + timedelta(days=1)
             for x in (*(o.op for _, o in ops), *ate_hoje) if x.pme_ate is not None}  # fmt: skip
@@ -557,8 +568,10 @@ def _processar_dia(livro: Livro, dia: date, d: _Dia, params: ParametrosFiscais) 
     mesma_corretora = params.booleano("day_trade_mesma_corretora", dia)
     pela_marcacao = params.texto("day_trade_criterio", dia) == "marcacao_corretora"
     livro.em_curso = None
-    compras, vendas, exercicios = _day_trade(livro, dia, d.operacoes, mesma_corretora,
-                                             pela_marcacao)  # fmt: skip
+    compras, vendas, exercicios = _tta_nas_comuns(
+        livro, dia, d.operacoes,
+        *_day_trade(livro, dia, d.operacoes, mesma_corretora, pela_marcacao),
+    )  # fmt: skip
     for p in sorted(compras, key=_ordem):
         livro.processando(p.base.nota.titular, p.base.op.ativo)
         _aplicar(livro, dia, p)
