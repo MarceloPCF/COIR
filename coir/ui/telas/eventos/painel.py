@@ -11,7 +11,7 @@ from coir.domain.fiscal import NaturezaEvento, TipoEvento
 from coir.erros import CoirError
 from coir.servicos import eventos
 from coir.servicos.eventos import AVISO_INCORPORACAO_ACOES, DadosEvento, EventoLancado, Proposta
-from coir.ui import clique
+from coir.ui import clique, ocupado
 from coir.ui.entrada import valor_br
 from coir.ui.telas.eventos.abas import Aba, _Form, _numero, _Tela
 from coir.ui.telas.eventos.textos import (
@@ -149,7 +149,7 @@ class _Painel:
         self.form.dados = replace(atual, tipo=tipo, cv=SENTIDO.get(tipo), natureza=natureza)
         self.desenhar()
 
-    @clique.longo
+    @clique.unico
     async def _gravar(self) -> None:
         d = self._ler()
         pedidos = None if d is None else self._lote(d)
@@ -157,8 +157,11 @@ class _Painel:
             return
         t = self.tela
         try:
-            await run.io_bound(eventos.salvar_lote, t.estado.banco, t.titular, pedidos,
-                               t.estado.refs, t.estado.fiscais)  # fmt: skip
+            with ocupado.processando("Gravando o evento"):
+                await run.io_bound(eventos.salvar_lote, t.estado.banco, t.titular, pedidos,
+                                   t.estado.refs, t.estado.fiscais)  # fmt: skip
+        except eventos.EventoJaGravado:
+            pass  # outra gravação do mesmo evento terminou antes: ele está no banco
         except CoirError as erro:
             ui.notify(str(erro), type="negative", multi_line=True, timeout=12000)
             return
@@ -170,14 +173,16 @@ class _Painel:
         self.novo()
         await t.recarregar()
 
-    @clique.longo
+    @clique.unico
     async def _excluir(self) -> None:
         t = self.tela
         if self.form.evento_id is None:
             return
         try:
-            await run.io_bound(eventos.excluir, t.estado.banco, t.titular, self.form.evento_id,
-                               t.estado.refs, t.estado.fiscais, t.estado.pasta_refs)  # fmt: skip
+            with ocupado.processando("Excluindo o evento"):
+                await run.io_bound(eventos.excluir, t.estado.banco, t.titular,
+                                   self.form.evento_id, t.estado.refs, t.estado.fiscais,
+                                   t.estado.pasta_refs)  # fmt: skip
         except CoirError as erro:
             ui.notify(str(erro), type="negative")
             return

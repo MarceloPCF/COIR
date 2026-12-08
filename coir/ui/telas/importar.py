@@ -145,7 +145,7 @@ def area(estado: Estado, ao_mudar: Callable[[], object]) -> None:
     andamento = _Andamento()
     lidos: list[Path] = []  # os arquivos da última importação (para importar de novo os recusados)
 
-    @clique.longo
+    @clique.unico
     async def gravar_escolhas(escolhas: dict[NomeAmbiguo, str], arquivos: set[str]) -> None:
         try:
             for a, ticker in escolhas.items():

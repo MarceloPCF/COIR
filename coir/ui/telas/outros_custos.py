@@ -51,7 +51,7 @@ def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
         soma = sum((c.valor for c in atuais.values()), ZERO)
         total.set_text(f"Total do ano: {_r(soma)}")
 
-    @clique.longo
+    @clique.unico
     async def gravar(mes: int, categoria: Categoria, texto: str, descricao: str) -> None:
         valor = valor_br(texto or "0")
         if valor is None:

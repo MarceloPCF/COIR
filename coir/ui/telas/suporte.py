@@ -71,7 +71,7 @@ def _registro(estado: Estado) -> None:
                   on_click=lambda: preparar()).mark("registro-preparar")  # fmt: skip
         resultado = ui.column().classes("w-full gap-1").mark("registro-resultado")
 
-    @clique.longo
+    @clique.unico
     async def preparar() -> None:
         try:
             feito = await run.io_bound(suporte.exportar_registro, estado.dados, estado.banco,

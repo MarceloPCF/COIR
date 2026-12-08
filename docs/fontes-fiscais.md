@@ -15,6 +15,7 @@ O que cada norma diz (vigência, artigos, pontos em aberto) está na base normat
 | Lei 7.713/1988 | 23 | [lei-7713-1988.md](normas/lei-7713-1988.md) |
 | Lei 8.668/1993 | 10 | [lei-8668-1993.md](normas/lei-8668-1993.md) |
 | Lei 8.981/1995 | 14 | [lei-8981-1995.md](normas/lei-8981-1995.md) |
+| Lei 9.093/1995 | 1 | [lei-9093-1995.md](normas/lei-9093-1995.md) |
 | Lei 9.249/1995 | 24 | [lei-9249-1995.md](normas/lei-9249-1995.md) |
 | Lei 9.250/1995 | 24 | [lei-9250-1995.md](normas/lei-9250-1995.md) |
 | Lei 9.430/1996 | 27 | [lei-9430-1996.md](normas/lei-9430-1996.md) |
@@ -45,7 +46,7 @@ O que cada norma diz (vigência, artigos, pontos em aberto) está na base normat
 | IN RFB 1.585/2015 | 166 | [in-rfb-1585-2015.md](normas/in-rfb-1585-2015.md) |
 | IN RFB 1.700/2017 | 2 | [in-rfb-1700-2017.md](normas/in-rfb-1700-2017.md) |
 | IN RFB 1.916/2019 | 1 | [in-rfb-1916-2019.md](normas/in-rfb-1916-2019.md) |
-| Res. CMN 4.880/2020 | 1 | [res-cmn-4880-2020.md](normas/res-cmn-4880-2020.md) |
+| Res. CMN 4.880/2020 | 2 | [res-cmn-4880-2020.md](normas/res-cmn-4880-2020.md) |
 | SC Cosit 37/2020 | 7 | [sc-cosit-37-2020.md](normas/sc-cosit-37-2020.md) |
 | SC Cosit 42/2020 | 2 | [sc-cosit-42-2020.md](normas/sc-cosit-42-2020.md) |
 | SC Cosit 63/2020 | 2 | [sc-cosit-63-2020.md](normas/sc-cosit-63-2020.md) |
@@ -314,6 +315,10 @@ Licenças e atribuição (`data/LICENCA_DADOS.md` acompanha as tabelas):
 - `tests/fiscal_cases/test_proventos.py` — test_atualizacao_do_provento_pela_selic_e_tributacao_exclusiva: …por ação, pago no mesmo dia (B3). Para 100 ações: bruto 5,684 -> 5,68; retidos 22,5% como renda fixa (Lei 8.981/1995 art. 65 §4º c; Lei 11.033/2004 art. 1º) -> líquido 4,40, IRRF 1,28. Não é dividendo: fora da Lei…
 - `tests/fiscal_cases/test_soma_limite_isencao.py` — test_perda_comum_com_day_trade_acima_do_limite_nao_reduz_imposto: …soma 21.000,00, sem aviso (não há ganho comum). A perda é compensável mesmo em mês dentro do limite (Lei 8.981/1995 art. 72 §4º; parâmetro prejuizo_mes_isento_compensavel). Abril: venda de CCCC3 a 25,00 (25.000,00;…
 - `tests/fiscal_cases/test_venda_descoberto_meses.py` — test_perda_na_recompra_tambem_se_reparte: …mês. A perda do mês dentro do limite continua compensável (parâmetro prejuizo_mes_isento_compensavel, Lei 8.981/1995 art. 72 §4º): prejuízo de 2.000,00 em janeiro, sem imposto.
+
+## Lei 9.093/1995
+
+- `docs/regras-fiscais.md` — Critérios do COIR: art. 6º (é feriado religioso, Lei 9.093/1995 art. 2º), mas a B3, os bancos e a ANBIMA a tratam
 
 ## Lei 9.249/1995
 
@@ -907,6 +912,7 @@ Licenças e atribuição (`data/LICENCA_DADOS.md` acompanha as tabelas):
 
 ## Res. CMN 4.880/2020
 
+- `docs/regras-fiscais.md` — Critérios do COIR: (Copa) e 2020 (feriados de SP antecipados). A Sexta-feira Santa não está na Res. CMN 4.880/2020
 - `docs/regras-fiscais.md` — R12: …acumula, inclusive para o ano seguinte | `data/feriados.csv` (o último dia útil do ano não é útil: Res. CMN 4.880/2020 art. 3º) + acúmulo | RIR/2018 art. 915; Lei 9.430/1996 art. 68 caput e §1º | A
 
 ## SC Cosit 37/2020

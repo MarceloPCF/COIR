@@ -30,7 +30,7 @@ Registradas também em [`regras-fiscais.md`](regras-fiscais.md).
 | Day trade entre corretoras antes de 28/07/2010 | feito na 3.1.2: compra e venda em corretoras diferentes não é day trade, como na norma da época |
 | Lote de ação de PME isento separado do tributado (IN RFB 1.585/2015 art. 69-A §4º) | feito em 08/11/2026 |
 | Venda a termo | feita na 3.1.2 (apurada na liquidação); desde a 3.1.3 a liquidação antecipada vem da movimentação da B3 (linha "Liquidação Termo"); sem ela, vale o vencimento, com aviso |
-| Feriados depois de 2028 | `data/feriados.csv` vai até 2028 e precisa ser estendido antes de apurar dezembro de 2028 |
+| Feriados depois de 2028 | feito na 3.1.7: `data/feriados.csv` vai até 2031 (2027 conferido com o calendário da B3; 2028 a 2031 como projeção) |
 | Dividendos de BDR e de ETF, rendimentos pagos em ações | na 3.1.2 o rendimento de ETF vai para a tributação exclusiva; o dividendo de BDR continua só com aviso (carnê-leão) |
 | Dividendo pago em ativo de outra empresa (GSHP 2019: cotas do FII Top Center) | desde a 3.1.2 há o lançamento "dividendo em bens" na tela Eventos; o evento continua fora do pacote (`tools/referencias/eventos_excluidos.csv`), com o custo do aviso (R$ 9,2089623 por cota; ver [`fontes-dados.md`](fontes-dados.md)) |
 

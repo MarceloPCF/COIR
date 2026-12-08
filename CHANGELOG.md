@@ -15,6 +15,7 @@ O formato deste arquivo segue o [Keep a Changelog](https://keepachangelog.com/pt
 
 ### Alterado
 - **Tarifa de transferência de ativos fora do day trade**: desde 01/08/2025 a B3 cobra a Tarifa de Transferência de Ativos (TTA), impressa na nota, só nas operações que não são day trade. O COIR continua deduzindo a tarifa, mas agora a reparte só entre as operações comuns da nota (e os exercícios de opção), pelo valor de cada uma, como a B3 cobra. Antes ela era repartida pela nota inteira e uma parte caía no day trade. A diferença é de centavos e só aparece em nota com day trade e operação comum juntos. Notas anteriores a 08/2025 não mudam.
+- **Calendário de feriados até 2031**: o calendário de dias úteis e de pregões ia até 2028 e agora vai até 2031. Assim a DARF, a multa, o vencimento de opções (inclusive as de prazo longo), o termo e a tela Simulação seguem funcionando nesses anos. 2027 foi conferido dia a dia com o calendário publicado pela B3. De 2028 a 2031 as datas seguem as mesmas regras (feriados nacionais, Carnaval, Sexta-feira Santa, Corpus Christi, véspera de Natal e último dia útil do ano), conferidas com a lista de feriados nacionais da ANBIMA, e ficam marcadas como projeção até a B3 publicar cada ano. Uma data depois de 2031 continua dando erro, agora com a orientação de instalar a versão mais nova do COIR.
 - **Dividendo de BDR em Proventos**: tem cartão e cor próprios no gráfico e na tabela, como "Dividendo de BDR (carnê-leão)", também no relatório de patrimônio.
 - **Tela DARF**: ganhou a coluna Código (6015 ou 0190).
 

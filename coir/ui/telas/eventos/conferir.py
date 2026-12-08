@@ -184,7 +184,7 @@ class _Conferir:
                     "seguras-sim")  # fmt: skip
         janela.open()
 
-    @clique.longo
+    @clique.unico
     async def _lancar(self, seguras: list[Proposta]) -> None:
         t = self.tela
         estado = t.estado
@@ -219,7 +219,7 @@ class _Conferir:
             for ativo, motivo in self.recusadas:
                 ui.label(f"{ativo} não entrou: {motivo}").classes("coir-negativo text-sm")
 
-    @clique.longo
+    @clique.unico
     async def _desfazer(self) -> None:
         t = self.tela
         try:

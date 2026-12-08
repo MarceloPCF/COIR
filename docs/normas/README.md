@@ -314,6 +314,7 @@ Uma ficha aparece em todos os temas que trata. Confiança e tipo de leitura vêm
 - [Instrução Normativa RFB nº 1.585, de 31 de agosto de 2015](in-rfb-1585-2015.md) — leitura íntegra; confiança alta
 - [Instrução Normativa RFB nº 2.164, de 25 de outubro de 2023](in-rfb-2164-2023.md) — leitura íntegra; confiança alta
 - [Lei nº 14.759, de 21 de dezembro de 2023](lei-14759-2023.md) — leitura íntegra; confiança alta
+- [Lei nº 9.093, de 12 de setembro de 1995](lei-9093-1995.md) — leitura íntegra; confiança alta
 - [Lei nº 5.172, de 25 de outubro de 1966 (Código Tributário Nacional)](lei-5172-1966-ctn.md) — leitura parcial; confiança alta
 - [Lei nº 9.430, de 27 de dezembro de 1996](lei-9430-1996.md) — leitura parcial; confiança alta
 - [Manual do Meu Imposto de Renda (MIR) — páginas da RFB](manual-mir.md) — leitura íntegra; confiança média
@@ -387,6 +388,7 @@ Uma ficha aparece em todos os temas que trata. Confiança e tipo de leitura vêm
 | [Lei nº 14.754, de 12 de dezembro de 2023](lei-14754-2023.md) | íntegra | alta |
 | [Lei Complementar nº 236, de 4 de setembro de 2026](lc-236-2026.md) | íntegra | alta |
 | [Lei nº 14.759, de 21 de dezembro de 2023](lei-14759-2023.md) | íntegra | alta |
+| [Lei nº 9.093, de 12 de setembro de 1995](lei-9093-1995.md) | íntegra | alta |
 | [Lei nº 15.265, de 21 de novembro de 2025](lei-15265-2025.md) | íntegra | alta |
 | [Lei nº 15.270, de 26 de novembro de 2025](lei-15270-2025.md) | íntegra | alta |
 | [Lei nº 5.172, de 25 de outubro de 1966 (Código Tributário Nacional)](lei-5172-1966-ctn.md) | parcial | alta |
