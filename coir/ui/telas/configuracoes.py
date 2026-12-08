@@ -80,7 +80,7 @@ def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
                         "flat dense"
                     ).mark(f"restaurar-{b.caminho.name}")
 
-    @clique.longo
+    @clique.unico
     async def fazer() -> None:
         try:
             destino = await run.io_bound(manutencao.fazer_agora, estado.banco, estado.agora())
@@ -90,7 +90,7 @@ def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
         ui.notify(f"Backup feito: {destino.name}", type="positive")
         mostrar_backups()
 
-    @clique.longo
+    @clique.unico
     async def restaurar(b: manutencao.Backup) -> None:
         try:
             with ocupado.processando("Restaurando o backup"):
@@ -285,6 +285,7 @@ def _tabelas(estado: Estado, ao_mudar: Callable[[], object]) -> None:
             ui.button("Aplicar", icon="download_done", on_click=aplicar).props("unelevated").mark(
                 "aplicar-tabelas")  # fmt: skip
 
+    @clique.unico
     async def aplicar() -> None:
         # o aviso sai na página, não no botão: a tela pode ser refeita (ou trocada) durante a
         # aplicação, e avisar pelo botão apagado dava RuntimeError (registro de 11/2026)
@@ -306,7 +307,7 @@ def _tabelas(estado: Estado, ao_mudar: Callable[[], object]) -> None:
             novo.clear()
             mostrar()
 
-    @clique.longo
+    @clique.unico
     async def desfazer() -> None:
         try:
             with ocupado.processando("Voltando às tabelas anteriores"):

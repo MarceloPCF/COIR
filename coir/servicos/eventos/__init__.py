@@ -45,6 +45,7 @@ from coir.servicos.eventos.dados import (
 from coir.servicos.eventos.lancamento import (
     RE_TICKER_CUSTODIA,
     SEM_NEGOCIO_NO_BANCO,
+    EventoJaGravado,
     ResultadoLote,
     _erro_do_livro,
     conferir_no_motor,
@@ -145,6 +146,7 @@ __all__ = [
     "TIPOS_SEGUROS",
     "BonificacoesDoPacote",
     "DadosEvento",
+    "EventoJaGravado",
     "EventoLancado",
     "Proposta",
     "RelatorioEventos",

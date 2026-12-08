@@ -192,7 +192,7 @@ def _fundos_nao_isentos(estado: Estado, fundos: list[str], marcados: list[FundoN
         return
     gravando = asyncio.Lock()
 
-    @clique.longo
+    @clique.unico
     async def salvar() -> None:
         try:
             desde, ate = _data(inicio.value), _data(fim.value)
@@ -213,7 +213,7 @@ def _fundos_nao_isentos(estado: Estado, fundos: list[str], marcados: list[FundoN
         ui.notify("Marcação gravada.", type="positive")
         await recarregar()
 
-    @clique.longo
+    @clique.unico
     async def apagar(f: FundoNaoIsento) -> None:
         try:
             async with gravando:
@@ -270,7 +270,7 @@ def _reembolsos(estado: Estado, lista: list[Provento],
 
     gravando = asyncio.Lock()  # trocar a origem depressa: grava na ordem das escolhas
 
-    @clique.longo
+    @clique.unico
     async def salvar(p: Provento, origem: str) -> None:
         try:
             async with gravando:
@@ -312,7 +312,7 @@ def _creditos(estado: Estado, jcp: list[Provento],
 
     gravando = asyncio.Lock()  # gravar e apagar depressa: na ordem dos cliques
 
-    @clique.longo
+    @clique.unico
     async def salvar(p: Provento, campo: ui.input, apagar: bool) -> None:
         try:
             texto = (campo.value or "").strip()
@@ -334,7 +334,7 @@ def _creditos(estado: Estado, jcp: list[Provento],
                   ) -> Callable[[], Awaitable[None]]:  # fmt: skip
         return lambda: salvar(p, campo, apagar)
 
-    @clique.longo
+    @clique.unico
     async def propor() -> None:
         ui.notify("Lendo as declarações entregues em _dirpf...", type="ongoing", timeout=2000)
         try:
@@ -372,7 +372,7 @@ def _creditos(estado: Estado, jcp: list[Provento],
                 for x in propostas
             ]  # fmt: skip
 
-            @clique.longo
+            @clique.unico
             async def confirmar() -> None:
                 escolhidas = [x for caixa, x in caixas if caixa.value]
                 try:

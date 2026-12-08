@@ -196,8 +196,8 @@ def test_gravacao_simultanea_do_mesmo_evento_vira_erro_de_duplicado(
     demo: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:  # fmt: skip
     """Clique duplo em Gravar (07/12/2026): as duas gravações passam pela conferência de
-    duplicidade antes de a primeira terminar; a segunda bate na chave única do banco e deve
-    voltar como "evento igual já lançado", não como IntegrityError do SQLite."""
+    duplicidade antes de a primeira terminar; a segunda bate na chave única do banco e volta
+    como EventoJaGravado (a tela trata como gravado), não como IntegrityError do SQLite."""
     preencher = lancamento._preencher  # pyright: ignore[reportPrivateUsage]
     outra_primeiro = [True]
 
@@ -208,7 +208,7 @@ def test_gravacao_simultanea_do_mesmo_evento_vira_erro_de_duplicado(
         preencher(*args, **kwargs)  # pyright: ignore[reportArgumentType]
 
     monkeypatch.setattr(lancamento, "_preencher", com_outra_gravacao)
-    with pytest.raises(ImportacaoError, match="igual já lançado"):
+    with pytest.raises(eventos.EventoJaGravado):
         eventos.salvar(demo, 1, _desdobro(), REFS, FISCAIS)
     assert len(eventos.listar(demo, 1)) == 1
 

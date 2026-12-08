@@ -236,7 +236,7 @@ def _documento(
             if p.observacao:
                 ui.label(p.observacao).classes("coir-subtitulo text-sm")
 
-            @clique.longo
+            @clique.unico
             async def desfazer() -> None:
                 await run.io_bound(
                     darf.excluir_pagamento,
@@ -322,7 +322,7 @@ def _formulario(
             label="Comprovante (PDF, opcional)", auto_upload=True, on_upload=receber, max_files=1
         ).props('accept=".pdf,application/pdf" flat').classes("coir-envio w-full")
 
-        @clique.longo
+        @clique.unico
         async def salvar() -> None:
             try:
                 dia = date.fromisoformat(data.value or "")

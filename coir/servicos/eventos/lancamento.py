@@ -41,6 +41,11 @@ from coir.servicos.eventos.dados import (
 from coir.servicos.eventos.sugestoes import propostas
 
 
+class EventoJaGravado(ImportacaoError):
+    """Outra gravação do mesmo evento terminou no meio desta (clique duplo, lançamento automático
+    ao mesmo tempo): o evento está no banco, e quem chamou trata como gravado, sem aviso."""
+
+
 def salvar(
     banco: Path, titular: int, d: DadosEvento, refs: Referencias, fiscais: ReferenciasFiscais,
     evento_id: int | None = None,
@@ -126,7 +131,7 @@ def _gravar(
         # entre a conferência acima e esta: a chave única do banco barra a cópia
         if "evento_corporativo.chave" not in str(erro.orig):
             raise
-        raise ImportacaoError("evento igual já lançado (gravado agora há pouco)") from erro
+        raise EventoJaGravado("evento igual já lançado (gravado agora há pouco)") from erro
     return registro.id
 
 
@@ -262,6 +267,8 @@ def lancar_seguras(
         for p in lote:
             try:
                 ids.append(salvar(banco, titular, p.dados, refs, fiscais))
+            except EventoJaGravado:
+                continue  # a outra gravação já lançou esta
             except CoirError as erro:
                 recusadas.append((p.codigo, str(erro)))
     return ResultadoLote(tuple(ids), tuple(recusadas))

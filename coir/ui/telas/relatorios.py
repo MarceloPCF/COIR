@@ -116,7 +116,7 @@ def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
         with corpo:
             _relatorio(rel, Path(pasta.value or str(destino_padrao)))
 
-    @clique.longo
+    @clique.unico
     async def gravar() -> None:
         escolhidos = tuple(f for f, caixa in formatos.items() if caixa.value)
         if not escolhidos:
@@ -169,7 +169,7 @@ def _uma_por_vez(rel: Relatorio, secoes: list[Secao], pasta: Path) -> None:
     rotulo = "Ativo" if rel.chave == "conferencia-pm" else "Seção"
     nomes = {i: s.titulo or f"{rotulo} {i + 1}" for i, s in enumerate(secoes)}
 
-    @clique.longo
+    @clique.unico
     async def imprimir() -> None:
         from coir.reports.saida_pdf import escrever_pdf
 

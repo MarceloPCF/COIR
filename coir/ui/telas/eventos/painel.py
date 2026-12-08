@@ -39,9 +39,6 @@ class _Painel:
     def __init__(self, tela: _Tela, chave: str, aba: Aba | None) -> None:
         self.tela, self.chave, self.aba = tela, chave, aba
         self.form = _Form(self._vazio())
-        # gravar e excluir passam pelo motor (segundos): o segundo clique, antes de a cortina
-        # cobrir a tela, não grava o mesmo evento outra vez (erro de 07/12/2026)
-        self.gravando = False
         self.area = ui.column().classes("coir-folha min-w-[380px] flex-1 gap-2").mark(
             self.m("painel-evento"))  # fmt: skip
 
@@ -152,25 +149,22 @@ class _Painel:
         self.form.dados = replace(atual, tipo=tipo, cv=SENTIDO.get(tipo), natureza=natureza)
         self.desenhar()
 
-    @clique.longo
+    @clique.unico
     async def _gravar(self) -> None:
-        if self.gravando:
-            return
         d = self._ler()
         pedidos = None if d is None else self._lote(d)
         if pedidos is None:
             return
         t = self.tela
-        self.gravando = True
         try:
             with ocupado.processando("Gravando o evento"):
                 await run.io_bound(eventos.salvar_lote, t.estado.banco, t.titular, pedidos,
                                    t.estado.refs, t.estado.fiscais)  # fmt: skip
+        except eventos.EventoJaGravado:
+            pass  # outra gravação do mesmo evento terminou antes: ele está no banco
         except CoirError as erro:
             ui.notify(str(erro), type="negative", multi_line=True, timeout=12000)
             return
-        finally:
-            self.gravando = False
         t.estado.invalidar()
         t.ao_mudar()
         ui.notify("Evento gravado. Carteira e apuração refeitas.", type="positive")
@@ -179,12 +173,11 @@ class _Painel:
         self.novo()
         await t.recarregar()
 
-    @clique.longo
+    @clique.unico
     async def _excluir(self) -> None:
         t = self.tela
-        if self.form.evento_id is None or self.gravando:
+        if self.form.evento_id is None:
             return
-        self.gravando = True
         try:
             with ocupado.processando("Excluindo o evento"):
                 await run.io_bound(eventos.excluir, t.estado.banco, t.titular,
@@ -193,8 +186,6 @@ class _Painel:
         except CoirError as erro:
             ui.notify(str(erro), type="negative")
             return
-        finally:
-            self.gravando = False
         t.estado.invalidar()
         t.ao_mudar()
         ui.notify("Evento excluído.", type="positive")
