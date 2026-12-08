@@ -8,6 +8,7 @@ from datetime import date, datetime
 from pathlib import Path
 
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from coir import auditoria
@@ -38,6 +39,11 @@ from coir.servicos.eventos.dados import (
     _validar,
 )
 from coir.servicos.eventos.sugestoes import propostas
+
+
+class EventoJaGravado(ImportacaoError):
+    """Outra gravação do mesmo evento terminou no meio desta (clique duplo, lançamento automático
+    ao mesmo tempo): o evento está no banco, e quem chamou trata como gravado, sem aviso."""
 
 
 def salvar(
@@ -118,7 +124,14 @@ def _gravar(
     _preencher(s, registro, d, chaves[0], ativo)
     if evento_id is None:
         s.add(registro)
-    s.flush()
+    try:
+        s.flush()
+    except IntegrityError as erro:
+        # outra gravação do mesmo evento (clique duplo em Gravar, lançamento automático) terminou
+        # entre a conferência acima e esta: a chave única do banco barra a cópia
+        if "evento_corporativo.chave" not in str(erro.orig):
+            raise
+        raise EventoJaGravado("evento igual já lançado (gravado agora há pouco)") from erro
     return registro.id
 
 
@@ -254,6 +267,8 @@ def lancar_seguras(
         for p in lote:
             try:
                 ids.append(salvar(banco, titular, p.dados, refs, fiscais))
+            except EventoJaGravado:
+                continue  # a outra gravação já lançou esta
             except CoirError as erro:
                 recusadas.append((p.codigo, str(erro)))
     return ResultadoLote(tuple(ids), tuple(recusadas))

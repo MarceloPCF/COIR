@@ -58,7 +58,7 @@ Funcao = ast.FunctionDef | ast.AsyncFunctionDef
 
 
 def _decorada(f: Funcao) -> bool:
-    return any(_nome(d) == "clique.longo" for d in f.decorator_list)
+    return any(_nome(d) in {"clique.longo", "clique.unico"} for d in f.decorator_list)
 
 
 def _precisa_do_lugar(chamada: ast.Call, locais: dict[str, list[Funcao]], vistas: set[int]) -> bool:
@@ -142,3 +142,33 @@ async def test_aviso_chega_mesmo_com_a_tela_apagada_durante_o_clique(
             assert [str(e) for e in erros] == [
                 "The parent element this slot belongs to has been deleted."
             ]
+
+
+@pytest.mark.asyncio
+async def test_clique_repetido_durante_a_gravacao_e_ignorado_em_silencio() -> None:
+    """Erro de 07/12/2026: o clique duplo em Gravar mandava o mesmo evento duas vezes ao banco.
+    Com ``clique.unico`` o segundo clique, com o primeiro em andamento, não faz nada (nem aviso);
+    o mesmo botão volta a gravar depois, e outra linha (outro argumento) grava ao mesmo tempo."""
+    liberar = asyncio.Event()
+    gravados: list[str] = []
+
+    @clique.unico
+    async def gravar(linha: str) -> None:
+        await liberar.wait()
+        gravados.append(linha)
+
+    def pagina() -> None:
+        ui.button("A", on_click=lambda: gravar("A")).mark("a")
+        ui.button("B", on_click=lambda: gravar("B")).mark("b")
+
+    async with user_simulation(pagina) as user:
+        await user.open("/")
+        for marca in ("a", "a", "a", "b"):
+            user.find(marker=marca).click()
+        await asyncio.sleep(0.05)
+        liberar.set()
+        await asyncio.sleep(0.05)
+        assert sorted(gravados) == ["A", "B"]
+        user.find(marker="a").click()  # terminada a gravação, o botão grava de novo
+        await asyncio.sleep(0.05)
+        assert sorted(gravados) == ["A", "A", "B"]

@@ -192,6 +192,27 @@ def test_cisao_em_duas_contas_so_grava_em_lote(demo: Path) -> None:
     assert _carteira(demo, date(2023, 3, 1))["GOAU4"] == (30, D(4672))
 
 
+def test_gravacao_simultanea_do_mesmo_evento_vira_erro_de_duplicado(
+    demo: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:  # fmt: skip
+    """Clique duplo em Gravar (07/12/2026): as duas gravações passam pela conferência de
+    duplicidade antes de a primeira terminar; a segunda bate na chave única do banco e volta
+    como EventoJaGravado (a tela trata como gravado), não como IntegrityError do SQLite."""
+    preencher = lancamento._preencher  # pyright: ignore[reportPrivateUsage]
+    outra_primeiro = [True]
+
+    def com_outra_gravacao(*args: object, **kwargs: object) -> None:
+        if outra_primeiro:
+            outra_primeiro.clear()
+            eventos.salvar(demo, 1, _desdobro(), REFS, FISCAIS)  # a outra gravação termina antes
+        preencher(*args, **kwargs)  # pyright: ignore[reportArgumentType]
+
+    monkeypatch.setattr(lancamento, "_preencher", com_outra_gravacao)
+    with pytest.raises(eventos.EventoJaGravado):
+        eventos.salvar(demo, 1, _desdobro(), REFS, FISCAIS)
+    assert len(eventos.listar(demo, 1)) == 1
+
+
 def test_excluir_evento_de_que_outro_depende_e_recusado(demo: Path) -> None:
     desdobro = eventos.salvar(demo, 1, _desdobro(), REFS, FISCAIS)
     eventos.salvar(demo, 1, _incorporacao("600"), REFS, FISCAIS)

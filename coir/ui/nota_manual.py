@@ -324,7 +324,7 @@ def _dialogo(
                     ).mark("parecida-gravar")
             aviso.open()
 
-        @clique.longo
+        @clique.unico
         async def gravar(confirmado: bool = False) -> None:
             try:
                 nota = _nota(f)
@@ -378,7 +378,7 @@ def confirmar_remocao(
             "que dependia desta compra), nada muda e o motivo aparece na tela."
         ).classes("text-sm")
 
-        @clique.longo
+        @clique.unico
         async def remover() -> None:
             janela.close()
             try:

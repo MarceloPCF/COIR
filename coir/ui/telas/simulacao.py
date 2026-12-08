@@ -430,7 +430,7 @@ def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
         with grade_ordens:
             _grade_ordens(ordens, contas(), remover)
 
-    @clique.longo
+    @clique.unico
     async def simular() -> None:
         try:
             cenarios = digitadas(ordens)

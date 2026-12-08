@@ -115,7 +115,7 @@ def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
         )
     campo_data.on_value_change(lambda e: mudar("data", e.value))
 
-    @clique.longo
+    @clique.unico
     async def exportar() -> None:
         if estado.titular is None:
             return
