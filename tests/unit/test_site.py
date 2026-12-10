@@ -3,12 +3,15 @@ repositório, nos endereços de sempre, com todo link interno resolvendo."""
 
 import base64
 import hashlib
+import json
 import re
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
-from tools.site import montar_site
+import pytest
+
+from tools.site import gerar_sites, montar_site
 
 NA_RAIZ = ("index.html", "novidades.html", "fontes.html", "sitemap.xml", "robots.txt", "CNAME",
            "favicon.svg", ".nojekyll", "404.html")  # fmt: skip
@@ -163,3 +166,95 @@ def test_links_do_aviso_de_versao_existem_no_site(tmp_path: Path) -> None:
     lancadas = re.findall(r"^## \[(\d+\.\d+\.\d+)\]", changelog, re.M)
     assert "3.1.6" in lancadas
     assert [v for v in lancadas if f'id="{versao.ancora(v)}"' not in novidades] == []
+
+
+# ------------------------------------------------------------------ página inicial (gerar_sites.py)
+
+
+def test_gerador_da_exatamente_a_pagina_inicial_publicada() -> None:
+    """site/index.html é saída de tools/site/gerar_sites.py: mudança feita só no HTML se perde."""
+    publicada = (montar_site.PAGINAS / "index.html").read_text(encoding="utf-8")
+    assert gerar_sites.pagina_inicial() == publicada
+
+
+def test_video_so_carrega_do_youtube_no_clique() -> None:
+    """Privacidade: antes do clique a página não busca nada do YouTube (capa guardada no site, sem
+    <iframe>); o script cria o quadro do youtube-nocookie, que a CSP libera só como frame."""
+    pagina = gerar_sites.pagina_inicial()
+    assert "<iframe" not in pagina
+    srcs = re.findall(r'\ssrc="([^"]+)"', pagina)
+    assert srcs and not [s for s in srcs if urlparse(s).scheme]  # só arquivos do próprio site
+    assert f'src="./docs/site/imagens/{gerar_sites.VIDEO_CAPA}"' in pagina
+    assert (montar_site.RAIZ / "docs/site/imagens" / gerar_sites.VIDEO_CAPA).is_file()
+    assert f'href="https://www.youtube.com/watch?v={gerar_sites.VIDEO_ID}"' in pagina  # sem script
+    csp = re.findall(r'<meta http-equiv="Content-Security-Policy" content="([^"]+)"', pagina)[0]
+    assert "frame-src https://www.youtube-nocookie.com;" in csp
+    assert "youtube.com" not in csp.replace("www.youtube-nocookie.com", "")
+    script = scripts_da_pagina(pagina)[0]
+    assert "https://www.youtube-nocookie.com/embed/" in script
+    assert f'data-video="{gerar_sites.VIDEO_ID}"' in pagina
+    clique = script[script.index("addEventListener('click'") :]
+    assert clique.index("ev.preventDefault()") < clique.index("replaceChild")
+
+
+def test_formulario_de_mensagens() -> None:
+    pagina = gerar_sites.pagina_inicial()
+    inicio = pagina.index('<form id="form-mensagem"')
+    form = pagina[inicio : pagina.index("</form>", inicio)]
+    nomes = re.findall(r'name="([^"]+)"', form)
+    assert nomes == ["assunto", "mensagem", "nome", "email", "autoriza_publicar", "_subject",
+                     "_gotcha"]  # fmt: skip
+    assert 'value="COIR: mensagem do site"' in form
+    assert "Não mande dados pessoais" in form and "CPF" in form
+    assert '<a href="#mensagem">' in pagina
+    assert "ligar('form-mensagem'" in scripts_da_pagina(pagina)[0]
+
+
+def _depoimentos(tmp_path: Path, lista: list[dict[str, object]]) -> Path:
+    caminho = tmp_path / "depoimentos.json"
+    caminho.write_text(json.dumps({"depoimentos": lista}), encoding="utf-8")
+    return caminho
+
+
+DEPOIMENTO = {
+    "texto": "Importei as notas <b>numa tarde</b>.",
+    "autor": "A. S.",
+    "contexto": "usa desde a 3.0",
+    "data": "2026-12-01",
+    "autorizacao": {"data": "2026-12-02", "meio": "e-mail"},
+}
+
+
+def test_depoimentos_sem_nenhum_autorizado_a_secao_fica_de_fora(tmp_path: Path) -> None:
+    assert gerar_sites.depoimentos(_depoimentos(tmp_path, [])) == []
+    assert gerar_sites.secao_depoimentos([]) == ""
+    # o arquivo do repositório pode estar vazio ou não, mas tem de passar na conferência
+    lista = gerar_sites.depoimentos()
+    pagina = gerar_sites.pagina_inicial()
+    assert ('id="depoimentos"' in pagina) == bool(lista) == ('href="#depoimentos"' in pagina)
+
+
+def test_depoimento_autorizado_entra_escapado_e_sem_email(tmp_path: Path) -> None:
+    lista = gerar_sites.depoimentos(_depoimentos(tmp_path, [DEPOIMENTO]))
+    secao = gerar_sites.secao_depoimentos(lista)
+    assert "Importei as notas &lt;b&gt;numa tarde&lt;/b&gt;." in secao
+    assert '<p class="autor">A. S., usa desde a 3.0</p>' in secao
+
+
+@pytest.mark.parametrize(
+    "troca",
+    [
+        {"autorizacao": {}},  # sem autorização expressa
+        {"autorizacao": {"data": "2026-12-02", "meio": "telefone"}},
+        {"autorizacao": {"data": "2026-11-30", "meio": "formulário"}},  # antes do texto
+        {"autor": "ana@exemplo.com"},
+        {"texto": "Meu CPF é 111.111.111-11"},
+        {"texto": "Me liga: (11) 98765-4321"},
+        {"contexto": "conta 12345678"},
+        {"autor": ""},
+        {"data": "01/12/2026"},
+    ],
+)
+def test_depoimento_fora_da_regra_para_a_geracao(tmp_path: Path, troca: dict[str, object]) -> None:
+    with pytest.raises(SystemExit):
+        gerar_sites.depoimentos(_depoimentos(tmp_path, [{**DEPOIMENTO, **troca}]))

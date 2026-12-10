@@ -16,8 +16,8 @@ ao menos provável na 3.1.
 | Nota de corretagem digitada à mão (nota perdida ou corretora sem nota em PDF) | feita depois da 3.1.4: tela Notas, "Nova nota manual" | pedido do mantenedor (24/11/2026) |
 | Troca do nome do programa | continua COIR | decisão do mantenedor |
 | Importar a planilha de resultado da v2 (`.xlsb`) como ponto de partida | a v3 refaz tudo a partir dos PDFs (os mesmos da pasta `Entrada` da v2); quem não tem as notas antigas informa a custódia e o prejuízo em 31/12 em Cadastros › Saldos iniciais | rodada do beta (26/10/2026) |
-| Vídeo narrado do programa no site | o topo do site mostra as telas em sequência (imagem animada) | rodada do beta (26/10/2026) |
-| Formulário de mensagens no site e espaço para publicar elogios e depoimentos | o site só tem o formulário de aviso de versão nova por e-mail | rodada de uso (25/10/2026) |
+| Vídeo narrado do programa no site | desde a 3.1.7 o topo do site traz o vídeo "primeiros passos" do canal @coirapp (legendas e trilha, sem narração), carregado do YouTube só no clique; a narração continua de fora | rodada do beta (26/10/2026) |
+| Formulário de mensagens no site e espaço para publicar elogios e depoimentos | feito na 3.1.7: seção "Fale com o COIR" no site (com a caixa de autorização para publicar). Os depoimentos vêm de `tools/site/depoimentos.json`, só com autorização expressa de quem escreveu; sem nenhum, a seção fica de fora | rodada de uso (25/10/2026) |
 | Tela de simulação: vendas e compras hipotéticas (por exemplo, em parcelas com preços diferentes) sobre a posição atual, com o efeito no imposto, no prejuízo a compensar, no limite de R$ 20 mil do mês e no day trade. Só leitura: nada é gravado | feita na 3.1.4 (tela Simulação). A nota do dia ainda sem fechamento (número 0, custos provisórios) não entra, nem como cenário: decisão do mantenedor | pedido de usuário (17/11/2026) |
 
 ## Pendências fiscais e do motor
