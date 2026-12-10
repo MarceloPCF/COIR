@@ -144,9 +144,13 @@ endereço e a conta passavam para a cópia, e o portão aceitava. Agora:
 - A nota de opção flexível da BTG estava só na base antiga: o original não está entre as notas
   reais. Para voltar a cobrir o aviso de opção flexível com nota real, ponha o PDF original na
   pasta das reais e rode `coir notas anonimizar` de novo.
-- As fixtures de `tests/fixtures/notas` vieram das cópias antigas. A ordem do texto delas pode não
+- ~~As fixtures de `tests/fixtures/notas` vieram das cópias antigas. A ordem do texto delas pode não
   ser a do PDF original (a `btg_2023_11_bmf` certamente não é) e precisa ser refeita a partir da
-  base nova.
+  base nova.~~ Refeitas na 3.1.7: as dez notas foram achadas na base nova (uma só em cada caso) e o
+  texto passou a ser o dela. Em todas, o bloco do cliente tinha ido para o fim da página nas cópias
+  antigas. Nas linhas pessoais continuam os marcadores genéricos (`FULANO DE TAL`, CPF e contas
+  zerados, número da nota fictício). A extração é a mesma das antigas em todos os campos, e os
+  `.esperado.json` não mudaram. Detalhes em `tests/fixtures/notas/README.md`.
 - ~~`coir.parsing.cliente` devolve "Cliente" como nome do cliente nas notas Bovespa da XP e da
   Rico (e "Corretora" numa BM&F da XP).~~ Corrigido: pula os rótulos soltos depois da ouvidoria
   e, no layout BM&F novo da XP, pega o nome depois da linha do site. Na base nova todas as

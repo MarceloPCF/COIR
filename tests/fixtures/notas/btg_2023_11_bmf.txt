@@ -19,8 +19,12 @@ Internet: https://digital.necton.com.br/portal/
 SAC: 0800-722-2827 Ouvidoria: Tel. 0800-722-0048
 e-mail: atendimentoinvestimentos@btgpactual.com
 e-mail ouvidoria: ouvidoria@btgpactual.com
-Cliente C.N.P.J/C.P.F
-Código cliente
+Cliente
+00000000
+C.N.P.J/C.P.F
+FULANO DE TAL 000.000.000-00
+RUA EXEMPLO, 0 - APTO 0 Código cliente
+CIDADE - UF 000000
 C/V Mercadoria Vencimento Quantidade Preço / Ajuste Tipo Negócio Valor Operação / D/C Taxa Operacional
 V WINZ23 13/12/2023 5 119.140,0000 DAY TRADE 574,00 D 0,00
 C WINZ23 13/12/2023 5 119.080,0000 DAY TRADE 634,00 C 0,00
@@ -77,7 +81,3 @@ I.S.S
  | | C
 https://digital.necton.com.br/portal/
 Atendimento: 0800-722-2827 Ouvidoria: 0800-722-0048
-00000000
-FULANO DE TAL 000.000.000.00
-RUA EXEMPLO, 0 - APTO 0
-CIDADE - UF 000000
