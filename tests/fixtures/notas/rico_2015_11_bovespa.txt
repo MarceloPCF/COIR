@@ -20,14 +20,27 @@ Internet:www.rico.com.vc SAC: 0800-774-0402 e-mail:atendimento@rico.com.vc
 C.N.P.J: 02.332.886/0016-82 Carta Patente:
 Ouvidoria: Tel. 08007740402 e-mail ouvidoria:
 Cliente
+000000 FULANO DE TAL
+RUA EXEMPLO, 0 - APTO 0
+BAIRRO
+Tel. (00) 00000-0000
+00000-000 CIDADE - UF
 Participante destino do repasse
 - 0
 Cliente
 0
 Valor
-Banco Agência Conta corrente Acionista Administrador
+000
+Banco
+0000
+Agência
+00000
+Conta corrente Acionista Administrador
+000.000.000-00
 C.P.F./C.N.P.J/C.V.M./C.O.B.
-Código cliente Assessor
+Código cliente
+386-7 000000
+Assessor
 0000
 Custodiante C.I
 N
@@ -81,11 +94,3 @@ Bolsa
 Custos Operacionais
 Observação: (1) As operaçõesatermo não são computadas no líquido dafatura.
 Capitaiseregiõesmetropolitanas: 3003-5465 ou 4007-2465 Demaislocalidades: 0800-771-5465 SAC: 0800-774-0402 Ouvidoria: 0800 771 5454
-000000 FULANO DE TAL
-RUA EXEMPLO, 0 - APTO 0
-BAIRRO
-Tel. (00) 00000-0000
-00000-000 CIDADE - UF
-000 0000 00000
-000.000.000.00
-386-7 000000

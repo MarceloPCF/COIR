@@ -742,7 +742,7 @@ def test_nota_sem_cpf_reconhecido_gera_aviso(
     fabrica: sessionmaker[Session], tmp_path: Path
 ) -> None:
     [nota] = _copiar(tmp_path / "n", "rico_2015_11_bovespa")
-    nota.write_text(nota.read_text(encoding="utf-8").replace("000.000.000.00", "xxx"),
+    nota.write_text(nota.read_text(encoding="utf-8").replace("000.000.000-00", "xxx"),
                     encoding="utf-8")  # fmt: skip
     with fabrica() as s:
         rel = importar_arquivos(s, [nota], REFS, AGORA, extrator=extrator_cpf(None))

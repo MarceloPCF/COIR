@@ -25,20 +25,38 @@ nas tarefas (a segunda porque nenhuma nota XP BM&F de 2024+ tem, ao mesmo tempo,
 ## Origem e anonimização
 
 As notas vêm de PDFs reais do mantenedor (guardados fora do repositório, em `COIR_DADOS`; os PDFs
-**nunca** são copiados para cá). Em cada texto foram substituídos:
+**nunca** são copiados para cá).
+
+**Refeitas na 3.1.7 a partir da base anonimizada fiel.** As primeiras versões vieram de cópias
+anonimizadas mexendo no PDF, e isso mudou a ordem do texto: em todas as dez o bloco do cliente (nome,
+endereço, CPF, conta) tinha ido para o fim da página. Agora o texto de cada nota é o da base
+`COIR_DADOS/_notas-anonimizadas`, gerada por `coir notas anonimizar` (texto do PDF original com os dados
+pessoais trocados no próprio lugar; nenhuma linha muda de lugar). A mesma nota foi achada na base por
+script (corretora, segmento, data do pregão, operações e líquido iguais; uma só em cada caso), e só as
+linhas pessoais foram trocadas, de novo, pelos marcadores genéricos abaixo; todas as outras linhas são as da
+base. A extração das fixtures novas é igual à das antigas em todos os campos (número, conta, data,
+operações, resumo, nome e CPF do cliente), e os `.esperado.json` não mudaram.
+
+Nas linhas pessoais foram substituídos:
 
 - nome do cliente por `FULANO DE TAL`; endereço, bairro, cidade, CEP e telefone por valores genéricos
   (`Rua Exemplo, 0`, `CIDADE - UF`, `00000-000`, `(00) 00000-0000`);
 - CPF por `000.000.000-00`; código do cliente/conta por `000000` (formato de conta SINACOR por
-  `85-0 000000000`, ou `3-5 000000` na XP); código do assessor por `0000`;
+  `85-0 000000000`, ou `3-5 000000` na XP); código do assessor por `0000`; banco, agência e conta
+  corrente por zeros;
 - número da nota por número fictício (`1000001` a `1000010`), em todas as ocorrências (inclusive em todas as
-  folhas de uma nota multipágina).
+  folhas de uma nota multipágina). A base de desenvolvimento guarda o número real da nota; aqui, num
+  repositório público, ele continua fictício.
 
-O CPF mantém a pontuação do original: as notas XP/Rico/BTG de 2015-2024 trazem o CPF com ponto (e não hífen)
-antes dos dois últimos dígitos, que virou `000.000.000.00`. Nas BM&F da XP o "Codigo do Cliente" (sozinho numa linha)
-virou `000000`; na BTG BM&F o CEP do cliente virou `00000000` e o código no fim do endereço, `000000`. O código
-do assessor (`Código cliente Assessor`) virou `0000`. A Rico traz ainda uma linha extra de 3 grupos de números
-(antes do CPF), trocada por `000 0000 00000`.
+Os marcadores genéricos (e não os pseudônimos da base) ficam aqui porque o pseudônimo mantém o comprimento
+de cada palavra do nome e do endereço, e os testes contam com `FULANO DE TAL` e `000.000.000-00`.
+
+O CPF mantém a pontuação do texto original, com hífen antes dos dois últimos dígitos nas dez notas (o ponto
+que aparecia nas versões antigas vinha das cópias do PDF). Nas BM&F da XP o "Codigo do Cliente" (sozinho numa
+linha) virou `000000`; na BTG BM&F o CEP do cliente (sozinho, logo abaixo de "Cliente") virou `00000000` e o
+código no fim da linha da cidade, `000000`. O código do assessor virou `0000`. Na Rico, banco, agência e conta
+corrente vêm em linhas próprias, antes dos rótulos (`000`, `0000`, `00000`). O texto termina sem quebra de
+linha depois da última linha, como o pypdfium2 o devolve.
 
 Foram mantidos ativos, datas, quantidades, preços, valores, custos, IRRF e líquido (para os totais continuarem
 conciliando). Dados da corretora (razão social, CNPJ, endereço, telefones de SAC) são públicos e ficam como estão.
@@ -105,7 +123,9 @@ Todas as conferências fecharam sem diferença.
   texto antigo é colado ("Resumo dosNegócios", "Vendasà vista", "baseR$44.610,00 2,23 D").
 - Rico 2015-2016: mesmo template do XP antigo (CNPJ da Rico 02.332.886/0016-82, conta `386-7`). Com IRRF <= R$ 1,00 o
   valor vem sem `D` e não entra em "Total Custos / Despesas"; acima disso vem com `D` (ver notas de 2016 da Rico).
-  Os endereços ficam em linhas separadas (bairro, telefone, uma linha extra com 3 grupos de números antes do CPF).
+  O bloco do cliente vem logo depois do rótulo "Cliente": conta e nome na mesma linha, endereço, bairro,
+  telefone e CEP/cidade em linhas separadas; banco, agência e conta corrente vêm cada um numa linha, antes do
+  seu rótulo, e o CPF logo antes de "C.P.F./C.N.P.J/C.V.M./C.O.B.".
 - XP BM&F 2024+: o tipo de negócio é `DAY TRADE` (com espaço; em 2019 era `DAYTRADE`), `AJUPOS` ou `NORMAL`; o
   mercado tem espaço (`CCM H24`), o vencimento pode vir colado a `@`, e a quantidade do `AJUPOS` pode ser negativa
   (posição vendida). O IRRF da linha de custos pode vir como `0,08|D`; nesse caso (nota de ajuste, sem day trade)
@@ -115,4 +135,6 @@ Todas as conferências fecharam sem diferença.
   ficam em linhas soltas (` | C`, ` | D`) no fim; usar pdfplumber (coordenadas) ou o par rótulo/valor com cuidado.
   "Total Conta Normal" e "Total liquido (#)" são iguais ao resultado menos custos; só "Total líquido da nota"
   desconta o IRRF Day Trade (proj.). O número da nota vem logo abaixo de "NOTA DE CORRETAGEM" (sem pontuação).
+  O bloco do cliente fica entre "Cliente" e o cabeçalho dos negócios (CEP solto, nome e CPF, endereço com
+  "Código cliente" colado, cidade com o código no fim), e não no fim da página como nas cópias antigas.
 - `conta` é `null` nas BM&F: o código da corretora (`3-5`, `85-0`) e o código do cliente vêm em linhas separadas.
