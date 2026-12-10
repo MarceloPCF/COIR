@@ -1,20 +1,39 @@
 # ruff: noqa: E501  (modelos HTML em linhas longas)
 """Gera o site/index.html do site (o visual do site da v2, marinho e verde, com o texto da v3; escolha
-do usuário de 26/10/2026). Uso: uv run python tools/site/gerar_sites.py . tools/site/site-v2.html
+do usuário de 26/10/2026). Uso: uv run python tools/site/gerar_sites.py
 
 Os links para o manual e para a página da v2 usam o endereço da pasta (o mesmo da canônica de cada
 uma), nunca ``.../index.html``. A política de segurança (CSP, no <meta>: o GitHub Pages não manda
-cabeçalhos) só libera o script desta página, pelo hash, e as duas conexões externas que ele faz.
+cabeçalhos) só libera o script desta página, pelo hash, as duas conexões externas que ele faz e o
+quadro do vídeo do YouTube (``youtube-nocookie``), que só é criado quando a pessoa clica em Assistir:
+até lá a página mostra a capa do vídeo guardada no site, sem nada do YouTube.
+
+Os depoimentos vêm de ``tools/site/depoimentos.json`` (só com autorização expressa de quem escreveu;
+ver o campo ``como_usar`` do arquivo). Com a lista vazia, a seção e o link do menu ficam de fora.
 """
 
 import base64
 import hashlib
+import html
+import json
+import re
 import sys
+from datetime import date
 from html.parser import HTMLParser
 from pathlib import Path
 
-REPO, V2 = Path(sys.argv[1]), Path(sys.argv[2])
+REPO = Path(__file__).resolve().parents[2]
+V2 = REPO / "tools" / "site" / "site-v2.html"
+DEPOIMENTOS = REPO / "tools" / "site" / "depoimentos.json"
 GH = "https://github.com/MarceloPCF/COIR"
+
+# Vídeo de apresentação: o tutorial "primeiros passos" do canal @coirapp. A capa é a do próprio vídeo
+# (tela de abertura, 960x540), guardada em docs/site/imagens para não carregar nada do YouTube antes
+# do clique.
+VIDEO_ID = "WYDTb7sW1YI"
+VIDEO_TITULO = "Primeiros passos com o COIR: do download à DARF e à declaração anual"
+VIDEO_DURACAO = ("2:34", "2 min 34 s")
+VIDEO_CAPA = "video-primeiros-passos.jpg"
 
 # ------------------------------------------------------------------ conteúdo comum (v3)
 RESUMO = (
@@ -200,6 +219,97 @@ PEDIDO_TEXTO = (
     "Prefere só avisar? Conte qual é a corretora e o que o COIR mostrou. Aqui não mande a nota nem "
     "dados pessoais (nome, CPF, conta)."
 )
+MENSAGEM_TEXTO = (
+    "Dúvida, sugestão, elogio ou crítica: a mensagem chega ao e-mail do suporte e é lida por uma "
+    "pessoa. Se quiser resposta, deixe o seu e-mail."
+)
+MENSAGEM_PRIVACIDADE = (
+    "<strong>Não mande dados pessoais:</strong> nada de CPF, número de conta, notas de corretagem "
+    "nem valores da sua carteira. Para mandar uma nota que o COIR não leu, use a tela Suporte do "
+    'programa (<a href="#corretora">veja como</a>).'
+)
+MENSAGEM_LGPD = (
+    "O formulário é de um serviço externo e só recebe o que foi digitado. O e-mail serve só para a "
+    "resposta: nunca é publicado nem repassado (LGPD)."
+)
+ASSUNTOS = ("Dúvida", "Sugestão", "Elogio ou depoimento", "Problema no programa", "Outro")
+AUTORIZA = (
+    "Autorizo publicar esta mensagem no site do COIR com o nome que escrevi acima (nunca o "
+    "e-mail). Posso pedir a retirada quando quiser."
+)
+
+# ------------------------------------------------------------------ depoimentos
+MEIOS_DE_AUTORIZACAO = ("formulário", "e-mail")
+# CPF, CNPJ, telefone, conta: oito dígitos ou mais, seguidos ou separados por ponto, traço ou espaço
+RE_DOCUMENTO = re.compile(r"\d(?:[\s.\-/()]*\d){7,}")
+
+
+def _data(valor: object, onde: str) -> date:
+    try:
+        return date.fromisoformat(str(valor))
+    except ValueError:
+        raise SystemExit(
+            f"depoimentos.json, {onde}: data AAAA-MM-DD inválida ({valor!r})"
+        ) from None
+
+
+def depoimentos(caminho: Path = DEPOIMENTOS) -> list[dict[str, str]]:
+    """Depoimentos autorizados, conferidos: texto e autor, autorização com data e meio, sem e-mail
+    nem CPF. Qualquer falta para a geração (nada é publicado pela metade)."""
+    saida: list[dict[str, str]] = []
+    for i, d in enumerate(json.loads(caminho.read_text(encoding="utf-8"))["depoimentos"], 1):
+        onde = f"depoimento {i}"
+        if not isinstance(d, dict):
+            raise SystemExit(f"depoimentos.json, {onde}: cada depoimento é um objeto {{...}}")
+        texto, autor = str(d.get("texto", "")).strip(), str(d.get("autor", "")).strip()
+        contexto = str(d.get("contexto", "")).strip()
+        if not texto or not autor:
+            raise SystemExit(f"depoimentos.json, {onde}: falta o texto ou o autor")
+        if len(autor) > 40:
+            raise SystemExit(
+                f"depoimentos.json, {onde}: autor longo demais (use nome curto ou iniciais)"
+            )
+        for campo in (texto, autor, contexto):
+            if "@" in campo or RE_DOCUMENTO.search(campo):
+                raise SystemExit(
+                    f"depoimentos.json, {onde}: e-mail, CPF, telefone ou conta no texto publicado"
+                )
+        autorizacao = d.get("autorizacao") or {}
+        if autorizacao.get("meio") not in MEIOS_DE_AUTORIZACAO:
+            raise SystemExit(
+                f"depoimentos.json, {onde}: sem autorização expressa "
+                f"(autorizacao.meio: {' ou '.join(MEIOS_DE_AUTORIZACAO)})"
+            )
+        escrito = _data(d.get("data"), onde)
+        if _data(autorizacao.get("data"), onde + ", autorização") < escrito:
+            raise SystemExit(f"depoimentos.json, {onde}: autorização anterior ao texto")
+        saida.append({"texto": texto, "autor": autor, "contexto": contexto})
+    return saida
+
+
+def secao_depoimentos(lista: list[dict[str, str]]) -> str:
+    if not lista:
+        return ""
+    itens = "\n".join(
+        f"      <li><blockquote>{html.escape(d['texto'])}</blockquote>"
+        f'<p class="autor">{html.escape(d["autor"])}'
+        + (f", {html.escape(d['contexto'])}" if d["contexto"] else "")
+        + "</p></li>"
+        for d in lista
+    )
+    return f"""
+<section id="depoimentos">
+  <div class="wrap">
+    <h2>Quem usa o COIR</h2>
+    <p class="intro">Mensagens publicadas com a autorização de quem escreveu.</p>
+    <ul class="depoimentos">
+{itens}
+    </ul>
+    <p class="pequeno">Quer deixar o seu? Use o formulário abaixo e marque a autorização.</p>
+  </div>
+</section>
+"""
+
 
 SCRIPT_FORMS = """
   // Endereço do formulário de avisos (serviço externo que aceita POST com resposta JSON,
@@ -277,6 +387,23 @@ SCRIPT_FORMS = """
   }
   ligar('form-avisos', 'avisos-situacao', 'Pronto: você vai receber um aviso quando sair versão nova.');
   ligar('form-pedido', 'pedido-situacao', 'Pedido recebido. Obrigado!');
+  ligar('form-mensagem', 'mensagem-situacao', 'Mensagem enviada. Obrigado!');
+  // Vídeo: a capa é do site; o quadro do YouTube (sem cookies) só é criado no clique. Sem script,
+  // o link abre o vídeo no YouTube.
+  var capa = document.getElementById('video-capa');
+  if (capa) {
+    capa.addEventListener('click', function (ev) {
+      ev.preventDefault();
+      var quadro = document.createElement('iframe');
+      quadro.src = 'https://www.youtube-nocookie.com/embed/' + capa.getAttribute('data-video') + '?autoplay=1&rel=0';
+      quadro.title = capa.getAttribute('data-titulo');
+      quadro.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+      quadro.allowFullscreen = true;
+      quadro.referrerPolicy = 'strict-origin-when-cross-origin';
+      capa.parentNode.replaceChild(quadro, capa);
+      quadro.focus();
+    });
+  }
   // Botão "Baixar": aponta direto para o zip da última versão (sem passar pela página do GitHub).
   var botao = document.getElementById('baixar');
   var versao = document.getElementById('versao');
@@ -372,6 +499,43 @@ def inicial(raiz: str, exemplo: bool) -> str:
             ".avisos textarea,.avisos input[type=text]{padding:10px 12px;border-radius:8px;border:1px solid var(--linha,#999);font:inherit;background:transparent;color:inherit}\n"
             ".avisos :disabled{opacity:.6;cursor:not-allowed}\n"
             ".botao.claro:hover{border-color:var(--marinho)}\n"
+            # menu do topo: quebra a linha em tela estreita em vez de alargar a página
+            ".topo nav{flex-wrap:wrap;row-gap:4px}\n"
+            ".topo nav a{white-space:nowrap}\n"
+            "@media (max-width:560px){.topo nav{justify-content:flex-start;column-gap:16px}}\n"
+            # topo com o vídeo ao lado do texto (embaixo no celular)
+            ".apresentacao.heroi{max-width:none;display:grid;grid-template-columns:minmax(0,1.05fr) "
+            "minmax(0,1fr);gap:40px;align-items:center}\n"
+            "@media (max-width:860px){.apresentacao.heroi{grid-template-columns:minmax(0,1fr);gap:26px}}\n"
+            ".video{position:relative;aspect-ratio:16/9;border-radius:8px;overflow:hidden;"
+            "background:#0b1f33;box-shadow:0 8px 30px #0006}\n"
+            ".video a,.video iframe{display:block;width:100%;height:100%;border:0}\n"
+            ".video img{width:100%;height:100%;object-fit:cover}\n"
+            ".video .tocar{position:absolute;left:14px;bottom:14px;display:flex;align-items:center;"
+            "gap:10px;background:var(--verde);color:#fff;font-weight:700;font-size:16px;"
+            "padding:9px 16px 9px 12px;border-radius:999px;box-shadow:0 4px 18px #0007;"
+            "transition:background-color .15s}\n"
+            ".video a:hover .tocar{background:var(--verde-escuro)}\n"
+            ".video .tocar svg{width:20px;height:20px;fill:#fff}\n"
+            ".video a:focus-visible{outline:3px solid var(--foco);outline-offset:-3px}\n"
+            ".video-aviso{font-size:14px;color:#b6c8da;margin:8px 0 0}\n"
+            ".video-aviso a{color:inherit}\n"
+            # depoimentos (a seção só existe com depoimento autorizado)
+            ".depoimentos{display:grid;gap:20px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));"
+            "margin:0 0 14px;padding:0;list-style:none}\n"
+            ".depoimentos li{background:var(--papel);border:1px solid var(--linha);border-left:5px solid "
+            "var(--verde);border-radius:0 8px 8px 0;padding:18px 20px}\n"
+            ".depoimentos blockquote{margin:0;font-size:16.5px}\n"
+            '.depoimentos blockquote::before{content:"\\201C";font:800 44px/0 Georgia,serif;'
+            "color:var(--verde);vertical-align:-18px;margin-right:4px}\n"
+            ".depoimentos .autor{margin:10px 0 0;font-size:14.5px;color:var(--suave);font-weight:600}\n"
+            # formulário de mensagens
+            ".avisos select{padding:10px 12px;border-radius:8px;border:1px solid var(--linha,#999);"
+            "font:inherit;background:transparent;color:inherit}\n"
+            ".avisos .autoriza{display:flex;align-items:flex-start;gap:8px;font-size:15.5px}\n"
+            ".avisos .autoriza input{margin-top:6px;flex:none}\n"
+            ".alerta-dados{margin:0 0 6px;font-size:15px;background:#fff5e0;border-left:4px solid "
+            "var(--foco);padding:10px 14px;border-radius:0 6px 6px 0}\n"
             "</style>"
         ),
     )
@@ -398,6 +562,20 @@ def inicial(raiz: str, exemplo: bool) -> str:
         f"      <h3>{q}</h3>\n      <p>{r.replace('{R}', raiz)}</p>" for q, r in DUVIDAS
     )
     script = v2[v2.index("  // Carrossel de telas.") : v2.index("})();")]
+    lista = depoimentos()
+    menu_depoimentos = '\n        <a href="#depoimentos">Depoimentos</a>' if lista else ""
+    assuntos = "".join(f"<option>{a}</option>" for a in ASSUNTOS)
+    assistir = f"https://www.youtube.com/watch?v={VIDEO_ID}"
+    video = (
+        f'      <div>\n        <div class="video"><a id="video-capa" href="{assistir}" '
+        f'data-video="{VIDEO_ID}" data-titulo="{VIDEO_TITULO}" '
+        f'aria-label="Assistir ao vídeo {VIDEO_TITULO} ({VIDEO_DURACAO[1]})">'
+        f'<img src="{raiz}docs/site/imagens/{VIDEO_CAPA}" width="960" height="540" alt="">'
+        '<span class="tocar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4l14 8-14 8z"/></svg>'
+        f"Assistir · {VIDEO_DURACAO[0]}</span></a></div>\n"
+        '        <p class="video-aviso">O vídeo vem do YouTube e só é carregado quando você clica. '
+        f'<a href="{assistir}">Ver no YouTube</a></p>\n      </div>'
+    )
     return f"""<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -415,12 +593,13 @@ def inicial(raiz: str, exemplo: bool) -> str:
         <a href="#como-usar">Como usar</a>
         <a href="#controle">O que faz</a>
         <a href="#telas-lista">Telas</a>
-        <a href="#duvidas">Dúvidas</a>
+        <a href="#duvidas">Dúvidas</a>{menu_depoimentos}
+        <a href="#mensagem">Fale conosco</a>
         <a href="#contato">Avisos</a>
         <a href="#corretora">Suporte</a>
       </nav>
     </div>
-    <div class="apresentacao">
+    <div class="apresentacao heroi">
       <div class="texto">
         <h1><span class="sigla">COIR</span> <span class="nome">Controle de Operações e Imposto de Renda da bolsa</span></h1>
         <p class="resumo">{RESUMO}</p>
@@ -430,6 +609,7 @@ def inicial(raiz: str, exemplo: bool) -> str:
         </div>
         <p class="versao" id="versao">Gratuito, para Windows 10 ou 11. Não precisa instalar nada.</p>
       </div>
+{video}
     </div>
   </div>
 </header>
@@ -499,6 +679,32 @@ def inicial(raiz: str, exemplo: bool) -> str:
     <div class="faq coluna-leitura">
 {duvidas}
     </div>
+  </div>
+</section>
+{secao_depoimentos(lista)}
+<section id="mensagem">
+  <div class="wrap">
+    <h2>Fale com o COIR</h2>
+    <p class="intro">{MENSAGEM_TEXTO}</p>
+    <form id="form-mensagem" class="avisos" method="post">
+      <p class="alerta-dados">{MENSAGEM_PRIVACIDADE}</p>
+      <label for="mensagem-assunto">Assunto</label>
+      <select id="mensagem-assunto" name="assunto" required>{assuntos}</select>
+      <label for="mensagem-texto">Mensagem</label>
+      <textarea id="mensagem-texto" name="mensagem" rows="5" required maxlength="3000"></textarea>
+      <label for="mensagem-nome">Como quer ser chamado (opcional)</label>
+      <input id="mensagem-nome" type="text" name="nome" maxlength="40" autocomplete="nickname" placeholder="Ex.: Ana ou A. S.">
+      <label for="mensagem-email">Seu e-mail, se quiser resposta (opcional)</label>
+      <div class="linha-form">
+        <input id="mensagem-email" type="email" name="email" autocomplete="email" pattern="[^@ ]+@[^@ ]+[.][^@ ]+" title="E-mail completo, como voce@exemplo.com" maxlength="254" placeholder="voce@exemplo.com">
+      </div>
+      <label class="autoriza"><input type="checkbox" name="autoriza_publicar" value="sim"> <span>{AUTORIZA}</span></label>
+      <div><button type="submit" class="botao principal">Enviar mensagem</button></div>
+      <input type="hidden" name="_subject" value="COIR: mensagem do site">
+      <input type="text" name="_gotcha" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
+      <p id="mensagem-situacao" class="pequeno" role="status"></p>
+    </form>
+    <p class="pequeno">{MENSAGEM_LGPD}</p>
   </div>
 </section>
 
@@ -572,7 +778,8 @@ def inicial(raiz: str, exemplo: bool) -> str:
 
 CSP = (
     "default-src 'self'; script-src {HASHES}; style-src 'self' 'unsafe-inline'; img-src 'self' data:; "
-    "connect-src https://api.github.com https://formspree.io; form-action 'self' https://formspree.io; "
+    "connect-src https://api.github.com https://formspree.io; frame-src https://www.youtube-nocookie.com; "
+    "form-action 'self' https://formspree.io; "
     "object-src 'none'; base-uri 'none'"
 )
 
@@ -623,4 +830,12 @@ def gravar(caminho: Path, texto: str) -> None:
     print(caminho.relative_to(REPO).as_posix(), len(texto.splitlines()), "linhas")
 
 
-gravar(REPO / "site" / "index.html", com_csp(inicial("./", exemplo=False)))  # publicado na raiz
+def pagina_inicial() -> str:
+    """O site/index.html publicado (na raiz do site)."""
+    return com_csp(inicial("./", exemplo=False))
+
+
+if __name__ == "__main__":
+    if len(sys.argv) > 1:
+        raise SystemExit(__doc__)
+    gravar(REPO / "site" / "index.html", pagina_inicial())
