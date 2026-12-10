@@ -222,7 +222,9 @@ def _programa(estado: Estado) -> None:
                 ui.label("Você já tem a versão mais nova.").classes("coir-positivo text-sm")
             else:
                 ui.label(f"Versão nova: {nova.versao}.").classes("coir-carimbo text-sm")
-                ui.link("Ver as novidades e baixar", nova.pagina, new_tab=True)
+                ui.link("Ver o que mudou", nova.novidades, new_tab=True).mark("versao-novidades")
+                ui.link("Como atualizar sem perder os dados", nova.como_atualizar,
+                        new_tab=True).mark("versao-como-atualizar")  # fmt: skip
 
     botao.on_click(verificar)
 

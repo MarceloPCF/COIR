@@ -12,6 +12,7 @@ from typing import Any
 import pytest
 from nicegui import ui
 from nicegui.elements.upload_files import SmallFileUpload
+from nicegui.testing import User
 from nicegui.testing.user_simulation import user_simulation
 
 from coir.domain.fiscal import Categoria, TipoEvento
@@ -309,6 +310,16 @@ async def test_carteira_exporta_a_posicao_da_data(demo: Path) -> None:
     assert nomes and all(n.startswith(prefixo) for n in nomes)
 
 
+AVISO_NO_SITE = ("https://coir.com.br/novidades.html#v99.0.0",
+                 "https://coir.com.br/docs/manual/atualizacao.html")  # fmt: skip
+
+
+def _links_da_versao(user: User) -> tuple[str, ...]:
+    """O aviso de versão nova leva ao site (novidades da versão e manual), não ao GitHub."""
+    return tuple(str(user.find(marker=m).elements.pop().props["href"])
+                 for m in ("versao-novidades", "versao-como-atualizar"))  # fmt: skip
+
+
 @pytest.mark.asyncio
 async def test_configuracoes_atualiza_as_tabelas_e_o_painel_avisa(
     tmp_path: Path, configuracao_temporaria: Path
@@ -327,9 +338,11 @@ async def test_configuracoes_atualiza_as_tabelas_e_o_painel_avisa(
         await user.open("/")
         await user.should_see("Há tabelas de referência novas (01/01/2099).", retries=ESPERA)
         await user.should_see("Há uma versão nova do COIR: 99.0.0.")
+        assert _links_da_versao(user) == AVISO_NO_SITE
         await user.open("/configuracoes")
         user.find(marker="verificar-versao").click()
         await user.should_see("Versão nova: 99.0.0.", retries=ESPERA)
+        assert _links_da_versao(user) == AVISO_NO_SITE
         await user.should_see("o da instalação")
         user.find(marker="verificar-tabelas").click()
         await user.should_see("Novo: 01/01/2099", retries=ESPERA)

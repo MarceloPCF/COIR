@@ -110,7 +110,10 @@ def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
 def _aviso_versao(aviso: ui.row, nova: versao.VersaoRemota) -> None:
     with aviso:
         ui.label(f"Há uma versão nova do COIR: {nova.versao}.").classes("coir-carimbo text-sm")
-        ui.link("Ver as novidades e baixar", nova.pagina, new_tab=True).classes("text-sm")
+        mudou = ui.link("Ver o que mudou", nova.novidades, new_tab=True)
+        mudou.classes("text-sm").mark("versao-novidades")
+        atualizar = ui.link("Como atualizar sem perder os dados", nova.como_atualizar, new_tab=True)
+        atualizar.classes("text-sm").mark("versao-como-atualizar")
 
 
 def _conteudo(

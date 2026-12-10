@@ -18,8 +18,12 @@ programa; os dados continuam onde estão.
 ## Passo a passo
 
 1. Feche o COIR.
-2. Baixe o `.zip` da versão nova na página de versões (o COIR avisa no Painel quando há uma, se a
-   opção estiver ligada em Configurações).
+2. Baixe o `.zip` da versão nova pelo botão **Baixar para Windows** do
+   [site do COIR](https://coir.com.br/). O COIR avisa quando há uma versão nova: no Painel, se a
+   opção estiver ligada em Configurações, e em **Configurações › Versão do programa**, no botão
+   **Verificar nova versão**. O aviso traz dois links: **Ver o que mudou** abre as
+   [novidades](https://coir.com.br/novidades.html) na versão nova, e **Como atualizar sem perder os
+   dados** abre esta página.
 3. Extraia numa pasta nova (ex.: `Documentos\COIR-3.1.0`) ou apague o conteúdo da pasta antiga e
    extraia por cima. **Não apague a pasta de dados.**
 4. Abra o `COIR.exe` novo. Ele acha a pasta de dados pelo `config.json`.

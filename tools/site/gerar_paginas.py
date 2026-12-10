@@ -3,7 +3,8 @@
 
 - docs/manual/**/*.md -> o .html ao lado (README.md vira index.html), com os links .md trocados;
 - docs/fontes-fiscais.md -> site/fontes.html; CHANGELOG.md -> site/novidades.html (publicadas na
-  raiz do site: os links são calculados pelo endereço publicado, ver tools/site/montar_site.py).
+  raiz do site: os links são calculados pelo endereço publicado, ver tools/site/montar_site.py), com
+  a âncora ``#v3.1.6`` em cada versão.
 
 O site é publicado como está (workflow site.yml, sem Jekyll), por isso o Markdown precisa virar HTML.
 Cada página leva a própria tag canônica (o endereço limpo: a pasta, nunca ``.../index.html``), uma
@@ -26,6 +27,8 @@ RE_LINK = re.compile(r'href="([^":#]+?)\.md(#[^"]*)?"')
 RE_TITULO = re.compile(r"^# (.+)$", re.M)
 RE_PARAGRAFO = re.compile(r"<p>(.*?)</p>", re.S)
 RE_TAG = re.compile(r"<[^>]+>")
+# Título de versão do CHANGELOG ("## [3.1.6] - 2026-12-03"): o id do markdown2 leva a data
+RE_VERSAO = re.compile(r'(<h2 id="[^"]+">)\[(\d+\.\d+\.\d+)\]')
 # Página sem script. O GitHub Pages não deixa mandar cabeçalhos HTTP, então a política vai no <meta>
 # (frame-ancestors só vale em cabeçalho e fica de fora).
 # Descrição (Google e prévia de link) das páginas cujo primeiro parágrafo não resume a página
@@ -118,6 +121,12 @@ def _links(corpo: str, origem: Path) -> str:
     return RE_LINK.sub(trocar, corpo)
 
 
+def _ancoras_de_versao(corpo: str) -> str:
+    """Nas novidades, cada versão ganha a âncora ``#v3.1.6``, a mesma de coir.servicos.versao.ancora
+    (o aviso de versão nova do programa leva até ela). O id antigo, com a data, continua valendo."""
+    return RE_VERSAO.sub(r'\1<span id="v\2"></span>[\2]', corpo)
+
+
 def _relativo(destino: Path, pasta: Path) -> str:
     import os
 
@@ -161,6 +170,8 @@ def pagina(origem: Path, destino: Path) -> Path:
     titulo = m[1].strip() if m else origem.stem
     corpo = markdown2.markdown(texto, extras=["tables", "fenced-code-blocks", "header-ids"])
     corpo = _links(corpo, origem)
+    if origem == RAIZ / "CHANGELOG.md":
+        corpo = _ancoras_de_versao(corpo)
     raiz = _relativo(RAIZ, _publicado(destino).parent)
     raiz = "" if raiz == "." else raiz + "/"
     texto_html = MODELO.format(
