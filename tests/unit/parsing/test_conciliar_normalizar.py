@@ -62,8 +62,9 @@ def _rejeitada(texto_nome: str, de: str, para: str) -> str:
 
 
 def test_conta_bmf_nao_impressa_rejeita_sem_palpite() -> None:
-    texto = (PASTA / "xp_2019_02_bmf_daytrade.txt").read_text(encoding="utf-8").rstrip()
-    sem_conta = texto.rsplit("\n", 1)[0]  # a última linha é a conta
+    linhas = (PASTA / "xp_2019_02_bmf_daytrade.txt").read_text(encoding="utf-8").split("\n")
+    assert linhas.count("000000") == 1  # o "Codigo do Cliente", sozinho numa linha
+    sem_conta = "\n".join(linha for linha in linhas if linha != "000000")
     res = extrair_textos("x.pdf", [sem_conta])
     assert res.notas == [] and "não impressa" in res.rejeitadas[0].motivo
 

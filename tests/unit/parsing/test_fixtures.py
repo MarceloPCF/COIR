@@ -158,13 +158,15 @@ def test_nota_clear_com_razao_social_ctvm() -> None:
 
 def _sem_nome_nem_cnpj(paginas: list[str], codigo: str) -> list[str]:
     """Nota da XP com a razão social e o CNPJ trocados por desconhecidos e o código da B3 dado."""
-    return [
+    novas = [
         p.replace("XP INVESTIMENTOS CORRETORA DE CÂMBIO, TÍTULOS E VALORES MOBILIÁRIOS S.A.",
                   "CORRETORA NOVA S.A.")
         .replace("02.332.886/0001-04", "00.000.000/0001-91")
-        .replace(" 3-5 000000 ", f" {codigo} 000000 ")
+        .replace("\n3-5 000000\n", f"\n{codigo} 000000\n")
         for p in paginas
     ]  # fmt: skip
+    assert all(f"\n{codigo} 000000\n" in p for p in novas)  # a troca do código aconteceu
+    return novas
 
 
 def test_corretora_pelo_codigo_da_b3_sem_nome_nem_cnpj() -> None:
