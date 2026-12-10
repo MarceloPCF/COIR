@@ -8,7 +8,7 @@
 <meta name="description" content="Programa gratuito para Windows que importa notas de corretagem SINACOR e planilhas da B3, calcula o preço médio, apura o IR mensal de renda variável, gera o DARF e prepara a declaração anual. Seus dados não saem do computador.">
 <meta name="google-site-verification" content="vDjlNKkJJRVfJJTE-ybAxmtGzT-z72kWETuAConlxOg">
 <link rel="canonical" href="https://coir.com.br/">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-LA+LkDG6Ddxj6wfebNnTUL6826nt0wSAIhdoCOYPG3Y='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src https://api.github.com https://formspree.io; form-action 'self' https://formspree.io; object-src 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-QB0Q46e4a7MPIV9Yu6c3M8uMFUkcrGVkcf6HbqRwGLQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src https://api.github.com https://formspree.io; frame-src https://www.youtube-nocookie.com; form-action 'self' https://formspree.io; object-src 'none'; base-uri 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <link rel="icon" href="./favicon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#102a43">
@@ -179,6 +179,29 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:10px 40px;justify-content:space-bet
 .avisos textarea,.avisos input[type=text]{padding:10px 12px;border-radius:8px;border:1px solid var(--linha,#999);font:inherit;background:transparent;color:inherit}
 .avisos :disabled{opacity:.6;cursor:not-allowed}
 .botao.claro:hover{border-color:var(--marinho)}
+.topo nav{flex-wrap:wrap;row-gap:4px}
+.topo nav a{white-space:nowrap}
+@media (max-width:560px){.topo nav{justify-content:flex-start;column-gap:16px}}
+.apresentacao.heroi{max-width:none;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:40px;align-items:center}
+@media (max-width:860px){.apresentacao.heroi{grid-template-columns:minmax(0,1fr);gap:26px}}
+.video{position:relative;aspect-ratio:16/9;border-radius:8px;overflow:hidden;background:#0b1f33;box-shadow:0 8px 30px #0006}
+.video a,.video iframe{display:block;width:100%;height:100%;border:0}
+.video img{width:100%;height:100%;object-fit:cover}
+.video .tocar{position:absolute;left:14px;bottom:14px;display:flex;align-items:center;gap:10px;background:var(--verde);color:#fff;font-weight:700;font-size:16px;padding:9px 16px 9px 12px;border-radius:999px;box-shadow:0 4px 18px #0007;transition:background-color .15s}
+.video a:hover .tocar{background:var(--verde-escuro)}
+.video .tocar svg{width:20px;height:20px;fill:#fff}
+.video a:focus-visible{outline:3px solid var(--foco);outline-offset:-3px}
+.video-aviso{font-size:14px;color:#b6c8da;margin:8px 0 0}
+.video-aviso a{color:inherit}
+.depoimentos{display:grid;gap:20px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));margin:0 0 14px;padding:0;list-style:none}
+.depoimentos li{background:var(--papel);border:1px solid var(--linha);border-left:5px solid var(--verde);border-radius:0 8px 8px 0;padding:18px 20px}
+.depoimentos blockquote{margin:0;font-size:16.5px}
+.depoimentos blockquote::before{content:"\201C";font:800 44px/0 Georgia,serif;color:var(--verde);vertical-align:-18px;margin-right:4px}
+.depoimentos .autor{margin:10px 0 0;font-size:14.5px;color:var(--suave);font-weight:600}
+.avisos select{padding:10px 12px;border-radius:8px;border:1px solid var(--linha,#999);font:inherit;background:transparent;color:inherit}
+.avisos .autoriza{display:flex;align-items:flex-start;gap:8px;font-size:15.5px}
+.avisos .autoriza input{margin-top:6px;flex:none}
+.alerta-dados{margin:0 0 6px;font-size:15px;background:#fff5e0;border-left:4px solid var(--foco);padding:10px 14px;border-radius:0 6px 6px 0}
 </style>
 </head>
 <body>
@@ -192,11 +215,12 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:10px 40px;justify-content:space-bet
         <a href="#controle">O que faz</a>
         <a href="#telas-lista">Telas</a>
         <a href="#duvidas">Dúvidas</a>
+        <a href="#mensagem">Fale conosco</a>
         <a href="#contato">Avisos</a>
         <a href="#corretora">Suporte</a>
       </nav>
     </div>
-    <div class="apresentacao">
+    <div class="apresentacao heroi">
       <div class="texto">
         <h1><span class="sigla">COIR</span> <span class="nome">Controle de Operações e Imposto de Renda da bolsa</span></h1>
         <p class="resumo">O imposto de renda da bolsa calculado no seu computador: importa as notas de corretagem e as planilhas da B3, calcula o preço médio, apura o IR de cada mês, prepara o DARF e as fichas da declaração anual. Gratuito, e seus dados não saem do computador.</p>
@@ -205,6 +229,10 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:10px 40px;justify-content:space-bet
           <a class="botao secundario" href="./docs/manual/">Ler o manual</a>
         </div>
         <p class="versao" id="versao">Gratuito, para Windows 10 ou 11. Não precisa instalar nada.</p>
+      </div>
+      <div>
+        <div class="video"><a id="video-capa" href="https://www.youtube.com/watch?v=WYDTb7sW1YI" data-video="WYDTb7sW1YI" data-titulo="Primeiros passos com o COIR: do download à DARF e à declaração anual" aria-label="Assistir ao vídeo Primeiros passos com o COIR: do download à DARF e à declaração anual (2 min 34 s)"><img src="./docs/site/imagens/video-primeiros-passos.jpg" width="960" height="540" alt=""><span class="tocar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4l14 8-14 8z"/></svg>Assistir · 2:34</span></a></div>
+        <p class="video-aviso">O vídeo vem do YouTube e só é carregado quando você clica. <a href="https://www.youtube.com/watch?v=WYDTb7sW1YI">Ver no YouTube</a></p>
       </div>
     </div>
   </div>
@@ -344,6 +372,32 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:10px 40px;justify-content:space-bet
   </div>
 </section>
 
+<section id="mensagem">
+  <div class="wrap">
+    <h2>Fale com o COIR</h2>
+    <p class="intro">Dúvida, sugestão, elogio ou crítica: a mensagem chega ao e-mail do suporte e é lida por uma pessoa. Se quiser resposta, deixe o seu e-mail.</p>
+    <form id="form-mensagem" class="avisos" method="post">
+      <p class="alerta-dados"><strong>Não mande dados pessoais:</strong> nada de CPF, número de conta, notas de corretagem nem valores da sua carteira. Para mandar uma nota que o COIR não leu, use a tela Suporte do programa (<a href="#corretora">veja como</a>).</p>
+      <label for="mensagem-assunto">Assunto</label>
+      <select id="mensagem-assunto" name="assunto" required><option>Dúvida</option><option>Sugestão</option><option>Elogio ou depoimento</option><option>Problema no programa</option><option>Outro</option></select>
+      <label for="mensagem-texto">Mensagem</label>
+      <textarea id="mensagem-texto" name="mensagem" rows="5" required maxlength="3000"></textarea>
+      <label for="mensagem-nome">Como quer ser chamado (opcional)</label>
+      <input id="mensagem-nome" type="text" name="nome" maxlength="40" autocomplete="nickname" placeholder="Ex.: Ana ou A. S.">
+      <label for="mensagem-email">Seu e-mail, se quiser resposta (opcional)</label>
+      <div class="linha-form">
+        <input id="mensagem-email" type="email" name="email" autocomplete="email" pattern="[^@ ]+@[^@ ]+[.][^@ ]+" title="E-mail completo, como voce@exemplo.com" maxlength="254" placeholder="voce@exemplo.com">
+      </div>
+      <label class="autoriza"><input type="checkbox" name="autoriza_publicar" value="sim"> <span>Autorizo publicar esta mensagem no site do COIR com o nome que escrevi acima (nunca o e-mail). Posso pedir a retirada quando quiser.</span></label>
+      <div><button type="submit" class="botao principal">Enviar mensagem</button></div>
+      <input type="hidden" name="_subject" value="COIR: mensagem do site">
+      <input type="text" name="_gotcha" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
+      <p id="mensagem-situacao" class="pequeno" role="status"></p>
+    </form>
+    <p class="pequeno">O formulário é de um serviço externo e só recebe o que foi digitado. O e-mail serve só para a resposta: nunca é publicado nem repassado (LGPD).</p>
+  </div>
+</section>
+
 <section id="contato">
   <div class="wrap">
     <h2>Avisos de versão nova</h2>
@@ -480,6 +534,23 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:10px 40px;justify-content:space-bet
   }
   ligar('form-avisos', 'avisos-situacao', 'Pronto: você vai receber um aviso quando sair versão nova.');
   ligar('form-pedido', 'pedido-situacao', 'Pedido recebido. Obrigado!');
+  ligar('form-mensagem', 'mensagem-situacao', 'Mensagem enviada. Obrigado!');
+  // Vídeo: a capa é do site; o quadro do YouTube (sem cookies) só é criado no clique. Sem script,
+  // o link abre o vídeo no YouTube.
+  var capa = document.getElementById('video-capa');
+  if (capa) {
+    capa.addEventListener('click', function (ev) {
+      ev.preventDefault();
+      var quadro = document.createElement('iframe');
+      quadro.src = 'https://www.youtube-nocookie.com/embed/' + capa.getAttribute('data-video') + '?autoplay=1&rel=0';
+      quadro.title = capa.getAttribute('data-titulo');
+      quadro.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+      quadro.allowFullscreen = true;
+      quadro.referrerPolicy = 'strict-origin-when-cross-origin';
+      capa.parentNode.replaceChild(quadro, capa);
+      quadro.focus();
+    });
+  }
   // Botão "Baixar": aponta direto para o zip da última versão (sem passar pela página do GitHub).
   var botao = document.getElementById('baixar');
   var versao = document.getElementById('versao');
