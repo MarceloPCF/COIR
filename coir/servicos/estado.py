@@ -406,6 +406,8 @@ class Estado:
                 titular,
                 pasta_refs=self.pasta_refs,
                 base=self.entradas(),
+                apuracao_ate=self.apuracao,  # a das telas Apuração e DARF, se já calculada
+                proventos_de=self.proventos_de,
             ),
         )
 
@@ -507,7 +509,10 @@ class Estado:
         """Proventos do titular escolhido (todos os anos) e os avisos."""
         if not self.existe or self.titular is None:
             return [], []
-        titular = self.titular
+        return self.proventos_de(self.titular)
+
+    def proventos_de(self, titular: int) -> tuple[list[Provento], list[str]]:
+        """Proventos de um titular (todos os anos) e os avisos, guardados como os da tela."""
         return self._guardado(
             ("proventos", titular),
             lambda: proventos_banco(self.banco, self.fiscais, titular, self.pasta_refs),
