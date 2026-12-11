@@ -272,7 +272,8 @@ def test_rejeicao_mostra_campo_e_diferenca(dados: Path) -> None:
     d = _d(e)
     assert d["classe"] == "ConciliacaoError" and d["campo"] == "líquido"
     assert d["diferenca"] == "+0.06" and d["data"] == "2026-01-15"
-    assert "1000" not in json.dumps(d) and "Zuleika" not in json.dumps(d)
+    # o valor como número solto: os pseudônimos (hex sorteado) podem trazer "1000" colado
+    assert not re.search(r"(?<!\w)1000", json.dumps(d)) and "Zuleika" not in json.dumps(d)
 
 
 def test_conciliacao_nao_mostra_a_quantidade_exata(dados: Path) -> None:
