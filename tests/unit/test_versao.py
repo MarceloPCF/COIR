@@ -1,4 +1,5 @@
-"""Aviso de versão nova do programa (F9): só avisa, a partir do último release do GitHub."""
+"""Aviso de versão nova do programa (F9): só avisa, a partir do último release do GitHub, e leva
+ao site do COIR (novidades da versão e manual de como atualizar), não à página do release."""
 
 import json
 
@@ -33,7 +34,22 @@ def test_avisa_so_versao_mais_nova(instalada: str, publicada: str, avisa: bool) 
     nova = versao.nova(instalada, _github({"tag_name": publicada, "html_url": PAGINA}))
     assert (nova is not None) is avisa
     if nova is not None:
-        assert (nova.versao, nova.pagina) == (publicada[1:], PAGINA)
+        assert nova.versao == publicada[1:]
+        assert nova.novidades == f"https://coir.com.br/novidades.html#v{publicada[1:]}"
+        assert nova.como_atualizar == "https://coir.com.br/docs/manual/atualizacao.html"
+
+
+def test_aviso_leva_ao_site_e_nao_ao_github() -> None:
+    nova = versao.nova("3.0.0", _github({"tag_name": "v3.1.7", "html_url": PAGINA}))
+    assert nova is not None
+    for link in (nova.novidades, nova.como_atualizar):
+        assert link.startswith("https://coir.com.br/") and "github" not in link
+
+
+def test_versao_com_sufixo_vai_ao_topo_das_novidades() -> None:
+    """Só a versão lançada (X.Y.Z) tem seção nas novidades; a outra abre a página no topo."""
+    nova = versao.nova("3.0.0", _github({"tag_name": "v3.1.7-correcao", "html_url": PAGINA}))
+    assert nova is not None and nova.novidades == "https://coir.com.br/novidades.html"
 
 
 @pytest.mark.parametrize(

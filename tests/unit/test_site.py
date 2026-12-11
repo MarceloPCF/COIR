@@ -151,6 +151,23 @@ def test_toda_pagina_tem_politica_de_seguranca(tmp_path: Path) -> None:
         assert "unsafe-eval" not in csp[0] and "script-src 'unsafe-inline'" not in csp[0], caminho
 
 
+def test_links_do_aviso_de_versao_existem_no_site(tmp_path: Path) -> None:
+    """O aviso de versão nova do programa (coir.servicos.versao) leva às novidades, na âncora da
+    versão, e ao manual de como atualizar: as duas páginas existem no site, e cada versão lançada
+    do CHANGELOG tem a âncora (tools/site/gerar_paginas.py)."""
+    from coir.servicos import versao
+
+    destino = tmp_path / "_site"
+    montar_site.montar(destino)
+    for link in (versao.NOVIDADES, versao.COMO_ATUALIZAR):
+        assert link.startswith(SITE) and (destino / urlparse(link).path.lstrip("/")).is_file()
+    novidades = (destino / "novidades.html").read_text(encoding="utf-8")
+    changelog = (Path(__file__).parents[2] / "CHANGELOG.md").read_text(encoding="utf-8")
+    lancadas = re.findall(r"^## \[(\d+\.\d+\.\d+)\]", changelog, re.M)
+    assert "3.1.6" in lancadas
+    assert [v for v in lancadas if f'id="{versao.ancora(v)}"' not in novidades] == []
+
+
 # ------------------------------------------------------------------ página inicial (gerar_sites.py)
 
 
