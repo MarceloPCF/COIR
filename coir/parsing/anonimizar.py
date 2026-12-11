@@ -30,10 +30,11 @@ import hmac
 import re
 import secrets
 import unicodedata
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Iterator, Sequence
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, PrivateAttr
 
 from coir.domain.cpf import cpf_valido, so_digitos
 from coir.erros import AnonimizacaoError, ExtracaoError
@@ -68,6 +69,7 @@ VALOR_NA_LINHA_ANTERIOR = ("banco", "agencia", "contacorrente")
 VOGAIS = "AEIOU"
 CONSOANTES = "BCDFGHJKLMNPQRSTVXZ"
 MINIMO_TERMO = 4  # termos menores (DA, 60, PE) não identificam ninguém e colidem com o texto
+VARIANTES = 8  # séries de trocas tentadas se uma recriar um pedaço pessoal (quase nunca: 1)
 MINIMO_NUMERO_SOLTO = 6  # número informado com menos dígitos só é trocado nas linhas pessoais
 LINHAS_DEPOIS_DO_NOME = 3  # linhas pessoais depois da do nome (corretora desconhecida)
 # palavras de endereço que não identificam ninguém (não são procuradas sozinhas)
@@ -95,6 +97,7 @@ class MapaAnonimizacao(BaseModel):
     segredo: str = Field(repr=False)  # hex; sem ele não se reverte a troca por força bruta
     contas: dict[str, str] = Field(default_factory=dict, repr=False)  # "CORRETORA|real" -> fict.
     cpfs: dict[str, str] = Field(default_factory=dict, repr=False)  # real -> fictício (dígitos)
+    _variante: int = PrivateAttr(default=0)  # série das trocas de ``trocar`` (não é gravada)
 
     @classmethod
     def novo(cls) -> "MapaAnonimizacao":
@@ -150,12 +153,23 @@ class MapaAnonimizacao(BaseModel):
             self.cpfs[real] = nova
         return self.cpfs[real]
 
+    @contextmanager
+    def variante(self, n: int) -> Iterator[None]:
+        """Outra série de trocas de ``trocar`` (nomes, palavras e números do endereço) enquanto
+        durar o bloco; a série 0 é a de sempre. Contas e CPFs não mudam: ficam no mapa."""
+        anterior, self._variante = self._variante, n
+        try:
+            yield
+        finally:
+            self._variante = anterior
+
     def trocar(self, tipo: str, texto: str) -> str:
         """Mesmo formato: dígito por dígito, vogal por vogal, consoante por consoante (caixa e
         pontuação mantidas; letra acentuada vira letra simples). Sempre diferente do original."""
         tentativa = 0
+        serie = f"~{self._variante}" if self._variante else ""
         while True:
-            fluxo = iter(self._fluxo(f"{tipo}:{compactar(texto)}:{tentativa}"))
+            fluxo = iter(self._fluxo(f"{tipo}:{compactar(texto)}:{tentativa}{serie}"))
             saida = []
             for c in texto:
                 if c.isdigit():
@@ -277,7 +291,26 @@ class Anonimizada:
 def anonimizar(
     textos: Sequence[str], mapa: MapaAnonimizacao, informados: Sequence[DadosPessoais] = ()
 ) -> Anonimizada:
-    """Troca os dados pessoais de cada página; o mapa ganha as contas e CPFs novos."""
+    """Troca os dados pessoais de cada página; o mapa ganha as contas e CPFs novos.
+
+    As trocas são sorteadas (pelo segredo do mapa), e trocas vizinhas podem, por acaso, formar
+    na cópia um pedaço pessoal do original: o fim do nome trocado e o começo da linha seguinte
+    formam "Apto" sem o espaço entre eles. Não é vazamento, mas o portão de privacidade (que
+    procura sem espaços) recusaria a cópia; então as trocas são refeitas com outra série
+    (``MapaAnonimizacao.variante``). Um pedaço que já estava no original, sem troca nenhuma por
+    cima, não se resolve assim e continua sendo recusado pelo portão."""
+    anon = _anonimizar(textos, mapa, informados)
+    for n in range(1, VARIANTES):
+        if not _recriados(anon):
+            break
+        with mapa.variante(n):
+            anon = _anonimizar(textos, mapa, informados)
+    return anon
+
+
+def _anonimizar(
+    textos: Sequence[str], mapa: MapaAnonimizacao, informados: Sequence[DadosPessoais]
+) -> Anonimizada:
     paginas = [_Pagina(t, _corretora(t)) for t in textos]
     contas = _contas(textos)
     cpfs = {so_digitos(m.group(0)) for t in textos for m in RE_CPF.finditer(t)}
@@ -687,7 +720,7 @@ def vazamentos(
         compacto, caixa = compactar(texto), texto.casefold()
         for parte in partes:
             if parte.isdigit():
-                padrao = r"(?<!\d)" + r"[.\- ]?".join(parte) + r"(?!\d)"
+                padrao = _padrao_da_parte(parte)
                 if re.search(padrao, texto) and not re.search(padrao, publico):
                     achados.append(f"página {n}: número pessoal de {len(parte)} dígitos na cópia")
             elif compactar(parte) in compacto and compactar(parte) not in publico_compacto:
@@ -698,11 +731,13 @@ def vazamentos(
 
 
 def _partes(termo: str) -> list[str]:
-    """Pedaços que identificam: número sem máscara (CPF, conta sem zeros à esquerda) e palavras."""
+    """Pedaços que identificam: número sem máscara (CPF, conta sem zeros à esquerda) e palavras.
+    Número só de zeros (campo vazio, como "000.000.000-00") não identifica ninguém e não entra:
+    sem os zeros à esquerda, como os outros, sobra nada."""
     partes: list[str] = []
     digitos = so_digitos(termo)
     if len(digitos) >= MINIMO_TERMO and re.fullmatch(r"[\d.\-/ ]+", termo.strip()):
-        partes.append(digitos.lstrip("0") or digitos)
+        partes.append(digitos.lstrip("0"))
     else:
         partes += [w for w in RE_PALAVRA.findall(termo) if len(w) >= MINIMO_TERMO]
         partes = [w.lstrip("0") if w.isdigit() else w for w in partes]
@@ -710,6 +745,54 @@ def _partes(termo: str) -> list[str]:
     if " " in termo.strip() and len(nome_compacto) >= MINIMO_TERMO and not digitos:
         partes.append(nome_compacto)
     return [p for p in partes if len(p) >= MINIMO_TERMO]
+
+
+def _padrao_da_parte(digitos: str) -> str:
+    """Número pessoal na cópia, com ou sem separadores, nunca dentro de outro número."""
+    return r"(?<!\d)" + r"[.\- ]?".join(digitos) + r"(?!\d)"
+
+
+def _recriados(anon: Anonimizada) -> bool:
+    """Algum pedaço pessoal que ``vazamentos`` acharia na cópia passa por um trecho trocado: foi
+    a troca (sozinha ou com o vizinho) que o formou, não um dado que ficou."""
+    partes = sorted({p for t in anon.termos for p in _partes(t)})
+    publico_compacto = compactar(anon.publico)
+    for texto, trocado in zip(anon.textos, anon.trocados, strict=True):
+        compacto, origem = _compacto_com_origem(texto)
+        for parte in partes:
+            if parte.isdigit():
+                padrao = _padrao_da_parte(parte)
+                if re.search(padrao, anon.publico):
+                    continue
+                trechos = [(m.start(), m.end()) for m in re.finditer(padrao, texto)]
+            else:
+                alvo = compactar(parte)
+                if alvo in publico_compacto:
+                    continue
+                trechos = [(origem[i], origem[i + len(alvo) - 1] + 1)
+                           for i in _posicoes(compacto, alvo)]  # fmt: skip
+            if any(any(trocado[a:b]) for a, b in trechos):
+                return True
+    return False
+
+
+def _compacto_com_origem(texto: str) -> tuple[str, list[int]]:
+    """``compactar(texto)`` e, para cada caractere dele, a posição de onde veio no texto."""
+    saida: list[str] = []
+    origem: list[int] = []
+    for k, c in enumerate(texto):
+        forma = (c.lower() if not c.isspace() else "") if c.isascii() else compactar(c)
+        saida.append(forma)
+        origem += [k] * len(forma)
+    return "".join(saida), origem
+
+
+def _posicoes(texto: str, alvo: str) -> Iterator[int]:
+    """Início de cada ocorrência de ``alvo`` em ``texto``, também as sobrepostas."""
+    i = texto.find(alvo)
+    while i >= 0:
+        yield i
+        i = texto.find(alvo, i + 1)
 
 
 def informados_na_copia(
