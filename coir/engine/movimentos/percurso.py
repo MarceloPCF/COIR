@@ -15,6 +15,7 @@ from coir.domain.fiscal import (
     AtivoIsolado,
     Categoria,
     Evento,
+    Grupo,
     Movimento,
     NotaMotor,
     OperacaoMotor,
@@ -60,7 +61,7 @@ from coir.engine.movimentos.posicao import _aplicar, _exercicio, _fim_da_isencao
 from coir.engine.movimentos.termo import _avisar_termo_descoberto, _venda_a_termo
 from coir.engine.posicao import Posicao
 from coir.engine.rateio import ratear
-from coir.erros import MotorError
+from coir.erros import CoirError, MotorError
 
 
 def movimentar(
@@ -98,23 +99,140 @@ def carteira(
     termo ainda não liquidadas não estão na carteira. Com `isolados` (ver `movimentar`), o ativo
     isolado fica fora da carteira: a posição dele não é conhecida."""
     livro = _executar(notas, eventos, parametros, ate, visao, isolados)
+    return _posicoes(livro, _foto(livro), livro.tickers, livro.tipos)
+
+
+def carteiras(
+    notas: Iterable[NotaMotor],
+    eventos: Iterable[Evento],
+    parametros: ParametrosFiscais,
+    datas: Iterable[date],
+    visao: Visao = Visao.TITULAR,
+    isolados: list[AtivoIsolado] | None = None,
+) -> dict[date, list[PosicaoAtivo]]:
+    """A ``carteira`` no fim de cada uma das `datas`, numa passada só do livro até a última: o
+    mesmo cálculo, com a fotografia das posições guardada ao fim de cada data pedida. O resultado
+    (e o que entra em `isolados`, na ordem das datas) é igual ao de chamar ``carteira`` data a
+    data. Quando o fim do livro poderia mudar o que se vê numa data anterior, essa data é refeita
+    sozinha, como antes (ver ``_foto_vale``); a passada que falha também (o erro sai igual).
+    Com ativo isolado, toda data anterior à última é refeita: uma passada a mais que antes, só
+    nesse caso (o isolamento depende do livro todo)."""
+    pedidas = list(dict.fromkeys(datas))
+    if not pedidas:
+        return {}
+    notas, eventos = list(notas), list(eventos)
+    ultima = max(pedidas)
+    fotos: dict[date, _Foto] = {d: [] for d in pedidas if d < ultima}
+    proprios: list[AtivoIsolado] | None = None if isolados is None else []
+    livro: Livro | None
+    try:
+        livro = _executar(notas, eventos, parametros, ultima, visao, proprios, fotos)
+    except CoirError:
+        livro = None  # cada data refaz a sua passada abaixo e falha onde falhava
+    saida: dict[date, list[PosicaoAtivo]] = {}
+    for dia in pedidas:
+        if livro is not None and dia == ultima:
+            if isolados is not None and proprios:
+                isolados += proprios
+            saida[dia] = _posicoes(livro, _foto(livro), livro.tickers, livro.tipos)
+            continue
+        if livro is not None:
+            cadastro = _cadastro(notas, eventos, dia)
+            if _foto_vale(livro, cadastro, notas, eventos, dia):
+                saida[dia] = _posicoes(livro, fotos[dia], cadastro.tickers, cadastro.tipos)
+                continue
+        saida[dia] = carteira(notas, eventos, parametros, dia, visao, isolados)
+    return saida
+
+
+_Foto = list[tuple[Chave, Decimal, Decimal]]  # posições abertas: chave, quantidade e custo
+
+
+def _foto(livro: Livro) -> _Foto:
+    """As posições abertas do livro agora, na ordem do livro."""
+    return [(k, p.quantidade, p.custo) for k, p in livro.posicoes.items() if p.quantidade]
+
+
+def _posicoes(
+    livro: Livro, foto: _Foto, tickers: dict[int, str], tipos: dict[int, TipoAtivo]
+) -> list[PosicaoAtivo]:
+    """As posições da fotografia, com o ticker e o tipo vistos até a data dela."""
     saida: list[PosicaoAtivo] = []
-    for (titular, grupo, ativo, vencimento), pos in livro.posicoes.items():
-        if not pos.quantidade or (titular, ativo) in livro.cortes:
+    for (titular, grupo, ativo, vencimento), quantidade, custo in foto:
+        if (titular, ativo) in livro.cortes:
             continue
         conta = grupo if isinstance(grupo, int) else None
         corretora = grupo if isinstance(grupo, str) else None
-        if conta is not None:
+        if conta is not None:  # a conta é de uma corretora só: vale o mapa da passada longa
             corretora = livro.corretoras[conta]
         saida.append(
             PosicaoAtivo(
                 titular=titular, corretora=corretora, conta=conta, ativo=ativo,
-                ticker=livro.tickers[ativo], tipo=livro.tipos[ativo], vencimento=vencimento,
-                quantidade=pos.quantidade, custo=pos.custo,
+                ticker=tickers[ativo], tipo=tipos[ativo], vencimento=vencimento,
+                quantidade=quantidade, custo=custo,
             )
         )  # fmt: skip
     return sorted(saida, key=lambda p: (p.titular, p.corretora or "", p.conta or 0, p.ticker,
                                         p.vencimento or date.min))  # fmt: skip
+
+
+@dataclass
+class _Cadastro:
+    """Ticker e tipo de cada ativo como o livro os registra até uma data."""
+
+    tickers: dict[int, str] = field(default_factory=dict[int, str])
+    tipos: dict[int, TipoAtivo] = field(default_factory=dict[int, TipoAtivo])
+
+
+def _cadastro(notas: list[NotaMotor], eventos: list[Evento], ate: date) -> _Cadastro:
+    """O registro que ``_ler_notas`` e ``_eventos_ate`` fazem até `ate` (o ticker e o tipo da
+    última nota valem; o ativo só de evento fica com o do primeiro evento)."""
+    c = _Cadastro()
+    for nota in notas:
+        if nota.data > ate or not nota.operacoes:
+            continue
+        for op in nota.operacoes:
+            _registrar_op(c.tickers, c.tipos, None, op, None, nota.data)
+    for evento in eventos:
+        if evento.data <= ate:
+            _registrar_evento(c.tickers, c.tipos, evento)
+    return c
+
+
+def _entrada(nota: NotaMotor, op: OperacaoMotor) -> date | None:
+    """O dia em que a operação entra no livro: o pregão ou, no termo, a liquidação."""
+    return op.liquidacao_termo if op.mercado == "TERMO" else nota.data
+
+
+def _foto_vale(
+    livro: Livro, cadastro: _Cadastro, notas: list[NotaMotor], eventos: list[Evento], dia: date
+) -> bool:
+    """A fotografia de `dia` tirada na passada até a última data é a carteira que a passada até
+    `dia` daria quando o que vem depois de `dia` não mexe no percurso até ele:
+    - nenhum ativo isolado: o isolamento (e o percurso refeito sem ele) depende do livro todo;
+    - o tipo de cada ativo é o mesmo que o livro registrou até `dia` (o tipo decide se o motor
+      para no ativo, e a passada longa vê o tipo das notas posteriores);
+    - nenhuma operação de nota posterior a `dia` entra no livro até `dia` (termo com liquidação
+      antes do pregão);
+    - nenhum fim de isenção de PME até `dia` vem de operação ou evento que entra depois dele (o
+      fim da isenção mexe em todas as posições com lote isento; a oferta pública antecipada para
+      o dia da venda entra antes da data dela). Na operação é precaução: a compra que entra
+      depois do fim da própria isenção não forma lote isento, e o das outras já teve o seu dia."""
+    if livro.cortes:
+        return False
+    if any(livro.tipos.get(a) != t for a, t in cadastro.tipos.items()):
+        return False
+    for nota in notas:
+        for op in nota.operacoes:
+            entra = _entrada(nota, op)
+            if entra is None:
+                continue
+            if entra <= dia < nota.data:
+                return False
+            if op.pme_ate is not None and op.pme_ate + timedelta(days=1) <= dia < entra:
+                return False
+    return not any(e.pme_ate is not None and e.pme_ate + timedelta(days=1) <= dia < e.data
+                   for e in eventos)  # fmt: skip
 
 
 def _executar(
@@ -124,15 +242,17 @@ def _executar(
     ate: date,
     visao: Visao,
     isolados: list[AtivoIsolado] | None = None,
+    fotos: dict[date, _Foto] | None = None,
 ) -> Livro:
-    """Percorre o livro; com `isolados`, refaz sem o ativo em que parou até fechar."""
+    """Percorre o livro; com `isolados`, refaz sem o ativo em que parou até fechar. Com `fotos`,
+    guarda nelas as posições abertas no fim de cada data (anterior a `ate`) que a chave pede."""
     notas, eventos = list(notas), list(eventos)
     cortes: dict[tuple[int, int], tuple[date, str]] = {}
     while True:
         livro = Livro(visao)
         livro.cortes = {k: d for k, (d, _) in cortes.items()}
         try:
-            meses = _percorrer(livro, notas, eventos, parametros, ate)
+            meses = _percorrer(livro, notas, eventos, parametros, ate, fotos)
             _desde_zerado(livro, meses)
         except MotorError as erro:
             if isolados is None or livro.em_curso is None or erro.data is None:
@@ -297,10 +417,8 @@ def _ler_notas(
         ttas = ratear(tta, totais)
         custos = [c - t for c, t in zip(ratear(nota.custos, totais), ttas, strict=True)]
         for op, custo, parte in zip(nota.operacoes, custos, ttas, strict=True):
-            livro.tickers[op.ativo] = op.ticker
-            livro.tipos[op.ativo] = op.tipo
+            _registrar_op(livro.tickers, livro.tipos, livro.grupos, op, parametros, nota.data)
             if op.tipo is TipoAtivo.OPCAO:
-                livro.grupos[op.ativo] = _grupo_opcao(op, parametros, nota.data)
                 aviso = (f"Opção {op.ticker}: o COIR não identificou o ativo-objeto pelo código. "
                          "No IRPF ela entra na linha \"Mercado de opções - ações\", o certo para "
                          "opção de ação; só se for opção de ETF ou índice é outra linha (avise "
@@ -348,21 +466,39 @@ def _eventos_ate(livro: Livro, eventos: list[Evento], ate: date) -> list[Evento]
     ate_hoje: list[Evento] = []
     for evento in eventos:
         if evento.data <= ate:
-            livro.tickers.setdefault(evento.ativo, evento.ticker)
-            livro.tipos.setdefault(evento.ativo, evento.tipo_ativo)
-            if evento.ativo_destino is not None and evento.ticker_destino is not None:
-                livro.tickers.setdefault(evento.ativo_destino, evento.ticker_destino)
-                livro.tipos.setdefault(evento.ativo_destino,
-                                       evento.tipo_ativo_destino or evento.tipo_ativo)  # fmt: skip
+            _registrar_evento(livro.tickers, livro.tipos, evento)
             ate_hoje.append(evento)
     return ate_hoje
 
 
+def _registrar_op(
+    tickers: dict[int, str], tipos: dict[int, TipoAtivo], grupos: dict[int, Grupo] | None,
+    op: OperacaoMotor, parametros: ParametrosFiscais | None, dia: date,
+) -> None:  # fmt: skip
+    """O ticker e o tipo do ativo da operação (a nota mais recente vale) e, na opção, a linha da
+    ficha (sem `grupos`, só ticker e tipo: a fotografia de ``carteiras``)."""
+    tickers[op.ativo] = op.ticker
+    tipos[op.ativo] = op.tipo
+    if op.tipo is TipoAtivo.OPCAO and grupos is not None and parametros is not None:
+        grupos[op.ativo] = _grupo_opcao(op, parametros, dia)
+
+
+def _registrar_evento(tickers: dict[int, str], tipos: dict[int, TipoAtivo], evento: Evento) -> None:
+    """O ticker e o tipo do ativo (e do destino) do evento, se nenhuma nota os deu antes."""
+    tickers.setdefault(evento.ativo, evento.ticker)
+    tipos.setdefault(evento.ativo, evento.tipo_ativo)
+    if evento.ativo_destino is not None and evento.ticker_destino is not None:
+        tickers.setdefault(evento.ativo_destino, evento.ticker_destino)
+        tipos.setdefault(evento.ativo_destino, evento.tipo_ativo_destino or evento.tipo_ativo)
+
+
 def _percorrer(
     livro: Livro, notas: list[NotaMotor], eventos: list[Evento], parametros: ParametrosFiscais,
-    ate: date,
+    ate: date, fotos: dict[date, _Foto] | None = None,
 ) -> Meses:  # fmt: skip
-    """Monta os dias e processa; devolve os meses com itens tirados por ativo isolado."""
+    """Monta os dias e processa; devolve os meses com itens tirados por ativo isolado. Com
+    `fotos`, guarda as posições abertas no fim de cada data dela anterior a `ate` (a data sem dia
+    no livro fica com as do último dia processado antes dela)."""
     dias: dict[date, _Dia] = defaultdict(_Dia)
     lidas = _ler_notas(livro, notas, parametros, ate)
     if livro.visao is Visao.TITULAR:
@@ -385,7 +521,11 @@ def _percorrer(
             dias.setdefault(venc, _Dia())  # o pó acontece mesmo sem negócio no dia
     ofertas = [e for e in eventos if e.tipo is TipoEvento.OFERTA_PUBLICA
                and not livro.fora(e.titular, e.ativo, e.data)]  # fmt: skip
+    guardar: dict[date, _Foto] = {} if fotos is None else fotos
+    pendentes = sorted(d for d in guardar if d < ate)
     for dia in sorted(dias):
+        while pendentes and pendentes[0] < dia:
+            guardar[pendentes.pop(0)] = _foto(livro)
         livro.hoje = dia
         try:
             _antecipar_ofertas(livro, dia, dias, ofertas, parametros)
@@ -393,6 +533,8 @@ def _percorrer(
         except MotorError as erro:
             erro.data = erro.data or dia
             raise
+    for d in pendentes:
+        guardar[d] = _foto(livro)
     livro.em_curso = None
     _avisar_suspeitas(livro)
     if livro.visao is Visao.TITULAR:

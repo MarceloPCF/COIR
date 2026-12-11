@@ -4,7 +4,7 @@ A apuração vai até o fim do ano ou até a data de geração, o que vier antes
 vence depois de hoje não pode virar pó num relatório do ano em curso.
 """
 
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from datetime import date, datetime
 from pathlib import Path
 
@@ -15,13 +15,14 @@ from coir.config import dentro_do_repositorio
 from coir.db import repositorio as repo
 from coir.db.modelos import Conta
 from coir.db.sessao import conectar
-from coir.domain.fiscal import AtivoIsolado, Visao
+from coir.domain.fiscal import Apuracao, AtivoIsolado, Visao
 from coir.domain.parametros import ReferenciasFiscais
+from coir.domain.proventos import Provento
 from coir.domain.referencias import RE_SERIE_OPCAO, Referencias
 from coir.domain.relatorio import DadosRelatorio, InfoAtivo, NotaDoLivro
 from coir.engine.apuracao import apurar
 from coir.engine.fiagro import avisos_fii_fiagro
-from coir.engine.movimentos import carteira
+from coir.engine.movimentos import carteira, carteiras
 from coir.engine.obrigatoriedade import aviso_irpf_minimo, aviso_obrigatoriedade
 from coir.erros import ConfiguracaoError, ExportacaoError, MotorError
 from coir.reports.fiscais import TODOS, relatorios
@@ -66,9 +67,14 @@ def dados_banco(
     banco: Path, refs: Referencias, fiscais: ReferenciasFiscais, ano: int, gerado_em: datetime,
     titular: int | None = None, data: date | None = None, visao: Visao = Visao.TITULAR,
     pasta_refs: Path | None = None, base: Entradas | None = None,
+    apuracao_ate: Callable[[date], Apuracao] | None = None,
+    proventos_de: Callable[[int], tuple[list[Provento], list[str]]] | None = None,
 ) -> DadosRelatorio:  # fmt: skip
     """``pasta_refs``: as tabelas em uso (o pacote baixado, se mais novo), para o CNPJ e o
-    cadastro dos ativos na declaração."""
+    cadastro dos ativos na declaração. ``apuracao_ate`` e ``proventos_de``: quem já os tem
+    calculados (o ``Estado`` guarda os das telas) dá a apuração até a data e os proventos do
+    titular, os mesmos de ``apurar_banco`` (com estas entradas) e de ``proventos_banco`` (com
+    estas tabelas); sem eles, calculados aqui."""
     ate = min(date(ano, 12, 31), gerado_em.date())
     if ate.year != ano:
         raise ExportacaoError(f"ano {ano} ainda não começou")
@@ -85,19 +91,23 @@ def dados_banco(
             if escolhido is None:
                 raise ExportacaoError(f"titular {titular} não cadastrado")
         notas, eventos = base if base is not None else entradas(sessao, refs, fiscais)
-        custos = outros_custos.do_banco(sessao)
-        saldos = saldos_iniciais.do_banco(sessao)
+        custos = outros_custos.do_banco(sessao) if apuracao_ate is None else ()
+        saldos = saldos_iniciais.do_banco(sessao) if apuracao_ate is None else ()
         livro = tuple(NotaDoLivro(nota=n, operacoes=tuple(ops))
                       for n, ops in repo.carregar_notas(sessao, escolhido.id, ano))  # fmt: skip
         do_titular = select(Conta).where(Conta.titular_id == escolhido.id)
         contas = {c.id: c.numero for c in sessao.scalars(do_titular)}
         nome, cpf, tid = escolhido.nome, escolhido.cpf, escolhido.id
-    lista_proventos, avisos_proventos = proventos_banco(banco, fiscais, tid, pasta_refs)
+    if proventos_de is not None:
+        lista_proventos, avisos_proventos = proventos_de(tid)
+    else:
+        lista_proventos, avisos_proventos = proventos_banco(banco, fiscais, tid, pasta_refs)
     params = fiscais.parametros
     isolados: list[AtivoIsolado] = []
-    fiscal = carteira(notas, eventos, params, ate, Visao.TITULAR, isolados)
     fim_anterior = date(ano - 1, 12, 31)
-    anterior = carteira(notas, eventos, params, fim_anterior, Visao.TITULAR, isolados)
+    # uma passada do motor por visão para as duas datas (a fotografia de 31/12 do ano anterior)
+    por_titular = carteiras(notas, eventos, params, (ate, fim_anterior), Visao.TITULAR, isolados)
+    fiscal, anterior = por_titular[ate], por_titular[fim_anterior]
     na_data = fiscal if (visao, dia) == (Visao.TITULAR, ate) else carteira(
         notas, eventos, params, dia, visao, [])  # fmt: skip
     # custódia por corretora: só a discriminação dos bens; se a visão operacional falhar, os
@@ -108,13 +118,18 @@ def dados_banco(
         for i in {(x.ativo, x.desde): x for x in isolados if x.titular == tid}.values()
     ]
     try:
-        custodia = carteira(notas, eventos, params, ate, Visao.CORRETORA, [])
-        custodia_anterior = carteira(notas, eventos, params, fim_anterior, Visao.CORRETORA, [])
+        por_corretora = carteiras(notas, eventos, params, (ate, fim_anterior), Visao.CORRETORA,
+                                  [])  # fmt: skip
+        custodia, custodia_anterior = por_corretora[ate], por_corretora[fim_anterior]
     except MotorError as erro:
         custodia, custodia_anterior = [], []
         avisos_irpf.append(f"Custódia por corretora indisponível ({erro}): a discriminação dos "
                            "bens sai sem a quantidade em cada corretora")  # fmt: skip
-    apuracao = apurar(notas, eventos, params, fiscais.calendario, ate, custos, saldos)
+    apuracao = (
+        apuracao_ate(ate)
+        if apuracao_ate is not None
+        else apurar(notas, eventos, params, fiscais.calendario, ate, custos, saldos)
+    )
     try:
         irpf = referencias.carregar_irpf(ano)
     except ConfiguracaoError:

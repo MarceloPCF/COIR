@@ -45,7 +45,8 @@ def _assinatura(pasta: Path) -> tuple[object, ...]:
 
 class _PelosArquivos[T]:
     """Guarda o resultado de ``funcao(pasta)`` enquanto os arquivos da pasta forem os mesmos
-    (as propostas de eventos liam as mesmas tabelas do pacote várias vezes por tela)."""
+    (as propostas de eventos liam as mesmas tabelas do pacote várias vezes por tela; a
+    declaração, o cadastro dos emissores e instrumentos). A função pública devolve cópia."""
 
     def __init__(self, funcao: Callable[[Path], T]) -> None:
         self._funcao = funcao
@@ -191,6 +192,12 @@ def _tickers_por_isin(pasta: Path) -> dict[str, str]:
 
 
 def emissores(pasta: Path) -> dict[str, tuple[str, str, str]]:
+    """Ver ``_emissores``; cópia, livre para mudar."""
+    return dict(_emissores(pasta))
+
+
+@_PelosArquivos
+def _emissores(pasta: Path) -> dict[str, tuple[str, str, str]]:
     """Emissor (4 letras) -> (CNPJ, razão social, tipo: COMPANHIA, FII, FIAGRO, ETF...), para o
     Bens e Direitos. A curadoria vale sobre tudo (o tipo continua o do cadastro). Entre a bolsa e
     a CVM vale a bolsa, que diz quem tem o código hoje (o CNPJ visto por último); a CVM completa
@@ -208,12 +215,18 @@ def emissores(pasta: Path) -> dict[str, tuple[str, str, str]]:
 
 
 def correcoes_por_ticker(pasta: Path) -> dict[str, tuple[str, str, str]]:
+    """Ver ``_correcoes_por_ticker``; cópia, livre para mudar."""
+    return dict(_correcoes_por_ticker(pasta))
+
+
+@_PelosArquivos
+def _correcoes_por_ticker(pasta: Path) -> dict[str, tuple[str, str, str]]:
     """Ticker -> (CNPJ, razão social, tipo) da companhia que o declarou no FCA, quando o CNPJ
     que ``emissores`` dá ao código é outro: o código foi reaproveitado (EMBR3 era da Embraer; o
     código EMBR hoje é de outra empresa) ou a bolsa traz o CNPJ de uma filial. Fica de fora o
     código da curadoria (vale a curadoria) e o ticker que a bolsa viu depois do último FCA que o
     declarou (o ticker foi reaproveitado: vale a bolsa)."""
-    por_codigo = emissores(pasta)
+    por_codigo = _emissores(pasta)
     curados = {e.emissor for e in curadoria.emissores(pasta)}
     visto: dict[str, str] = {}
     for i in b3.instrumentos(pasta):
@@ -230,6 +243,12 @@ def correcoes_por_ticker(pasta: Path) -> dict[str, tuple[str, str, str]]:
 
 
 def instrumentos(pasta: Path) -> dict[str, tuple[str, str, str]]:
+    """Ver ``_instrumentos``; cópia, livre para mudar."""
+    return dict(_instrumentos(pasta))
+
+
+@_PelosArquivos
+def _instrumentos(pasta: Path) -> dict[str, tuple[str, str, str]]:
     """Ticker -> (emissor, especificação "ON NM", razão social), o visto por último."""
     saida: dict[str, tuple[str, str, str, str]] = {}
     for i in b3.instrumentos(pasta):

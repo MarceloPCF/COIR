@@ -55,7 +55,7 @@ from coir.engine.apuracao import apurar
 from coir.engine.apuracao import conta_na_isencao as conta_na_isencao  # também para a tela
 from coir.engine.calendario import liquidacao_termo, vencimento_opcao
 from coir.engine.futuros import movimentos_futuros
-from coir.engine.movimentos import carteira, movimentar, termos_em_aberto
+from coir.engine.movimentos import carteira, carteiras, movimentar, termos_em_aberto
 from coir.erros import ReferenciaError
 from coir.parsing import futuros
 from coir.servicos import outros_custos, saldos_iniciais, trilha
@@ -407,10 +407,10 @@ def carteiras_banco(
     banco: Path, refs: Referencias, fiscais: ReferenciasFiscais, datas: list[date], visao: Visao,
     base: Entradas | None = None,
 ) -> dict[date, list[PosicaoAtivo]]:  # fmt: skip
-    """Posições em várias datas lendo o banco uma vez só (conciliação com a B3)."""
+    """Posições em várias datas lendo o banco uma vez só e numa passada só do motor
+    (conciliação com a B3)."""
     notas, eventos = base if base is not None else ler_entradas(banco, refs, fiscais)
-    return {dia: carteira(notas, eventos, fiscais.parametros, dia, visao, isolados=[])
-            for dia in datas}  # fmt: skip
+    return carteiras(notas, eventos, fiscais.parametros, datas, visao, isolados=[])
 
 
 def movimentos_banco(
