@@ -187,6 +187,8 @@ def _bens(d: DadosRelatorio, mapa: MapeamentoIrpf, avisos: list[str]) -> list[Be
         if item.cnpj != "nenhum" and cnpj is None:
             avisos.append(f"Bens e Direitos: CNPJ de {p.ticker} não encontrado no pacote da B3; "
                           "inclua o emissor em data/emissores.csv")  # fmt: skip
+        if item.aviso:
+            avisos.append(f"Bens e Direitos: {p.ticker} {item.aviso}")
         bens.append(BemIrpf(
             tipo=tipo, grupo=item.grupo, codigo=item.codigo, ticker=p.ticker, cnpj=cnpj,
             discriminacao=_discriminacao(tipo, p, info, custodia, quando),

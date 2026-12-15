@@ -50,7 +50,8 @@ class ItemBem(Modelo):
     codigo: str = Field(pattern=r"^\d{2}$")
     descricao: str
     cnpj: Literal["emissor", "fundo", "nenhum"]
-    nota: str = ""
+    nota: str = ""  # de onde vem o código; não aparece no relatório
+    aviso: str = ""  # o que conferir; sai nos avisos, depois do código do ativo
 
 
 class SecaoBens(Modelo):

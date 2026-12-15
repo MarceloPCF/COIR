@@ -68,7 +68,7 @@ Pagamento (renda variável):
     ("Outros"): os nomes conferem com o MIR (o MIR põe FII/Fiagro isento em "Outros rendimentos isentos").
     Os números 09/18/20/99 não estão no MIR (vêm do PGD).
   - exclusivos: JCP 10, ETF RF 06, FI-Infra/FIP-IE 06 ("Rendimentos de aplicações financeiras"): nomes conferem.
-  - bens: ações 03.01, BDR/opção/direito 04.04, FII 07.03, Fiagro 07.02, ETF 07.06, FIP-IE 07.07, ETF RF 07.08,
+  - bens: ações 03.01, BDR/opção/direito 04.04, FII 07.03, Fiagro 07.02, ETF e FIP 07.06, FIP-IE 07.07, ETF RF 07.08,
     FI-Infra 07.10, JCP a receber 99.07: os **nomes** conferem com o MIR; os **números** não constam do MIR.
 - `data/parametros_fiscais.csv` `prejuizo_mes_isento_compensavel` e R5 citam "Manual MIR 2026": o MIR
   confirma que operações isentas não vão à ficha, "exceto no caso de pretender compensar as perdas apuradas

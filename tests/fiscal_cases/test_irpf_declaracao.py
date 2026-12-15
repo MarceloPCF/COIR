@@ -303,3 +303,20 @@ def test_rendimento_sem_linha_no_exercicio_avisa() -> None:
     assert f is not None and f.rendimentos == ()
     aviso = "Sem linha no programa IRPF 2024 para rendimento etf (BOVA11 R$ 12,00): declare à mão"
     assert aviso in f.avisos
+
+
+def test_fip_no_07_06_com_aviso_do_come_cotas_so_desde_o_exercicio_2025() -> None:
+    """Lei 14.754/2023 arts. 18 I, 24 e 26; tabela de bens dos programas IRPF 2024 e 2025.
+    10/03/2023 C 100 FINC11 (FIP comum) a 95,00: 9.500,00 em 31/12/2023 e em 31/12/2024. Exercício
+    2024: 07.06, sem aviso (a tabela não separava). Exercício 2025: 07.06 (FIP entidade de
+    investimento), com aviso para o 07.01 se o fundo tiver come-cotas."""
+    livro = Livro()
+    livro.nota(date(2023, 3, 10), livro.op("C", "FINC11", 100, "95", tipo=TipoAtivo.FIP))
+    for ano, anterior, avisado in ((2023, D("0"), False), (2024, D("9500.00"), True)):
+        f = fichas(_dados(livro, ano))
+        assert f is not None
+        [b] = f.bens
+        assert (b.grupo, b.codigo, b.anterior, b.atual) == ("07", "06", anterior, D("9500.00"))
+        avisos = [a for a in f.avisos if a.startswith("Bens e Direitos: FINC11 é FIP")]
+        assert len(avisos) == avisado
+        assert all("come-cotas" in a and "07.01" in a for a in avisos)
