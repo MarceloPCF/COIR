@@ -218,3 +218,88 @@ def test_codigo_20_soma_so_os_meses_com_ganho_isento() -> None:
     assert f is not None
     [r] = [r for r in f.rendimentos if r.codigo == "20"]
     assert r.valor == D("1000.00")
+
+
+def _livro_anos_anteriores() -> Livro:
+    livro = Livro()
+    livro.nota(date(2018, 3, 6), livro.op("C", "ITSA4", 100, "10"),
+               livro.op("C", "AAPL34", 10, "50"))  # fmt: skip
+    livro.nota(date(2018, 9, 10), livro.op("C", "VALEA600", 1000, "0.30", mercado="CALL",
+                                           vencimento=date(2019, 1, 21),
+                                           objeto=TipoAtivo.ACAO))  # fmt: skip
+    livro.nota(date(2021, 3, 8), livro.op("C", "BOVA11", 10, "100"))
+    return livro
+
+
+PROVENTOS_ANTERIORES = (
+    _provento(date(2018, 5, 2), "ITSA4", TipoProvento.DIVIDENDO, "50"),
+    _provento(date(2018, 6, 15), "XPML11", TipoProvento.RENDIMENTO_FII, "20"),
+    _provento(date(2019, 3, 10), "ITSA4", TipoProvento.JCP, "85", ano=2018),
+    _provento(date(2021, 6, 15), "XPML11", TipoProvento.RENDIMENTO_FII, "30"),
+    _provento(date(2022, 3, 10), "ITSA4", TipoProvento.JCP, "70", ano=2021),
+    _provento(date(2022, 6, 15), "XPML11", TipoProvento.RENDIMENTO_FII, "40"),
+)
+
+
+def test_exercicio_2019_codigo_unico_e_tipos_sem_codigo_em_aviso() -> None:
+    """Exercício 2019 (ano-calendário 2018), ficha de Bens com código único (programa IRPF 2019,
+    tabela de Bens e Direitos e Ajuda; data/irpf/2019.yaml). 06/03/2018 C 100 ITSA4 a 10,00 e
+    C 10 AAPL34 a 50,00; 10/09/2018 C 1.000 VALEA600 a 0,30 (vence em 21/01/2019).
+    Bens: 31 ITSA4 de 0,00 a 1.000,00 (100 x 10,00); 47 VALEA600 de 0,00 a 300,00 (prêmio pago,
+    1.000 x 0,30). BDR e JCP a receber (85,00, creditado em 2018 e pago em 2019) não têm código
+    próprio na tabela de 2019 (o 99.07 nasceu em 2022): avisos para declarar à mão. Rendimentos:
+    09 = 50,00 (Lei 9.249/1995 art. 10); FII no "Outros", que era o 26 (Lei 11.033/2004 art. 3º
+    III); 10 = 85,00 no ano do crédito (Lei 9.249/1995 art. 9º)."""
+    f = fichas(_dados(_livro_anos_anteriores(), 2018, PROVENTOS_ANTERIORES))
+    assert f is not None and f.exercicio == 2019
+    assert [(b.grupo, b.codigo, b.ticker, b.anterior, b.atual) for b in f.bens] == [
+        ("", "31", "ITSA4", D("0"), D("1000.00")),
+        ("", "47", "VALEA600", D("0"), D("300.00")),
+    ]
+    por = {(r.ficha, r.codigo, r.cnpj): r.valor for r in f.rendimentos}
+    assert por == {("isentos", "09", ITSA.cnpj): D("50"), ("isentos", "26", XPML.cnpj): D("20"),
+                   ("exclusivos", "10", ITSA.cnpj): D("85")}  # fmt: skip
+    sem_codigo = [a for a in f.avisos if "sem código no programa IRPF 2019" in a]
+    assert len(sem_codigo) == 2
+    [bdr] = [a for a in sem_codigo if "AAPL34 (BDR)" in a]
+    assert "31/12/2017: R$ 0,00; 31/12/2018: R$ 500,00" in bdr  # 10 x 50,00
+    [jcp] = [a for a in sem_codigo if "Juros sobre capital próprio" in a]
+    assert "ITAUSA S.A." in jcp and "31/12/2017: R$ 0,00; 31/12/2018: R$ 85,00" in jcp
+
+
+def test_exercicios_2022_e_2023_grupo_07_antigo_e_outros_26_para_99() -> None:
+    """Exercícios 2022 e 2023 (anos-calendário 2021 e 2022), já com grupo e código, mas o grupo 07
+    de antes da Lei 14.754/2023 (programas IRPF 2022 e 2023, tabela de Bens e Direitos: 07.09
+    "Demais Fundos de Índice de Mercado"; data/irpf/2022.yaml e 2023.yaml). Mesmas compras do caso
+    anterior e 08/03/2021 C 10 BOVA11 a 100,00. Em 2021: 04.04 AAPL34 500,00 nos dois 31/12;
+    07.09 BOVA11 de 0,00 a 1.000,00; 99.07 JCP de ITSA4 creditado em 2021 e pago em 2022, de
+    0,00 a 70,00; 10 = 70,00; FII 30,00 no "Outros" 26 (Ajuda do programa 2022). Em 2022 o
+    "Outros" passa a ser o 99 (Ajuda do programa 2023): FII 40,00; o 99.07 vai de 70,00 a 0,00."""
+    livro = _livro_anos_anteriores()
+    f = fichas(_dados(livro, 2021, PROVENTOS_ANTERIORES))
+    assert f is not None and f.exercicio == 2022
+    bens = {(b.grupo, b.codigo, b.ticker): (b.anterior, b.atual) for b in f.bens}
+    assert bens == {
+        ("04", "04", "AAPL34"): (D("500.00"), D("500.00")),
+        ("07", "09", "BOVA11"): (D("0"), D("1000.00")),
+        ("03", "01", "ITSA4"): (D("1000.00"), D("1000.00")),
+        ("99", "07", None): (D("0"), D("70")),
+    }
+    por = {(r.codigo, r.cnpj): r.valor for r in f.rendimentos}
+    assert por == {("26", XPML.cnpj): D("30"), ("10", ITSA.cnpj): D("70")}
+    g = fichas(_dados(livro, 2022, PROVENTOS_ANTERIORES))
+    assert g is not None and g.exercicio == 2023
+    assert {(r.codigo, r.cnpj): r.valor for r in g.rendimentos} == {("99", XPML.cnpj): D("40")}
+    assert [(b.anterior, b.atual) for b in g.bens if b.codigo == "07" and b.grupo == "99"] == [
+        (D("70"), D("0"))]  # fmt: skip
+
+
+def test_rendimento_sem_linha_no_exercicio_avisa() -> None:
+    """Rendimento distribuído por ETF (Lei 14.754/2023 arts. 18 II e 24) recebido em 2023: o mapa
+    do exercício 2024 não tem a linha (a lei só vale desde 2024), então o valor não some calado:
+    aviso para declarar à mão."""
+    pv = (_provento(date(2023, 8, 1), "BOVA11", TipoProvento.RENDIMENTO_ETF, "12"),)
+    f = fichas(_dados(Livro(), 2023, pv))
+    assert f is not None and f.rendimentos == ()
+    aviso = "Sem linha no programa IRPF 2024 para rendimento etf (BOVA11 R$ 12,00): declare à mão"
+    assert aviso in f.avisos

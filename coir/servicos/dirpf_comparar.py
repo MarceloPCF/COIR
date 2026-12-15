@@ -8,8 +8,8 @@ Compara o que o COIR preenche (`FichasIrpf`) com o que foi declarado (`Dirpf`, l
   `parcial` no mapeamento) só entram as fontes que o COIR conhece;
 - IR fonte da Lei 11.033/2004 de "Imposto pago/retido".
 
-Diferença acima da tolerância é divergência a explicar (`dirpf-explicadas.csv` em COIR_DADOS),
-nunca motivo para ajustar o motor (CLAUDE.md, regra 14).
+Diferença acima da tolerância é divergência a explicar (`dirpf-explicadas.csv` em COIR_DADOS, por
+ano-calendário), nunca motivo para ajustar o motor (CLAUDE.md, regra 14).
 """
 
 import csv
@@ -20,7 +20,8 @@ from decimal import Decimal
 from pathlib import Path
 
 from coir.domain.fiscal import ZERO
-from coir.domain.irpf import FichasIrpf, MapeamentoIrpf, MesFichaIrpf
+from coir.domain.irpf import FichasIrpf, MapeamentoIrpf, MesFichaIrpf, codigo_bem
+from coir.erros import GabaritoError
 from coir.importers.dirpf import MESES, Dirpf, MesFicha
 
 Chave = tuple[str, str, str]  # seção, item, coluna
@@ -85,26 +86,26 @@ def _fichas_mes(secao: str, gerados: Iterable[MesFichaIrpf], declarados_: Iterab
 
 
 def _bens(f: FichasIrpf, d: Dirpf, tol: Decimal, codigo_atual: Callable[[str], str],
-          jcp: tuple[str, str]) -> list[LinhaComparacao]:  # fmt: skip
+          jcp: tuple[str, str] | None) -> list[LinhaComparacao]:  # fmt: skip
     declarados: dict[str, list[Decimal]] = defaultdict(lambda: [ZERO, ZERO])
     codigos: dict[str, set[str]] = defaultdict(set)
     for b in d.bens:
         if b.ticker:
             chave = codigo_atual(b.ticker)  # a DIRPF pode trazer o código antigo (EMBR3 -> EMBJ3)
-        elif (b.grupo, b.codigo) == jcp and b.cnpj:
-            chave = f"{jcp[0]}.{jcp[1]} {b.cnpj}"
+        elif jcp is not None and (b.grupo, b.codigo) == jcp and b.cnpj:
+            chave = f"{codigo_bem(*jcp)} {b.cnpj}"
         else:
             continue  # conta bancária, imóvel, renda fixa: fora do COIR
         declarados[chave][0] += b.anterior
         declarados[chave][1] += b.atual
-        codigos[chave].add(f"{b.grupo}.{b.codigo}")
+        codigos[chave].add(codigo_bem(b.grupo, b.codigo))
     gerados: dict[str, tuple[Decimal, Decimal, str]] = {}
     for b in f.bens:
         # JCP a receber por CNPJ; sem CNPJ, pela discriminação (não junta empresas diferentes)
         chave = (codigo_atual(b.ticker) if b.ticker
-                 else f"{b.grupo}.{b.codigo} {b.cnpj or b.discriminacao}")  # fmt: skip
+                 else f"{codigo_bem(b.grupo, b.codigo)} {b.cnpj or b.discriminacao}")  # fmt: skip
         anterior, atual, _ = gerados.get(chave, (ZERO, ZERO, ""))
-        gerados[chave] = (anterior + b.anterior, atual + b.atual, f"{b.grupo}.{b.codigo}")
+        gerados[chave] = (anterior + b.anterior, atual + b.atual, codigo_bem(b.grupo, b.codigo))
     saida: list[LinhaComparacao] = []
     for chave in sorted(gerados.keys() | declarados.keys()):
         g, dd = gerados.get(chave), declarados.get(chave)
@@ -159,27 +160,39 @@ def comparar(f: FichasIrpf, d: Dirpf, mapa: MapeamentoIrpf, tol_mes: Decimal,
     if (f.exercicio, f.ano) != (d.exercicio, d.ano):
         raise ValueError(f"fichas de {f.ano} contra a DIRPF do ano-calendário {d.ano}")
     pago = sum((r.valor for r in f.rendimentos if r.ficha == "imposto_pago"), ZERO)
-    item = mapa.bens.item("JCP_A_RECEBER")
+    item = mapa.bens.talvez("JCP_A_RECEBER")  # sem código até o exercício 2021
     return [
         *_fichas_mes("renda_variavel", f.renda_variavel, d.renda_variavel, tol_mes),
         *_fichas_mes("fii", f.fii, d.fii, tol_mes),
-        *_bens(f, d, tol_valor, codigo_atual, (item.grupo, item.codigo)),
+        *_bens(f, d, tol_valor, codigo_atual, (item.grupo, item.codigo) if item else None),
         *_rendimentos(f, d, mapa, tol_valor),
         _linha("imposto_pago", "03 Lei 11.033/2004", "valor", pago, d.ir_fonte_lei_11033,
                tol_valor),
     ]  # fmt: skip
 
 
-COLUNAS_EXPLICACOES = ("secao", "item", "coluna", "motivo")
+COLUNAS_EXPLICACOES = ("ano", "secao", "item", "coluna", "motivo")
 
 
-def carregar_explicacoes(arquivo: Path) -> dict[Chave, str]:
-    """Divergências já analisadas (CSV em COIR_DADOS: seção, item, coluna, motivo)."""
+def carregar_explicacoes(arquivo: Path, ano: int) -> dict[Chave, str]:
+    """Divergências já analisadas do ano-calendário ``ano`` (CSV em COIR_DADOS: ano, seção,
+    item, coluna, motivo). O item não diz o ano ("JAN Mercado à Vista - Ações", "VALE3"): sem a
+    coluna ano, a explicação de um ano explicaria em silêncio a mesma linha de outro, e por isso
+    o arquivo sem ela, ou com linha sem ano, falha alto."""
     if not arquivo.is_file():
         return {}
     with arquivo.open(encoding="utf-8-sig", newline="") as f:
-        return {(r["secao"].strip(), r["item"].strip(), r["coluna"].strip()): r["motivo"]
-                for r in csv.DictReader(f)}  # fmt: skip
+        linhas = list(csv.DictReader(f))
+        faltam = set(COLUNAS_EXPLICACOES) - set(linhas[0] if linhas else COLUNAS_EXPLICACOES)
+    if faltam:
+        raise GabaritoError(f"{arquivo.name}: falta a coluna {', '.join(sorted(faltam))}. Abra o "
+                            "arquivo e ponha em cada linha, na coluna ano, o ano-calendário da "
+                            "declaração a que o motivo se refere (ex.: 2025)")  # fmt: skip
+    sem_ano = [n for n, r in enumerate(linhas, 2) if not (r["ano"] or "").strip().isdigit()]
+    if sem_ano:
+        raise GabaritoError(f"{arquivo.name}: linha {sem_ano[0]} sem o ano-calendário")
+    return {(r["secao"].strip(), r["item"].strip(), r["coluna"].strip()): r["motivo"]
+            for r in linhas if int(r["ano"]) == ano}  # fmt: skip
 
 
 def explicar(linhas: Iterable[LinhaComparacao], explicacoes: dict[Chave, str]

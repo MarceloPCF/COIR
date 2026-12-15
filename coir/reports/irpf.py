@@ -145,6 +145,13 @@ def _discriminacao(tipo: TipoBem, p: PosicaoAtivo, info: InfoAtivo | None, custo
             f"Custo médio R$ {formatar(p.pm, T.PRECO)} {ART_58}.")  # fmt: skip
 
 
+def _sem_codigo(bem: str, anterior: Decimal, atual: Decimal, ano: int) -> str:
+    """Bem sem código próprio no programa do exercício: o aviso leva os valores dos dois 31/12,
+    que é o que o usuário digita no código que escolher."""
+    return (f"Bens e Direitos: {bem} (31/12/{ano - 1}: R$ {_r(anterior)}; 31/12/{ano}: "
+            f"R$ {_r(atual)}) sem código no programa IRPF {ano + 1}: declare à mão")  # fmt: skip
+
+
 def _bens(d: DadosRelatorio, mapa: MapeamentoIrpf, avisos: list[str]) -> list[BemIrpf]:
     def abertas(posicoes: Iterable[PosicaoAtivo]) -> dict[int, PosicaoAtivo]:
         return {p.ativo: p for p in posicoes
@@ -164,7 +171,13 @@ def _bens(d: DadosRelatorio, mapa: MapeamentoIrpf, avisos: list[str]) -> list[Be
         tipo = _tipo_bem(p, info)
         if tipo is None:
             continue
-        item = mapa.bens.item(tipo)
+        valor_anterior = _centavos(anterior[ativo].custo) if ativo in anterior else ZERO
+        valor_atual = _centavos(atual[ativo].custo) if ativo in atual else ZERO
+        item = mapa.bens.talvez(tipo)
+        if item is None:
+            avisos.append(_sem_codigo(f"{p.ticker} ({tipo}), {_q(p.quantidade)} a custo médio",
+                                      valor_anterior, valor_atual, d.ano))  # fmt: skip
+            continue
         if ativo in atual:
             custodia, quando = _custodia(d.custodia, ativo), ""
         else:
@@ -177,10 +190,9 @@ def _bens(d: DadosRelatorio, mapa: MapeamentoIrpf, avisos: list[str]) -> list[Be
         bens.append(BemIrpf(
             tipo=tipo, grupo=item.grupo, codigo=item.codigo, ticker=p.ticker, cnpj=cnpj,
             discriminacao=_discriminacao(tipo, p, info, custodia, quando),
-            anterior=_centavos(anterior[ativo].custo) if ativo in anterior else ZERO,
-            atual=_centavos(atual[ativo].custo) if ativo in atual else ZERO,
+            anterior=valor_anterior, atual=valor_atual,
         ))  # fmt: skip
-    bens += _jcp_a_receber(d, mapa)
+    bens += _jcp_a_receber(d, mapa, avisos)
     return bens
 
 
@@ -218,11 +230,13 @@ def _dividas(d: DadosRelatorio, mapa: MapeamentoIrpf) -> list[DividaIrpf]:
     return saida
 
 
-def _jcp_a_receber(d: DadosRelatorio, mapa: MapeamentoIrpf) -> list[BemIrpf]:
+def _jcp_a_receber(d: DadosRelatorio, mapa: MapeamentoIrpf, avisos: list[str]) -> list[BemIrpf]:
     """JCP creditado e ainda não pago em 31/12 (critério do COIR de 19/10/2026; IN SRF 41/1998
     art. 3º parágrafo único): a receber em cada 31/12 desde o ano do crédito até o ano anterior ao
-    do pagamento (há companhia que paga mais de um ano depois)."""
-    item = mapa.bens.item("JCP_A_RECEBER")
+    do pagamento (há companhia que paga mais de um ano depois). Até o exercício 2021 o programa
+    não tem código próprio (o 99.07 nasceu em 2022): os valores saem em aviso, para declarar à
+    mão."""
+    item = mapa.bens.talvez("JCP_A_RECEBER")
     por: dict[str, list[Decimal]] = defaultdict(lambda: [ZERO, ZERO])
     nomes: dict[str, tuple[str, str | None]] = {}
     for p in d.proventos:
@@ -239,6 +253,10 @@ def _jcp_a_receber(d: DadosRelatorio, mapa: MapeamentoIrpf) -> list[BemIrpf]:
         for coluna in colunas:
             por[chave][coluna] += p.liquido
     texto = "Juros sobre capital próprio creditados por {} e a receber, valor líquido."
+    if item is None:
+        avisos.extend(_sem_codigo(texto.format(nomes[k][0])[:-1], v[0], v[1], d.ano)
+                      for k, v in sorted(por.items()))  # fmt: skip
+        return []
     return [
         BemIrpf(tipo="JCP_A_RECEBER", grupo=item.grupo, codigo=item.codigo, ticker=None,
                 cnpj=nomes[k][1], anterior=v[0], atual=v[1],
@@ -281,6 +299,17 @@ def _rendimentos(d: DadosRelatorio, mapa: MapeamentoIrpf, avisos: list[str]
 
     def linha(ficha: str, chave: str, itens: Iterable[tuple[str, Decimal]]) -> None:
         secao = isentos if ficha == "isentos" else exclusivos
+        itens = list(itens)
+        if not secao.tem(chave):  # o programa do exercício não tem a linha (ETF de ações antes
+            # da Lei 14.754/2023): declarar à mão, com o valor de cada fonte
+            por: dict[str, Decimal] = defaultdict(lambda: ZERO)
+            for ticker, valor in itens:
+                por[ticker] += valor
+            fontes = "; ".join(f"{t} R$ {_r(v)}" for t, v in sorted(por.items()) if v)
+            if fontes:
+                avisos.append(f"Sem linha no programa IRPF {mapa.exercicio} para "
+                              f"{chave.replace('_', ' ')} ({fontes}): declare à mão")  # fmt: skip
+            return
         saida.extend(_por_fonte(ficha, chave, secao.linha(chave).codigo, itens, d, avisos))
 
     linha("isentos", "dividendos", proventos(TipoProvento.DIVIDENDO))

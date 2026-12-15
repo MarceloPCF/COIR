@@ -12,16 +12,16 @@ O que cada norma diz (vigência, artigos, pontos em aberto) está na base normat
 | LC 236/2026 | 2 | [lc-236-2026.md](normas/lc-236-2026.md) |
 | Lei 4.862/1965 | 2 | — |
 | Lei 6.404/1976 | 11 | [lei-6404-1976.md](normas/lei-6404-1976.md) |
-| Lei 7.713/1988 | 23 | [lei-7713-1988.md](normas/lei-7713-1988.md) |
+| Lei 7.713/1988 | 30 | [lei-7713-1988.md](normas/lei-7713-1988.md) |
 | Lei 8.668/1993 | 10 | [lei-8668-1993.md](normas/lei-8668-1993.md) |
-| Lei 8.981/1995 | 14 | [lei-8981-1995.md](normas/lei-8981-1995.md) |
+| Lei 8.981/1995 | 21 | [lei-8981-1995.md](normas/lei-8981-1995.md) |
 | Lei 9.093/1995 | 1 | [lei-9093-1995.md](normas/lei-9093-1995.md) |
-| Lei 9.249/1995 | 24 | [lei-9249-1995.md](normas/lei-9249-1995.md) |
+| Lei 9.249/1995 | 39 | [lei-9249-1995.md](normas/lei-9249-1995.md) |
 | Lei 9.250/1995 | 24 | [lei-9250-1995.md](normas/lei-9250-1995.md) |
 | Lei 9.430/1996 | 27 | [lei-9430-1996.md](normas/lei-9430-1996.md) |
 | Lei 9.779/1999 | 2 | [lei-9779-1999.md](normas/lei-9779-1999.md) |
 | Lei 9.959/2000 | 8 | [lei-9959-2000.md](normas/lei-9959-2000.md) |
-| Lei 11.033/2004 | 56 | [lei-11033-2004.md](normas/lei-11033-2004.md) |
+| Lei 11.033/2004 | 64 | [lei-11033-2004.md](normas/lei-11033-2004.md) |
 | Lei 11.051/2004 | 5 | [lei-11051-2004.md](normas/lei-11051-2004.md) |
 | Lei 11.196/2005 | 1 | [lei-11196-2005.md](normas/lei-11196-2005.md) |
 | Lei 11.312/2006 | 6 | — |
@@ -35,7 +35,7 @@ O que cada norma diz (vigência, artigos, pontos em aberto) está na base normat
 | Lei 13.149/2015 | 2 | — |
 | Lei 14.130/2021 | 7 | [lei-14130-2021.md](normas/lei-14130-2021.md) |
 | Lei 14.663/2023 | 2 | — |
-| Lei 14.754/2023 | 23 | [lei-14754-2023.md](normas/lei-14754-2023.md) |
+| Lei 14.754/2023 | 26 | [lei-14754-2023.md](normas/lei-14754-2023.md) |
 | Lei 14.848/2024 | 1 | — |
 | Lei 15.191/2025 | 1 | — |
 | Lei 15.265/2025 | 22 | [lei-15265-2025.md](normas/lei-15265-2025.md) |
@@ -43,7 +43,7 @@ O que cada norma diz (vigência, artigos, pontos em aberto) está na base normat
 | MP 497/2010 | 3 | [mp-497-2010.md](normas/mp-497-2010.md) |
 | IN RFB 1.022/2010 | 5 | [in-rfb-1022-2010.md](normas/in-rfb-1022-2010.md) |
 | IN RFB 1.500/2014 | 6 | [in-rfb-1500-2014.md](normas/in-rfb-1500-2014.md) |
-| IN RFB 1.585/2015 | 166 | [in-rfb-1585-2015.md](normas/in-rfb-1585-2015.md) |
+| IN RFB 1.585/2015 | 187 | [in-rfb-1585-2015.md](normas/in-rfb-1585-2015.md) |
 | IN RFB 1.700/2017 | 2 | [in-rfb-1700-2017.md](normas/in-rfb-1700-2017.md) |
 | IN RFB 1.916/2019 | 1 | [in-rfb-1916-2019.md](normas/in-rfb-1916-2019.md) |
 | Res. CMN 4.880/2020 | 2 | [res-cmn-4880-2020.md](normas/res-cmn-4880-2020.md) |
@@ -60,11 +60,17 @@ O que cada norma diz (vigência, artigos, pontos em aberto) está na base normat
 | SC Cosit 224/2014 | 4 | [sc-cosit-224-2014.md](normas/sc-cosit-224-2014.md) |
 | SC Cosit 227/2018 | 4 | [sc-cosit-227-2018.md](normas/sc-cosit-227-2018.md) |
 | P&R IRPF | 2 | [pr-irpf.md](normas/pr-irpf.md) |
-| P&R IRPF 2022 | 2 | [pr-irpf.md](normas/pr-irpf.md) |
+| P&R IRPF 2018 | 1 | [pr-irpf.md](normas/pr-irpf.md) |
+| P&R IRPF 2019 | 1 | [pr-irpf.md](normas/pr-irpf.md) |
+| P&R IRPF 2020 | 1 | [pr-irpf.md](normas/pr-irpf.md) |
+| P&R IRPF 2021 | 1 | [pr-irpf.md](normas/pr-irpf.md) |
+| P&R IRPF 2022 | 3 | [pr-irpf.md](normas/pr-irpf.md) |
+| P&R IRPF 2023 | 1 | [pr-irpf.md](normas/pr-irpf.md) |
+| P&R IRPF 2024 | 1 | [pr-irpf.md](normas/pr-irpf.md) |
 | P&R IRPF 2026 | 32 | [pr-irpf.md](normas/pr-irpf.md) |
 | Manual MIR | 4 | [manual-mir.md](normas/manual-mir.md) |
 | Manual MIR 2026 | 3 | [manual-mir.md](normas/manual-mir.md) |
-| Programa IRPF | 15 | — |
+| Programa IRPF | 17 | — |
 | CTN | 10 | [lei-5172-1966-ctn.md](normas/lei-5172-1966-ctn.md) |
 | Súmula STJ 360 | 1 | — |
 | REsp 1.149.022/SP | 1 | — |
@@ -267,6 +273,13 @@ Licenças e atribuição (`data/LICENCA_DADOS.md` acompanha as tabelas):
 - `coir/engine/movimentos/eventos.py` — _dividendo_em_bens: …pago, e a norma manda usar o valor corrente na data da aquisição (IN RFB 1.585/2015 art. 58 §3º IV; Lei 7.713/1988 art. 16 V); o COIR fica com o menor entre o atribuído e o corrente (parâmetro…
 - `coir/engine/movimentos/eventos.py` — _exercicio_direito: …sem resultado, e o recibo (ou a ação) subscrito entra pelo valor pago mais o custo dos direitos usados (Lei 7.713/1988 art. 16 caput e §2º; IN RFB 1.585/2015 art. 58 caput; art. 60 II a e §1º, por analogia com a opção…
 - `coir/engine/proventos.py` — módulo: …só alcança PJ tributada no País); é rendimento do exterior, sujeito ao carnê-leão pela leitura literal (Lei 7.713/1988 art. 8º; a Lei 14.754/2023 art. 3º §1º I só alcança operações fora do País). O COIR não calcula…
+- `data/irpf/2018.yaml` — pf_exterior: Programa IRPF 2018, ficha Rendimentos Tributáveis Recebidos de PF/Exterior (pelo titular), coluna Exterior no mês do recebimento e coluna Carnê-Leão; Lei 7.713/1988 art. 8º; AD SRF 25/2000 item 2 I (dividendo de BDR); critério do COIR
+- `data/irpf/2019.yaml` — pf_exterior: Programa IRPF 2019, ficha Rendimentos Tributáveis Recebidos de PF/Exterior (pelo titular), coluna Exterior no mês do recebimento e coluna Carnê-Leão; Lei 7.713/1988 art. 8º; AD SRF 25/2000 item 2 I (dividendo de BDR); critério do COIR
+- `data/irpf/2020.yaml` — pf_exterior: Programa IRPF 2020, ficha Rendimentos Tributáveis Recebidos de PF/Exterior (pelo titular), coluna Exterior no mês do recebimento e coluna Carnê-Leão; Lei 7.713/1988 art. 8º; AD SRF 25/2000 item 2 I (dividendo de BDR); critério do COIR
+- `data/irpf/2021.yaml` — pf_exterior: Programa IRPF 2021, ficha Rendimentos Tributáveis Recebidos de PF/Exterior (pelo titular), coluna Exterior no mês do recebimento e coluna Carnê-Leão; Lei 7.713/1988 art. 8º; AD SRF 25/2000 item 2 I (dividendo de BDR); critério do COIR
+- `data/irpf/2022.yaml` — pf_exterior: Programa IRPF 2022, ficha Rendimentos Tributáveis Recebidos de PF/Exterior (pelo titular), coluna Exterior no mês do recebimento e coluna Carnê-Leão; Lei 7.713/1988 art. 8º; AD SRF 25/2000 item 2 I (dividendo de BDR); critério do COIR
+- `data/irpf/2023.yaml` — pf_exterior: Programa IRPF 2023, ficha Rendimentos Tributáveis Recebidos de PF/Exterior (pelo titular), coluna Exterior no mês do recebimento e coluna Carnê-Leão; Lei 7.713/1988 art. 8º; AD SRF 25/2000 item 2 I (dividendo de BDR); critério do COIR
+- `data/irpf/2024.yaml` — pf_exterior: Programa IRPF 2024, ficha Rendimentos Tributáveis Recebidos de PF/Exterior (pelo titular), coluna Exterior no mês do recebimento e coluna Carnê-Leão; Lei 7.713/1988 art. 8º; AD SRF 25/2000 item 2 I (dividendo de BDR); critério do COIR
 - `data/irpf/2025.yaml` — pf_exterior: Programa IRPF, ficha Rendimentos Tributáveis Recebidos de PF/Exterior (pelo titular), coluna Exterior no mês do recebimento e coluna Carnê-Leão (DARF pago, código 0190, só o principal); P&R IRPF 2026 perguntas 130 e 271; Lei 7.713/1988 art. 8º; AD SRF 25/2000 item 2 I (dividendo de BDR); critério do COIR
 - `data/irpf/2026.yaml` — pf_exterior: Programa IRPF, ficha Rendimentos Tributáveis Recebidos de PF/Exterior (pelo titular), coluna Exterior no mês do recebimento e coluna Carnê-Leão (DARF pago, código 0190, só o principal); P&R IRPF 2026 perguntas 130 e 271; Lei 7.713/1988 art. 8º; AD SRF 25/2000 item 2 I (dividendo de BDR); critério do COIR
 - `data/irpf/2027.yaml` — pf_exterior: Programa IRPF, ficha Rendimentos Tributáveis Recebidos de PF/Exterior (pelo titular), coluna Exterior no mês do recebimento e coluna Carnê-Leão (DARF pago, código 0190, só o principal); P&R IRPF 2026 perguntas 130 e 271; Lei 7.713/1988 art. 8º; AD SRF 25/2000 item 2 I (dividendo de BDR); critério do COIR
@@ -303,6 +316,13 @@ Licenças e atribuição (`data/LICENCA_DADOS.md` acompanha as tabelas):
 
 - `coir/engine/apuracao.py` — módulo: …sem prazo (IN RFB 1.585/2015); prejuízo de mês isento compensa se `prejuizo_mes_isento_compensavel` (Lei 8.981/1995 art. 72 §4º). - IRRF (0,005% e 1%): deduz do imposto do mês; o saldo passa aos meses seguintes do…
 - `coir/engine/proventos.py` — módulo: …Seguridade); não é lucro distribuído (Lei 9.249 art. 10): tributação exclusiva na fonte como renda fixa (Lei 8.981/1995 art. 65 §4º c; Lei 11.033/2004 art. 1º), como as fontes retêm (22,5% nos dados reais); bruto =…
+- `data/irpf/2018.yaml` — exclusivos: Programa IRPF 2018, ficha Rendimentos sujeitos à tributação exclusiva/definitiva (Ajuda do programa: 06 aplicações financeiras, 10 JCP); Lei 9.249/1995 art. 9º; Lei 8.981/1995 art. 65
+- `data/irpf/2019.yaml` — exclusivos: Programa IRPF 2019, ficha Rendimentos sujeitos à tributação exclusiva/definitiva (Ajuda do programa: 06 aplicações financeiras, 10 JCP); Lei 9.249/1995 art. 9º; Lei 8.981/1995 art. 65
+- `data/irpf/2020.yaml` — exclusivos: Programa IRPF 2020, ficha Rendimentos sujeitos à tributação exclusiva/definitiva (Ajuda do programa: 06 aplicações financeiras, 10 JCP); Lei 9.249/1995 art. 9º; Lei 8.981/1995 art. 65
+- `data/irpf/2021.yaml` — exclusivos: Programa IRPF 2021, ficha Rendimentos sujeitos à tributação exclusiva/definitiva (Ajuda do programa: 06 aplicações financeiras, 10 JCP); Lei 9.249/1995 art. 9º; Lei 8.981/1995 art. 65
+- `data/irpf/2022.yaml` — exclusivos: Programa IRPF 2022, ficha Rendimentos sujeitos à tributação exclusiva/definitiva (Ajuda do programa: 06 aplicações financeiras, 10 JCP); Lei 9.249/1995 art. 9º; Lei 8.981/1995 art. 65
+- `data/irpf/2023.yaml` — exclusivos: Programa IRPF 2023, ficha Rendimentos sujeitos à tributação exclusiva/definitiva (Ajuda do programa: 06 aplicações financeiras, 10 JCP); Lei 9.249/1995 art. 9º; Lei 8.981/1995 art. 65
+- `data/irpf/2024.yaml` — exclusivos: Programa IRPF 2024, ficha Rendimentos sujeitos à tributação exclusiva/definitiva (Ajuda do programa: 06 aplicações financeiras, 10 JCP); Lei 9.249/1995 art. 9º; Lei 8.981/1995 art. 65
 - `data/irpf/2025.yaml` — exclusivos: Programa IRPF 2026, ficha Rendimentos sujeitos à tributação exclusiva/definitiva; Lei 9.249/1995 art. 9º; Lei 13.043/2014 art. 2º; Lei 8.981/1995 art. 65 §4º c
 - `data/irpf/2026.yaml` — exclusivos: Programa IRPF 2026, ficha Rendimentos sujeitos à tributação exclusiva/definitiva; Lei 9.249/1995 art. 9º; Lei 13.043/2014 art. 2º; Lei 8.981/1995 art. 65 §4º c
 - `data/irpf/2027.yaml` — exclusivos: Programa IRPF 2026, ficha Rendimentos sujeitos à tributação exclusiva/definitiva; Lei 9.249/1995 art. 9º; Lei 13.043/2014 art. 2º; Lei 8.981/1995 art. 65 §4º c
@@ -325,6 +345,20 @@ Licenças e atribuição (`data/LICENCA_DADOS.md` acompanha as tabelas):
 - `coir/engine/movimentos/eventos.py` — _dividendo_em_bens: …bem entra na posição na data da entrega. O dividendo é rendimento isento pelo valor atribuído no aviso (Lei 9.249/1995 art. 10), fora da apuração mensal. Custo do bem: não houve valor pago, e a norma manda usar o…
 - `coir/engine/proventos.py` — _jcp_com_credito: …B3, a mais tarde entre a aprovação e a data com): declarado no ano do crédito (IN SRF 41/1998 art. 3º; Lei 9.249/1995 art. 9º §2º; a receber em 31/12 se pago depois: art. 3º parágrafo único), com a alíquota da data…
 - `coir/engine/proventos.py` — módulo: …da movimentação da B3 (critérios do COIR). - Dividendo de empresa brasileira (ação, unit): isento (Lei 9.249/1995 art. 10). De BDR: não é isento (o art. 10 só alcança PJ tributada no País); é rendimento do…
+- `data/irpf/2018.yaml` — exclusivos: Programa IRPF 2018, ficha Rendimentos sujeitos à tributação exclusiva/definitiva (Ajuda do programa: 06 aplicações financeiras, 10 JCP); Lei 9.249/1995 art. 9º; Lei 8.981/1995 art. 65
+- `data/irpf/2018.yaml` — isentos: Programa IRPF 2018, ficha Rendimentos isentos e não tributáveis (Ajuda e modelo da declaração impressa do programa: "Outros" é o 26 neste exercício); Lei 9.249/1995 art. 10; Lei 11.033/2004 art. 3º I e III; IN RFB 1.585/2015 arts. 58 §1º e 74
+- `data/irpf/2019.yaml` — exclusivos: Programa IRPF 2019, ficha Rendimentos sujeitos à tributação exclusiva/definitiva (Ajuda do programa: 06 aplicações financeiras, 10 JCP); Lei 9.249/1995 art. 9º; Lei 8.981/1995 art. 65
+- `data/irpf/2019.yaml` — isentos: Programa IRPF 2019, ficha Rendimentos isentos e não tributáveis (Ajuda e modelo da declaração impressa do programa: "Outros" é o 26 neste exercício); Lei 9.249/1995 art. 10; Lei 11.033/2004 art. 3º I e III; IN RFB 1.585/2015 arts. 58 §1º e 74
+- `data/irpf/2020.yaml` — exclusivos: Programa IRPF 2020, ficha Rendimentos sujeitos à tributação exclusiva/definitiva (Ajuda do programa: 06 aplicações financeiras, 10 JCP); Lei 9.249/1995 art. 9º; Lei 8.981/1995 art. 65
+- `data/irpf/2020.yaml` — isentos: Programa IRPF 2020, ficha Rendimentos isentos e não tributáveis (Ajuda e modelo da declaração impressa do programa: "Outros" é o 26 neste exercício); Lei 9.249/1995 art. 10; Lei 11.033/2004 art. 3º I e III; IN RFB 1.585/2015 arts. 58 §1º e 74
+- `data/irpf/2021.yaml` — exclusivos: Programa IRPF 2021, ficha Rendimentos sujeitos à tributação exclusiva/definitiva (Ajuda do programa: 06 aplicações financeiras, 10 JCP); Lei 9.249/1995 art. 9º; Lei 8.981/1995 art. 65
+- `data/irpf/2021.yaml` — isentos: Programa IRPF 2021, ficha Rendimentos isentos e não tributáveis (Ajuda e modelo da declaração impressa do programa: "Outros" é o 26 neste exercício); Lei 9.249/1995 art. 10; Lei 11.033/2004 art. 3º I e III; IN RFB 1.585/2015 arts. 58 §1º e 74
+- `data/irpf/2022.yaml` — exclusivos: Programa IRPF 2022, ficha Rendimentos sujeitos à tributação exclusiva/definitiva (Ajuda do programa: 06 aplicações financeiras, 10 JCP); Lei 9.249/1995 art. 9º; Lei 8.981/1995 art. 65
+- `data/irpf/2022.yaml` — isentos: Programa IRPF 2022, ficha Rendimentos isentos e não tributáveis (Ajuda e modelo da declaração impressa do programa: "Outros" é o 26 neste exercício); Lei 9.249/1995 art. 10; Lei 11.033/2004 art. 3º I e III; IN RFB 1.585/2015 arts. 58 §1º e 74
+- `data/irpf/2023.yaml` — exclusivos: Programa IRPF 2023, ficha Rendimentos sujeitos à tributação exclusiva/definitiva (Ajuda do programa: 06 aplicações financeiras, 10 JCP); Lei 9.249/1995 art. 9º; Lei 8.981/1995 art. 65
+- `data/irpf/2023.yaml` — isentos: Programa IRPF 2023, ficha Rendimentos isentos e não tributáveis (Ajuda e modelo da declaração impressa do programa: "Outros" é o 99 neste exercício); Lei 9.249/1995 art. 10; Lei 11.033/2004 art. 3º I e III; IN RFB 1.585/2015 arts. 58 §1º e 74
+- `data/irpf/2024.yaml` — exclusivos: Programa IRPF 2024, ficha Rendimentos sujeitos à tributação exclusiva/definitiva (Ajuda do programa: 06 aplicações financeiras, 10 JCP); Lei 9.249/1995 art. 9º; Lei 8.981/1995 art. 65
+- `data/irpf/2024.yaml` — isentos: Programa IRPF 2024, ficha Rendimentos isentos e não tributáveis (Ajuda e modelo da declaração impressa do programa: "Outros" é o 99 neste exercício); Lei 9.249/1995 art. 10; Lei 11.033/2004 art. 3º I e III; IN RFB 1.585/2015 arts. 58 §1º e 74
 - `data/irpf/2025.yaml` — exclusivos: Programa IRPF 2026, ficha Rendimentos sujeitos à tributação exclusiva/definitiva; Lei 9.249/1995 art. 9º; Lei 13.043/2014 art. 2º; Lei 8.981/1995 art. 65 §4º c
 - `data/irpf/2025.yaml` — isentos: Programa IRPF 2026, ficha Rendimentos isentos e não tributáveis; Manual do MIR (rendimentos do capital e do patrimônio); Lei 9.249/1995 art. 10; Lei 11.033/2004 art. 3º I e III; IN RFB 1.585/2015 arts. 58 §1º e 74
 - `data/irpf/2026.yaml` — exclusivos: Programa IRPF 2026, ficha Rendimentos sujeitos à tributação exclusiva/definitiva; Lei 9.249/1995 art. 9º; Lei 13.043/2014 art. 2º; Lei 8.981/1995 art. 65 §4º c
@@ -340,6 +374,7 @@ Licenças e atribuição (`data/LICENCA_DADOS.md` acompanha as tabelas):
 - `docs/regras-fiscais.md` — Proventos: …na tela Eventos. O valor atribuído no aviso aos acionistas é rendimento isento da companhia que pagou (Lei 9.249/1995 art. 10; linha 09), fora da apuração mensal. O bem entra na posição na data da entrega; o custo é…
 - `tests/fiscal_cases/test_casos_fiscais.py` — test_bonificacao_ajusta_a_quantidade_da_serie_sem_custo: R8 (Lei 9.249/1995 art. 10 §1º e IN RFB 1.585/2015 art. 58: o custo atribuído da bonificação vai para as ações) e…
 - `tests/fiscal_cases/test_irpf_declaracao.py` — módulo: …63 §8º III (saldo de IRRF de dezembro na declaração) e 74; Lei 11.033/2004 art. 3º I (código 20); Lei 9.249/1995 arts. 9º e 10; Manual do MIR (Bens e Direitos, rendimentos do capital); data/irpf/2026.yaml.
+- `tests/fiscal_cases/test_irpf_declaracao.py` — test_exercicio_2019_codigo_unico_e_tipos_sem_codigo_em_aviso: …próprio na tabela de 2019 (o 99.07 nasceu em 2022): avisos para declarar à mão. Rendimentos: 09 = 50,00 (Lei 9.249/1995 art. 10); FII no "Outros", que era o 26 (Lei 11.033/2004 art. 3º III); 10 = 85,00 no ano do…
 - `tests/fiscal_cases/test_oferta_publica.py` — test_bonificacao_noutra_classe_abre_posicao_com_o_custo: Lei 9.249/1995 art. 10 §1º: o custo é a parcela capitalizada que corresponde ao acionista. Quem tem PN recebe 100…
 - `tests/fiscal_cases/test_proventos.py` — módulo: Proventos a partir da movimentação da B3. Fontes: Lei 9.249/1995 arts. 9º e 10 (JCP exclusivo; dividendos isentos); LC 224/2025 art. 8º e art. 14 III (JCP a 17,5%…
 - `tests/fiscal_cases/test_proventos.py` — test_jcp_creditado_no_ano_anterior_com_a_mesma_aliquota: …B3 ou informe), declarado em 2024 e a receber em 31/12/2024 (IN SRF 41/1998 art. 3º e parágrafo único; Lei 9.249/1995 art. 9º §2º).
@@ -429,6 +464,13 @@ Licenças e atribuição (`data/LICENCA_DADOS.md` acompanha as tabelas):
 - `coir/engine/proventos.py` — _sem_isencao: …não é isento pelo que o usuário sabe ("" = isento): o fundo marcado no período, pela data do pagamento (Lei 11.033/2004 art. 3º §1º), ou o Fiagro antes de 11/06/2021 (parâmetro fiagro_rendimento_isento; Lei…
 - `coir/engine/proventos.py` — módulo: …(1 - alíquota), centavos arredondados (estimativa: vale o informe). - Rendimento de FII/Fiagro: isento (Lei 11.033/2004 art. 3º III) se o fundo cumpre os requisitos; o fundo marcado no COIR, o Fiagro antes de…
 - `coir/engine/simulacao.py` — _irrf_alienacao: …retenção sobre a soma das alienações do mês na corretora, dispensada quando igual ou inferior a R$ 1,00 (Lei 11.033/2004 art. 2º §§1º, 4º e 5º; IN RFB 1.585/2015 art. 63). Estimativa: o cálculo usa o IRRF impresso nas…
+- `data/irpf/2018.yaml` — isentos: Programa IRPF 2018, ficha Rendimentos isentos e não tributáveis (Ajuda e modelo da declaração impressa do programa: "Outros" é o 26 neste exercício); Lei 9.249/1995 art. 10; Lei 11.033/2004 art. 3º I e III; IN RFB 1.585/2015 arts. 58 §1º e 74
+- `data/irpf/2019.yaml` — isentos: Programa IRPF 2019, ficha Rendimentos isentos e não tributáveis (Ajuda e modelo da declaração impressa do programa: "Outros" é o 26 neste exercício); Lei 9.249/1995 art. 10; Lei 11.033/2004 art. 3º I e III; IN RFB 1.585/2015 arts. 58 §1º e 74
+- `data/irpf/2020.yaml` — isentos: Programa IRPF 2020, ficha Rendimentos isentos e não tributáveis (Ajuda e modelo da declaração impressa do programa: "Outros" é o 26 neste exercício); Lei 9.249/1995 art. 10; Lei 11.033/2004 art. 3º I e III; IN RFB 1.585/2015 arts. 58 §1º e 74
+- `data/irpf/2021.yaml` — isentos: Programa IRPF 2021, ficha Rendimentos isentos e não tributáveis (Ajuda e modelo da declaração impressa do programa: "Outros" é o 26 neste exercício); Lei 9.249/1995 art. 10; Lei 11.033/2004 art. 3º I e III; IN RFB 1.585/2015 arts. 58 §1º e 74
+- `data/irpf/2022.yaml` — isentos: Programa IRPF 2022, ficha Rendimentos isentos e não tributáveis (Ajuda e modelo da declaração impressa do programa: "Outros" é o 26 neste exercício); Lei 9.249/1995 art. 10; Lei 11.033/2004 art. 3º I e III; IN RFB 1.585/2015 arts. 58 §1º e 74
+- `data/irpf/2023.yaml` — isentos: Programa IRPF 2023, ficha Rendimentos isentos e não tributáveis (Ajuda e modelo da declaração impressa do programa: "Outros" é o 99 neste exercício); Lei 9.249/1995 art. 10; Lei 11.033/2004 art. 3º I e III; IN RFB 1.585/2015 arts. 58 §1º e 74
+- `data/irpf/2024.yaml` — isentos: Programa IRPF 2024, ficha Rendimentos isentos e não tributáveis (Ajuda e modelo da declaração impressa do programa: "Outros" é o 99 neste exercício); Lei 9.249/1995 art. 10; Lei 11.033/2004 art. 3º I e III; IN RFB 1.585/2015 arts. 58 §1º e 74
 - `data/irpf/2025.yaml` — isentos: Programa IRPF 2026, ficha Rendimentos isentos e não tributáveis; Manual do MIR (rendimentos do capital e do patrimônio); Lei 9.249/1995 art. 10; Lei 11.033/2004 art. 3º I e III; IN RFB 1.585/2015 arts. 58 §1º e 74
 - `data/irpf/2026.yaml` — isentos: Programa IRPF 2026, ficha Rendimentos isentos e não tributáveis; Manual do MIR (rendimentos do capital e do patrimônio); Lei 9.249/1995 art. 10; Lei 11.033/2004 art. 3º I e III; IN RFB 1.585/2015 arts. 58 §1º e 74
 - `data/irpf/2027.yaml` — isentos: Programa IRPF 2026, ficha Rendimentos isentos e não tributáveis; Manual do MIR (rendimentos do capital e do patrimônio); Lei 9.249/1995 art. 10; Lei 11.033/2004 art. 3º I e III; IN RFB 1.585/2015 arts. 58 §1º e 74
@@ -464,6 +506,7 @@ Licenças e atribuição (`data/LICENCA_DADOS.md` acompanha as tabelas):
 - `tests/fiscal_cases/test_fii_nao_isento.py` — módulo: …pergunta 14 da revisão de 10/11/2026; critério do COIR e critérios do COIR). A isenção dos rendimentos (Lei 11.033/2004 art. 3º III e §1º) depende de requisitos que só o titular ou o administrador conhecem (cotistas,…
 - `tests/fiscal_cases/test_fip_fidc.py` — módulo: …B6 do critério do COIR). - Cota de fundo não é ação: fora da soma do limite de R$ 20 mil e sem isenção (Lei 11.033/2004 art. 3º I; SC Cosit 145/2021 e 166/2021). - FIP comum: ganho líquido a 15% na venda em bolsa (IN…
 - `tests/fiscal_cases/test_irpf_declaracao.py` — módulo: …arts. 58 §1º (bonificação: custo atribuído), 63 §8º III (saldo de IRRF de dezembro na declaração) e 74; Lei 11.033/2004 art. 3º I (código 20); Lei 9.249/1995 arts. 9º e 10; Manual do MIR (Bens e Direitos, rendimentos…
+- `tests/fiscal_cases/test_irpf_declaracao.py` — test_exercicio_2019_codigo_unico_e_tipos_sem_codigo_em_aviso: …para declarar à mão. Rendimentos: 09 = 50,00 (Lei 9.249/1995 art. 10); FII no "Outros", que era o 26 (Lei 11.033/2004 art. 3º III); 10 = 85,00 no ano do crédito (Lei 9.249/1995 art. 9º).
 - `tests/fiscal_cases/test_irpf_declaracao.py` — test_ficha_mes_a_mes_e_imposto_pago_de_dezembro: …1.000,00. Dezembro: V 4.000 PETR4 a 30 (resultado 0) com IRRF 6,00 que sobra: ficha "Imposto pago", Lei 11.033 = 6,00.
 - `tests/fiscal_cases/test_irpf_linhas.py` — test_venda_do_termo_entra_na_soma_do_limite_de_isencao: …nunca é isento (IN 1.585 art. 59 §2º IV), mas o valor da venda entra na soma das alienações do mês (Lei 11.033/2004 art. 3º I; IN 1.585 art. 59 I; só a PME tem regra de não computar, art. 67 §3º). Dezembro: venda…
 - `tests/fiscal_cases/test_irpf_linhas.py` — test_venda_no_dia_acima_do_termo_sai_das_antigas_pelo_pm: …das antigas pelo PM: 5.500,00 - 4.500,00 = 1.000,00, isento (vendas de 16.500,00, abaixo de R$ 20 mil; Lei 11.033/2004 art. 3º I). Imposto 150,00; posição zerada (critério do COIR).
@@ -635,6 +678,7 @@ Licenças e atribuição (`data/LICENCA_DADOS.md` acompanha as tabelas):
 - `data/parametros_fiscais.csv` — fip_amortizacao_custo: Lei 14.754/2023 art. 24 caput e §2º c/c art. 17 §2º III e §5º II b; art. 32 I; sem a parcela do informe, reduz até zero com aviso (critério do COIR, conservador)
 - `data/parametros_fiscais.csv` — fip_venda_bolsa: IN RFB 1.585/2015 art. 32 §1º I a e §3º; Lei 11.312/2006 art. 2º §1º I (não revogado: Lei 14.754/2023 art. 46)
 - `data/parametros_fiscais.csv` — rendimento_etf_exclusivo: Lei 14.754/2023 arts. 18 II, 24 caput e 32 I: IRRF de 15% na data da distribuição, definitivo para a pessoa física; ficha exclusiva 06 pelo líquido
+- `docs/regras-fiscais.md` — Declaração anual: Rendimento distribuído por ETF (Lei 14.754/2023) só tem linha desde o exercício 2025.
 - `docs/regras-fiscais.md` — Proventos: carnê-leão (confiança média): a Lei 14.754/2023 só alcança operações "fora do País" (art. 3º §1º I)
 - `docs/regras-fiscais.md` — Proventos: custo do informe reduz o custo (Lei 14.754/2023 arts. 18 II, 24 e 17 §5º II b), sempre com aviso.
 - `docs/regras-fiscais.md` — Proventos: …por ETF de ações desde 01/01/2024: IRRF de 15% na distribuição, definitivo para a pessoa física (Lei 14.754/2023 arts. 18 II, 24 e 32 I); ficha exclusiva 06 pelo líquido (linha `rendimento_etf`, parâmetro…
@@ -642,6 +686,8 @@ Licenças e atribuição (`data/LICENCA_DADOS.md` acompanha as tabelas):
 - `docs/regras-fiscais.md` — R23: …é rendimento tributado na fonte, só avisado. Venda de FIP desde 2024: aviso de que o come-cotas (Lei 14.754 art. 26) aumentaria o custo e o COIR não tem o dado. FIDC: isolado por desenho, com motivo próprio…
 - `tests/fiscal_cases/test_bdr_carne_leao.py` — test_regime_alternativo_nao_calcula: Parâmetro ``bdr_dividendo_regime`` diferente de carne_leao (ex.: a leitura da Lei 14.754): o COIR não calcula o carnê-leão.
 - `tests/fiscal_cases/test_fip_fidc.py` — módulo: …em bolsa (IN RFB 1.585/2015 art. 32 §1º I a e §3º; Lei 11.312/2006 art. 2º §1º I, não revogado pela Lei 14.754/2023 art. 46), na categoria comum (Lei 8.981/1995 art. 72 §4º). - Amortização de FIP até 31/12/2023:…
+- `tests/fiscal_cases/test_irpf_declaracao.py` — test_exercicios_2022_e_2023_grupo_07_antigo_e_outros_26_para_99: Exercícios 2022 e 2023 (anos-calendário 2021 e 2022), já com grupo e código, mas o grupo 07 de antes da Lei 14.754/2023 (programas IRPF 2022 e 2023, tabela de Bens e Direitos: 07.09 "Demais Fundos de Índice de…
+- `tests/fiscal_cases/test_irpf_declaracao.py` — test_rendimento_sem_linha_no_exercicio_avisa: Rendimento distribuído por ETF (Lei 14.754/2023 arts. 18 II e 24) recebido em 2023: o mapa do exercício 2024 não tem a linha (a lei só vale desde 2024), então o valor não some calado: aviso para declarar à mão.
 - `tests/fiscal_cases/test_proventos_etf_bdr_bens.py` — módulo: …COIR). - Rendimento distribuído por ETF de ações desde 01/01/2024: IRRF de 15% na data da distribuição (Lei 14.754/2023 arts. 18 II e 24 caput), definitivo para a pessoa física (art. 32 I): ficha de tributação…
 - `tests/fiscal_cases/test_proventos_etf_bdr_bens.py` — test_rendimento_de_etf_de_acoes_desde_2024_e_exclusivo_pelo_liquido: Caso B10-b: 1.000 cotas a 0,10 = bruto 100,00; IRRF de 15% = 15,00; líquido 85,00 creditado pela B3. Exclusiva 06: 85,00 (Lei 14.754/2023 arts. 18 II, 24 e 32 I).
 - `tests/fiscal_cases/test_restituicao_acima_do_custo.py` — módulo: …- ETF de ações desde 2024: só a parcela custo x amortização / valor patrimonial devolve custo (Lei 14.754/2023 arts. 18 II, 24 e 17 §2º III e §5º II b). - BDR acima do custo: sem norma; o ativo fica isolado.
@@ -765,6 +811,27 @@ Licenças e atribuição (`data/LICENCA_DADOS.md` acompanha as tabelas):
 - `coir/engine/simulacao.py` — _irrf_alienacao: …na corretora, dispensada quando igual ou inferior a R$ 1,00 (Lei 11.033/2004 art. 2º §§1º, 4º e 5º; IN RFB 1.585/2015 art. 63). Estimativa: o cálculo usa o IRRF impresso nas notas.
 - `coir/engine/simulacao.py` — _irrf_day_trade: 1% a mais sobre o resultado positivo de day trade do dia por corretora, compensadas as perdas do dia (Lei 9.959/2000 art. 8º; IN RFB 1.585/2015 art. 65 caput e §4º). Estimativa.
 - `coir/engine/simulacao.py` — módulo: …a ordem executada depois dos negócios já feitos no dia; o day trade casa pela ordem dos negócios, IN RFB 1.585/2015 art. 65 §3º). - IRRF zero nas notas sintéticas: a DARF simulada nunca fica menor que a real. A…
+- `data/irpf/2018.yaml` — imposto_pago: Programa IRPF 2018, ficha Imposto pago/retido (Ajuda do programa: linhas 02 e 03); IN RFB 1.585/2015 art. 63 §8º III
+- `data/irpf/2018.yaml` — isentos: Programa IRPF 2018, ficha Rendimentos isentos e não tributáveis (Ajuda e modelo da declaração impressa do programa: "Outros" é o 26 neste exercício); Lei 9.249/1995 art. 10; Lei 11.033/2004 art. 3º I e III; IN RFB 1.585/2015 arts. 58 §1º e 74
+- `data/irpf/2018.yaml` — renda_variavel: Programa IRPF 2018, ficha "Renda variável - operações comuns/day trade" (modelo da declaração impressa do programa: as mesmas 13 linhas do exercício 2026); IN RFB 1.585/2015 art. 62 I
+- `data/irpf/2019.yaml` — imposto_pago: Programa IRPF 2019, ficha Imposto pago/retido (Ajuda do programa: linhas 02 e 03); IN RFB 1.585/2015 art. 63 §8º III
+- `data/irpf/2019.yaml` — isentos: Programa IRPF 2019, ficha Rendimentos isentos e não tributáveis (Ajuda e modelo da declaração impressa do programa: "Outros" é o 26 neste exercício); Lei 9.249/1995 art. 10; Lei 11.033/2004 art. 3º I e III; IN RFB 1.585/2015 arts. 58 §1º e 74
+- `data/irpf/2019.yaml` — renda_variavel: Programa IRPF 2019, ficha "Renda variável - operações comuns/day trade" (modelo da declaração impressa do programa: as mesmas 13 linhas do exercício 2026); IN RFB 1.585/2015 art. 62 I
+- `data/irpf/2020.yaml` — imposto_pago: Programa IRPF 2020, ficha Imposto pago/retido (Ajuda do programa: linhas 02 e 03); IN RFB 1.585/2015 art. 63 §8º III
+- `data/irpf/2020.yaml` — isentos: Programa IRPF 2020, ficha Rendimentos isentos e não tributáveis (Ajuda e modelo da declaração impressa do programa: "Outros" é o 26 neste exercício); Lei 9.249/1995 art. 10; Lei 11.033/2004 art. 3º I e III; IN RFB 1.585/2015 arts. 58 §1º e 74
+- `data/irpf/2020.yaml` — renda_variavel: Programa IRPF 2020, ficha "Renda variável - operações comuns/day trade" (modelo da declaração impressa do programa: as mesmas 13 linhas do exercício 2026); IN RFB 1.585/2015 art. 62 I
+- `data/irpf/2021.yaml` — imposto_pago: Programa IRPF 2021, ficha Imposto pago/retido (Ajuda do programa: linhas 02 e 03); IN RFB 1.585/2015 art. 63 §8º III
+- `data/irpf/2021.yaml` — isentos: Programa IRPF 2021, ficha Rendimentos isentos e não tributáveis (Ajuda e modelo da declaração impressa do programa: "Outros" é o 26 neste exercício); Lei 9.249/1995 art. 10; Lei 11.033/2004 art. 3º I e III; IN RFB 1.585/2015 arts. 58 §1º e 74
+- `data/irpf/2021.yaml` — renda_variavel: Programa IRPF 2021, ficha "Renda variável - operações comuns/day trade" (modelo da declaração impressa do programa: as mesmas 13 linhas do exercício 2026); IN RFB 1.585/2015 art. 62 I
+- `data/irpf/2022.yaml` — imposto_pago: Programa IRPF 2022, ficha Imposto pago/retido (Ajuda do programa: linhas 02 e 03); IN RFB 1.585/2015 art. 63 §8º III
+- `data/irpf/2022.yaml` — isentos: Programa IRPF 2022, ficha Rendimentos isentos e não tributáveis (Ajuda e modelo da declaração impressa do programa: "Outros" é o 26 neste exercício); Lei 9.249/1995 art. 10; Lei 11.033/2004 art. 3º I e III; IN RFB 1.585/2015 arts. 58 §1º e 74
+- `data/irpf/2022.yaml` — renda_variavel: Programa IRPF 2022, ficha "Renda variável - operações comuns/day trade" (modelo da declaração impressa do programa: as mesmas 13 linhas do exercício 2026); IN RFB 1.585/2015 art. 62 I
+- `data/irpf/2023.yaml` — imposto_pago: Programa IRPF 2023, ficha Imposto pago/retido (Ajuda do programa: linhas 02 e 03); IN RFB 1.585/2015 art. 63 §8º III
+- `data/irpf/2023.yaml` — isentos: Programa IRPF 2023, ficha Rendimentos isentos e não tributáveis (Ajuda e modelo da declaração impressa do programa: "Outros" é o 99 neste exercício); Lei 9.249/1995 art. 10; Lei 11.033/2004 art. 3º I e III; IN RFB 1.585/2015 arts. 58 §1º e 74
+- `data/irpf/2023.yaml` — renda_variavel: Programa IRPF 2023, ficha "Renda variável - operações comuns/day trade" (modelo da declaração impressa do programa: as mesmas 13 linhas do exercício 2026); IN RFB 1.585/2015 art. 62 I
+- `data/irpf/2024.yaml` — imposto_pago: Programa IRPF 2024, ficha Imposto pago/retido (Ajuda do programa: linhas 02 e 03); IN RFB 1.585/2015 art. 63 §8º III
+- `data/irpf/2024.yaml` — isentos: Programa IRPF 2024, ficha Rendimentos isentos e não tributáveis (Ajuda e modelo da declaração impressa do programa: "Outros" é o 99 neste exercício); Lei 9.249/1995 art. 10; Lei 11.033/2004 art. 3º I e III; IN RFB 1.585/2015 arts. 58 §1º e 74
+- `data/irpf/2024.yaml` — renda_variavel: Programa IRPF 2024, ficha "Renda variável - operações comuns/day trade" (modelo da declaração impressa do programa: as mesmas 13 linhas do exercício 2026); IN RFB 1.585/2015 art. 62 I
 - `data/irpf/2025.yaml` — imposto_pago: Programa IRPF 2026, ficha Imposto pago/retido (leiaute DIRPF 2023 reg. 20); IN RFB 1.585/2015 art. 63 §8º III; o saldo de day trade de dezembro só por restituição (art. 65 §§9º e 12 II; P&R IRPF 2026 pergunta 715)
 - `data/irpf/2025.yaml` — isentos: Programa IRPF 2026, ficha Rendimentos isentos e não tributáveis; Manual do MIR (rendimentos do capital e do patrimônio); Lei 9.249/1995 art. 10; Lei 11.033/2004 art. 3º I e III; IN RFB 1.585/2015 arts. 58 §1º e 74
 - `data/irpf/2025.yaml` — renda_variavel: Programa IRPF 2026, ficha "Renda variável - operações comuns/day trade" (leiaute DIRPF 2023 reg. 40); P&R IRPF 2026 pergunta 707; IN RFB 1.585/2015 art. 62 I
@@ -995,10 +1062,35 @@ Licenças e atribuição (`data/LICENCA_DADOS.md` acompanha as tabelas):
 - `docs/regras-fiscais.md` — Critérios do COIR: 06/2008). R5 (P&R IRPF) diz que continua compensável; uma resposta de IA consultada no COIR diz o
 - `docs/regras-fiscais.md` — Critérios do COIR: P&R IRPF antes de implementar; enquanto isso, parâmetro configurável.
 
+## P&R IRPF 2018
+
+- `data/irpf/2018.yaml` — bens: Programa IRPF 2018 (versão 1.7), tabela de Bens e Direitos (código único, sem grupo) e Ajuda do programa; P&R IRPF 2018 (um item por ação, total das corretoras)
+
+## P&R IRPF 2019
+
+- `data/irpf/2019.yaml` — bens: Programa IRPF 2019 (versão 1.8), tabela de Bens e Direitos (código único, sem grupo) e Ajuda do programa; P&R IRPF 2019 (um item por ação, total das corretoras)
+
+## P&R IRPF 2020
+
+- `data/irpf/2020.yaml` — bens: Programa IRPF 2020 (versão 2.4), tabela de Bens e Direitos (código único, sem grupo) e Ajuda do programa; P&R IRPF 2020 (um item por ação, total das corretoras)
+
+## P&R IRPF 2021
+
+- `data/irpf/2021.yaml` — bens: Programa IRPF 2021 (versão 2.2), tabela de Bens e Direitos (código único, sem grupo) e Ajuda do programa; P&R IRPF 2021 (um item por ação, total das corretoras)
+
 ## P&R IRPF 2022
 
+- `data/irpf/2022.yaml` — bens: Programa IRPF 2022 (versão 2.3), tabela de Bens e Direitos (grupo e código) e Ajuda do programa; P&R IRPF 2022 (um item por ação, total das corretoras)
 - `docs/regras-fiscais.md` — R8: …(tela 7) | IN RFB 1.585/2015 art. 58 caput, §§6º, 7º e 8º (restituição de capital), art. 60 §2º; P&R IRPF 2022 pergunta 578 (substituição de ações; não consta das edições 2024 e 2026; incorporação de ações); SC…
 - `tests/fiscal_cases/test_eventos_societarios.py` — módulo: …ou cisão, o custo das ações originais é atribuído às recebidas na proporção fixada pela assembleia; P&R IRPF 2022 pergunta 578 (substituição de ações): não é alienação, a data de aquisição é a original. - Incorporação…
+
+## P&R IRPF 2023
+
+- `data/irpf/2023.yaml` — bens: Programa IRPF 2023 (versão 1.9), tabela de Bens e Direitos (grupo e código) e Ajuda do programa; P&R IRPF 2023 (um item por ação, total das corretoras)
+
+## P&R IRPF 2024
+
+- `data/irpf/2024.yaml` — bens: Programa IRPF 2024 (versão 1.9), tabela de Bens e Direitos (grupo e código) e Ajuda do programa; P&R IRPF 2024 (um item por ação, total das corretoras)
 
 ## P&R IRPF 2026
 
@@ -1058,10 +1150,12 @@ Licenças e atribuição (`data/LICENCA_DADOS.md` acompanha as tabelas):
 - `docs/regras-fiscais.md` — Critérios do COIR: um PDF por ano, na ordem da ficha de renda variável do programa IRPF, em
 - `docs/regras-fiscais.md` — Critérios do COIR: programa IRPF. Parâmetro `day_trade_na_soma_limite = true`; o motor avisa quando o day trade
 - `docs/regras-fiscais.md` — Critérios do COIR: …abate o imposto de FII na DARF (parâmetro `irrf_day_trade_abate_fii = false`): a ficha de FII do programa IRPF não tem a linha; a lei permite (IN 1.585 art. 65 §8º I), e o parâmetro ligado devolve o comportamento…
+- `docs/regras-fiscais.md` — Declaração anual: impressa do programa IRPF de cada exercício (pacote oficial da Receita, sem instalar):
 - `docs/regras-fiscais.md` — Perguntas 6 a 20 da revisão: leitura conservadora: 6. Fiagro e FII: o motor continua a apurá-los juntos, como a ficha única do programa IRPF. A
 - `docs/regras-fiscais.md` — R17: R17 | Fichas/códigos da DIRPF mudam por ano | Mapeamento por ano em `data/irpf/<ano>.yaml` | programa IRPF do ano | revisar anualmente
 - `docs/regras-fiscais.md` — Relatórios: conferir no programa IRPF do ano: a ficha FII sem linha de IR fonte de day trade; ordem de
 - `tests/fiscal_cases/test_casos_fiscais.py` — test_t8_day_trade_de_fii_fica_na_categoria_fii: …100: IR 20,00. O IRRF de day trade de 1,00 não abate o imposto de FII, porque a ficha de FII do programa IRPF não tem essa linha (parâmetro ``irrf_day_trade_abate_fii``): a DARF é de 20,00 e o 1,00 fica no saldo de…
+- `tests/fiscal_cases/test_irpf_declaracao.py` — test_exercicio_2019_codigo_unico_e_tipos_sem_codigo_em_aviso: Exercício 2019 (ano-calendário 2018), ficha de Bens com código único (programa IRPF 2019, tabela de Bens e Direitos e Ajuda; data/irpf/2019.yaml). 06/03/2018 C 100 ITSA4 a 10,00 e C 10…
 - `tests/fiscal_cases/test_irpf_linhas.py` — módulo: Linha da ficha "Renda variável - operações comuns/day trade" do programa IRPF. Casos conferidos à mão (critérios do COIR), conferidos à mão. Fontes: programa IRPF, ficha de renda…
 - `tests/fiscal_cases/test_irrf_fichas.py` — módulo: IRRF por ficha do programa IRPF com a DARF no saldo único (critério do COIR: separar o IRRF de FII só na declaração). Casos conferidos à…
 - `tests/fiscal_cases/test_irrf_fichas.py` — test_irrf_de_day_trade_nao_abate_o_imposto_de_fii: A ficha de FII do programa IRPF não tem linha de IR fonte de day trade (parâmetro ``irrf_day_trade_abate_fii`` desligado; critério do…
