@@ -366,6 +366,29 @@ Respostas do usuário e pareceres do `especialista-fiscal-b3`; todos os valores 
   - os relatórios que as plataformas vendem à parte.
 
 ## Declaração anual (F8, 20/10/2026)
+
+**Exercícios 2018 a 2024 (12/2026).** Códigos lidos nas tabelas, na Ajuda e no modelo da declaração
+impressa do programa IRPF de cada exercício (pacote oficial da Receita, sem instalar):
+
+| Ficha | 2018 a 2021 | 2022 | 2023 e 2024 |
+|---|---|---|---|
+| Ações e units | 31 | 03.01 | 03.01 |
+| Opção comprada | 47 | 04.04 | 04.04 |
+| BDR e direito de subscrição | sem código | 04.04 | 04.04 |
+| ETF de ações / FIP | 74 / 74 | 07.09 / 07.06 | 07.09 / 07.06 |
+| ETF de renda fixa / FIP-IE | sem código | 07.08 / 07.07 | 07.08 / 07.07 |
+| FII / Fiagro | 73 / não existia | 07.03 / 07.02 | 07.03 / 07.02 |
+| FI-Infra | sem código | sem código | sem código |
+| JCP a receber | sem código | 99.07 | 99.07 |
+| Isentos "Outros" | 26 | 26 | 99 |
+
+- "Sem código": a tabela do programa não tem item próprio. O COIR não escolhe um: o relatório avisa,
+  com os valores dos dois 31/12, para declarar à mão.
+- O "Outros" de 2023 é o 99, como na tela, na Ajuda e na declaração impressa do programa; o P&R 2023
+  (pergunta 453) e o leiaute ainda dizem 26 (parecer de 15/12/2026, confiança alta).
+- Iguais em todos os anos: isentos 09, 18 e 20; exclusivos 06 e 10; imposto pago 02 e 03; dívidas 16;
+  as 13 linhas da renda variável.
+- Rendimento distribuído por ETF (Lei 14.754/2023) só tem linha desde o exercício 2025.
 Parecer do `especialista-fiscal-b3` e decisões do usuário; casos em
 `tests/fiscal_cases/test_irpf_linhas.py`. Critério de saída: reproduzir a DIRPF 2026 (ano-calendário
 2025) entregue, lida do PDF do programa (`coir/importers/dirpf.py`, fora do repositório).
@@ -667,8 +690,8 @@ não tem o dado, avisar em vez de calcular.
     os requisitos no fim do semestre ou na declaração da distribuição: a tela orienta o usuário);
     (P4) o IR mínimo continua sem esses rendimentos. O ganho na venda das cotas, os Bens e
     Direitos e o aviso da Lei 15.270 não mudam.
-15. DIRPF: exercícios sem `data/irpf/<ano>.yaml` (2017 a 2024) continuam só com aviso; novo aviso
-    de obrigatoriedade pelos dados de bolsa (parâmetros `obrigatoriedade_bolsa_*`, pelo
+15. DIRPF: exercício sem `data/irpf/<ano>.yaml` continua só com aviso (hoje só o 2017; os de 2018
+    a 2024 ganharam mapa em 12/2026, ver "Declaração anual"); novo aviso de obrigatoriedade pelos dados de bolsa (parâmetros `obrigatoriedade_bolsa_*`, pelo
     ano-calendário); os bens dispensados não são omitidos; sem relatório próprio para o ReVar.
 16. Notas de 2015 com BTC como tomador (IN 1.022 art. 60 §2º II, remuneração no custo até
     01/09/2015): ignorado. A remuneração não entra no custo, o que não reduz o ganho.

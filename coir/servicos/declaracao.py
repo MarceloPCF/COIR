@@ -81,10 +81,10 @@ class PropostaCredito:
 def codigo_jcp_a_receber(exercicio: int) -> tuple[str, str] | None:
     """Grupo e código de "JCP a receber" no Bens e Direitos do exercício (data/irpf)."""
     try:
-        item = referencias.carregar_irpf(exercicio - 1).bens.item("JCP_A_RECEBER")
+        item = referencias.carregar_irpf(exercicio - 1).bens.talvez("JCP_A_RECEBER")
     except ConfiguracaoError:
         return None
-    return item.grupo, item.codigo
+    return (item.grupo, item.codigo) if item is not None else None
 
 
 def _a_receber(
@@ -170,7 +170,8 @@ def conferir(
     for nome, declarada in lidas:
         if declarada.ano == fichas.ano:
             tol = Tolerancias.carregar()
-            explicacoes = carregar_explicacoes(dados / "gabarito" / "dirpf-explicadas.csv")
+            explicacoes = carregar_explicacoes(dados / "gabarito" / "dirpf-explicadas.csv",
+                                               fichas.ano)  # fmt: skip
             linhas = explicar(comparar(fichas, declarada, mapa, tol.mes, tol.operacao,
                                        codigo_atual), explicacoes)  # fmt: skip
             return Conferencia(nome, tuple(linhas))

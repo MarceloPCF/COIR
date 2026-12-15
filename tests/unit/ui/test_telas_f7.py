@@ -448,8 +448,8 @@ async def test_proventos_origem_do_reembolso_informada(tmp_path: Path) -> None:
 @pytest.mark.asyncio
 async def test_declaracao_anual_ficha_a_ficha_e_lancado(demo: Path) -> None:
     """F8, tela 14: na demonstração, 2025 tem mapeamento (exercício 2026): Bens e Direitos com o
-    item em carteira, renda variável por mês e a marcação "lançado" gravada no banco; 2023 não
-    tem mapeamento e a tela avisa."""
+    item em carteira, renda variável por mês e a marcação "lançado" gravada no banco; 2023
+    usa o mapeamento do exercício 2024, e 2016 não tem mapeamento e a tela avisa."""
     estado = _estado(demo)
     estado.titular, estado.ano = 1, 2025
     async with user_simulation(lambda: montar(estado)) as user:
@@ -470,7 +470,11 @@ async def test_declaracao_anual_ficha_a_ficha_e_lancado(demo: Path) -> None:
     estado.ano = 2023
     async with user_simulation(lambda: montar(estado)) as user:
         await user.open("/declaracao")
-        await user.should_see("Sem o mapeamento das fichas do programa IRPF 2024",
+        await user.should_see("Exercício 2024, ano-calendário 2023", retries=ESPERA)
+    estado.ano = 2016
+    async with user_simulation(lambda: montar(estado)) as user:
+        await user.open("/declaracao")
+        await user.should_see("Sem o mapeamento das fichas do programa IRPF 2017",
                               retries=ESPERA)  # fmt: skip
 
 

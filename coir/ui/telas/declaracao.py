@@ -10,7 +10,14 @@ from decimal import Decimal
 from nicegui import run, ui
 
 from coir.domain.cpf import formatar_cnpj
-from coir.domain.irpf import FichasIrpf, LinhaFicha, MapeamentoIrpf, MesFichaIrpf, RendimentoIrpf
+from coir.domain.irpf import (
+    FichasIrpf,
+    LinhaFicha,
+    MapeamentoIrpf,
+    MesFichaIrpf,
+    RendimentoIrpf,
+    codigo_bem,
+)
 from coir.erros import CoirError
 from coir.reports.irpf import ALIQUOTA, MESES, aliquota
 from coir.reports.modelo import Coluna, TipoColuna, formatar
@@ -159,10 +166,11 @@ def _ficha(chave: str, f: FichasIrpf, mapa: MapeamentoIrpf,
         if not f.bens:
             ui.label("Nenhum bem de renda variável no ano.").classes("coir-vazio w-full")
         for b in f.bens:
-            item = b.ticker or f"{b.grupo}.{b.codigo} {b.cnpj or b.discriminacao[:40]}"
+            codigo = codigo_bem(b.grupo, b.codigo)
+            item = b.ticker or f"{codigo} {b.cnpj or b.discriminacao[:40]}"
             with ui.column().classes("coir-folha w-full gap-1").mark(f"bem-{item}"):
                 with ui.row().classes("items-center gap-3 w-full"):
-                    ui.label(f"{b.grupo}.{b.codigo}").classes("coir-titulo")
+                    ui.label(codigo).classes("coir-titulo")
                     if b.ticker:
                         _copiar(b.ticker, f"código {b.ticker}")
                     if b.cnpj:
@@ -306,7 +314,7 @@ async def _conferencia(estado: Estado) -> None:
     ui.label(
         'Compara as fichas com a declaração entregue (PDF "Imprimir > Declaração" do programa '
         "IRPF, salvo em _dirpf na pasta de dados). As divergências já analisadas ficam em "
-        "gabarito/dirpf-explicadas.csv."
+        "gabarito/dirpf-explicadas.csv, com o ano-calendário de cada uma."
     ).classes("coir-subtitulo text-xs")
     espera = ui.spinner()
     try:

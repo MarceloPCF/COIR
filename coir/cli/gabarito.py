@@ -311,7 +311,7 @@ def gabarito_dirpf(
     conhecidas = _destino(destino) / "dirpf-explicadas.csv"
     linhas = explicar(comparar(geradas, declarada, d.irpf, tol.mes, tol.operacao,
                               ticker_atual(_refs())),
-                      carregar_explicacoes(conhecidas))  # fmt: skip
+                      carregar_explicacoes(conhecidas, ano))  # fmt: skip
     print(f"DIRPF {declarada.exercicio} (ano-calendário {ano}) x COIR, titular {d.titular}")
     for secao in ("renda_variavel", "fii", "bens", "rendimentos", "imposto_pago"):
         contagem = Counter(x.classe for x in linhas if x.secao == secao)

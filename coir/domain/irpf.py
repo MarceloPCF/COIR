@@ -6,7 +6,7 @@ Só diz onde cada valor do COIR vai no programa (linha, grupo e código); nenhum
 from decimal import Decimal
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from coir.domain.fiscal import Grupo
 
@@ -38,10 +38,16 @@ TipoBem = Literal["ACAO", "UNIT", "BDR", "OPCAO", "ETF", "ETF_RF", "FII", "FIAGR
                   "JCP_A_RECEBER"]  # fmt: skip
 
 
+def codigo_bem(grupo: str, codigo: str) -> str:
+    """Como o programa mostra o código do bem: "03.01" desde o exercício 2022 (grupo e código);
+    "31" até o exercício 2021, quando a ficha tinha só o código (grupo vazio)."""
+    return f"{grupo}.{codigo}" if grupo else codigo
+
+
 class ItemBem(Modelo):
     tipo: TipoBem
-    grupo: str
-    codigo: str
+    grupo: str = Field(pattern=r"^(\d{2})?$")  # vazio: exercício sem grupo (até 2021)
+    codigo: str = Field(pattern=r"^\d{2}$")
     descricao: str
     cnpj: Literal["emissor", "fundo", "nenhum"]
     nota: str = ""
@@ -59,10 +65,15 @@ class SecaoBens(Modelo):
         return self
 
     def item(self, tipo: TipoBem) -> ItemBem:
-        try:
-            return next(i for i in self.itens if i.tipo == tipo)
-        except StopIteration as erro:
-            raise KeyError(f"bem {tipo!r} sem mapeamento no exercício") from erro
+        achado = self.talvez(tipo)
+        if achado is None:
+            raise KeyError(f"bem {tipo!r} sem mapeamento no exercício")
+        return achado
+
+    def talvez(self, tipo: TipoBem) -> ItemBem | None:
+        """O item do tipo; None se o programa do exercício não tem código para ele (Fiagro antes
+        de 2022): o relatório avisa para declarar à mão."""
+        return next((i for i in self.itens if i.tipo == tipo), None)
 
 
 class ItemDivida(Modelo):
@@ -141,7 +152,7 @@ class BemIrpf(Modelo):
     """Um item de Bens e Direitos (um por ativo; P&R IRPF 2026 pergunta 720)."""
 
     tipo: TipoBem
-    grupo: str
+    grupo: str  # vazio: exercício sem grupo (até 2021)
     codigo: str
     ticker: str | None  # código de negociação (bens negociados em bolsa)
     cnpj: str | None
