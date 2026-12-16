@@ -6,11 +6,14 @@ nos casos de tests/fiscal_cases/test_termo_liquidacao_antecipada.py."""
 
 import json
 import sqlite3
-from datetime import date, datetime
+from collections import defaultdict
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 
 import pytest
+from hypothesis import given
+from hypothesis import strategies as st
 
 from coir import referencias
 from coir.db.sessao import conectar
@@ -21,6 +24,7 @@ from coir.servicos.b3 import importar_planilhas
 from coir.servicos.termo import (
     Contrato,
     LinhaLiquidacao,
+    Liquidacao,
     codigos_do_produto,
     e_liquidacao_termo,
     liquidacoes,
@@ -45,9 +49,12 @@ def _contrato(chave: int = 1, quantidade: str = "300", cv: str = "C", **troca: o
     return Contrato(**dados)  # type: ignore[arg-type]
 
 
-def _linha(dia: date, quantidade: str, entrada: bool = True, ativo: int = 7) -> LinhaLiquidacao:
+def _linha(
+    dia: date, quantidade: str, entrada: bool = True, ativo: int = 7, preco: str | None = None
+) -> LinhaLiquidacao:
     return LinhaLiquidacao(titular=1, corretora="AGORA", ativo=ativo, entrada=entrada, data=dia,
-                           quantidade=D(quantidade))  # fmt: skip
+                           quantidade=D(quantidade),
+                           preco=None if preco is None else D(preco))  # fmt: skip
 
 
 PERIODO = {1: (date(2026, 1, 2), date(2026, 6, 30))}
@@ -187,6 +194,198 @@ def test_contratos_diferentes_continuam_com_avisos_separados(troca: dict[str, ob
     assert "a liquidação de 120 ações" in liq[2].aviso
 
 
+# ---------------------------------------------- contrato em vários negócios: casamento com a B3
+MARCO, ABRIL, VENC = date(2026, 3, 10), date(2026, 4, 20), date(2026, 5, 4)
+
+
+def _negocios(*negocios: tuple[str, str], cv: str = "C") -> list[Contrato]:
+    """Os negócios (quantidade, preço) de um contrato, com chaves 1, 2, ..."""
+    return [_contrato(i, q, cv=cv, preco=D(p)) for i, (q, p) in enumerate(negocios, 1)]
+
+
+def _partes(liq: Liquidacao) -> dict[date, int]:
+    return {dia: int(q) for dia, q in liq.partes}
+
+
+@pytest.mark.parametrize(
+    "negocios", [[("1000", "10")], [("600", "10"), ("400", "10")], [("600", "10"), ("400", "10.5")]]
+)
+def test_linha_do_contrato_inteiro_vem_antes_mesmo_em_varios_negocios(
+    negocios: list[tuple[str, str]],
+) -> None:
+    """A, de 1.000, vence em 04/05; B, de 300, em 01/06. A B3 mostra 300 em 10/03 e 1.000 em
+    20/04: A liquida em 20/04 e B em 10/03, num negócio só ou em vários (pedido de 16/12/2026:
+    com 600 + 400, A levava as 300 de B)."""
+    b = _contrato(9, "300", vencimento=date(2026, 6, 1), preco=D("10.2"))
+    liq = liquidacoes([*_negocios(*negocios), b], [_linha(MARCO, "300"), _linha(ABRIL, "1000")],
+                      PERIODO)  # fmt: skip
+    for chave, (quantidade, _) in enumerate(negocios, 1):
+        assert _partes(liq[chave]) == {ABRIL: int(quantidade)}
+    assert _partes(liq[9]) == {MARCO: 300}
+    assert all(x.aviso == x.aviso_reparticao == "" for x in liq.values())
+
+
+def test_antecipacao_parcial_sem_preco_vai_na_proporcao_dos_negocios() -> None:
+    """500 de 1.000 (600 a 10,00 e 400 a 10,50): 500 x 600/1.000 = 300 e 500 x 400/1.000 = 200
+    (parecer do especialista de 16/12/2026). O resto fica no vencimento, com o aviso da soma."""
+    liq = liquidacoes(_negocios(("600", "10"), ("400", "10.5")), [_linha(MARCO, "500")], PERIODO)
+    assert _partes(liq[1]) == {MARCO: 300, VENC: 300}
+    assert _partes(liq[2]) == {MARCO: 200, VENC: 200}
+    assert liq[1].aviso == liq[2].aviso and "a liquidação de 500 ações" in liq[1].aviso
+
+
+def test_negocios_ao_mesmo_preco_liquidam_na_ordem_da_nota() -> None:
+    """Ao mesmo preço a repartição não muda nada: 500 saem dos 600 do primeiro negócio, sem partir
+    os dois."""
+    linhas = [_linha(MARCO, "500"), _linha(ABRIL, "500")]
+    liq = liquidacoes(_negocios(("600", "10"), ("400", "10")), linhas, PERIODO)
+    assert _partes(liq[1]) == {MARCO: 500, ABRIL: 100} and _partes(liq[2]) == {ABRIL: 400}
+
+
+def test_proporcao_em_acoes_inteiras_fecha_pelo_maior_resto() -> None:
+    """100 de 333 + 333 + 334: 33,3, 33,3 e 33,4; a ação que sobra vai para o maior resto. Com
+    10 de 300 + 300 + 300, 3,33 para cada: a que sobra vai para o primeiro da nota."""
+    tres = _negocios(("333", "10"), ("333", "11"), ("334", "12"))
+    liq = liquidacoes(tres, [_linha(MARCO, "100")], PERIODO)
+    assert [_partes(liq[i])[MARCO] for i in (1, 2, 3)] == [33, 33, 34]
+    assert [_partes(liq[i])[VENC] for i in (1, 2, 3)] == [300, 300, 300]
+    iguais = _negocios(("300", "10"), ("300", "11"), ("300", "12"))
+    liq = liquidacoes(iguais, [_linha(MARCO, "10")], PERIODO)
+    assert [_partes(liq[i])[MARCO] for i in (1, 2, 3)] == [4, 3, 3]
+
+
+@pytest.mark.parametrize("precos", [(None, None), ("10.5", "10")])
+def test_linha_da_b3_por_negocio_vai_para_o_negocio_dela(precos: tuple[str | None, ...]) -> None:
+    """A B3 mostra 400 em 10/03 e 600 em 20/04, e não as 1.000: cada linha é de um negócio."""
+    linhas = [_linha(MARCO, "400", preco=precos[0]), _linha(ABRIL, "600", preco=precos[1])]
+    liq = liquidacoes(_negocios(("600", "10"), ("400", "10.5")), linhas, PERIODO)
+    assert _partes(liq[1]) == {ABRIL: 600} and _partes(liq[2]) == {MARCO: 400}
+    assert all(x.aviso == x.aviso_reparticao == "" for x in liq.values())
+
+
+def test_preco_da_linha_vale_mais_que_a_quantidade() -> None:
+    """400 a 10,00: é parte do negócio de 600 a 10,00, e não o negócio de 400 a 10,50."""
+    linhas = [_linha(MARCO, "400", preco="10.00")]
+    liq = liquidacoes(_negocios(("600", "10"), ("400", "10.5")), linhas, PERIODO)
+    assert _partes(liq[1]) == {MARCO: 400, VENC: 200} and _partes(liq[2]) == {VENC: 400}
+
+
+def test_preco_que_nao_cabe_no_negocio_nao_identifica() -> None:
+    """500 a 10,50 não cabe no negócio de 400 a 10,50: proporção, 300 e 200."""
+    linhas = [_linha(MARCO, "500", preco="10.5")]
+    liq = liquidacoes(_negocios(("600", "10"), ("400", "10.5")), linhas, PERIODO)
+    assert (_partes(liq[1])[MARCO], _partes(liq[2])[MARCO]) == (300, 200)
+
+
+@pytest.mark.parametrize(("preco", "marco"), [(None, (250, 250)), ("10", (500, 0)),
+                                              ("10.5", (0, 500))])  # fmt: skip
+def test_dois_negocios_da_mesma_quantidade(preco: str | None, marco: tuple[int, int]) -> None:
+    """500 a 10,00 e 500 a 10,50, com uma linha de 500: a quantidade serve aos dois e não
+    identifica nenhum (250 + 250); o preço, se vier, decide."""
+    negocios = _negocios(("500", "10"), ("500", "10.5"))
+    liq = liquidacoes(negocios, [_linha(MARCO, "500", preco=preco)], PERIODO)
+    assert tuple(_partes(liq[i]).get(MARCO, 0) for i in (1, 2)) == marco
+
+
+def test_linha_identificada_de_data_posterior_vem_antes_da_presumida() -> None:
+    """200 sem preço em 10/03 e 600 a 10,00 em 20/04: as 600 são do primeiro negócio, e as 200 só
+    podem ser do segundo. Nada foi presumido, e não há aviso de repartição."""
+    linhas = [_linha(MARCO, "200"), _linha(ABRIL, "600", preco="10")]
+    liq = liquidacoes(_negocios(("600", "10"), ("400", "10.5")), linhas, PERIODO,
+                      {(1, 7): [date(2026, 4, 1)]})  # fmt: skip
+    assert _partes(liq[1]) == {ABRIL: 600} and _partes(liq[2]) == {MARCO: 200, VENC: 200}
+    assert liq[1].aviso_reparticao == liq[2].aviso_reparticao == ""
+
+
+def test_linha_do_tamanho_do_contrato_com_preco_de_outro_nao_passa_na_frente() -> None:
+    """A (600 a 10,00 + 400 a 10,50) liquida em 10/03, uma linha por negócio; C, de 1.000 a 11,00,
+    em 20/04. A linha de 1.000 tem a soma de A, mas o preço dela não é de nenhum negócio de A."""
+    c = _contrato(9, "1000", vencimento=date(2026, 6, 1), preco=D(11))
+    linhas = [_linha(MARCO, "600", preco="10"), _linha(MARCO, "400", preco="10.5"),
+              _linha(ABRIL, "1000", preco="11")]  # fmt: skip
+    liq = liquidacoes([*_negocios(("600", "10"), ("400", "10.5")), c], linhas, PERIODO)
+    assert [_partes(liq[i]) for i in (1, 2, 9)] == [{MARCO: 600}, {MARCO: 400}, {ABRIL: 1000}]
+
+
+def test_linha_igual_ao_que_falta_vem_antes_da_ordem_das_datas() -> None:
+    """Negócios de 600, 300 e 100; B, de 250, vence depois. A B3 mostra 600 a 10,00, depois 250 (de
+    B) e 400, o que falta do contrato: 300 + 100 em 20/04."""
+    b = _contrato(9, "250", vencimento=date(2026, 6, 1), preco=D(12))
+    linhas = [_linha(MARCO, "600", preco="10"), _linha(date(2026, 3, 20), "250"),
+              _linha(ABRIL, "400")]  # fmt: skip
+    contratos = [*_negocios(("600", "10"), ("300", "10.5"), ("100", "10.6")), b]
+    liq = liquidacoes(contratos, linhas, PERIODO)
+    assert [_partes(liq[i]) for i in (1, 2, 3)] == [{MARCO: 600}, {ABRIL: 300}, {ABRIL: 100}]
+    assert _partes(liq[9]) == {date(2026, 3, 20): 250}
+
+
+@pytest.mark.parametrize(
+    ("cv", "outro", "dia", "venda", "avisa"),
+    [
+        ("C", "10.5", MARCO, date(2026, 3, 11), True),  # venda entre as partes: o ganho muda
+        ("C", "10.5", MARCO, date(2026, 3, 9), False),  # antes da primeira parte
+        ("C", "10.5", MARCO, date(2026, 5, 5), False),  # depois da última: o contrato já fechou
+        ("C", "10", MARCO, date(2026, 3, 11), False),  # mesmo preço: nada muda
+        ("V", "10.5", MARCO, None, True),  # partes em meses diferentes
+        ("V", "10.5", date(2026, 5, 1), None, False),  # no mesmo mês do vencimento
+    ],
+)
+def test_aviso_da_reparticao_presumida_so_quando_ela_muda_algo(
+    cv: str, outro: str, dia: date, venda: date | None, avisa: bool
+) -> None:
+    linhas = [_linha(dia, "500", entrada=cv == "C"), _linha(VENC, "500", entrada=cv == "C")]
+    liq = liquidacoes(_negocios(("600", "10"), ("400", outro), cv=cv), linhas, PERIODO,
+                      {(1, 7): [venda] if venda else []})  # fmt: skip
+    assert liq[1].aviso == "" and liq[1].aviso_reparticao == liq[2].aviso_reparticao
+    assert bool(liq[1].aviso_reparticao) is avisa
+    if avisa:
+        lado = "compra" if cv == "C" else "venda"
+        assert (f"a liquidação de 500 das 1000 ações da {lado} a termo de 02/03/2026 (GGBR4, "
+                "AGORA) em 10/03/2026" in liq[1].aviso_reparticao)  # fmt: skip
+
+
+def test_aviso_da_reparticao_presumida_na_virada_do_ano() -> None:
+    """Sem venda, a repartição ainda muda o custo da posição em 31/12 (ficha Bens e Direitos)."""
+    contratos = [_contrato(i, q, pregao=date(2025, 12, 1), vencimento=date(2026, 3, 2),
+                           preco=D(p))
+                 for i, q, p in ((1, "600", "10"), (2, "400", "10.5"))]  # fmt: skip
+    liq = liquidacoes(contratos, [_linha(date(2025, 12, 10), "500")], {})
+    assert "em 10/12/2025, sem identificar o negócio da nota" in liq[1].aviso_reparticao
+
+
+QUANTIDADES = st.integers(1, 12).map(lambda n: str(n * 100))
+PRECOS = st.sampled_from(["10", "10.5", "11"])
+
+
+@given(
+    st.lists(st.tuples(QUANTIDADES, PRECOS), min_size=1, max_size=4),
+    st.lists(st.tuples(st.integers(1, 63), st.integers(1, 1500), st.none() | PRECOS), max_size=5),
+)
+def test_as_partes_fecham_com_cada_negocio_e_nao_passam_da_b3(
+    negocios: list[tuple[str, str]], da_b3: list[tuple[int, int, str | None]]
+) -> None:
+    """Para qualquer contrato e quaisquer linhas: cada negócio mantém a quantidade, em ações
+    inteiras, e nenhuma data antes do vencimento leva mais do que a B3 mostra nela."""
+    contratos = _negocios(*negocios)
+    linhas = [_linha(date(2026, 3, 2) + timedelta(days=d), str(q), preco=p) for d, q, p in da_b3]
+    liq = liquidacoes(contratos, linhas, PERIODO)
+    por_dia: dict[date, Decimal] = defaultdict(Decimal)
+    for c in contratos:
+        assert sum(q for _, q in liq[c.chave].partes) == c.quantidade
+        assert all(q > 0 and q == q.to_integral_value() for _, q in liq[c.chave].partes)
+        for dia, q in liq[c.chave].partes:
+            por_dia[dia] += q
+    mostrado = sum((x.quantidade for x in linhas), D(0))
+    casado = sum((q for dia, q in por_dia.items() if dia < VENC), D(0))
+    for dia, q in por_dia.items():
+        if dia < VENC:
+            assert q <= sum(x.quantidade for x in linhas if x.data == dia)
+    if mostrado >= sum(c.quantidade for c in contratos):
+        assert all(x.aviso == "" for x in liq.values())  # a B3 mostra tudo: nada falta
+    else:
+        assert casado <= mostrado
+
+
 # ------------------------------------------------------------------- com o banco (demonstração)
 @pytest.fixture
 def termo(tmp_path: Path) -> Path:
@@ -277,6 +476,25 @@ def test_banco_contrato_em_dois_negocios_com_precos_diferentes_avisa_uma_vez(ter
     assert "importada a liquidação de 300 ações da compra a termo de 18/04/2008" in aviso
 
 
+def test_banco_preco_da_b3_diz_o_negocio_da_antecipacao_parcial(termo: Path) -> None:
+    """180 a 62,20 e 120 a 62,30; a B3 mostra 100 a 62,30 em 05/05/2008: são do segundo negócio.
+    Entram por 6.230,00 mais a parte dos custos da nota (11.196,00 + 6.230,00 + 1.246,00)."""
+    _dividir(termo, 180, "62.20", "62.30")
+    _movimentacao(termo, ["Credito", "05/05/2008", "Liquidação Termo", PRODUTO, AGORA_B3, 100,
+                          62.3, 6230])  # fmt: skip
+    abertos = termos_banco(termo, REFS, FISCAIS, date(2008, 5, 2))
+    assert sorted((t.liquidacao, t.quantidade) for t in abertos) == [
+        (date(2008, 5, 5), D(100)),
+        (date(2008, 6, 17), D(20)),
+        (date(2008, 6, 17), D(180)),
+    ]
+    custos = sum((t.custo for t in abertos), D(0)) - D(18672)
+    pos, _ = carteira_banco(termo, REFS, FISCAIS, date(2008, 5, 5), Visao.TITULAR)
+    [p] = [x for x in pos if x.ticker == "GGBR4"]
+    parte = ratear(custos, [D(11196), D(6230), D(1246)])[1]
+    assert custos > 0 and (p.quantidade, p.custo) == (D(100), D(6230) + parte)
+
+
 def test_banco_venda_a_termo_sem_movimentacao_avisa(termo: Path) -> None:
     """A mesma operação como venda a termo descoberta (sem ações para entregar o motor para):
     aqui só o aviso, pelas entradas do serviço."""
@@ -342,7 +560,6 @@ def test_dois_contratos_iguais_e_uma_linha_so_o_de_vencimento_anterior_consome()
 def test_partes_somam_a_operacao_e_contrato_sem_parte_fica_inteiro() -> None:
     from coir.domain.fiscal import OperacaoMotor, TipoAtivo
     from coir.servicos.apuracao import _partes_do_termo  # pyright: ignore[reportPrivateUsage]
-    from coir.servicos.termo import Liquidacao
 
     op = OperacaoMotor(id=1, ordem=1, ativo=7, ticker="GGBR4", tipo=TipoAtivo.ACAO,
                        mercado="TERMO", cv="C", quantidade=D(3), preco=D("10.01"),
