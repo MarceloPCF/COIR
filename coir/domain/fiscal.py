@@ -102,6 +102,8 @@ class OperacaoMotor(Modelo):
     pme_media_fim: Decimal | None = None  # média dos 30 pregões do fim da isenção (art. 17 §6º)
     marcada_dt: bool = False  # a nota marca o negócio como day trade (observação "D")
     aviso: str = ""  # termo: aviso da data de liquidação (entra quando o termo liquida)
+    # termo: a parte antecipada foi repartida por presunção entre negócios a preços diferentes
+    aviso_reparticao: str = ""
 
 
 class TipoAjuste(StrEnum):

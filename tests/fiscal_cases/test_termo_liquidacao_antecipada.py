@@ -1,4 +1,5 @@
-"""Termo liquidado antes do vencimento (parecer do especialista de 17/11/2026, casos TA-1 a TA-3).
+"""Termo liquidado antes do vencimento (parecer do especialista de 17/11/2026, casos TA-1 a TA-3;
+de 16/12/2026, TA-5).
 
 - A alienação a termo se dá "no vencimento ou liquidação antecipada" (IN RFB 1.585/2015 art. 59
   §2º IV); na compra a termo, o custo é o preço a termo e a data de aquisição é a da liquidação
@@ -16,6 +17,8 @@ from datetime import date
 
 from coir.domain.fiscal import Categoria, Grupo
 from coir.engine.movimentos import termos_em_aberto
+from coir.servicos.apuracao import _partes_do_termo  # pyright: ignore[reportPrivateUsage]
+from coir.servicos.termo import Contrato, LinhaLiquidacao, liquidacoes
 from tests.fiscal_cases.apoio import D, Livro, categoria
 
 TERMO = "TERMO"
@@ -111,6 +114,65 @@ def test_ta_3_variante_custo_nao_divisivel_fecha_com_a_nota() -> None:
     assert (p.quantidade, p.custo) == (D(500), D("12520.01"))
     [p] = livro.carteira(date(2026, 7, 3))
     assert (p.quantidade, p.custo) == (D(1000), D("25040.01"))
+
+
+def _ta_5(venda: date, preco_b3: str | None = None) -> Livro:
+    """TA-5 (parecer de 16/12/2026): 02/03/2026, compra a termo de 1.000 AAAA3 em dois negócios,
+    600 a 10,00 e 400 a 10,50, vencimento 04/05, custos 20,40 (0,2%: 12,00 e 8,40). A B3 mostra
+    500 liquidadas em 10/03. Venda à vista de 500 a 12,00, sem custos, em `venda`."""
+    livro = Livro()
+    vencimento = date(2026, 5, 4)
+    ops = [livro.op("C", "AAAA3", q, p, mercado=TERMO) for q, p in ((600, "10"), (400, "10.5"))]
+    pregao = date(2026, 3, 2)
+    contratos = [Contrato(o.id, 1, "XP", o.ativo, "AAAA3", "C", pregao, vencimento, o.quantidade,
+                          o.preco) for o in ops]  # fmt: skip
+    linhas = [LinhaLiquidacao(1, "XP", ops[0].ativo, True, dia, D(500), preco)
+              for dia, preco in ((date(2026, 3, 10), D(preco_b3) if preco_b3 else None),
+                                 (vencimento, None))]  # fmt: skip
+    liq = liquidacoes(contratos, linhas, {}, {(1, ops[0].ativo): [venda]})
+    partes = [p for o in ops for p in _partes_do_termo(o, liq[o.id])]
+    livro.nota(pregao, *partes, custos="20.40")
+    livro.nota(venda, livro.op("V", "AAAA3", 500, "12"))
+    return livro
+
+
+def test_ta_5_antecipada_parcial_em_dois_negocios_entra_na_proporcao() -> None:
+    """Nenhuma norma diz qual negócio liquidou primeiro: proporção da quantidade, por analogia com
+    a IN RFB 1.585/2015 arts. 56 §4º e 58. 10/03: 300 x 10,00 + 6,00 e 200 x 10,50 + 4,20 =
+    5.110,20. Venda em 11/03: 6.000,00 - 5.110,20 = 889,80, isento (venda depois da liquidação,
+    até R$ 20 mil, art. 59 I). 04/05: entram as outras 500 por 5.110,20; a soma fecha em
+    10.220,40. Como a venda muda com a repartição, sai um aviso."""
+    livro = _ta_5(date(2026, 3, 11))
+    [p] = livro.carteira(date(2026, 3, 10))
+    assert (p.quantidade, p.custo) == (D(500), D("5110.20"))
+    ap = livro.apurar(date(2026, 5, 31))
+    marco = categoria(ap, 2026, 3, Categoria.COMUM)
+    assert (marco.isento, marco.resultado, marco.imposto) == (D("889.80"), D(0), D(0))
+    [p] = livro.carteira(date(2026, 5, 4))
+    assert (p.quantidade, p.custo) == (D(500), D("5110.20"))
+    [aviso] = [a for a in ap.avisos if a.startswith("Termo:")]
+    assert "500 das 1000 ações" in aviso and "na proporção de cada negócio" in aviso
+
+
+def test_ta_5_venda_no_dia_da_parte_antecipada_e_mercado_a_termo() -> None:
+    """Variante A: venda no próprio 10/03, o mesmo ganho de 889,80 na linha do termo, nunca isento
+    (arts. 59 §2º IV e 62 I): IR 133,47, que vence em 30/04/2026."""
+    ap = _ta_5(date(2026, 3, 10)).apurar(date(2026, 3, 31))
+    marco = categoria(ap, 2026, 3, Categoria.COMUM)
+    assert (marco.isento, marco.resultado, marco.imposto) == (D(0), D("889.80"), D("133.47"))
+    assert marco.por_grupo[Grupo.TERMO] == D("889.80")
+
+
+def test_ta_5_preco_da_linha_da_b3_diz_qual_negocio_liquidou() -> None:
+    """Variante B: a linha de 10/03 vem com o preço 10,00, o do negócio de 600. Custo 5.000,00 +
+    10,00 = 5.010,00; ganho de 990,00, isento. 04/05: 100 a 10,00 + 400 a 10,50 + 10,40 =
+    5.210,40. Nada foi presumido: sem aviso."""
+    livro = _ta_5(date(2026, 3, 11), preco_b3="10.00")
+    ap = livro.apurar(date(2026, 5, 31))
+    assert categoria(ap, 2026, 3, Categoria.COMUM).isento == D(990)
+    [p] = livro.carteira(date(2026, 5, 4))
+    assert (p.quantidade, p.custo) == (D(500), D("5210.40"))
+    assert [a for a in ap.avisos if a.startswith("Termo:")] == []
 
 
 AVISO_SEM_B3 = "Termo: houve venda à vista (aviso do serviço, sem a movimentação da B3)"

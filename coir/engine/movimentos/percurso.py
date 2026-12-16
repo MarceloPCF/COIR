@@ -444,9 +444,10 @@ def _ler_notas(
                     lidas.compras_sem_b3.append((nota, op))
                 if op.liquidacao_termo <= ate:
                     lidas.ops.append((op.liquidacao_termo, item))
-                    if (op.aviso and livro.visao is Visao.TITULAR
-                            and op.aviso not in livro.avisos):  # fmt: skip
-                        livro.avisos.append(op.aviso)
+                    for aviso in (op.aviso, op.aviso_reparticao):
+                        if (aviso and livro.visao is Visao.TITULAR
+                                and aviso not in livro.avisos):  # fmt: skip
+                            livro.avisos.append(aviso)
                 continue
             lidas.ops.append((nota.data, item))
             if op.cv == "C" and op.mercado in MERCADOS_ACAO_A_VISTA:
