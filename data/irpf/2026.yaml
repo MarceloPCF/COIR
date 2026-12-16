@@ -91,10 +91,11 @@ bens:
       nota: "número pelo Guia IR 2026 do Itaú (o manual MIR dá só os nomes, na ordem 06 ETF, 07 FIP-IE, 08 ETF RF, 10 Infra); parecer de 09/11/2026, confiança média: confira no programa"
     - tipo: FIP
       grupo: "07"
-      codigo: "07"
-      descricao: "Fundos de Investimento em Participações (FIP)"
+      codigo: "06"
+      descricao: "FIP - entidade de investimento (Lei 14.754/2023)"
       cnpj: fundo
-      nota: "o mesmo código do FIP-IE (o manual MIR lista o 07 como o dos FIP); confiança média: confira no programa"
+      nota: "tabela do programa IRPF (tipoBens, 07.06); o 07.07 é só de FIP-IE e FIP-PD&I (Lei 11.478/2007). FIP que não é entidade de investimento tem come-cotas (Lei 14.754/2023 art. 26) e vai no 07.01, pelo nome do código (confiança média); parecer de 15/12/2026"
+      aviso: "é FIP e saiu no 07.06, o código do fundo que é entidade de investimento. Se o informe do administrador mostrar tributação periódica (come-cotas, em maio e novembro), use o 07.01, e o rendimento já tributado aumenta o custo das cotas (Lei 14.754/2023 arts. 17 §2º II, 24 e 26)"
     - tipo: FI_INFRA
       grupo: "07"
       codigo: "10"

@@ -75,6 +75,22 @@ def test_exercicios_anteriores(ano: int, acao: tuple[str, str], opcao: tuple[str
     assert (m.bens.talvez("BDR") is None) is sem_grupo
 
 
+@pytest.mark.parametrize("ano", [2024, 2025, 2026])
+def test_fundos_desde_o_exercicio_2025(ano: int) -> None:
+    """Tabela tipoBens dos programas IRPF 2025 e 2026 (lida em 15/12/2026; 2027 repete, provisório):
+    07.06 = "FIP - Entidade de investimento, FIDC - Entidade de investimento sem tributação
+    periódica (come-cotas), ETF - Entidade de investimento - Lei 14.754/2023"; 07.07 = só FIP-IE e
+    FIP-PD&I (Lei 11.478/2007); 07.08 = ETF de renda fixa (Lei 13.043/2014 art. 2º). O FIP que não
+    é entidade de investimento tem come-cotas (Lei 14.754/2023 art. 26): 07.01, só em aviso."""
+    bens = referencias.carregar_irpf(ano).bens
+    par = {i.tipo: (i.grupo, i.codigo) for i in bens.itens
+           if i.tipo in ("ETF", "ETF_RF", "FIP", "FIP_IE")}  # fmt: skip
+    assert par == {"ETF": ("07", "06"), "ETF_RF": ("07", "08"), "FIP": ("07", "06"),
+                   "FIP_IE": ("07", "07")}  # fmt: skip
+    assert "07.01" in bens.item("FIP").aviso
+    assert [i.tipo for i in bens.itens if i.aviso] == ["FIP"]
+
+
 def test_codigo_bem_com_e_sem_grupo() -> None:
     assert (codigo_bem("03", "01"), codigo_bem("", "31")) == ("03.01", "31")
 
