@@ -113,6 +113,18 @@ def test_t7_5_possivel_operacao_conjugada_e_apurada_com_aviso() -> None:
     assert "ITUB4" in aviso and "art. 47 I b" in aviso
 
 
+def test_t7_5_conjugada_em_varios_negocios_avisa_uma_vez() -> None:
+    """A mesma operação com a compra e a venda a termo em dois negócios cada: um aviso só; o ganho
+    é a soma, 600 x 0,60 + 400 x 0,60 = 600,00."""
+    livro = Livro()
+    livro.nota(date(2026, 3, 2), *(livro.op("C", "ITUB4", q, "30") for q in (600, 400)),
+               *(livro.op("V", "ITUB4", q, "30.60", mercado=TERMO, liquidacao=date(2026, 4, 1))
+                 for q in (600, 400)))  # fmt: skip
+    ap = livro.apurar(date(2026, 4, 30))
+    assert categoria(ap, 2026, 4, Categoria.COMUM).resultado == D(600)
+    assert len([a for a in ap.avisos if "operação conjugada" in a]) == 1
+
+
 def test_compra_e_venda_a_termo_liquidadas_no_mesmo_dia() -> None:
     """A compra a termo liquida antes da venda a termo do mesmo dia: as ações recebidas podem ser
     entregues. Compra a termo de 100 a 50,00 e venda a termo de 100 a 55,00, ambas liquidando em

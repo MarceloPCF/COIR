@@ -145,6 +145,40 @@ def test_ta_4a_venda_a_descoberto_coberta_pelo_termo_sem_b3_fica_no_vencimento_c
     assert "provavelmente é de 02/2026," in aviso
 
 
+def test_ta_4a_contrato_em_dois_negocios_tem_um_aviso_forte_com_o_resultado_somado() -> None:
+    """O mesmo contrato do TA-4a executado em dois negócios, 300 a 31,00 e 200 a 31,10: total
+    9.300,00 + 6.220,00 + 20,00 = 15.540,00; venda de 500 a 35,00 = 17.500,00. Resultado de
+    1.960,00 em 03/2026, IR 294,00. Um aviso só, com a soma (IN RFB 1.585/2015 art. 62 I)."""
+    livro = Livro()
+    negocios = [livro.op("C", "AAAA3", q, p, mercado=TERMO, liquidacao=date(2026, 3, 6))
+                for q, p in ((300, "31"), (200, "31.10"))]  # fmt: skip
+    livro.nota(date(2026, 1, 5), *(o.model_copy(update={"aviso": AVISO_SEM_B3}) for o in negocios),
+               custos="20")  # fmt: skip
+    livro.nota(date(2026, 2, 9), livro.op("V", "AAAA3", 500, "35"))
+    ap = livro.apurar(date(2026, 3, 31))
+    marco = categoria(ap, 2026, 3, Categoria.COMUM)
+    assert (marco.resultado, marco.imposto) == (D(1960), D("294.00"))
+    [aviso] = [a for a in ap.avisos if a.startswith("Termo:")]
+    assert "resultado de R$ 1.960,00 que o COIR pôs em 03/2026" in aviso
+
+
+def test_ta_4a_com_parte_antecipada_na_b3_o_aviso_forte_so_soma_o_mes_que_cita() -> None:
+    """TA-4a com 200 das 500 ações liquidadas em 12/02/2026 pela B3 e 300 sem a linha (vencimento
+    06/03): custos de 20,00 em 8,00 e 12,00. Fevereiro: 7.000,00 - 6.208,00 = 792,00. Março:
+    10.500,00 - 9.312,00 = 1.188,00, o valor do aviso, que só fala de 03/2026 (IN RFB 1.585/2015
+    art. 62 I). As duas partes têm a mesma operação de origem."""
+    livro = Livro()
+    parte = livro.op("C", "AAAA3", 200, "31", mercado=TERMO, liquidacao=date(2026, 2, 12))
+    resto = parte.model_copy(update={"quantidade": D(300), "total": D(9300), "aviso": AVISO_SEM_B3,
+                                     "liquidacao_termo": date(2026, 3, 6)})  # fmt: skip
+    livro.nota(date(2026, 1, 5), parte, resto, custos="20")
+    livro.nota(date(2026, 2, 9), livro.op("V", "AAAA3", 500, "35"))
+    ap = livro.apurar(date(2026, 3, 31))
+    assert [categoria(ap, 2026, m, Categoria.COMUM).resultado for m in (2, 3)] == [D(792), D(1188)]
+    [aviso] = [a for a in ap.avisos if a.startswith("Termo:")]
+    assert "resultado de R$ 1.188,00 que o COIR pôs em 03/2026" in aviso
+
+
 def test_ta_4a_venda_na_virada_do_mes_da_os_dois_meses_provaveis() -> None:
     """Venda em 26/02/2026 (quinta): a liquidação antecipada cai entre 27/02 e 03/03, no mesmo
     mês ou no seguinte. O ganho da liquidação vai para a data dela (decisão de 18/11/2026,

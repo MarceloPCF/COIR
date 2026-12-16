@@ -17,7 +17,7 @@ O que cada norma diz (vigência, artigos, pontos em aberto) está na base normat
 | Lei 8.981/1995 | 21 | [lei-8981-1995.md](normas/lei-8981-1995.md) |
 | Lei 9.093/1995 | 1 | [lei-9093-1995.md](normas/lei-9093-1995.md) |
 | Lei 9.249/1995 | 39 | [lei-9249-1995.md](normas/lei-9249-1995.md) |
-| Lei 9.250/1995 | 24 | [lei-9250-1995.md](normas/lei-9250-1995.md) |
+| Lei 9.250/1995 | 25 | [lei-9250-1995.md](normas/lei-9250-1995.md) |
 | Lei 9.430/1996 | 27 | [lei-9430-1996.md](normas/lei-9430-1996.md) |
 | Lei 9.779/1999 | 2 | [lei-9779-1999.md](normas/lei-9779-1999.md) |
 | Lei 9.959/2000 | 8 | [lei-9959-2000.md](normas/lei-9959-2000.md) |
@@ -43,7 +43,7 @@ O que cada norma diz (vigência, artigos, pontos em aberto) está na base normat
 | MP 497/2010 | 3 | [mp-497-2010.md](normas/mp-497-2010.md) |
 | IN RFB 1.022/2010 | 5 | [in-rfb-1022-2010.md](normas/in-rfb-1022-2010.md) |
 | IN RFB 1.500/2014 | 6 | [in-rfb-1500-2014.md](normas/in-rfb-1500-2014.md) |
-| IN RFB 1.585/2015 | 187 | [in-rfb-1585-2015.md](normas/in-rfb-1585-2015.md) |
+| IN RFB 1.585/2015 | 190 | [in-rfb-1585-2015.md](normas/in-rfb-1585-2015.md) |
 | IN RFB 1.700/2017 | 2 | [in-rfb-1700-2017.md](normas/in-rfb-1700-2017.md) |
 | IN RFB 1.916/2019 | 1 | [in-rfb-1916-2019.md](normas/in-rfb-1916-2019.md) |
 | Res. CMN 4.880/2020 | 2 | [res-cmn-4880-2020.md](normas/res-cmn-4880-2020.md) |
@@ -397,6 +397,7 @@ Licenças e atribuição (`data/LICENCA_DADOS.md` acompanha as tabelas):
 - `data/parametros_fiscais.csv` — reducao_mensal_fator: Lei 9.250/1995 art. 3º-A II (Lei 15.270/2025)
 - `data/parametros_fiscais.csv` — reducao_mensal_integral: Lei 9.250/1995 art. 3º-A I (Lei 15.270/2025)
 - `data/parametros_fiscais.csv` — reducao_mensal_maxima: Lei 9.250/1995 art. 3º-A I (Lei 15.270/2025): rendimento tributável do mês até reducao_mensal_integral, redução de até R$ 312,89 (imposto zero), limitada ao imposto da tabela (§1º)
+- `docs/regras-fiscais.md` — Pendências do motor: antecipado antes da virada (Lei 9.250/1995 art. 25), o que o próprio comprador pediu e sabe.
 - `docs/regras-fiscais.md` — Proventos: (o COIR não as conhece); desde 2026 com a redução da Lei 15.270 (Lei 9.250 art. 3º-A; IN 1.500
 - `docs/regras-fiscais.md` — Proventos: Lei 9.250/1995 art. 22 II); não soma no limite de R$ 20 mil nem compensa prejuízo da bolsa (Lei
 - `docs/regras-fiscais.md` — Proventos: exercício 2026, média para 2025, provisória para 2027; o total compensável do ano, Lei 9.250/1995
@@ -884,6 +885,7 @@ Licenças e atribuição (`data/LICENCA_DADOS.md` acompanha as tabelas):
 - `docs/regras-fiscais.md` — Declaração anual: Termo (IN RFB 1.585/2015 art. 62 I e §1º): a venda à vista na data da liquidação vai para
 - `docs/regras-fiscais.md` — Futuros de commodities e conferência das notas BM&F: O resultado vem dos ajustes em R$ impressos na nota (IN RFB 1.585/2015 art. 61). O multiplicador só
 - `docs/regras-fiscais.md` — Oferta pública (IPO e follow-on; critério do COIR): efetivamente pago, com preço médio ponderado, sem resultado e sem IRRF (IN RFB 1.585/2015 art. 58
+- `docs/regras-fiscais.md` — Pendências do motor: (IN RFB 1.585/2015 arts. 56 §§3º e 5º, 58 e 62 §1º). Sobra a posição em 31/12, se o contrato foi
 - `docs/regras-fiscais.md` — R1: R1 | Operações comuns (ações, units, ETF, BDR, opções, futuros, termo): 15% sobre ganho líquido mensal | Categoria COMUM, base única com subtotais por mercado | IN RFB 1.585/2015 | A
 - `docs/regras-fiscais.md` — R10: R10 | Opção que vira pó: prêmio pago = perda (titular); recebido = ganho (lançador) no vencimento | Evento automático de vencimento (data como parâmetro, não "hoje") | IN RFB 1.585/2015 | A
 - `docs/regras-fiscais.md` — R11: …por contrato e realizados no encerramento ou vencimento | Lei 11.051/2004 art. 32 (caput e §2º II); IN RFB 1.585/2015 art. 61; P&R IRPF 2026 pergunta 728 | A
@@ -967,6 +969,8 @@ Licenças e atribuição (`data/LICENCA_DADOS.md` acompanha as tabelas):
 - `tests/fiscal_cases/test_soma_limite_isencao.py` — test_mes_so_de_day_trade_acima_do_limite_nao_avisa: …19,50 / 20,00, venda 25.000,00, ganho 625,00; imposto 20% = 125,00; IRRF de 1% sobre o ganho = 6,25 (IN RFB 1.585/2015 art. 65 §§8º e 11); DARF 118,75. A soma passa do limite, mas não há ganho comum que pudesse ser…
 - `tests/fiscal_cases/test_tarifa_transferencia.py` — módulo: …trade; a página de tarifas da B3 dá 0,0026% sobre o valor de cada operação, de compra e de venda; - IN RFB 1.585/2015 art. 56 §3º: dedução dos custos necessários à realização das operações (a TTA nasce de cada…
 - `tests/fiscal_cases/test_termo_liquidacao_antecipada.py` — módulo: …do COIR, casos TA-1 a TA-3). - A alienação a termo se dá "no vencimento ou liquidação antecipada" (IN RFB 1.585/2015 art. 59 §2º IV); na compra a termo, o custo é o preço a termo e a data de aquisição é a da…
+- `tests/fiscal_cases/test_termo_liquidacao_antecipada.py` — test_ta_4a_com_parte_antecipada_na_b3_o_aviso_forte_so_soma_o_mes_que_cita: …6.208,00 = 792,00. Março: 10.500,00 - 9.312,00 = 1.188,00, o valor do aviso, que só fala de 03/2026 (IN RFB 1.585/2015 art. 62 I). As duas partes têm a mesma operação de origem.
+- `tests/fiscal_cases/test_termo_liquidacao_antecipada.py` — test_ta_4a_contrato_em_dois_negocios_tem_um_aviso_forte_com_o_resultado_somado: …de 500 a 35,00 = 17.500,00. Resultado de 1.960,00 em 03/2026, IR 294,00. Um aviso só, com a soma (IN RFB 1.585/2015 art. 62 I).
 - `tests/fiscal_cases/test_termo_liquidacao_antecipada.py` — test_ta_4a_venda_a_descoberto_coberta_pelo_termo_sem_b3_fica_no_vencimento_com_aviso: …úteis: 10 a 12/02), e o aviso forte troca o do serviço, com o resultado em jogo e o mês provável (IN RFB 1.585/2015 art. 59 §2º IV e art. 62 I).
 - `tests/fiscal_cases/test_venda_a_termo.py` — módulo: …B7 do critério do COIR). - A alienação se dá na liquidação do contrato, no vencimento ou antecipada (IN RFB 1.585/2015 art. 59 §2º IV), e não no pregão da venda. - Ganho do vendedor descoberto: preço a termo - preço…
 - `tests/fiscal_cases/test_venda_cruza_zero.py` — módulo: …mesmo pregão que cruzam o zero: vale a ordem dos negócios. Não há norma de "preço médio de venda": a IN RFB 1.585/2015 art. 58 trata do custo médio de aquisição, e o único critério de ordem escrito é o do art. 65 §3º…

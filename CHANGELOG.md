@@ -8,6 +8,12 @@ Este projeto segue o [Versionamento Semântico](https://semver.org/lang/pt-BR/) 
 
 O formato deste arquivo segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/).
 
+## [Não lançado]
+
+### Corrigido
+- **Aviso da compra a termo**: a compra a termo que vence no ano seguinte gerava um aviso na Apuração mesmo sem nada a conferir. As ações entram na carteira no vencimento, pelo preço a termo, e isso é o normal do contrato: não precisa de outra nota nem de aviso. Agora a compra a termo só avisa quando houve venda à vista do mesmo ativo antes do vencimento, ou quando a movimentação da B3 importada cobre todo o contrato e não mostra a liquidação. A venda a termo sem a movimentação da B3 continua avisando, porque quem pode antecipar a liquidação é o comprador.
+- **Um aviso por contrato a termo**: a ordem executada em vários negócios da mesma nota repetia o aviso, um para cada negócio. Agora sai um aviso só, com a soma das ações e, quando ele mostra o resultado em jogo, com a soma dos resultados no mês que o aviso cita (antes, a parte já liquidada em outro mês entrava na soma). Nenhum cálculo muda: as datas, o preço médio, o ganho e a DARF são os mesmos.
+
 ## [3.1.7] - 2026-12-16
 
 ### Adicionado

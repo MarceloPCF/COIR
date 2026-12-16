@@ -3,6 +3,7 @@
 """Termo: compras a termo em aberto, venda a termo na liquidação e o aviso de venda a termo
 descoberta."""
 
+from collections import defaultdict
 from collections.abc import Iterable, Sequence
 from datetime import date, timedelta
 
@@ -55,8 +56,16 @@ def _avisar_termo_descoberto(
     diferença", de 1 a 3 dias úteis depois do pedido), e o ganho e o custo são da data dela (IN
     RFB 1.585/2015 art. 59 §2º IV e art. 62 I). O COIR mantém a data usada (o vencimento) e troca
     o aviso da operação por este, mais forte (parecer do especialista de 17/11/2026, opção (a),
-    escolhida pelo usuário em 18/11/2026: sem palpite da data)."""
+    escolhida pelo usuário em 18/11/2026: sem palpite da data). Um aviso por contrato: as linhas
+    da mesma corretora, ativo, pregão e vencimento entram juntas, com a soma do resultado na
+    data usada."""
+    contratos: dict[tuple[object, ...], list[tuple[NotaMotor, OperacaoMotor]]] = defaultdict(list)
     for nota, op in compras:
+        contratos[(nota.titular, nota.corretora, op.ativo, nota.data, op.liquidacao_termo)].append(
+            (nota, op)
+        )
+    for linhas in contratos.values():
+        nota, op = linhas[0]
         assert op.liquidacao_termo is not None
         venda = next((m for m in livro.movimentos
                       if (m.titular, m.ativo) == (nota.titular, op.ativo) and m.cv == "V"
@@ -69,8 +78,12 @@ def _avisar_termo_descoberto(
                  if (dia + timedelta(days=n)).weekday() < 5][:3]  # fmt: skip
         meses = sorted({(d.year, d.month) for d in uteis})
         provavel = " ou ".join(f"{m:02d}/{a}" for a, m in meses)
-        resultado = sum((m.resultado for m in livro.movimentos
-                         if m.origem == f"termo:{op.id}"), ZERO)  # fmt: skip
+        origens = {f"termo:{o.id}" for _, o in linhas}
+        # só o da data usada: a parte antecipada que a B3 mostra tem a mesma origem e outra data
+        na_data = [
+            m for m in livro.movimentos if m.origem in origens and m.data == op.liquidacao_termo
+        ]
+        resultado = sum((m.resultado for m in na_data), ZERO)
         em_jogo = (
             f"o resultado de {reais(resultado)} que o COIR pôs em "
             f"{op.liquidacao_termo:%m/%Y} (e o imposto dele) provavelmente é de {provavel}"
@@ -87,8 +100,8 @@ def _avisar_termo_descoberto(
             "movimentação da B3 que cobre o período do contrato para o COIR ler a data da "
             "liquidação"
         )
-        if op.aviso in livro.avisos:
-            livro.avisos.remove(op.aviso)
+        for antigo in {o.aviso for _, o in linhas}.intersection(livro.avisos):
+            livro.avisos.remove(antigo)
         if aviso not in livro.avisos:
             livro.avisos.append(aviso)
 
