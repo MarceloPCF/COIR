@@ -75,13 +75,18 @@ def grade(
     chaves: Sequence[object] | None = None,
     total: Linha | None = None,
     larguras: Sequence[int | None] | None = None,
+    minimas: Sequence[int] | None = None,
     altura: str = "h-[520px]",
     ao_clicar: Callable[[object], object] | None = None,
     pelo_conteudo: bool = False,
 ) -> ui.aggrid:
     """Grade com ordenação, colunas redimensionáveis, total fixo no rodapé e clique na linha.
+    `minimas`: largura mínima de cada coluna; a grade continua preenchendo o espaço e, sem lugar
+    para todas, rola para o lado em vez de cortar a data.
     `pelo_conteudo`: colunas na largura do conteúdo, com rolagem lateral (tabelas largas)."""
     definicoes = [_coluna(i, c, larguras[i] if larguras else None) for i, c in enumerate(colunas)]
+    for definicao, minima in zip(definicoes, minimas or (), strict=minimas is not None):
+        definicao["minWidth"] = minima
     opcoes: dict[str, Any] = {
         "columnDefs": definicoes,
         "rowData": linhas(colunas, valores, chaves),

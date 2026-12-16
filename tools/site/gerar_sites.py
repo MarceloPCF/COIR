@@ -87,7 +87,7 @@ RECURSOS = [
     "(desdobramento, bonificação, incorporação, cisão).",
     "Comum, day trade e FII apurados à parte, com isenção de R$ 20 mil, prejuízo a compensar, "
     "IRRF e DARF com mínimo de R$ 10.",
-    "Proventos (dividendos, JCP e reembolsos de aluguel) e a declaração anual na ordem do programa.",
+    "Proventos (dividendos, JCP, reembolsos de aluguel e o carnê-leão do dividendo de BDR) e a declaração anual na ordem do programa, desde o exercício 2018.",
     "Um evento corporativo que falta tira só aquele ativo do cálculo, com DARF provisória nos meses "
     "afetados; o restante da apuração continua.",
     "Um sino no topo da janela junta as pendências de todos os anos: DARF em atraso, nota "

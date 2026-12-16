@@ -27,7 +27,7 @@ mudam.
 5. Clique em **Simular**.
 
 As datas vão do dia da última nota importada até o último mês que o calendário de feriados cobre
-(a DARF vence no mês seguinte), sempre em dias de pregão.
+(hoje, até 2031; a DARF vence no mês seguinte), sempre em dias de pregão.
 
 ## O resultado
 
