@@ -38,8 +38,10 @@ SITE_TELAS = {"painel": "tela-painel.jpg", "apuracao": "tela-apuracao.jpg",
 DETALHE = {"notas": "41004", "darf": "10/2025", "carteira": "PETR4", "opcoes": "VALEQ550"}
 # telas com gráfico de agrupamento escolhido: o botão que a captura aperta antes da foto
 AGRUPAR = {"carteira": "Setor"}
+# o girador é um SVG (sem offsetParent), e o da cortina "Processando" fica escondido na página:
+# só conta o que ocupa lugar na tela
 ESPERA = """() => ![...document.querySelectorAll('.q-spinner, .q-linear-progress--indeterminate')]
-    .some(e => e.offsetParent !== null)"""
+    .some(e => e.getClientRects().length > 0)"""
 
 
 def nome(rota: str) -> str:

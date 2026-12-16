@@ -841,6 +841,9 @@ async def test_darf_marcar_como_paga(tmp_path: Path) -> None:
         assert isinstance(grade, ui.aggrid)
         fevereiro = next(r for r in grade.options["rowData"] if r["c0"] == "02/2026")
         assert (fevereiro["c1"], fevereiro["c6"]) == ("6015", "em atraso")
+        # largura mínima em que a data cabe inteira (conferida na captura: antes saía "30/04/2...")
+        minimas = {c["headerName"]: c["minWidth"] for c in grade.options["columnDefs"]}
+        assert minimas["Vencimento"] >= 88 and minimas["Pago em"] >= 88
         user.find(marker="grade-darf").trigger("rowClicked", {"data": fevereiro})
         await user.should_see("DARF de fevereiro/2026")
         await user.should_see("93,10")  # 91,59 + multa de 0,60 + juros de 0,91 até hoje

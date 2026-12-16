@@ -37,9 +37,9 @@ mostram os números lidos, para achar o problema.
 | | [Simulação](telas/simulacao.md) | o efeito no imposto de vendas e compras antes de operar |
 | Imposto | [Apuração mensal](telas/apuracao.md) | o imposto mês a mês, com a memória de cálculo |
 | | [DARF](telas/darf.md) | o que pagar, quando, multa e juros; pagamento e comprovante |
-| | [Proventos](telas/proventos.md) | dividendos, JCP e rendimentos de FII |
+| | [Proventos](telas/proventos.md) | dividendos, JCP, rendimentos de FII e o carnê-leão do dividendo de BDR |
 | | [Outros custos](telas/outros-custos.md) | custos dedutíveis fora das notas |
-| | [Declaração anual](telas/declaracao.md) | as fichas do programa IRPF, prontas para copiar |
+| | [Declaração anual](telas/declaracao.md) | as fichas do programa IRPF desde o exercício 2018, prontas para copiar |
 | | [Relatórios](telas/relatorios.md) | relatórios do ano em Excel, CSV e PDF |
 | Carteira | [Carteira e preço médio](telas/carteira.md) | posições, distribuição pelo custo e a trilha do preço médio |
 | | [Eventos](telas/eventos.md) | desdobramentos, bonificações, incorporações |

@@ -27,6 +27,7 @@ COLUNAS = (
     Coluna("Situação"),
     Coluna("Pago em", T.DATA),
 )
+MINIMAS = (104, 62, 96, 82, 72, 82, 88, 88)  # cabe a data inteira, também com a coluna Código
 CLASSES = {
     darf.Situacao.EM_ATRASO: "coir-negativo",
     darf.Situacao.A_PAGAR: "coir-carimbo",
@@ -64,7 +65,7 @@ def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
         "9.430/1996 art. 61)."
     ).classes("coir-subtitulo")
     with ui.row().classes("w-full items-start gap-4"):
-        lista = ui.column().classes("min-w-[520px] flex-[1.2] gap-2")
+        lista = ui.column().classes("min-w-[520px] flex-[1.8] gap-2")
         lado = ui.column().classes("min-w-[380px] flex-1 gap-2")
     linhas: list[darf.LinhaDarf] = []
 
@@ -96,6 +97,7 @@ def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
                     COLUNAS,
                     _valores(linhas),
                     chaves=list(range(len(linhas))),
+                    minimas=MINIMAS,
                     ao_clicar=lambda i: abrir(int(str(i))),
                 ).mark("grade-darf")
                 atrasadas = [x for x in linhas if x.situacao is darf.Situacao.EM_ATRASO]

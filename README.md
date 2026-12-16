@@ -31,7 +31,7 @@ arquivo é o publicado, compare o SHA-256 do `.zip` com o `.sha256` da página d
 - Ações, FII, opções (com exercício e opção que vira pó), termo, futuros, day trade, isenção de
   R$ 20 mil, compensação de prejuízo, IRRF, proventos e eventos corporativos.
 - DARF com código, vencimento, multa e juros de mora; registro do pagamento e do comprovante.
-- Declaração anual: Bens e Direitos, rendimentos isentos e exclusivos, renda variável mês a mês.
+- Declaração anual desde o exercício 2018: Bens e Direitos, rendimentos isentos e exclusivos, renda variável mês a mês.
 - Relatórios em Excel, CSV e PDF, sem precisar do Excel instalado.
 
 Manual com o primeiro uso e uma página por tela: [`docs/manual/`](docs/manual/README.md). O que muda ao trocar de
