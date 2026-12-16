@@ -109,7 +109,7 @@ O que cada norma diz (vigência, artigos, pontos em aberto) está na base normat
 </tr>
 <tr>
   <td>Lei 9.250/1995</td>
-  <td>24</td>
+  <td>25</td>
   <td><a href="https://github.com/MarceloPCF/COIR/blob/main/docs/normas/lei-9250-1995.md">lei-9250-1995.md</a></td>
 </tr>
 <tr>
@@ -239,7 +239,7 @@ O que cada norma diz (vigência, artigos, pontos em aberto) está na base normat
 </tr>
 <tr>
   <td>IN RFB 1.585/2015</td>
-  <td>187</td>
+  <td>189</td>
   <td><a href="https://github.com/MarceloPCF/COIR/blob/main/docs/normas/in-rfb-1585-2015.md">in-rfb-1585-2015.md</a></td>
 </tr>
 <tr>
@@ -839,6 +839,7 @@ B3 nem é endossado por ela.</li>
 <li><code>data/parametros_fiscais.csv</code> — reducao<em>mensal</em>fator: Lei 9.250/1995 art. 3º-A II (Lei 15.270/2025)</li>
 <li><code>data/parametros_fiscais.csv</code> — reducao<em>mensal</em>integral: Lei 9.250/1995 art. 3º-A I (Lei 15.270/2025)</li>
 <li><code>data/parametros_fiscais.csv</code> — reducao<em>mensal</em>maxima: Lei 9.250/1995 art. 3º-A I (Lei 15.270/2025): rendimento tributável do mês até reducao<em>mensal</em>integral, redução de até R$ 312,89 (imposto zero), limitada ao imposto da tabela (§1º)</li>
+<li><code>docs/regras-fiscais.md</code> — Pendências do motor: antecipado antes da virada (Lei 9.250/1995 art. 25), o que o próprio comprador pediu e sabe.</li>
 <li><code>docs/regras-fiscais.md</code> — Proventos: (o COIR não as conhece); desde 2026 com a redução da Lei 15.270 (Lei 9.250 art. 3º-A; IN 1.500</li>
 <li><code>docs/regras-fiscais.md</code> — Proventos: Lei 9.250/1995 art. 22 II); não soma no limite de R$ 20 mil nem compensa prejuízo da bolsa (Lei</li>
 <li><code>docs/regras-fiscais.md</code> — Proventos: exercício 2026, média para 2025, provisória para 2027; o total compensável do ano, Lei 9.250/1995</li>
@@ -1378,6 +1379,7 @@ B3 nem é endossado por ela.</li>
 <li><code>docs/regras-fiscais.md</code> — Declaração anual: Termo (IN RFB 1.585/2015 art. 62 I e §1º): a venda à vista na data da liquidação vai para</li>
 <li><code>docs/regras-fiscais.md</code> — Futuros de commodities e conferência das notas BM&amp;F: O resultado vem dos ajustes em R$ impressos na nota (IN RFB 1.585/2015 art. 61). O multiplicador só</li>
 <li><code>docs/regras-fiscais.md</code> — Oferta pública (IPO e follow-on; critério do COIR): efetivamente pago, com preço médio ponderado, sem resultado e sem IRRF (IN RFB 1.585/2015 art. 58</li>
+<li><code>docs/regras-fiscais.md</code> — Pendências do motor: (IN RFB 1.585/2015 arts. 56 §§3º e 5º, 58 e 62 §1º). Sobra a posição em 31/12, se o contrato foi</li>
 <li><code>docs/regras-fiscais.md</code> — R1: R1 | Operações comuns (ações, units, ETF, BDR, opções, futuros, termo): 15% sobre ganho líquido mensal | Categoria COMUM, base única com subtotais por mercado | IN RFB 1.585/2015 | A</li>
 <li><code>docs/regras-fiscais.md</code> — R10: R10 | Opção que vira pó: prêmio pago = perda (titular); recebido = ganho (lançador) no vencimento | Evento automático de vencimento (data como parâmetro, não "hoje") | IN RFB 1.585/2015 | A</li>
 <li><code>docs/regras-fiscais.md</code> — R11: …por contrato e realizados no encerramento ou vencimento | Lei 11.051/2004 art. 32 (caput e §2º II); IN RFB 1.585/2015 art. 61; P&amp;R IRPF 2026 pergunta 728 | A</li>
@@ -1461,6 +1463,7 @@ B3 nem é endossado por ela.</li>
 <li><code>tests/fiscal_cases/test_soma_limite_isencao.py</code> — test<em>mes</em>so<em>de</em>day<em>trade</em>acima<em>do</em>limite<em>nao</em>avisa: …19,50 / 20,00, venda 25.000,00, ganho 625,00; imposto 20% = 125,00; IRRF de 1% sobre o ganho = 6,25 (IN RFB 1.585/2015 art. 65 §§8º e 11); DARF 118,75. A soma passa do limite, mas não há ganho comum que pudesse ser…</li>
 <li><code>tests/fiscal_cases/test_tarifa_transferencia.py</code> — módulo: …trade; a página de tarifas da B3 dá 0,0026% sobre o valor de cada operação, de compra e de venda; - IN RFB 1.585/2015 art. 56 §3º: dedução dos custos necessários à realização das operações (a TTA nasce de cada…</li>
 <li><code>tests/fiscal_cases/test_termo_liquidacao_antecipada.py</code> — módulo: …do COIR, casos TA-1 a TA-3). - A alienação a termo se dá "no vencimento ou liquidação antecipada" (IN RFB 1.585/2015 art. 59 §2º IV); na compra a termo, o custo é o preço a termo e a data de aquisição é a da…</li>
+<li><code>tests/fiscal_cases/test_termo_liquidacao_antecipada.py</code> — test<em>ta</em>4a<em>contrato</em>em<em>dois</em>negocios<em>tem</em>um<em>aviso</em>forte<em>com</em>o<em>resultado</em>somado: …de 500 a 35,00 = 17.500,00. Resultado de 1.960,00 em 03/2026, IR 294,00. Um aviso só, com a soma (IN RFB 1.585/2015 art. 62 I).</li>
 <li><code>tests/fiscal_cases/test_termo_liquidacao_antecipada.py</code> — test<em>ta</em>4a<em>venda</em>a<em>descoberto</em>coberta<em>pelo</em>termo<em>sem</em>b3<em>fica</em>no<em>vencimento</em>com_aviso: …úteis: 10 a 12/02), e o aviso forte troca o do serviço, com o resultado em jogo e o mês provável (IN RFB 1.585/2015 art. 59 §2º IV e art. 62 I).</li>
 <li><code>tests/fiscal_cases/test_venda_a_termo.py</code> — módulo: …B7 do critério do COIR). - A alienação se dá na liquidação do contrato, no vencimento ou antecipada (IN RFB 1.585/2015 art. 59 §2º IV), e não no pregão da venda. - Ganho do vendedor descoberto: preço a termo - preço…</li>
 <li><code>tests/fiscal_cases/test_venda_cruza_zero.py</code> — módulo: …mesmo pregão que cruzam o zero: vale a ordem dos negócios. Não há norma de "preço médio de venda": a IN RFB 1.585/2015 art. 58 trata do custo médio de aquisição, e o único critério de ordem escrito é o do art. 65 §3º…</li>

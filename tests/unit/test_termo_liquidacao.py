@@ -1,8 +1,10 @@
 """Data da liquidação do termo pela movimentação da B3 (linha "Liquidação Termo"): antecipada,
-parcial, no vencimento e sem a movimentação do período (vencimento com aviso). A regra fiscal
+parcial, no vencimento e sem a movimentação do período (vencimento, com aviso só quando há algo a
+conferir, e um por contrato). A regra fiscal
 (alienação na liquidação, no vencimento ou antecipada: IN RFB 1.585/2015 art. 59 §2º IV) está
 nos casos de tests/fiscal_cases/test_termo_liquidacao_antecipada.py."""
 
+import json
 import sqlite3
 from datetime import date, datetime
 from decimal import Decimal
@@ -115,19 +117,74 @@ def test_sem_movimentacao_a_venda_a_termo_sempre_avisa() -> None:
         assert "venda a termo" in liq.aviso and "importe a movimentação da B3" in liq.aviso
 
 
-def test_sem_movimentacao_a_compra_a_termo_so_avisa_com_venda_na_janela_ou_outro_ano() -> None:
+def test_sem_movimentacao_a_compra_a_termo_so_avisa_com_venda_na_janela() -> None:
     """Compra a termo: venda à vista do ativo entre o pregão e o vencimento pode ter exigido a
-    liquidação antecipada (entrega sem ações em custódia); vencimento em outro ano muda o ano da
-    apuração. Fora disso, sem aviso (parecer de 17/11/2026)."""
+    liquidação antecipada (entrega sem ações em custódia; parecer de 17/11/2026). Sem essa venda,
+    liquidar no vencimento é o normal do contrato e não há aviso, nem com o vencimento em outro
+    ano (pedido do usuário de 16/12/2026)."""
     assert liquidacoes([_contrato()], [], {})[1].aviso == ""
     fora = liquidacoes([_contrato()], [], {}, {(1, 7): [date(2026, 5, 4)]})[1]
     assert fora.aviso == ""  # venda no dia do vencimento: já com as ações do termo
     vendeu = liquidacoes([_contrato()], [], {}, {(1, 7): [date(2026, 4, 9)]})[1]
     assert vendeu.partes == ((date(2026, 5, 4), D(300)),)
     assert vendeu.aviso.startswith("Termo: houve venda à vista de GGBR4 em 09/04/2026")
-    virada = liquidacoes([_contrato(pregao=date(2025, 12, 1), vencimento=date(2026, 3, 2))],
-                         [], {})[1]  # fmt: skip
-    assert virada.aviso.startswith("Termo: o COIR usou o vencimento, 02/03/2026")
+    virada = _contrato(pregao=date(2025, 12, 1), vencimento=date(2026, 3, 2))
+    normal = liquidacoes([virada], [], {}, {(1, 7): [date(2025, 11, 28), date(2026, 3, 2)]})[1]
+    assert normal.partes == ((date(2026, 3, 2), D(300)),) and normal.aviso == ""
+    vendeu = liquidacoes([virada], [], {}, {(1, 7): [date(2026, 2, 9), date(2025, 12, 30)]})[1]
+    assert vendeu.aviso.startswith("Termo: houve venda à vista de GGBR4 em 30/12/2025")
+
+
+@pytest.mark.parametrize(
+    ("cv", "periodo", "vendas", "trecho"),
+    [
+        ("V", {}, [], "liquidação de 300 ações da venda a termo"),
+        ("V", PERIODO, [], "importada a liquidação de 300 ações da venda a termo"),
+        ("C", PERIODO, [], "importada a liquidação de 300 ações da compra a termo"),
+        ("C", {}, [date(2026, 4, 9)], "houve venda à vista de GGBR4 em 09/04/2026"),
+        ("C", {}, [], ""),
+    ],
+)
+def test_contrato_em_varios_negocios_tem_um_aviso_com_a_soma(
+    cv: str, periodo: dict[int, tuple[date, date]], vendas: list[date], trecho: str
+) -> None:
+    """A ordem executada em dois negócios (180 e 120) é um contrato só: o mesmo texto nas duas
+    linhas, com as 300 ações. Cada linha continua com a sua quantidade e data."""
+    negocios = [_contrato(1, "180", cv=cv), _contrato(2, "120", cv=cv)]
+    liq = liquidacoes(negocios, [], periodo, {(1, 7): vendas})
+    assert liq[1].partes == ((date(2026, 5, 4), D(180)),)
+    assert liq[2].partes == ((date(2026, 5, 4), D(120)),)
+    assert liq[1].aviso == liq[2].aviso
+    assert trecho in liq[1].aviso if trecho else liq[1].aviso == ""
+
+
+def test_o_aviso_soma_so_o_que_a_b3_nao_mostra() -> None:
+    """Negócios de 180 e 120 e só 180 na B3: a linha liquidada não tem aviso; a outra diz 120."""
+    negocios = [_contrato(1, "180"), _contrato(2, "120")]
+    liq = liquidacoes(negocios, [_linha(date(2026, 3, 16), "180")], PERIODO)
+    assert liq[1].partes == ((date(2026, 3, 16), D(180)),) and liq[1].aviso == ""
+    assert liq[2].partes == ((date(2026, 5, 4), D(120)),)
+    assert "a liquidação de 120 ações" in liq[2].aviso
+
+
+@pytest.mark.parametrize(
+    "troca",
+    [
+        {"titular": 2},
+        {"corretora": "XP"},
+        {"ativo": 8, "ticker": "GOAU4"},
+        {"cv": "C"},
+        {"pregao": date(2026, 3, 3)},
+        {"vencimento": date(2026, 5, 5)},
+    ],
+)
+def test_contratos_diferentes_continuam_com_avisos_separados(troca: dict[str, object]) -> None:
+    """Outro titular, corretora, ativo, lado, pregão ou vencimento é outro contrato."""
+    periodo = {1: PERIODO[1], 2: PERIODO[1]}
+    contratos = [_contrato(1, "180", cv="V"), _contrato(2, "120", **{"cv": "V", **troca})]
+    liq = liquidacoes(contratos, [], periodo)
+    assert "a liquidação de 180 ações" in liq[1].aviso
+    assert "a liquidação de 120 ações" in liq[2].aviso
 
 
 # ------------------------------------------------------------------- com o banco (demonstração)
@@ -168,6 +225,56 @@ def test_banco_sem_movimentacao_liquida_no_vencimento(termo: Path) -> None:
     assert _ggbr4(termo, date(2008, 6, 16)) == 0
     assert _ggbr4(termo, date(2008, 6, 17)) == 300
     assert _avisos_termo(termo) == []
+
+
+def _dividir(banco: Path, quantidade: int, preco: str, outro: str) -> None:
+    """Parte a operação 1 (300 GGBR4) em dois negócios da mesma nota, com preços diferentes."""
+    con = sqlite3.connect(banco)
+    with con:
+        [(nota, texto)] = con.execute(
+            "select n.id, n.json_nota from nota_corretagem n join operacao o on o.nota_id = n.id "
+            "where o.id = 1"
+        )
+        dados = json.loads(texto)
+        [negocio] = dados["negocios_bovespa"]
+        dados["negocios_bovespa"] = [negocio, negocio]
+        con.execute("update nota_corretagem set json_nota=? where id=?", (json.dumps(dados), nota))
+        colunas = [c[1] for c in con.execute("pragma table_info(operacao)") if c[1] != "id"]
+        con.execute(f"insert into operacao ({', '.join(colunas)}) select "
+                    f"{', '.join('ordem + 1' if c == 'ordem' else c for c in colunas)} "
+                    "from operacao where id = 1")  # fmt: skip
+        [(novo,)] = con.execute("select max(id) from operacao")
+        for q, p, i in ((quantidade, preco, 1), (300 - quantidade, outro, novo)):
+            con.execute("update operacao set quantidade=?, preco=?, total=? where id=?",
+                        (str(q), p, str(q * D(p)), i))  # fmt: skip
+    con.close()
+
+
+def test_banco_contrato_em_dois_negocios_na_virada_do_ano_nao_avisa(termo: Path) -> None:
+    """O caso que o usuário relatou (16/12/2026), com dados fictícios: dois negócios do mesmo
+    contrato, vencimento no ano seguinte e nenhuma venda. Sem aviso; as 300 ações entram no
+    vencimento (18/04/2008 + 300 dias = 12/02/2009), pela soma dos dois preços a termo."""
+    _dividir(termo, 180, "62.20", "62.30")
+    con = sqlite3.connect(termo)
+    with con:
+        con.execute("update operacao set prazo_termo_dias=300 where mercado='TERMO'")
+    con.close()
+    ap = apurar_banco(termo, REFS, FISCAIS, date(2009, 3, 31))
+    assert [a for a in ap.avisos if a.startswith("Termo:")] == []
+    assert _ggbr4(termo, date(2009, 2, 11)) == 0
+    pos, _ = carteira_banco(termo, REFS, FISCAIS, date(2009, 2, 12), Visao.TITULAR)
+    [p] = [x for x in pos if x.ticker == "GGBR4"]
+    custos = sum((t.custo for t in termos_banco(termo, REFS, FISCAIS, date(2009, 2, 11))), D(0))
+    assert (p.quantidade, p.custo) == (D(300), custos)
+    assert custos > 180 * D("62.20") + 120 * D("62.30")  # mais os custos da nota
+
+
+def test_banco_contrato_em_dois_negocios_com_precos_diferentes_avisa_uma_vez(termo: Path) -> None:
+    """Movimentação de 2008 inteira sem a "Liquidação Termo": um aviso, com as 300 ações."""
+    _dividir(termo, 180, "62.20", "62.30")
+    _movimentacao(termo)
+    [aviso] = _avisos_termo(termo)
+    assert "importada a liquidação de 300 ações da compra a termo de 18/04/2008" in aviso
 
 
 def test_banco_venda_a_termo_sem_movimentacao_avisa(termo: Path) -> None:
