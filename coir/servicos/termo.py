@@ -16,12 +16,15 @@ from collections import defaultdict
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, field
 from datetime import date
-from decimal import Decimal
+from decimal import ROUND_DOWN, Decimal
 
 from coir.domain.fiscal import ZERO
 
 RE_TICKER_TERMO = re.compile(r"^([A-Z0-9]{4}\d{1,2})T$")  # PETR4T -> PETR4
 LIQUIDACAO_TERMO = "liquidacao termo"
+
+# titular, corretora, ativo, lado, pregão e vencimento
+type ChaveContrato = tuple[int, str, int, str, date, date]
 
 
 def _normal(texto: str) -> str:
@@ -57,12 +60,13 @@ class LinhaLiquidacao:
     entrada: bool  # crédito: o comprador recebe as ações
     data: date
     quantidade: Decimal
+    preco: Decimal | None = None  # preço unitário da linha, quando a B3 informa
 
 
 @dataclass(frozen=True)
 class Contrato:
     """Compra ou venda a termo de uma linha de negócio da nota. A ordem executada em vários
-    negócios vira várias linhas do mesmo contrato (mesmo ``grupo_do_aviso``)."""
+    negócios vira várias linhas do mesmo contrato (mesmo ``grupo``)."""
 
     chave: int  # identificador da linha (id da operação)
     titular: int
@@ -73,45 +77,61 @@ class Contrato:
     pregao: date
     vencimento: date
     quantidade: Decimal
+    preco: Decimal | None = None  # preço a termo do negócio
 
     @property
-    def grupo_do_aviso(self) -> tuple[int, str, int, str, date, date]:
-        """O que identifica o contrato para o usuário. O preço fica de fora: a ordem pode ser
-        executada a preços diferentes, e o aviso só fala da data e da quantidade."""
+    def grupo(self) -> ChaveContrato:
+        """O que identifica o contrato, no casamento com a B3 e no aviso. O preço fica de fora: a
+        ordem pode ser executada a preços diferentes."""
         return (self.titular, self.corretora, self.ativo, self.cv, self.pregao, self.vencimento)
 
 
 @dataclass(frozen=True)
 class Liquidacao:
-    """Como o contrato liquida: partes (data, quantidade), na ordem, e o aviso, se houver."""
+    """Como o negócio liquida: partes (data, quantidade), na ordem, e os avisos, se houver."""
 
     partes: tuple[tuple[date, Decimal], ...]
-    aviso: str = ""
+    aviso: str = ""  # a B3 não mostra a liquidação
+    aviso_reparticao: str = ""  # a B3 mostra, mas não diz de qual negócio do contrato
 
 
 @dataclass
 class _Saldo:
     linha: LinhaLiquidacao
-    restante: Decimal = field(default=ZERO)
+    restante: Decimal
+
+
+@dataclass
+class _Negocio:
+    """Um negócio do contrato durante o casamento: o que falta liquidar e as partes já datadas."""
+
+    contrato: Contrato
+    falta: Decimal
+    partes: dict[date, Decimal] = field(default_factory=lambda: defaultdict[date, Decimal](Decimal))
+
+    def liquidar(self, dia: date, quantidade: Decimal) -> None:
+        if quantidade > 0:
+            self.falta -= quantidade
+            self.partes[dia] += quantidade
 
 
 def ler_linhas(
-    linhas: Iterable[tuple[int, str, str, str, str, bool, date, Decimal]],
+    linhas: Iterable[tuple[int, str, str, str, str, bool, date, Decimal, Decimal | None]],
     corretora_b3: Callable[[str], str | None],
     ativo: Callable[[str, date], int | None],
 ) -> list[LinhaLiquidacao]:
-    """(titular, movimentação, produto, código, instituição, entrada, data, quantidade) da
-    movimentação da B3 -> linhas de liquidação de termo, ligadas à corretora e ao ativo (None
-    quando a instituição ou o código não têm cadastro)."""
+    """(titular, movimentação, produto, código, instituição, entrada, data, quantidade,
+    preço) da movimentação da B3 -> linhas de liquidação de termo, ligadas à corretora e ao ativo
+    (None quando a instituição ou o código não têm cadastro)."""
     saida: list[LinhaLiquidacao] = []
-    for titular, mov, produto, codigo, instituicao, entrada, dia, quantidade in linhas:
+    for titular, mov, produto, codigo, instituicao, entrada, dia, quantidade, preco in linhas:
         if not e_liquidacao_termo(mov):
             continue
         achado = next((a for c in codigos_do_produto(produto, codigo)
                        if (a := ativo(c, dia)) is not None), None)  # fmt: skip
         saida.append(LinhaLiquidacao(titular=titular, corretora=corretora_b3(instituicao),
                                      ativo=achado, entrada=entrada, data=dia,
-                                     quantidade=abs(quantidade)))  # fmt: skip
+                                     quantidade=abs(quantidade), preco=preco))  # fmt: skip
     return saida
 
 
@@ -122,11 +142,13 @@ def liquidacoes(
     vendas: dict[tuple[int, int], list[date]] | None = None,
 ) -> dict[int, Liquidacao]:
     """Liga cada contrato às linhas "Liquidação Termo" do mesmo titular, corretora, ativo e lado
-    (crédito na compra, débito na venda) entre o dia seguinte ao pregão e o vencimento. Os
-    contratos do mesmo grupo são atendidos pela ordem do vencimento e do pregão; em cada um, a
-    linha com a quantidade exata do contrato vem antes, e as demais na ordem da data. O que a B3
-    não mostra liquida no vencimento: com a movimentação do período importada, avisa que a
-    liquidação não apareceu nela. Sem ela (parecer do especialista de 17/11/2026), a venda a
+    (crédito na compra, débito na venda) entre o dia seguinte ao pregão e o vencimento. O contrato
+    é o ``grupo``: os negócios da mesma ordem entram somados. Os contratos são atendidos pela
+    ordem do vencimento e do pregão; em cada um, a linha com a quantidade exata do contrato vem
+    antes, e as demais na ordem da data (no contrato de vários negócios, ver ``_casar``).
+
+    O que a B3 não mostra liquida no vencimento: com a movimentação do período importada, avisa
+    que a liquidação não apareceu nela. Sem ela (parecer do especialista de 17/11/2026), a venda a
     termo sempre avisa (quem antecipa é o comprador); a compra a termo só avisa quando o titular
     vendeu o ativo à vista entre o pregão e o vencimento (``vendas``: datas das vendas por titular
     e ativo). Sem essa venda não há sinal de antecipação, e a entrada das ações na carteira no
@@ -137,52 +159,172 @@ def liquidacoes(
     última data da movimentação importada de cada titular (um intervalo só: um buraco entre duas
     planilhas não é visto, por isso o aviso diz "não encontrou", e não que a B3 não mostra).
 
-    Um aviso por contrato: as linhas do mesmo ``grupo_do_aviso`` recebem o mesmo texto, com a soma
-    do que falta em todas, e o motor, que não repete texto igual, mostra um só. O casamento com as
-    linhas da B3 e as datas continuam por linha da nota.
+    Um aviso por contrato: os negócios dele recebem o mesmo texto, com a soma do que falta em
+    todos, e o motor, que não repete texto igual, mostra um só.
 
     Casamento por heurística quando há dois contratos iguais do mesmo ativo e corretora sem linha
     de quantidade exata: o de vencimento anterior consome primeiro. Linhas a mais (ajuste do
     contrato por provento, sem norma nem caso real) ficam sem uso."""
-    grupos: dict[tuple[int, str | None, int | None, bool], list[_Saldo]] = defaultdict(list)
+    saldos: dict[tuple[int, str | None, int | None, bool], list[_Saldo]] = defaultdict(list)
+    soltas: dict[int, int] = defaultdict(int)  # linhas sem corretora ou ativo cadastrado
     for linha in sorted(linhas, key=lambda x: x.data):
-        grupos[(linha.titular, linha.corretora, linha.ativo, linha.entrada)].append(
+        saldos[(linha.titular, linha.corretora, linha.ativo, linha.entrada)].append(
             _Saldo(linha, linha.quantidade)
         )
-    soltas: dict[int, int] = defaultdict(int)  # linhas sem corretora ou ativo cadastrado
-    for linha in linhas:
         if linha.corretora is None or linha.ativo is None:
             soltas[linha.titular] += 1
-    partes_de: dict[int, tuple[tuple[date, Decimal], ...]] = {}
-    faltas: dict[tuple[int, str, int, str, date, date], list[tuple[Contrato, Decimal]]] = (
-        defaultdict(list)
-    )
+    grupos: dict[ChaveContrato, list[_Negocio]] = defaultdict(list)
     for c in sorted(contratos, key=lambda c: (c.vencimento, c.pregao, c.chave)):
-        saldos = [s for s in grupos.get((c.titular, c.corretora, c.ativo, c.cv == "C"), [])
-                  if c.pregao < s.linha.data <= c.vencimento and s.restante > 0]  # fmt: skip
-        exata = next((s for s in saldos if s.restante == c.quantidade), None)
-        ordem = [exata] if exata else saldos
-        falta = c.quantidade
-        partes: dict[date, Decimal] = defaultdict(lambda: ZERO)
-        for s in ordem:
-            if falta <= 0:
-                break
-            usado = min(falta, s.restante)
-            s.restante -= usado
-            falta -= usado
-            partes[s.linha.data] += usado
-        if falta > 0:
-            partes[c.vencimento] += falta
-            faltas[c.grupo_do_aviso].append((c, falta))
-        partes_de[c.chave] = tuple(sorted(partes.items()))
-    avisos: dict[int, str] = {}
-    for grupo in faltas.values():
-        c = grupo[0][0]
-        aviso = _aviso(c, sum((falta for _, falta in grupo), ZERO), periodo.get(c.titular),
-                       (vendas or {}).get((c.titular, c.ativo), []),
-                       soltas.get(c.titular, 0))  # fmt: skip
-        avisos.update((linha.chave, aviso) for linha, _ in grupo)
-    return {chave: Liquidacao(partes, avisos.get(chave, "")) for chave, partes in partes_de.items()}
+        grupos[c.grupo].append(_Negocio(c, c.quantidade))
+    saida: dict[int, Liquidacao] = {}
+    for negocios in grupos.values():
+        c = negocios[0].contrato
+        do_contrato = [
+            s
+            for s in saldos.get((c.titular, c.corretora, c.ativo, c.cv == "C"), [])
+            if c.pregao < s.linha.data <= c.vencimento and s.restante > 0
+        ]
+        presumidas = _casar(negocios, do_contrato)
+        sem_b3 = {n.contrato.chave: n.falta for n in negocios if n.falta > 0}
+        vendidas = (vendas or {}).get((c.titular, c.ativo), [])
+        aviso = ""
+        if sem_b3:
+            aviso = _aviso(c, sum(sem_b3.values(), ZERO), periodo.get(c.titular), vendidas,
+                           soltas.get(c.titular, 0))  # fmt: skip
+        for n in negocios:
+            n.liquidar(c.vencimento, n.falta)
+        reparticao = _aviso_reparticao(negocios, presumidas, vendidas)
+        for n in negocios:
+            chave = n.contrato.chave
+            saida[chave] = Liquidacao(
+                tuple(sorted(n.partes.items())), aviso if chave in sem_b3 else "", reparticao
+            )
+    return saida
+
+
+def _casar(negocios: Sequence[_Negocio], saldos: Sequence[_Saldo]) -> dict[date, Decimal]:
+    """Dá as linhas da B3 (na ordem da data) aos negócios de um contrato. Devolve o que foi
+    repartido por presunção (data -> quantidade).
+
+    Na B3 quem antecipa escolhe o contrato e a quantidade, mas a movimentação não traz o número do
+    contrato. Com vários negócios, a ordem é (parecer do especialista de 16/12/2026):
+
+    1. a linha do contrato inteiro (a soma dos negócios), sem preço ou com o preço de um deles;
+    2. as linhas que o preço identifica: quantidade e preço de um negócio e, depois, só o preço, se
+       a quantidade couber no que falta dos negócios a esse preço (no caso real conferido, a B3
+       listou uma linha por negócio, com o preço a termo de cada um);
+    3. a linha igual a tudo o que falta;
+    4. a linha com a quantidade de um negócio só;
+    5. o resto, na proporção do que falta em cada negócio. Nenhuma norma diz qual negócio liquida
+       primeiro: é critério do COIR, por analogia com a IN RFB 1.585/2015 arts. 56 §4º e 58.
+
+    As linhas identificadas, de qualquer data, vêm antes da repartição presumida."""
+    varios = len(negocios) > 1
+    inteiras = [s for s in saldos if s.restante == _falta(negocios)]
+    if varios:
+        inteiras = [s for s in inteiras if s.linha.preco is None or _ao_preco(s, negocios)]
+    if inteiras:
+        _usar(inteiras[0], negocios)
+        return {}
+    if varios:
+        _identificar(negocios, saldos)
+    presumidas: dict[date, Decimal] = defaultdict(Decimal)
+    for s in saldos:
+        precos = {n.contrato.preco for n in negocios if n.falta > 0}
+        usado = _usar(s, negocios)
+        if len(precos) > 1 and _falta(negocios) > 0 and usado > 0:
+            presumidas[s.linha.data] += usado
+    return presumidas
+
+
+def _identificar(negocios: Sequence[_Negocio], saldos: Sequence[_Saldo]) -> None:
+    """Passos 2 a 4 de ``_casar``: as linhas que o preço ou a quantidade ligam a um negócio."""
+    for s in saldos:
+        _usar(s, _da_quantidade(s, _ao_preco(s, negocios))[:1])
+    for s in saldos:
+        ao_preco = _ao_preco(s, negocios)
+        if s.restante <= _falta(ao_preco):
+            _usar(s, ao_preco)
+    resto = next((s for s in saldos if 0 < s.restante == _falta(negocios)), None)
+    if resto:
+        _usar(resto, negocios)
+    for s in saldos:
+        exatos = _da_quantidade(s, negocios)
+        if len(exatos) == 1:
+            _usar(s, exatos)
+
+
+def _falta(negocios: Iterable[_Negocio]) -> Decimal:
+    return sum((n.falta for n in negocios), ZERO)
+
+
+def _ao_preco(saldo: _Saldo, negocios: Sequence[_Negocio]) -> list[_Negocio]:
+    preco = saldo.linha.preco
+    return [] if preco is None else [n for n in negocios if n.contrato.preco == preco]
+
+
+def _da_quantidade(saldo: _Saldo, negocios: Sequence[_Negocio]) -> list[_Negocio]:
+    return [n for n in negocios if n.falta == saldo.restante]
+
+
+def _usar(saldo: _Saldo, negocios: Sequence[_Negocio]) -> Decimal:
+    """Usa a linha da B3 nos negócios e devolve a quantidade usada. A preços diferentes, na
+    proporção do que falta em cada um, em ações inteiras: as que sobram do arredondamento vão para
+    os maiores restos (empate: o primeiro da nota). Ao mesmo preço tanto faz, e vai na ordem da
+    nota, sem partir os negócios à toa."""
+    abertos = [n for n in negocios if n.falta > 0]
+    total = _falta(abertos)
+    usado = min(saldo.restante, total)
+    if usado <= 0:
+        return ZERO
+    sobra = usado
+    if len({n.contrato.preco for n in abertos}) == 1:
+        partes = [ZERO] * len(abertos)
+        ordem, maximo = list(range(len(abertos))), usado
+    else:
+        exatas = [usado * n.falta / total for n in abertos]
+        partes = [e.to_integral_value(ROUND_DOWN) for e in exatas]
+        sobra -= sum(partes, ZERO)
+        ordem = sorted(range(len(partes)), key=lambda i: (partes[i] - exatas[i], i))
+        maximo = Decimal(1)
+    for i in ordem:
+        mais = min(sobra, maximo, abertos[i].falta - partes[i])
+        partes[i] += mais
+        sobra -= mais
+    for n, parte in zip(abertos, partes, strict=True):
+        n.liquidar(saldo.linha.data, parte)
+    saldo.restante -= usado
+    return usado
+
+
+def _aviso_reparticao(
+    negocios: Sequence[_Negocio], presumidas: dict[date, Decimal], vendas: Sequence[date]
+) -> str:
+    """Aviso da repartição presumida entre negócios a preços diferentes, só quando ela pode mudar o
+    resultado ou a posição declarada (parecer do especialista de 16/12/2026): na compra, venda à
+    vista entre a primeira parte presumida e a última liquidação, ou 31/12 entre elas; na venda a
+    termo, partes em meses diferentes."""
+    if not presumidas:
+        return ""
+    c = negocios[0].contrato
+    primeira, ultima = min(presumidas), max(d for n in negocios for d in n.partes)
+    if c.cv == "C":
+        muda = primeira.year != ultima.year or any(primeira <= d <= ultima for d in vendas)
+    else:
+        muda = (primeira.year, primeira.month) != (ultima.year, ultima.month)
+    if not muda:
+        return ""
+    lado = "compra" if c.cv == "C" else "venda"
+    total = sum((n.contrato.quantidade for n in negocios), ZERO)
+    datas = ", ".join(f"{d:%d/%m/%Y}" for d in sorted(presumidas))
+    return (
+        f"Termo: a B3 mostra a liquidação de {sum(presumidas.values(), ZERO).normalize():f} das "
+        f"{total.normalize():f} ações da {lado} a termo de {c.pregao:%d/%m/%Y} ({c.ticker}, "
+        f"{c.corretora}) em {datas}, sem identificar o negócio da nota. Como os preços são "
+        "diferentes, o COIR repartiu a quantidade na proporção de cada negócio. Confira no extrato "
+        "da corretora qual contrato foi liquidado: o resultado das vendas e o custo das ações "
+        "podem mudar"
+    )
 
 
 def _aviso(

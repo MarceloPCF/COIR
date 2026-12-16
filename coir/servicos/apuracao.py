@@ -164,7 +164,8 @@ def _partes_do_termo(op: OperacaoMotor, liq: Liquidacao) -> list[OperacaoMotor]:
     """Uma operação por data de liquidação (a antecipada pode ser parcial), com a quantidade e
     o valor da parte (preço a termo x quantidade; a última leva o resto e fecha o total). Os
     custos da nota o motor rateia pelas partes como por qualquer operação (pelo valor, centavos
-    pelo maior resto): a soma fecha com a nota. O aviso vai na parte do vencimento."""
+    pelo maior resto): a soma fecha com a nota. O aviso vai na parte do vencimento; o da
+    repartição, na primeira."""
     if not liq.partes:
         return [op]
     saida: list[OperacaoMotor] = []
@@ -176,6 +177,7 @@ def _partes_do_termo(op: OperacaoMotor, liq: Liquidacao) -> list[OperacaoMotor]:
         saida.append(op.model_copy(update={
             "quantidade": quantidade, "total": total, "liquidacao_termo": dia,
             "aviso": liq.aviso if liq.aviso and ultima else "",
+            "aviso_reparticao": liq.aviso_reparticao if i == 0 else "",
         }))  # fmt: skip
     return saida
 
@@ -189,7 +191,7 @@ def _termos(
         Contrato(chave=o.id, titular=r.conta.titular_id, corretora=r.conta.corretora.nome,
                  ativo=o.ativo_id, ticker=o.papel, cv=o.cv, pregao=r.data_pregao,
                  vencimento=liquidacao_termo(r.data_pregao, o.prazo_termo_dias, fiscais.calendario),
-                 quantidade=o.quantidade)
+                 quantidade=o.quantidade, preco=o.preco)
         for r in registros for o in r.operacoes
         if o.mercado == "TERMO" and o.prazo_termo_dias is not None
     ]  # fmt: skip
@@ -199,8 +201,9 @@ def _termos(
         sessao.execute(select(
             MovimentacaoB3.titular_id, MovimentacaoB3.movimentacao, MovimentacaoB3.produto,
             MovimentacaoB3.codigo, MovimentacaoB3.instituicao, MovimentacaoB3.entrada,
-            MovimentacaoB3.data, MovimentacaoB3.quantidade,
-        ).where(MovimentacaoB3.movimentacao.ilike("%termo%"))).all(),
+            MovimentacaoB3.data, MovimentacaoB3.quantidade, MovimentacaoB3.preco,
+        ).where(MovimentacaoB3.movimentacao.ilike("%termo%"))
+         .order_by(MovimentacaoB3.id)).all(),
         refs.corretora_b3, tickers.ativo,
     )  # fmt: skip
     periodo = {
