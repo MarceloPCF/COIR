@@ -20,6 +20,7 @@ from coir.config import (
     dados_dir,
     dentro_do_repositorio,
     ler_preferencia,
+    mesma_pasta,
     modo_fonte_b3,
     salvar_dados_dir,
     salvar_preferencia,
@@ -190,7 +191,7 @@ class Estado:
         if dentro_do_repositorio(pasta):
             raise ConfiguracaoError(f"a pasta de dados não pode ficar num repositório: {pasta}")
         banco = pasta / NOME_BANCO
-        if pasta.resolve() != self.dados.resolve():
+        if not mesma_pasta(pasta, self.dados):
             pasta.mkdir(parents=True, exist_ok=True)
             migrar(banco, agora)
             salvar(pasta)

@@ -10,7 +10,8 @@
    [Se o COIR não abrir](se-nao-abrir.md).
 2. **Pasta de dados**: o assistente pergunta onde ficam os seus dados (banco, backups, relatórios
    e, por padrão, as notas em PDF). Escolha uma pasta fora da pasta do programa, por exemplo
-   `Documentos\COIR-dados`. Ela fica registrada em `%APPDATA%\COIR\config.json`.
+   `Documentos\COIR-dados`. Ela fica registrada em `%APPDATA%\COIR\config.json`. Se aparecer um
+   aviso sobre a variável `COIR_DADOS`, veja [Configurações](telas/configuracoes.md).
 3. **Titular**: informe CPF e nome de quem é dono das notas. Se depois entrar
    uma nota com outro CPF, o COIR pergunta antes de criar esse titular.
 4. **Notas**: importe os PDFs das notas de corretagem (de preferência todo o histórico, desde a

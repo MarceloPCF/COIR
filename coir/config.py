@@ -27,6 +27,19 @@ SITE = "https://coir.com.br"  # site do COIR (novidades, manual e download)
 log = logging.getLogger(__name__)
 
 
+def dados_da_variavel(ambiente: Mapping[str, str] | None = None) -> Path | None:
+    """A pasta apontada por ``COIR_DADOS`` (None sem a variável ou com ela em branco). Ela vale mais
+    que a pasta escolhida na interface."""
+    valor = (os.environ if ambiente is None else ambiente).get(VAR_DADOS, "").strip()
+    return Path(valor).expanduser() if valor else None
+
+
+def mesma_pasta(a: Path, b: Path) -> bool:
+    """Compara as pastas como o sistema as vê: barra no fim, ``..`` e, no Windows, maiúsculas não
+    fazem diferença."""
+    return a.resolve() == b.resolve()
+
+
 def dados_dir(*, exigir: bool = False, ambiente: Mapping[str, str] | None = None) -> Path:
     """Retorna a pasta de dados do usuário.
 
@@ -35,10 +48,10 @@ def dados_dir(*, exigir: bool = False, ambiente: Mapping[str, str] | None = None
         ambiente: variáveis de ambiente a consultar (padrão ``os.environ``); útil em testes.
     """
     env = os.environ if ambiente is None else ambiente
-    valor = env.get(VAR_DADOS, "").strip()
-    escolhida = "" if valor else _ler_config(env).get("dados", "")  # a variável manda
-    if valor:
-        pasta = Path(valor).expanduser()
+    da_variavel = dados_da_variavel(env)
+    escolhida = "" if da_variavel else _ler_config(env).get("dados", "")  # a variável manda
+    if da_variavel:
+        pasta = da_variavel
         origem = VAR_DADOS
     elif isinstance(escolhida, str) and escolhida.strip():
         pasta = Path(escolhida.strip())

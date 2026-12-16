@@ -8,4 +8,18 @@ No fim da tela, **Licença e código-fonte**: o COIR é software livre (AGPL-3.0
 
 Para enviar uma nota que o COIR não lê, veja a tela [Suporte](suporte.md).
 
+## A variável COIR_DADOS
+
+A maioria das pessoas não tem essa variável, e nesse caso nada aparece na tela. `COIR_DADOS` é uma variável de ambiente do Windows que diz ao COIR onde estão os dados. Quando ela existe, **vale mais que a pasta escolhida no programa**: a troca feita em **Trocar a pasta** só dura até fechar o COIR.
+
+- **A variável aponta para a pasta em uso**: aparece uma linha dizendo que a pasta vem da variável.
+- **A variável aponta para outra pasta**: aparece um aviso com as duas pastas. Na próxima abertura, o COIR vai usar a pasta da variável, com o banco que estiver nela; o que você gravou na outra continua lá, mas não aparece.
+
+O COIR não altera nem apaga a variável. Para resolver:
+
+1. No menu Iniciar do Windows, procure por **variáveis de ambiente** e abra a opção de editar as variáveis.
+2. Na lista, selecione `COIR_DADOS`.
+3. Mude o valor para o caminho da pasta que você quer usar. Se preferir, apague a variável: o COIR passa a usar a última pasta para a qual você trocou no programa (se você nunca trocou, ele usa a pasta `COIR-dados` dentro da sua pasta de usuário).
+4. Feche e abra o COIR, e confira a pasta em **Configurações › Pasta de dados**.
+
 [Voltar ao índice do manual](../README.md)

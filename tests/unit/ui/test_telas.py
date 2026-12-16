@@ -3,6 +3,7 @@
 import asyncio
 import base64
 import json
+import os
 import re
 import threading
 from collections.abc import Callable
@@ -20,7 +21,7 @@ from nicegui.testing.user_simulation import user_simulation
 from sqlalchemy import select
 
 from coir import auditoria
-from coir.config import VERSAO
+from coir.config import VAR_DADOS, VERSAO
 from coir.db.modelos import Operacao
 from coir.db.sessao import conectar
 from coir.domain.fiscal import Apuracao, PosicaoAtivo, TipoAtivo, Visao
@@ -1147,6 +1148,87 @@ async def test_configuracoes_backup_restaurar_e_tema(
     assert [t.nome for t in estado.titulares()] == ["Antes"]
     assert len(list((tmp_path / "backups").glob("coir-*.db"))) == 2  # o de antes da restauração
     assert json.loads(configuracao_temporaria.read_text(encoding="utf-8"))["tema"] == "escuro"
+
+
+@pytest.mark.asyncio
+async def test_configuracoes_avisa_que_a_variavel_aponta_para_outra_pasta(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """COIR_DADOS vale mais que a pasta escolhida: na próxima abertura o COIR usa a da variável."""
+    em_uso, da_variavel = tmp_path / "em-uso", tmp_path / "da-variavel"
+    em_uso.mkdir()
+    monkeypatch.setenv(VAR_DADOS, str(da_variavel))
+    estado = _estado(em_uso / "coir.db")
+    estado.preparar(AGORA)
+    async with user_simulation(lambda: montar(estado)) as user:
+        await user.open("/configuracoes")
+        await user.should_see(marker="variavel-diferente")
+        await user.should_see(f"Em uso agora: {em_uso}")
+        await user.should_see(f"Na próxima abertura: {da_variavel}")
+        await user.should_see("na próxima abertura, o COIR vai usar outra pasta")
+        await user.should_see("procure por “variáveis de ambiente”")
+        await user.should_not_see(marker="variavel-igual")
+    assert os.environ[VAR_DADOS] == str(da_variavel)  # o COIR só avisa
+    assert not da_variavel.exists()
+
+
+@pytest.mark.asyncio
+async def test_configuracoes_com_a_variavel_na_pasta_em_uso_mostra_so_uma_linha(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv(VAR_DADOS, f"{tmp_path}{os.sep}")  # a barra no fim não faz diferença
+    estado = _estado(tmp_path / "coir.db")
+    estado.preparar(AGORA)
+    async with user_simulation(lambda: montar(estado)) as user:
+        await user.open("/configuracoes")
+        await user.should_see(marker="variavel-igual")
+        await user.should_see("só vale até fechar o programa")
+        await user.should_not_see(marker="variavel-diferente")
+
+
+@pytest.mark.parametrize("valor", [None, "  "])
+@pytest.mark.asyncio
+async def test_configuracoes_e_assistente_sem_a_variavel_nao_mostram_aviso(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, valor: str | None
+) -> None:
+    if valor is None:
+        monkeypatch.delenv(VAR_DADOS, raising=False)
+    else:
+        monkeypatch.setenv(VAR_DADOS, valor)
+    estado = _estado(tmp_path / "coir.db")
+    estado.preparar(AGORA)
+    async with user_simulation(lambda: montar(estado)) as user:
+        for rota, texto in (("/configuracoes", "Trocar a pasta"), ("/inicio", "Continuar")):
+            await user.open(rota)
+            await user.should_see(texto)
+            await user.should_not_see(marker="variavel-igual")
+            await user.should_not_see(marker="variavel-diferente")
+            await user.should_not_see(VAR_DADOS)
+
+
+@pytest.mark.asyncio
+async def test_assistente_troca_a_pasta_e_o_aviso_da_variavel_acompanha(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Antes da troca, a linha de que ela só vale até fechar; ao voltar ao passo, o aviso com as
+    duas pastas."""
+    inicial, nova = tmp_path / "inicial", tmp_path / "nova"
+    monkeypatch.setenv(VAR_DADOS, str(inicial))
+    ja_usada = _estado(nova / "coir.db")  # com titular, o passo 2 tem o botão Voltar
+    nova.mkdir()
+    ja_usada.preparar(AGORA)
+    adicionar_titular(ja_usada.banco, cpf_de_teste(), "Titular")
+    estado = _estado(inicial / "coir.db")
+    async with user_simulation(lambda: montar(estado)) as user:
+        await user.open("/inicio")
+        await user.should_see(marker="variavel-igual")
+        user.find(marker="pasta-dados").clear().type(str(nova))
+        user.find(marker="continuar-pasta").click()
+        await user.should_see("Titular já cadastrado")
+        assert estado.dados == nova
+        await user.should_not_see(marker="variavel-igual")  # o passo 1 já está refeito
+        await user.should_see(f"Em uso agora: {nova}")
+        await user.should_see(f"Na próxima abertura: {inicial}")
 
 
 @pytest.mark.asyncio
