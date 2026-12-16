@@ -35,7 +35,14 @@ from coir.domain.referencias import TrocaTicker
 from coir.erros import BancoError, ImportacaoError, ReferenciaError
 from coir.parsing.extrair import ResultadoExtracao, extrair_textos
 from coir.parsing.normalizar import classes_das_series, operacoes
-from coir.servicos.importacao import aplicar_tabelas, importar_arquivos, importar_pasta
+from coir.servicos import lote
+from coir.servicos.importacao import (
+    RelatorioImportacao,
+    aplicar_tabelas,
+    arquivos_da_pasta,
+    importar_arquivos,
+    importar_lista,
+)
 from tests.apoio import cpf_de_teste
 
 FIXTURES = Path(__file__).parents[2] / "fixtures" / "notas"
@@ -580,6 +587,14 @@ def test_serie_aberta_num_lote_resolve_exercicio_no_seguinte(
     assert (ex.papel, ex.ativo_objeto) == ("BBAS3", "BBASN380")
 
 
+def _importar_pasta(banco: Path, pasta: Path, agora: datetime) -> RelatorioImportacao:
+    previos = RelatorioImportacao()
+    arquivos = arquivos_da_pasta(pasta, previos, ".txt")
+    rel = importar_lista(banco, arquivos, REFS, agora, extrator=extrator_txt)
+    rel.avisos = previos.avisos + rel.avisos
+    return rel
+
+
 def test_importar_pasta_faz_backup_e_avisa_outros_arquivos(tmp_path: Path) -> None:
     banco = tmp_path / "dados" / "coir.db"
     migrar(banco, AGORA)
@@ -588,17 +603,17 @@ def test_importar_pasta_faz_backup_e_avisa_outros_arquivos(tmp_path: Path) -> No
     pasta = tmp_path / "notas"
     _copiar(pasta, "rico_2015_11_bovespa")
     (pasta / "leia-me.pdf.bak").write_text("x", encoding="utf-8")
-    rel = importar_pasta(banco, pasta, REFS, AGORA, extrator=extrator_txt, sufixo=".txt")
+    rel = _importar_pasta(banco, pasta, AGORA)
     assert rel.notas_gravadas == 1
     assert rel.avisos == ["ignorado (não é PDF de nota): leia-me.pdf.bak"]
     backups = banco.parent / "backups"
     assert len(list(backups.glob("coir-*.db"))) == 1
     # reimportar sem nada novo não gera backup (não gira os backups úteis)
     depois = datetime(2026, 10, 15, 9, 0, 0)
-    importar_pasta(banco, pasta, REFS, depois, extrator=extrator_txt, sufixo=".txt")
+    _importar_pasta(banco, pasta, depois)
     assert len(list(backups.glob("coir-*.db"))) == 1
     with pytest.raises(ImportacaoError, match="não encontrada"):
-        importar_pasta(banco, tmp_path / "nada", REFS, AGORA)
+        lote.ler_pasta(banco, tmp_path / "nada", REFS, AGORA)
 
 
 def test_importar_pasta_faz_backup_antes_de_regravar_operacoes(
@@ -614,7 +629,7 @@ def test_importar_pasta_faz_backup_antes_de_regravar_operacoes(
         repo.adicionar_titular(s, cpf_de_teste(), "Titular de Teste")
     pasta = tmp_path / "notas"
     _copiar(pasta, "rico_2015_11_bovespa")
-    importar_pasta(banco, pasta, REFS, AGORA, extrator=extrator_txt, sufixo=".txt")
+    _importar_pasta(banco, pasta, AGORA)
     real = imp._desatualizadas  # pyright: ignore[reportPrivateUsage]
     chamadas: list[int] = []
 
@@ -624,7 +639,7 @@ def test_importar_pasta_faz_backup_antes_de_regravar_operacoes(
 
     monkeypatch.setattr(imp, "_desatualizadas", simulada)
     depois = datetime(2026, 10, 15, 9, 0, 0)
-    importar_pasta(banco, pasta, REFS, depois, extrator=extrator_txt, sufixo=".txt")
+    _importar_pasta(banco, pasta, depois)
     assert len(list((banco.parent / "backups").glob("coir-*.db"))) == 2
 
 

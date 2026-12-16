@@ -34,6 +34,9 @@ Depois de conferir que tudo abriu bem, a pasta do programa antigo pode ser apaga
 
 ## Voltar um backup
 
+Para voltar atrás só na última importação, use o botão **Desfazer esta importação** da tela
+[Importar](telas/importar.md), enquanto ele aparecer.
+
 Em **Configurações › Backups**, escolha o backup e clique em restaurar. O COIR guarda uma cópia do
 banco atual antes de restaurar. Use isso se algo der errado depois de uma importação ou de uma
 atualização.

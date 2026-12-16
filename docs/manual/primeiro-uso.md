@@ -11,8 +11,8 @@
 2. **Pasta de dados**: o assistente pergunta onde ficam os seus dados (banco, backups, relatórios
    e, por padrão, as notas em PDF). Escolha uma pasta fora da pasta do programa, por exemplo
    `Documentos\COIR-dados`. Ela fica registrada em `%APPDATA%\COIR\config.json`.
-3. **Titular**: informe CPF e nome de quem é dono das notas. As notas também criam o titular pelo
-   CPF impresso.
+3. **Titular**: informe CPF e nome de quem é dono das notas. Se depois entrar
+   uma nota com outro CPF, o COIR pergunta antes de criar esse titular.
 4. **Notas**: importe os PDFs das notas de corretagem (de preferência todo o histórico, desde a
    primeira compra). Cada nota é conferida; centavos de arredondamento viram a linha "Ajuste de arredondamento", e as que não fecharem aparecem com o motivo.
 5. **Planilhas da B3** (opcional, recomendado): em Importar › Planilhas da B3, a movimentação da

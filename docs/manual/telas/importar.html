@@ -58,13 +58,29 @@ footer{max-width:980px;margin:0 auto;padding:0 20px 40px;font-size:14px;color:#6
 <li><strong>Planilhas da B3 (xlsx)</strong>: as planilhas da Área do Investidor (movimentação, negociação, posição/consolidado mensal). A movimentação traz os proventos e os eventos; o consolidado serve à conciliação com a B3.</li>
 </ul>
 
-<p>O titular sai do CPF impresso na nota; se ele não existir, é criado (confira o nome em Cadastros).</p>
+<p><strong>Importar a pasta:</strong> o botão não importa na hora. Primeiro o COIR mostra o caminho completo da pasta, quantos arquivos são novos e quantos já foram importados. Confira se a pasta é a certa e clique em <strong>Importar</strong>, em <strong>Trocar a pasta</strong> ou em <strong>Cancelar</strong>. Se não houver nada novo, ele só avisa. Com <strong>Reprocessar notas já importadas</strong> marcado, ele diz quantos arquivos serão lidos de novo. Na aba das planilhas da B3, a pergunta mostra também o titular escolhido no topo da janela, porque a planilha não traz o CPF.</p>
+
+<p><strong>Titular novo:</strong> o titular sai do CPF impresso na nota. Se esse CPF não estiver cadastrado, o COIR lê as notas, não grava nada e pergunta, mostrando o nome, parte do CPF e quantas notas são dele:</p>
+
+<ul>
+<li><strong>Criar o titular e importar as notas dele</strong>: depois, confira o nome em Cadastros.</li>
+<li><strong>Deixar as notas dele de fora</strong>: as outras notas entram normalmente. Se os mesmos arquivos forem importados de novo, o COIR pergunta outra vez.</li>
+<li><strong>Cancelar a importação</strong>: nada é gravado, nem as notas dos outros titulares.</li>
+</ul>
+
+<p>Isso vale para a pasta e para os PDFs escolhidos ou arrastados. No primeiro uso, sem nenhum titular cadastrado e com notas de uma pessoa só, o COIR cria o titular sem perguntar.</p>
+
+<p><strong>Desfazer esta importação:</strong> depois de importar notas ou planilhas, uma faixa na tela diz o que entrou e traz o botão <strong>Desfazer esta importação</strong>. Ele pede confirmação e volta o banco a como estava antes: saem as notas, o titular criado e os eventos lançados sozinhos por causa dessa importação. Só o banco muda: os PDFs e as planilhas continuam na pasta, e tudo entra outra vez se você importar a pasta de novo. Por isso, se a pasta estava errada, troque a pasta antes de importar outra vez.</p>
+
+<p>O botão vale para a última importação e some quando você grava qualquer outra coisa (um evento, um pagamento, um titular), para não apagar o que veio depois, e quando você fecha o COIR. Nesses casos, use o backup feito antes da importação, em <a href="configuracoes.html">Configurações</a>, sabendo que tudo o que foi gravado depois dele se perde.</p>
 
 <p><strong>Corretora que o COIR ainda não conhece:</strong> ele tenta ler a nota pelos layouts padrão. Se os totais fecharem, a nota entra com um aviso para você conferir as operações (se algo estiver errado, mande a nota pela tela <a href="suporte.html">Suporte</a>); se não fecharem, ela é recusada com o motivo, e nada dela é gravado.</p>
 
 <p><strong>Nome de pregão que vale para dois códigos:</strong> a nota traz o nome do ativo, não o código, e às vezes o mesmo nome valia para dois códigos na data (dois BDR da mesma companhia, por exemplo). O COIR não escolhe no palpite. Se a planilha de negociação da B3 do período já estiver importada, ele acha o código pelo negócio (mesmo dia, compra ou venda, quantidade e preço). Se não, a nota é recusada e a tela pergunta <strong>Qual é o código do ativo?</strong>: confira no extrato da corretora ou na Área do Investidor, marque o código e clique em <strong>Gravar a escolha e importar de novo</strong>. A escolha fica guardada para as notas dessa conta naquele pregão (os dois códigos podem ter sido negociados em dias diferentes, por isso a pergunta vem uma vez por dia). Nota já gravada fica com o código com que entrou; se mais tarde a planilha da B3 mostrar outro código, vale a planilha.</p>
 
 <p>Depois de importar notas, os desdobramentos, grupamentos e bonificações com custo publicado das ações em carteira entram sozinhos, e um aviso diz quantos; veja a tela <a href="eventos.html">Eventos</a>.</p>
+
+<p><strong>Pela linha de comando:</strong> <code>coir importar</code> pergunta antes de criar um titular novo. Com <code>--titular-novo criar</code> ele cria sem perguntar, e com <code>--titular-novo recusar</code> deixa essas notas de fora. Num script, sem essa opção, as notas do titular novo ficam de fora e o comando termina com o código 1.</p>
 
 <p><a href="../">Voltar ao índice do manual</a></p>
 

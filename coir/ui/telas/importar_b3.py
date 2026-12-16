@@ -7,10 +7,10 @@ from pathlib import Path
 from nicegui import events, run, ui
 
 from coir.erros import CoirError
-from coir.servicos.b3 import RelatorioB3, importar_planilhas
+from coir.servicos.b3 import RelatorioB3, conferir_planilhas, importar_planilhas
 from coir.servicos.estado import Estado
 from coir.servicos.importacao import copiar_para_pasta
-from coir.ui import clique, ocupado, pastas
+from coir.ui import clique, ocupado, pastas, perguntas_importacao
 
 TIPOS = {"movimentacao": "movimentação", "negociacao": "negociação", "posicao": "posição"}
 
@@ -56,8 +56,14 @@ def area(estado: Estado, ao_mudar: Callable[[], object]) -> None:
         finally:
             lote["ativo"] = False
         estado.invalidar()
+        if rel.novas:
+            linhas = "linha nova" if rel.novas == 1 else "linhas novas"
+            await run.io_bound(
+                estado.importou, rel.backup, "planilhas", f"{rel.novas} {linhas} das planilhas"
+            )
         ao_mudar()
         mostrar(rel)
+        mostrar_desfazer()
 
     @clique.longo
     async def ao_enviar(e: events.MultiUploadEventArguments) -> None:
@@ -70,6 +76,26 @@ def area(estado: Estado, ao_mudar: Callable[[], object]) -> None:
             ui.notify(str(erro), type="negative")
             return
         await importar(copias or [])
+
+    @clique.unico
+    async def importar_pasta() -> None:
+        """Nunca importa direto: mostra qual é a pasta, o que há de novo nela e o titular (as
+        planilhas não trazem o CPF: entram no que está escolhido no topo)."""
+        dono = next((t.nome for t in estado.titulares() if t.id == estado.titular), None)
+        if dono is None:
+            ui.notify("Cadastre ou escolha o titular primeiro.", type="warning")
+            return
+        arquivos = _planilhas(pasta_b3)
+        try:
+            with ocupado.processando("Conferindo a pasta das planilhas"):
+                conferencia = await run.io_bound(conferir_planilhas, estado.banco, arquivos)
+        except CoirError as erro:
+            ui.notify(str(erro), type="negative", multi_line=True)
+            return
+        perguntas_importacao.confirmar_pasta(
+            pasta_b3, conferencia, lambda: importar(arquivos), trocar_pasta, planilhas=True,
+            destino=f"Titular: {dono} (o escolhido no topo; a planilha não traz o CPF)",
+        )  # fmt: skip
 
     with ui.column().classes("coir-folha w-full gap-3"):
         ui.label(
@@ -93,10 +119,17 @@ def area(estado: Estado, ao_mudar: Callable[[], object]) -> None:
             ui.button(
                 f"Importar a pasta da B3 ({qtd} planilhas)",
                 icon="folder_open",
-                on_click=lambda: importar(_planilhas(pasta_b3)),
+                on_click=importar_pasta,
             ).props("outline").mark("importar-pasta-b3")
-        pastas.seletor(estado, "pasta_b3", "Pasta das planilhas", pasta_b3,
-                       ui.navigate.reload)  # fmt: skip
+        trocar_pasta = pastas.seletor(estado, "pasta_b3", "Pasta das planilhas", pasta_b3,
+                                      ui.navigate.reload)  # fmt: skip
+
+    def desfez() -> None:
+        if not resultado.is_deleted:
+            resultado.clear()
+        ao_mudar()
+
+    mostrar_desfazer = perguntas_importacao.faixa_desfazer(estado, "planilhas", pasta_b3, desfez)
     resultado = ui.column().classes("w-full gap-0")
 
     def mostrar(rel: RelatorioB3) -> None:

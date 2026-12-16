@@ -97,8 +97,8 @@ def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
                         "Titular já cadastrado: " + ", ".join(t.nome for t in titulares)
                     ).classes("text-base")
                     ui.label(
-                        "Outros titulares entram em Cadastros (ou sozinhos, pelo CPF impresso "
-                        "na nota)."
+                        "Outros titulares entram em Cadastros ou na importação, pelo CPF impresso "
+                        "na nota, quando você confirmar."
                     ).classes("coir-subtitulo text-sm")
                     with ui.stepper_navigation():
                         ui.button("Voltar", on_click=passos.previous).props("flat")
