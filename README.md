@@ -73,7 +73,7 @@ Regras fiscais: [`docs/regras-fiscais.md`](docs/regras-fiscais.md) e
 ### Linha de comando
 
 ```bash
-uv run coir titular adicionar <CPF> --nome "Nome" # titular (as notas também o criam)
+uv run coir titular adicionar <CPF> --nome "Nome" # titular (a nota de CPF novo pergunta se cria)
 uv run coir importar                              # notas em PDF da pasta de dados
 uv run coir apurar 2025-03                        # mês com a memória de cálculo
 uv run coir carteira 2025-12-31                   # posições e PM fiscal

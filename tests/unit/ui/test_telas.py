@@ -15,6 +15,7 @@ import pytest
 from nicegui import app, run, ui
 from nicegui import helpers as nicegui_helpers
 from nicegui.elements.upload_files import SmallFileUpload
+from nicegui.testing.user import User
 from nicegui.testing.user_simulation import user_simulation
 from sqlalchemy import select
 
@@ -45,6 +46,13 @@ def _estado(banco: Path) -> Estado:
     estado.agora = lambda: AGORA
     estado.extrator = extrator(cpf_de_teste())
     return estado
+
+
+async def _importar_a_pasta(user: User) -> None:
+    """O botão da pasta e a confirmação (nunca importa direto)."""
+    user.find(marker="importar-pasta").click()
+    await user.should_see(marker="confirmar-importar", retries=ESPERA)
+    user.find(marker="confirmar-importar").click()
 
 
 @pytest.fixture(scope="module")
@@ -126,7 +134,7 @@ async def test_importar_a_pasta_das_notas(tmp_path: Path) -> None:
     (estado.pasta_notas / f"{origem.stem}.pdf").write_bytes(origem.read_bytes())
     async with user_simulation(lambda: montar(estado)) as user:
         await user.open("/importar")
-        user.find(marker="importar-pasta").click()
+        await _importar_a_pasta(user)
         await user.should_see("notas gravadas", retries=ESPERA)
         await user.should_see("gravado")
     assert listar(estado.banco, None, None)
@@ -156,13 +164,13 @@ async def test_reprocessar_notas_ja_importadas_pela_tela(tmp_path: Path) -> None
     estado.extrator = errado
     async with user_simulation(lambda: montar(estado)) as user:
         await user.open("/importar")
-        user.find(marker="importar-pasta").click()
+        await _importar_a_pasta(user)
         await user.should_see("notas gravadas", retries=ESPERA)
         estado.extrator = certo
         [opcao] = user.find(marker="reprocessar").elements
         assert isinstance(opcao, ui.checkbox)
         opcao.set_value(True)
-        user.find(marker="importar-pasta").click()
+        await _importar_a_pasta(user)
         await user.should_see("notas substituídas", retries=ESPERA)
         [gravada] = listar(estado.banco, None, None)
         estado.ano = gravada.data.year
@@ -202,7 +210,7 @@ async def test_importar_pergunta_o_codigo_do_nome_em_duvida_e_importa_de_novo(
     estado.extrator = em_duvida
     async with user_simulation(lambda: montar(estado)) as user:
         await user.open("/importar")
-        user.find(marker="importar-pasta").click()
+        await _importar_a_pasta(user)
         await user.should_see("Qual é o código do ativo?", retries=ESPERA)
         await user.should_see("EMPRESA Y DR1")
         [origem_data] = {n.data_pregao for n in em_duvida(origem).notas}

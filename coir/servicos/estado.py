@@ -45,6 +45,7 @@ from coir.servicos import (
     declaracao,
     derivativos,
     eventos,
+    manutencao,
     nota_manual,
     notas,
     operacoes,
@@ -133,6 +134,7 @@ class Estado:
         self.versao_nova: VersaoRemota | None = None  # última verificação do programa
         self.versao_verificada = False
         self.darf_escolhida: tuple[int, int] | None = None  # o Painel abre a DARF desta competência
+        self.importacao: manutencao.ImportacaoFeita | None = None  # a última, para desfazer
         self._cache: dict[tuple[object, ...], object] = {}
         self._geracao = 0  # muda a cada invalidar(): cálculo de antes não fica guardado
         self._trava = Lock()
@@ -194,6 +196,7 @@ class Estado:
             salvar(pasta)
             self.banco = banco
             self.titular = self.ano = None
+            self.importacao = None  # o backup dela é da outra pasta
             self.recarregar_referencias()
         self.preparar(agora)
 
@@ -593,6 +596,18 @@ class Estado:
             with conectar(self.banco) as fabrica, fabrica() as s:
                 cpfs = [t.cpf for t in repo.titulares(s)]
         return [*self.senhas_informadas, *senhas_do_cpf(cpfs)]
+
+    def importou(self, backup: Path | None, origem: str, texto: str) -> None:
+        """Guarda a importação recém-terminada (com os eventos dela) para o botão Desfazer."""
+        self.importacao = manutencao.importacao_feita(
+            self.banco, backup, origem, texto, self.agora()
+        )
+
+    def desfazer_importacao(self, feita: manutencao.ImportacaoFeita) -> None:
+        manutencao.desfazer_importacao(self.banco, feita, self.agora())
+        self.importacao = None
+        self.invalidar()
+        self.escolher_padrao(self.agora().date())
 
     def propostas(self) -> list[eventos.Proposta]:
         """Eventos sugeridos pela movimentação da B3 e pelo pacote público (tela 7); recalcula

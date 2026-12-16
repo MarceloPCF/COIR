@@ -10,6 +10,14 @@ O formato deste arquivo segue o [Keep a Changelog](https://keepachangelog.com/pt
 
 ## [Não lançado]
 
+### Adicionado
+- **Desfazer a importação**: depois de importar notas ou planilhas da B3, a tela Importar mostra o que entrou e o botão **Desfazer esta importação**. Com a sua confirmação, o banco volta a como estava antes: saem as notas, o titular criado e os eventos lançados sozinhos por causa dela. Os PDFs e as planilhas continuam na pasta. O botão some quando algo mais é gravado depois, para não apagar o que veio em seguida; nesse caso, o backup continua em Configurações.
+
+### Alterado
+- **Importar a pasta pede confirmação**: antes de importar, o COIR mostra o caminho completo da pasta, quantos arquivos são novos e quantos já foram importados, com os botões **Importar**, **Trocar a pasta** e **Cancelar**. Se não houver nada novo, ele avisa em vez de importar. Vale para as notas e para as planilhas da B3.
+- **Titular novo só entra com a sua confirmação**: antes, uma nota com CPF não cadastrado criava o titular sozinha. Agora o COIR mostra o nome, parte do CPF e quantas notas são dele, e pergunta se deve criar o titular ou deixar essas notas de fora. Também vale para PDFs escolhidos ou arrastados. No primeiro uso, com notas de uma pessoa só, nada muda.
+- **Linha de comando**: `coir importar` pergunta antes de criar um titular. **Quem usa o comando em script precisa agir**: sem a opção `--titular-novo criar`, as notas de CPF não cadastrado ficam de fora e o comando termina com o código 1. Com `--titular-novo recusar`, elas ficam de fora e isso não conta como erro.
+
 ### Corrigido
 - **Aviso da compra a termo**: a compra a termo que vence no ano seguinte gerava um aviso na Apuração mesmo sem nada a conferir. As ações entram na carteira no vencimento, pelo preço a termo, e isso é o normal do contrato: não precisa de outra nota nem de aviso. Agora a compra a termo só avisa quando houve venda à vista do mesmo ativo antes do vencimento, ou quando a movimentação da B3 importada cobre todo o contrato e não mostra a liquidação. A venda a termo sem a movimentação da B3 continua avisando, porque quem pode antecipar a liquidação é o comprador.
 - **Um aviso por contrato a termo**: a ordem executada em vários negócios da mesma nota repetia o aviso, um para cada negócio. Agora sai um aviso só, com a soma das ações e, quando ele mostra o resultado em jogo, com a soma dos resultados no mês que o aviso cita (antes, a parte já liquidada em outro mês entrava na soma). Nenhum cálculo muda: as datas, o preço médio, o ganho e a DARF são os mesmos.

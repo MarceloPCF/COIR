@@ -1,5 +1,8 @@
 """Comandos de importação: notas, eventos e planilhas da B3."""
 
+import sys
+from collections.abc import Sequence
+from enum import StrEnum
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -8,8 +11,41 @@ import typer
 from coir.config import dados_dir
 
 if TYPE_CHECKING:
-    pass
+    from coir.servicos.lote import LoteLido, TitularNovo
 from coir.cli.comum import ARQUIVO_EVENTOS, OpcaoBanco, _agora, _banco, _refs, app
+
+
+class TitularNovoOpcao(StrEnum):
+    PERGUNTAR = "perguntar"
+    CRIAR = "criar"
+    RECUSAR = "recusar"
+
+
+def _sim(pergunta: str) -> bool:
+    """Só "s" ou "sim" confirma; Enter vale não."""
+    resposta = typer.prompt(f"{pergunta} [s/N]", default="n", show_default=False)
+    return str(resposta).strip().lower() in ("s", "sim")
+
+
+def _recusados(lote: "LoteLido", opcao: TitularNovoOpcao | None) -> Sequence["TitularNovo"]:
+    """Quem a importação não deve criar. Sem a opção: pergunta no terminal; num script (entrada que
+    não é terminal) nunca espera resposta e recusa."""
+    if not lote.perguntar or opcao is TitularNovoOpcao.CRIAR:
+        return ()
+    if opcao is None:
+        terminal = sys.stdin.isatty()
+        opcao = TitularNovoOpcao.PERGUNTAR if terminal else TitularNovoOpcao.RECUSAR
+    recusados: list[TitularNovo] = []
+    for t in lote.novos:
+        quem = (f"{t.nome or 'sem nome na nota'}, CPF {t.cpf}: {t.notas} nota(s) em "
+                f"{t.arquivos} arquivo(s)")  # fmt: skip
+        if opcao is TitularNovoOpcao.PERGUNTAR and _sim(
+            f"Titular não cadastrado: {quem}. Criar e importar as notas dele?"
+        ):
+            continue
+        recusados.append(t)
+        print(f"Titular não cadastrado, notas deixadas de fora: {quem}")
+    return recusados
 
 
 @app.command("importar")
@@ -35,19 +71,28 @@ def importar(
         help="Relê também as notas já importadas: a releitura vale sobre o que está gravado. "
         "Faz backup antes; nota que a releitura não confirma continua gravada.",
     ),
+    titular_novo: TitularNovoOpcao | None = typer.Option(
+        None,
+        "--titular-novo",
+        help="Nota de CPF que não está cadastrado: criar o titular, recusar (deixa essas notas de "
+        "fora) ou perguntar. Sem a opção, pergunta no terminal e, num script, recusa e sai com "
+        "código 1. Banco sem titular e notas de um CPF só: cria sem perguntar.",
+    ),
 ) -> None:
     """Importa as notas da pasta para o banco, numa transação e sem duplicar.
 
-    Sai com código 1 se alguma nota for rejeitada sem estar no CSV de divergências conhecidas.
+    Sai com código 1 se alguma nota for rejeitada sem estar no CSV de divergências conhecidas, ou
+    se ficarem de fora notas de titular não cadastrado sem --titular-novo recusar.
     """
     from coir.gabarito.comparar import carregar_explicacoes
-    from coir.servicos.importacao import importar_pasta
+    from coir.servicos import lote as servico
 
     dados = dados_dir(exigir=True)
-    rel = importar_pasta(
-        _banco(banco), pasta or dados / "_notas-corretagens", _refs(), _agora(),
-        titular, senhas=senha or (), reprocessar=reprocessar,
-    )  # fmt: skip
+    caminho, refs, agora = _banco(banco), _refs(), _agora()
+    lote = servico.ler_pasta(caminho, pasta or dados / "_notas-corretagens", refs, agora, titular,
+                             senhas=senha or (), reprocessar=reprocessar)  # fmt: skip
+    recusados = _recusados(lote, titular_novo)
+    rel = servico.importar(caminho, lote, refs, agora, recusados)
     print(
         f"Arquivos lidos: {len(rel.arquivos_lidos)}; já importados: {len(rel.arquivos_ignorados)}"
     )
@@ -68,7 +113,10 @@ def importar(
         print(f"  rejeitada{marca}: {r.arquivo} p. {list(r.paginas)}: {r.motivo}")
     for aviso in rel.avisos:
         print(f"  aviso: {aviso}")
-    if novas:
+    if recusados:
+        print(f"Notas deixadas de fora: {rel.notas_fora} (para criar o titular: coir importar "
+              "--titular-novo criar)")  # fmt: skip
+    if novas or (recusados and titular_novo is None and not sys.stdin.isatty()):
         raise typer.Exit(1)
 
 

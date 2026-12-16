@@ -25,6 +25,8 @@ from coir.db.sessao import conectar, fazer_backup, migrar
 from coir.domain.b3 import TipoPlanilha
 from coir.erros import ImportacaoError
 from coir.importers import b3
+from coir.servicos.importacao import sha256_do_arquivo
+from coir.servicos.lote import Conferencia
 
 log = logging.getLogger(__name__)
 PASTA_B3 = "_relatorios-b3"  # padrão das planilhas da B3 dentro da pasta de dados
@@ -42,6 +44,7 @@ class ResultadoPlanilha:
 @dataclass
 class RelatorioB3:
     arquivos: list[ResultadoPlanilha] = field(default_factory=list[ResultadoPlanilha])
+    backup: Path | None = None  # o feito logo antes de gravar (None: nenhum arquivo novo)
 
     @property
     def novas(self) -> int:
@@ -63,13 +66,16 @@ def importar_planilhas(
     banco: Path, arquivos: Sequence[Path], titular: int, agora: datetime,
     progresso: Callable[[int, int, str], None] | None = None,
 ) -> RelatorioB3:  # fmt: skip
-    """Importa as planilhas numa transação; arquivo já importado (mesmo SHA-256) é ignorado."""
+    """Importa as planilhas numa transação; arquivo já importado (mesmo SHA-256) é ignorado. Backup
+    antes de gravar só quando há planilha nova: reimportar sem mudança não gira os backups."""
     migrar(banco, agora)
-    fazer_backup(banco, agora)
-    rel = RelatorioB3()
-    with conectar(banco) as fabrica, fabrica.begin() as s:
+    with conectar(banco) as fabrica, fabrica() as s:
         if s.get(Titular, titular) is None:
             raise ImportacaoError(f"titular {titular} não cadastrado")
+    rel = RelatorioB3()
+    if conferir_planilhas(banco, arquivos).novos:
+        rel.backup = fazer_backup(banco, agora)
+    with conectar(banco) as fabrica, fabrica.begin() as s:
         for feitos, caminho in enumerate(arquivos):
             if progresso is not None:
                 progresso(feitos, len(arquivos), caminho.name)
@@ -80,6 +86,30 @@ def importar_planilhas(
             progresso(len(arquivos), len(arquivos), "")
     log.info("planilhas B3: %d arquivo(s), %d linha(s) nova(s)", len(arquivos), rel.novas)
     return rel
+
+
+def _importadas(banco: Path) -> set[str]:
+    if not banco.is_file():
+        return set()
+    with conectar(banco) as fabrica, fabrica() as s:
+        return set(s.scalars(select(ArquivoB3.sha256)))
+
+
+def conferir_planilhas(banco: Path, arquivos: Sequence[Path]) -> Conferencia:
+    """Quantas das planilhas são novas e quantas já foram importadas; xlsx que não é da B3 não é
+    registrado na importação, e por isso sai contado à parte."""
+    importadas = _importadas(banco)
+    novos = estranhos = 0
+    for caminho in arquivos:
+        if sha256_do_arquivo(caminho) in importadas:
+            continue
+        try:
+            b3.tipo(caminho)
+        except ImportacaoError:
+            estranhos += 1
+        else:
+            novos += 1
+    return Conferencia(novos, len(arquivos) - novos - estranhos, estranhos=estranhos)
 
 
 def _importar(s: Session, caminho: Path, titular: int, agora: datetime) -> ResultadoPlanilha:

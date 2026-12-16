@@ -239,7 +239,7 @@ O que cada norma diz (vigência, artigos, pontos em aberto) está na base normat
 </tr>
 <tr>
   <td>IN RFB 1.585/2015</td>
-  <td>189</td>
+  <td>190</td>
   <td><a href="https://github.com/MarceloPCF/COIR/blob/main/docs/normas/in-rfb-1585-2015.md">in-rfb-1585-2015.md</a></td>
 </tr>
 <tr>
@@ -1463,6 +1463,7 @@ B3 nem é endossado por ela.</li>
 <li><code>tests/fiscal_cases/test_soma_limite_isencao.py</code> — test<em>mes</em>so<em>de</em>day<em>trade</em>acima<em>do</em>limite<em>nao</em>avisa: …19,50 / 20,00, venda 25.000,00, ganho 625,00; imposto 20% = 125,00; IRRF de 1% sobre o ganho = 6,25 (IN RFB 1.585/2015 art. 65 §§8º e 11); DARF 118,75. A soma passa do limite, mas não há ganho comum que pudesse ser…</li>
 <li><code>tests/fiscal_cases/test_tarifa_transferencia.py</code> — módulo: …trade; a página de tarifas da B3 dá 0,0026% sobre o valor de cada operação, de compra e de venda; - IN RFB 1.585/2015 art. 56 §3º: dedução dos custos necessários à realização das operações (a TTA nasce de cada…</li>
 <li><code>tests/fiscal_cases/test_termo_liquidacao_antecipada.py</code> — módulo: …do COIR, casos TA-1 a TA-3). - A alienação a termo se dá "no vencimento ou liquidação antecipada" (IN RFB 1.585/2015 art. 59 §2º IV); na compra a termo, o custo é o preço a termo e a data de aquisição é a da…</li>
+<li><code>tests/fiscal_cases/test_termo_liquidacao_antecipada.py</code> — test<em>ta</em>4a<em>com</em>parte<em>antecipada</em>na<em>b3</em>o<em>aviso</em>forte<em>so</em>soma<em>o</em>mes<em>que</em>cita: …6.208,00 = 792,00. Março: 10.500,00 - 9.312,00 = 1.188,00, o valor do aviso, que só fala de 03/2026 (IN RFB 1.585/2015 art. 62 I). As duas partes têm a mesma operação de origem.</li>
 <li><code>tests/fiscal_cases/test_termo_liquidacao_antecipada.py</code> — test<em>ta</em>4a<em>contrato</em>em<em>dois</em>negocios<em>tem</em>um<em>aviso</em>forte<em>com</em>o<em>resultado</em>somado: …de 500 a 35,00 = 17.500,00. Resultado de 1.960,00 em 03/2026, IR 294,00. Um aviso só, com a soma (IN RFB 1.585/2015 art. 62 I).</li>
 <li><code>tests/fiscal_cases/test_termo_liquidacao_antecipada.py</code> — test<em>ta</em>4a<em>venda</em>a<em>descoberto</em>coberta<em>pelo</em>termo<em>sem</em>b3<em>fica</em>no<em>vencimento</em>com_aviso: …úteis: 10 a 12/02), e o aviso forte troca o do serviço, com o resultado em jogo e o mês provável (IN RFB 1.585/2015 art. 59 §2º IV e art. 62 I).</li>
 <li><code>tests/fiscal_cases/test_venda_a_termo.py</code> — módulo: …B7 do critério do COIR). - A alienação se dá na liquidação do contrato, no vencimento ou antecipada (IN RFB 1.585/2015 art. 59 §2º IV), e não no pregão da venda. - Ganho do vendedor descoberto: preço a termo - preço…</li>

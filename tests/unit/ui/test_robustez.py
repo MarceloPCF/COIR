@@ -494,6 +494,9 @@ async def test_pastas_com_arquivos_fora_do_padrao(
             await andamento.assentar()
             user.find(marker=botao).click()
             await andamento.assentar(0.5)
+            user.find(marker="confirmar-importar").click()
+            await andamento.assentar(0.5)
+            assert estado.banco.parent.joinpath("backups").is_dir()
     assert not registro.erros and not registro.avisos, str(registro)
 
 
