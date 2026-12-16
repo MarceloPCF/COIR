@@ -1,5 +1,5 @@
 """Termo liquidado antes do vencimento (parecer do especialista de 17/11/2026, casos TA-1 a TA-3;
-de 16/12/2026, TA-5).
+de 16/12/2026, TA-5 e TA-6).
 
 - A alienação a termo se dá "no vencimento ou liquidação antecipada" (IN RFB 1.585/2015 art. 59
   §2º IV); na compra a termo, o custo é o preço a termo e a data de aquisição é a da liquidação
@@ -15,7 +15,7 @@ Números conferidos à mão no parecer; sem IRRF; imposto truncado; DARF 6015.""
 
 from datetime import date
 
-from coir.domain.fiscal import Categoria, Grupo
+from coir.domain.fiscal import Categoria, Grupo, TipoEvento
 from coir.engine.movimentos import termos_em_aberto
 from coir.servicos.apuracao import _partes_do_termo  # pyright: ignore[reportPrivateUsage]
 from coir.servicos.termo import Contrato, LinhaLiquidacao, liquidacoes
@@ -176,6 +176,7 @@ def test_ta_5_preco_da_linha_da_b3_diz_qual_negocio_liquidou() -> None:
 
 
 AVISO_SEM_B3 = "Termo: houve venda à vista (aviso do serviço, sem a movimentação da B3)"
+SEM_B3 = {"sem_b3": True, "aviso": AVISO_SEM_B3}  # o que o serviço põe na operação
 
 
 def _ta_4a(venda: date, quantidade: int = 500, antes: int = 0) -> Livro:
@@ -186,7 +187,7 @@ def _ta_4a(venda: date, quantidade: int = 500, antes: int = 0) -> Livro:
     if antes:
         livro.nota(date(2026, 1, 2), livro.op("C", "AAAA3", antes, "30"))
     termo = livro.op("C", "AAAA3", 500, "31", mercado=TERMO, liquidacao=date(2026, 3, 6))
-    livro.nota(date(2026, 1, 5), termo.model_copy(update={"aviso": AVISO_SEM_B3}), custos="20")
+    livro.nota(date(2026, 1, 5), termo.model_copy(update=SEM_B3), custos="20")
     livro.nota(venda, livro.op("V", "AAAA3", quantidade, "35"))
     return livro
 
@@ -214,7 +215,7 @@ def test_ta_4a_contrato_em_dois_negocios_tem_um_aviso_forte_com_o_resultado_soma
     livro = Livro()
     negocios = [livro.op("C", "AAAA3", q, p, mercado=TERMO, liquidacao=date(2026, 3, 6))
                 for q, p in ((300, "31"), (200, "31.10"))]  # fmt: skip
-    livro.nota(date(2026, 1, 5), *(o.model_copy(update={"aviso": AVISO_SEM_B3}) for o in negocios),
+    livro.nota(date(2026, 1, 5), *(o.model_copy(update=SEM_B3) for o in negocios),
                custos="20")  # fmt: skip
     livro.nota(date(2026, 2, 9), livro.op("V", "AAAA3", 500, "35"))
     ap = livro.apurar(date(2026, 3, 31))
@@ -231,7 +232,7 @@ def test_ta_4a_com_parte_antecipada_na_b3_o_aviso_forte_so_soma_o_mes_que_cita()
     art. 62 I). As duas partes têm a mesma operação de origem."""
     livro = Livro()
     parte = livro.op("C", "AAAA3", 200, "31", mercado=TERMO, liquidacao=date(2026, 2, 12))
-    resto = parte.model_copy(update={"quantidade": D(300), "total": D(9300), "aviso": AVISO_SEM_B3,
+    resto = parte.model_copy(update={"quantidade": D(300), "total": D(9300), **SEM_B3,
                                      "liquidacao_termo": date(2026, 3, 6)})  # fmt: skip
     livro.nota(date(2026, 1, 5), parte, resto, custos="20")
     livro.nota(date(2026, 2, 9), livro.op("V", "AAAA3", 500, "35"))
@@ -255,3 +256,144 @@ def test_ta_4a_venda_com_acoes_em_custodia_fica_com_o_aviso_simples() -> None:
     não era necessária e fica o aviso do serviço (o PM da venda pode mudar)."""
     ap = _ta_4a(date(2026, 2, 9), antes=500).apurar(date(2026, 3, 31))
     assert [a for a in ap.avisos if a.startswith("Termo:")] == [AVISO_SEM_B3]
+
+
+def _ta_6(*partes: tuple[int, str], venda: date = date(2026, 2, 2),
+          vencimento: date = date(2026, 4, 13), marca: dict[str, object] | None = None,
+          ) -> Livro:  # fmt: skip
+    """TA-6: venda a descoberto de 500 AAAA3 a 35,00 em `venda` (17.500,00, sem custos) e, em
+    10/02/2026, compra a termo de 500 a 31,00, custos 20,00, prazo 60 dias (11/04 é sábado:
+    vencimento em 13/04/2026), sem a liquidação na B3."""
+    livro = Livro()
+    livro.nota(venda, livro.op("V", "AAAA3", 500, "35"))
+    negocios = [livro.op("C", "AAAA3", q, p, mercado=TERMO, liquidacao=vencimento)
+                for q, p in partes or ((500, "31"),)]  # fmt: skip
+    livro.nota(date(2026, 2, 10),
+               *(o.model_copy(update={"sem_b3": True} if marca is None else marca)
+                 for o in negocios), custos="20")  # fmt: skip
+    return livro
+
+
+def _do_termo(livro: Livro, ate: date = date(2026, 4, 30)) -> list[str]:
+    return [a for a in livro.apurar(ate).avisos if a.startswith("Termo:")]
+
+
+def test_ta_6a_compra_a_termo_que_fecha_posicao_ja_vendida_avisa_o_mes_do_resultado() -> None:
+    """A liquidação fecha a posição vendida antes do contrato e realiza o resultado na data dela
+    (IN RFB 1.585/2015 arts. 56 §§3º e 5º e 62): 17.500,00 - 15.520,00 = 1.980,00 em 04/2026, IR
+    297,00 (vence 29/05/2026). Liquidado em fevereiro, o mesmo resultado venceria em 31/03/2026.
+    Nada indica a antecipação: o aviso pede para conferir, sem mês provável."""
+    livro = _ta_6()
+    abril = categoria(livro.apurar(date(2026, 4, 30)), 2026, 4, Categoria.COMUM)
+    assert (abril.resultado, abril.imposto) == (D(1980), D("297.00"))
+    [aviso] = _do_termo(livro)
+    assert (
+        "AAAA3 já estava vendida (-500) no fim do pregão da compra a termo de 10/02/2026" in aviso
+    )
+    assert "o resultado de R$ 1.980,00 ficou em 04/2026" in aviso
+    assert "provavelmente" not in aviso
+
+
+def test_ta_6b_com_recompra_a_vista_no_prazo_muda_o_que_fechou_a_posicao() -> None:
+    """Recompra à vista de 500 a 33,00 em 10/03: fecha a posição com 17.500,00 - 16.500,00 =
+    1.000,00, isento (vendas de 17.500,00 no mês da venda, art. 59 I), e o termo só entra na
+    carteira, por 15.520,00. Liquidado antes de 10/03, o termo é que teria fechado a posição, com
+    1.980,00 tributados (art. 59 §2º IV)."""
+    livro = _ta_6()
+    livro.nota(date(2026, 3, 10), livro.op("C", "AAAA3", 500, "33"))
+    ap = livro.apurar(date(2026, 4, 30))
+    marco, abril = (categoria(ap, 2026, m, Categoria.COMUM) for m in (3, 4))
+    assert (marco.resultado, marco.isento, marco.imposto) == (D(0), D(1000), D(0))
+    assert abril.resultado == D(0)
+    [p] = livro.carteira(date(2026, 4, 30))
+    assert (p.quantidade, p.custo) == (D(500), D(15520))
+    [aviso] = _do_termo(livro)
+    assert "Houve outra compra antes da liquidação" in aviso and "R$" not in aviso
+
+
+def test_ta_6c_no_mesmo_mes_so_avisa_com_recompra_no_prazo() -> None:
+    """Venda em 02/02, contrato de 10/02 que vence em 27/02/2026: todas as datas possíveis ficam em
+    fevereiro e o resultado não muda. Com recompra à vista de 200 no prazo, muda o que a recompra
+    fechou (a isenção vale para ela e não para o termo): avisa."""
+    livro = _ta_6(vencimento=date(2026, 2, 27))
+    assert _do_termo(livro, date(2026, 2, 28)) == []
+    livro.nota(date(2026, 2, 20), livro.op("C", "AAAA3", 200, "33"))
+    assert len(_do_termo(livro, date(2026, 2, 28))) == 1
+
+
+def test_ta_6d_sem_posicao_vendida_no_fim_do_pregao_ou_com_a_data_da_b3_nao_avisa() -> None:
+    """O termo liquida, no mínimo, no dia seguinte: a recompra à vista no próprio pregão já fechou a
+    posição. Com a liquidação na B3 a data é certa. Antes do vencimento não há data usada."""
+    recomprada = _ta_6()
+    recomprada.nota(date(2026, 2, 10), recomprada.op("C", "AAAA3", 500, "33"))
+    assert _do_termo(recomprada) == []
+    assert _do_termo(_ta_6(marca={})) == []
+    assert _do_termo(_ta_6(), date(2026, 4, 12)) == []
+    comprada = _ta_6()
+    comprada.nota(date(2026, 1, 5), comprada.op("C", "AAAA3", 500, "30"))
+    assert _do_termo(comprada) == []
+
+
+def test_ta_6e_um_aviso_por_contrato_com_o_do_servico_e_com_varios_negocios() -> None:
+    """Dois negócios (300 a 31,00 e 200 a 31,10): 17.500,00 - 15.540,00 = 1.960,00, um aviso. Se o
+    serviço já avisou, a consequência entra no mesmo aviso. Com venda à vista no prazo do contrato
+    que deixa a posição vendida, vale só o aviso mais forte."""
+    [aviso] = _do_termo(_ta_6((300, "31"), (200, "31.10")))
+    assert "o resultado de R$ 1.960,00 ficou em 04/2026" in aviso
+    nao_achou = "Termo: o COIR não encontrou (aviso do serviço)."
+    [aviso] = _do_termo(_ta_6(marca={"sem_b3": True, "aviso": nao_achou}))
+    assert aviso.startswith("Termo: o COIR não encontrou (aviso do serviço). A posição já estava")
+    assert "R$ 1.980,00 ficou em 04/2026" in aviso
+    livro = _ta_6(marca=SEM_B3)
+    livro.nota(date(2026, 3, 10), livro.op("V", "AAAA3", 100, "36"))
+    [aviso] = _do_termo(livro)
+    assert "a venda de AAAA3 em 10/03/2026 deixou a posição vendida (-600)" in aviso
+
+
+def test_ta_6f_so_avisa_o_contrato_que_fechou_a_posicao_ou_que_viria_antes_de_outra_compra() -> (
+    None
+):
+    """Dois contratos de 500: o de 10/02 (vence em 13/04) fecha a posição, e o resultado é dele; o
+    de 11/02 (vence em 04/05) só entra na carteira, mas, se tivesse liquidado antes, fecharia ele a
+    posição. São dois contratos e dois avisos, e nenhum diz que o resultado foi de R$ 0,00."""
+    livro = _ta_6()
+    outro = livro.op("C", "AAAA3", 500, "32", mercado=TERMO, liquidacao=date(2026, 5, 4))
+    livro.nota(date(2026, 2, 11), outro.model_copy(update={"sem_b3": True}))
+    primeiro, segundo = _do_termo(livro, date(2026, 5, 31))
+    assert "10/02/2026" in primeiro and "R$ 1.980,00 ficou em 04/2026" in primeiro
+    assert "11/02/2026" in segundo and "Houve outra compra antes da liquidação" in segundo
+
+
+def test_ta_6g_parte_que_a_b3_mostra_ja_fechou_a_posicao_nao_avisa() -> None:
+    """Contrato de 800: a B3 mostra 500 em 10/03, que fecham a posição vendida. A data das outras
+    300, sem a linha da B3, não muda resultado nenhum."""
+    livro = Livro()
+    livro.nota(date(2026, 2, 2), livro.op("V", "AAAA3", 500, "35"))
+    parte = livro.op("C", "AAAA3", 500, "31", mercado=TERMO, liquidacao=date(2026, 3, 10))
+    resto = parte.model_copy(update={"quantidade": D(300), "total": D(9300), "sem_b3": True,
+                                     "liquidacao_termo": date(2026, 4, 13)})  # fmt: skip
+    livro.nota(date(2026, 2, 10), parte, resto)
+    ap = livro.apurar(date(2026, 4, 30))
+    assert categoria(ap, 2026, 3, Categoria.COMUM).resultado == D(2000)
+    assert _do_termo(livro) == []
+
+
+def test_ta_6h_grupamento_no_prazo_nao_e_compra() -> None:
+    """Grupamento de 10 para 1 no prazo do contrato: a posição vendida passa de -500 para -50. O
+    evento não fechou nada; quem fecha é o termo, e o aviso é o simples."""
+    livro = _ta_6((50, "310"))
+    livro.evento(date(2026, 3, 10), "AAAA3", TipoEvento.GRUPAMENTO, "C", "450")
+    [aviso] = _do_termo(livro)
+    assert "Houve outra compra" not in aviso and "ficou em 04/2026" in aviso
+
+
+def test_ta_6i_primeira_data_possivel_e_o_dia_util_seguinte() -> None:
+    """Pregão na sexta-feira 30/01/2026 e vencimento em 19/02: a liquidação mais cedo possível é
+    segunda-feira, 02/02. Todas as datas são de fevereiro: não avisa. De quinta-feira, 29/01, a
+    liquidação podia ser de janeiro: avisa."""
+    for pregao, avisos in ((date(2026, 1, 30), 0), (date(2026, 1, 29), 1)):
+        livro = Livro()
+        livro.nota(date(2026, 1, 5), livro.op("V", "AAAA3", 500, "35"))
+        termo = livro.op("C", "AAAA3", 500, "31", mercado=TERMO, liquidacao=date(2026, 2, 19))
+        livro.nota(pregao, termo.model_copy(update={"sem_b3": True}))
+        assert len(_do_termo(livro, date(2026, 2, 28))) == avisos

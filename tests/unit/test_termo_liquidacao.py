@@ -17,7 +17,7 @@ from hypothesis import strategies as st
 
 from coir import referencias
 from coir.db.sessao import conectar
-from coir.domain.fiscal import Visao
+from coir.domain.fiscal import NotaMotor, OperacaoMotor, TipoAtivo, Visao
 from coir.engine.rateio import ratear
 from coir.servicos.apuracao import apurar_banco, carteira_banco, entradas, termos_banco
 from coir.servicos.b3 import importar_planilhas
@@ -495,6 +495,38 @@ def test_banco_preco_da_b3_diz_o_negocio_da_antecipacao_parcial(termo: Path) -> 
     assert custos > 0 and (p.quantidade, p.custo) == (D(100), D(6230) + parte)
 
 
+def test_banco_compra_a_termo_que_fecha_posicao_ja_vendida_avisa(termo: Path) -> None:
+    """A posição vendida (300, venda de 01/04/2008) é anterior à compra a termo de 18/04 e não
+    há venda no prazo: o serviço não manda aviso, só a marca, e o motor avisa pela posição. Com a
+    "Liquidação Termo" da B3, a data é certa e não há aviso."""
+    con = sqlite3.connect(termo)
+    [(conta, ativo)] = con.execute(
+        "select n.conta_id, o.ativo_id from operacao o "
+        "join nota_corretagem n on n.id = o.nota_id where o.id=1"
+    )
+    con.close()
+    with conectar(termo) as fabrica, fabrica() as s:
+        notas, eventos = entradas(s, REFS, FISCAIS)
+    [op] = [o for n in notas for o in n.operacoes if o.id == 1]
+    assert op.sem_b3 and op.aviso == ""
+    venda = NotaMotor(
+        id=9999, titular=1, conta=conta, corretora="AGORA", numero="1", data=date(2008, 4, 1),
+        custos=D(0), irrf=D(0), irrf_day_trade=D(0),
+        operacoes=(OperacaoMotor(id=9999, ordem=0, ativo=ativo, ticker="GGBR4",
+                                 tipo=TipoAtivo.ACAO, mercado="VISTA", cv="V", quantidade=D(300),
+                                 preco=D(70), total=D(21000)),),
+    )  # fmt: skip
+    base = (sorted([*notas, venda], key=lambda n: n.data), eventos)
+    ap = apurar_banco(termo, REFS, FISCAIS, date(2008, 12, 31), base=base)
+    [aviso] = [a for a in ap.avisos if a.startswith("Termo:")]
+    assert aviso.startswith("Termo: a posição de GGBR4 já estava vendida (-300) no fim do pregão")
+    _movimentacao(termo, ["Credito", "05/05/2008", "Liquidação Termo", PRODUTO, AGORA_B3, 300,
+                          62.2, 18660])  # fmt: skip
+    with conectar(termo) as fabrica, fabrica() as s:
+        notas, _ = entradas(s, REFS, FISCAIS)
+    assert not any(o.sem_b3 for n in notas for o in n.operacoes)
+
+
 def test_banco_venda_a_termo_sem_movimentacao_avisa(termo: Path) -> None:
     """A mesma operação como venda a termo descoberta (sem ações para entregar o motor para):
     aqui só o aviso, pelas entradas do serviço."""
@@ -558,14 +590,13 @@ def test_dois_contratos_iguais_e_uma_linha_so_o_de_vencimento_anterior_consome()
 
 
 def test_partes_somam_a_operacao_e_contrato_sem_parte_fica_inteiro() -> None:
-    from coir.domain.fiscal import OperacaoMotor, TipoAtivo
     from coir.servicos.apuracao import _partes_do_termo  # pyright: ignore[reportPrivateUsage]
 
     op = OperacaoMotor(id=1, ordem=1, ativo=7, ticker="GGBR4", tipo=TipoAtivo.ACAO,
                        mercado="TERMO", cv="C", quantidade=D(3), preco=D("10.01"),
                        total=D("30.04"))  # total da nota com arredondamento  # fmt: skip
-    partes = _partes_do_termo(op, Liquidacao(((date(2026, 3, 16), D(1)),
-                                              (date(2026, 5, 4), D(2))), "aviso"))  # fmt: skip
-    assert [(p.quantidade, p.total, p.aviso) for p in partes] == [
-        (D(1), D("10.01"), ""), (D(2), D("20.03"), "aviso")]  # fmt: skip
+    datas = ((date(2026, 3, 16), D(1)), (date(2026, 5, 4), D(2)))
+    partes = _partes_do_termo(op, Liquidacao(datas, sem_b3=True, aviso="aviso"))
+    assert [(p.quantidade, p.total, p.sem_b3, p.aviso) for p in partes] == [
+        (D(1), D("10.01"), False, ""), (D(2), D("20.03"), True, "aviso")]  # fmt: skip
     assert _partes_do_termo(op, Liquidacao(())) == [op]

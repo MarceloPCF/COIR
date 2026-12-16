@@ -176,6 +176,7 @@ def _partes_do_termo(op: OperacaoMotor, liq: Liquidacao) -> list[OperacaoMotor]:
         resto -= total
         saida.append(op.model_copy(update={
             "quantidade": quantidade, "total": total, "liquidacao_termo": dia,
+            "sem_b3": liq.sem_b3 and ultima,
             "aviso": liq.aviso if liq.aviso and ultima else "",
             "aviso_reparticao": liq.aviso_reparticao if i == 0 else "",
         }))  # fmt: skip

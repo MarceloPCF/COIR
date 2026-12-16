@@ -214,7 +214,7 @@ O que cada norma diz (vigência, artigos, pontos em aberto) está na base normat
 </tr>
 <tr>
   <td>Lei 15.265/2025</td>
-  <td>22</td>
+  <td>23</td>
   <td><a href="https://github.com/MarceloPCF/COIR/blob/main/docs/normas/lei-15265-2025.md">lei-15265-2025.md</a></td>
 </tr>
 <tr>
@@ -239,7 +239,7 @@ O que cada norma diz (vigência, artigos, pontos em aberto) está na base normat
 </tr>
 <tr>
   <td>IN RFB 1.585/2015</td>
-  <td>192</td>
+  <td>196</td>
   <td><a href="https://github.com/MarceloPCF/COIR/blob/main/docs/normas/in-rfb-1585-2015.md">in-rfb-1585-2015.md</a></td>
 </tr>
 <tr>
@@ -1202,6 +1202,7 @@ B3 nem é endossado por ela.</li>
 <li><code>docs/regras-fiscais.md</code> — Outros custos dedutíveis: <strong>Mês:</strong> o da recompra, ou o da liquidação do empréstimo sem recompra (Lei 15.265 art. 29 §§2º a 4º); estender ao custo é</li>
 <li><code>docs/regras-fiscais.md</code> — Outros custos dedutíveis: <strong>Remuneração paga ao doador:</strong> não dedutível por pessoa física (SC Cosit 42/2020; o art. 19 §2º da Lei 15.265/2025</li>
 <li><code>docs/regras-fiscais.md</code> — Outros custos dedutíveis: art. 76 par. único). Desde 2026 a Lei 15.265 revogou essa frase; decisão: manter pela regra geral (IN 1.585 art. 56 §3º).</li>
+<li><code>docs/regras-fiscais.md</code> — Pendências do motor: art. 76) e, desde 2026, na recompra ou, sem ela, na liquidação do empréstimo (Lei 15.265/2025</li>
 <li><code>docs/regras-fiscais.md</code> — Proventos: 2025 e, desde 2026, sem incidência expressa (Lei 15.265 art. 21 I). Declarado no ano do</li>
 <li><code>docs/regras-fiscais.md</code> — Proventos: art. 74); desde 2026 a Lei 15.265/2025 é omissa para dividendos: isento por equivalência, com</li>
 <li><code>docs/regras-fiscais.md</code> — Proventos: reteria (art. 7º §1º II; Lei 15.265 art. 20), mas o desconto não é IRRF do doador; é isento até</li>
@@ -1300,7 +1301,8 @@ B3 nem é endossado por ela.</li>
 <li><code>coir/engine/movimentos/livro.py</code> — <em>conferir</em>fundo: …em <code>ganho_liquido</code> (15% na categoria comum, sem isenção e fora do limite de R$ 20 mil). FIP: IN RFB 1.585/2015 art. 32 §1º I a e §3º; Lei 11.312/2006 art. 2º §1º I. FIDC: sem norma expressa para a venda em…</li>
 <li><code>coir/engine/movimentos/percurso.py</code> — <em>antecipar</em>ofertas: …então a aquisição entra antes dela, e o ganho fica no mês do pregão da venda (critério do COIR; IN RFB 1.585/2015 art. 58). Antecipa só o que cobre a venda, da oferta mais próxima para a mais distante. A posição…</li>
 <li><code>coir/engine/movimentos/percurso.py</code> — <em>direitos</em>recebidos: …pagar nada. A parte da venda que passa da posição (e das compras do dia) entra antes, com custo zero (IN RFB 1.585/2015 art. 58 §7º, por analogia: a norma não trata do direito recebido; critério do COIR), em vez de…</li>
-<li><code>coir/engine/movimentos/termo.py</code> — <em>avisar</em>termo_descoberto: …termo ("por diferença", de 1 a 3 dias úteis depois do pedido), e o ganho e o custo são da data dela (IN RFB 1.585/2015 art. 59 §2º IV e art. 62 I). O COIR mantém a data usada (o vencimento) e troca o aviso da operação…</li>
+<li><code>coir/engine/movimentos/termo.py</code> — <em>ja</em>vendida: …se foi o contrato que fechou a posição, ou qual compra a fechou, se houve outra no prazo dele (IN RFB 1.585/2015 arts. 56 §§3º e 5º e 62). Diferente de <code>_termo_descoberto</code>, nada indica que o contrato foi…</li>
+<li><code>coir/engine/movimentos/termo.py</code> — <em>termo</em>descoberto: …termo ("por diferença", de 1 a 3 dias úteis depois do pedido), e o ganho e o custo são da data dela (IN RFB 1.585/2015 art. 59 §2º IV e art. 62 I). O COIR mantém a data usada (o vencimento) e dá um aviso mais forte…</li>
 <li><code>coir/engine/movimentos/termo.py</code> — <em>venda</em>a_termo: Liquidação da venda a termo, no vencimento do contrato: é quando a alienação se dá (IN RFB 1.585/2015 art. 59 §2º IV). Ganho = preço a termo x quantidade, menos os custos da nota da venda, menos o…</li>
 <li><code>coir/engine/posicao.py</code> — módulo: Posição de um ativo pelo custo médio ponderado (IN RFB 1.585/2015 art. 58: custo médio de aquisição; custos da compra integram o custo, os da venda reduzem a…</li>
 <li><code>coir/engine/proventos.py</code> — <em>rendimento</em>etf: …na fonte, ficha 06 pelo líquido que a B3 creditou. ETF de renda fixa: Lei 13.043/2014 art. 2º §4º; IN RFB 1.585/2015 arts. 29 III e 30 II. ETF de ações: só desde 01/01/2024 (Lei 14.754/2023 arts. 18 II, 24 e 32 I;…</li>
@@ -1380,6 +1382,8 @@ B3 nem é endossado por ela.</li>
 <li><code>docs/regras-fiscais.md</code> — Futuros de commodities e conferência das notas BM&amp;F: O resultado vem dos ajustes em R$ impressos na nota (IN RFB 1.585/2015 art. 61). O multiplicador só</li>
 <li><code>docs/regras-fiscais.md</code> — Oferta pública (IPO e follow-on; critério do COIR): efetivamente pago, com preço médio ponderado, sem resultado e sem IRRF (IN RFB 1.585/2015 art. 58</li>
 <li><code>docs/regras-fiscais.md</code> — Pendências do motor: (IN RFB 1.585/2015 arts. 56 §§3º e 5º, 58 e 62 §1º). Sobra a posição em 31/12, se o contrato foi</li>
+<li><code>docs/regras-fiscais.md</code> — Pendências do motor: IN RFB 1.585/2015 fala da venda à vista na data da liquidação. Levar o resultado para a</li>
+<li><code>docs/regras-fiscais.md</code> — Pendências do motor: Posição coberta por aluguel: para o tomador, o ganho é apurado na recompra (IN RFB 1.585/2015</li>
 <li><code>docs/regras-fiscais.md</code> — Pendências do motor: negócio liquida primeiro: a proporção é critério, por analogia com a IN RFB 1.585/2015 arts. 56</li>
 <li><code>docs/regras-fiscais.md</code> — R1: R1 | Operações comuns (ações, units, ETF, BDR, opções, futuros, termo): 15% sobre ganho líquido mensal | Categoria COMUM, base única com subtotais por mercado | IN RFB 1.585/2015 | A</li>
 <li><code>docs/regras-fiscais.md</code> — R10: R10 | Opção que vira pó: prêmio pago = perda (titular); recebido = ganho (lançador) no vencimento | Evento automático de vencimento (data como parâmetro, não "hoje") | IN RFB 1.585/2015 | A</li>
@@ -1463,11 +1467,12 @@ B3 nem é endossado por ela.</li>
 <li><code>tests/fiscal_cases/test_soma_limite_isencao.py</code> — test<em>day</em>trade<em>de</em>unit<em>ou</em>etf<em>fica</em>fora<em>da</em>soma: …(venda 8.000,00; ganho 200,00; IRRF 2,00). Units (R4a, parâmetro units<em>na</em>isencao = false) e ETF (IN RFB 1.585/2015 art. 59 §2º II) não são ações para o limite: soma 15.000,00, ganho comum isento 5.000,00, imposto…</li>
 <li><code>tests/fiscal_cases/test_soma_limite_isencao.py</code> — test<em>mes</em>so<em>de</em>day<em>trade</em>acima<em>do</em>limite<em>nao</em>avisa: …19,50 / 20,00, venda 25.000,00, ganho 625,00; imposto 20% = 125,00; IRRF de 1% sobre o ganho = 6,25 (IN RFB 1.585/2015 art. 65 §§8º e 11); DARF 118,75. A soma passa do limite, mas não há ganho comum que pudesse ser…</li>
 <li><code>tests/fiscal_cases/test_tarifa_transferencia.py</code> — módulo: …trade; a página de tarifas da B3 dá 0,0026% sobre o valor de cada operação, de compra e de venda; - IN RFB 1.585/2015 art. 56 §3º: dedução dos custos necessários à realização das operações (a TTA nasce de cada…</li>
-<li><code>tests/fiscal_cases/test_termo_liquidacao_antecipada.py</code> — módulo: …a TA-3; de 16/12/2026, TA-5). - A alienação a termo se dá "no vencimento ou liquidação antecipada" (IN RFB 1.585/2015 art. 59 §2º IV); na compra a termo, o custo é o preço a termo e a data de aquisição é a da…</li>
+<li><code>tests/fiscal_cases/test_termo_liquidacao_antecipada.py</code> — módulo: …de 16/12/2026, TA-5 e TA-6). - A alienação a termo se dá "no vencimento ou liquidação antecipada" (IN RFB 1.585/2015 art. 59 §2º IV); na compra a termo, o custo é o preço a termo e a data de aquisição é a da…</li>
 <li><code>tests/fiscal_cases/test_termo_liquidacao_antecipada.py</code> — test<em>ta</em>4a<em>com</em>parte<em>antecipada</em>na<em>b3</em>o<em>aviso</em>forte<em>so</em>soma<em>o</em>mes<em>que</em>cita: …6.208,00 = 792,00. Março: 10.500,00 - 9.312,00 = 1.188,00, o valor do aviso, que só fala de 03/2026 (IN RFB 1.585/2015 art. 62 I). As duas partes têm a mesma operação de origem.</li>
 <li><code>tests/fiscal_cases/test_termo_liquidacao_antecipada.py</code> — test<em>ta</em>4a<em>contrato</em>em<em>dois</em>negocios<em>tem</em>um<em>aviso</em>forte<em>com</em>o<em>resultado</em>somado: …de 500 a 35,00 = 17.500,00. Resultado de 1.960,00 em 03/2026, IR 294,00. Um aviso só, com a soma (IN RFB 1.585/2015 art. 62 I).</li>
 <li><code>tests/fiscal_cases/test_termo_liquidacao_antecipada.py</code> — test<em>ta</em>4a<em>venda</em>a<em>descoberto</em>coberta<em>pelo</em>termo<em>sem</em>b3<em>fica</em>no<em>vencimento</em>com_aviso: …úteis: 10 a 12/02), e o aviso forte troca o do serviço, com o resultado em jogo e o mês provável (IN RFB 1.585/2015 art. 59 §2º IV e art. 62 I).</li>
 <li><code>tests/fiscal_cases/test_termo_liquidacao_antecipada.py</code> — test<em>ta</em>5<em>antecipada</em>parcial<em>em</em>dois<em>negocios</em>entra<em>na</em>proporcao: Nenhuma norma diz qual negócio liquidou primeiro: proporção da quantidade, por analogia com a IN RFB 1.585/2015 arts. 56 §4º e 58. 10/03: 300 x 10,00 + 6,00 e 200 x 10,50 + 4,20 = 5.110,20. Venda em 11/03:…</li>
+<li><code>tests/fiscal_cases/test_termo_liquidacao_antecipada.py</code> — test<em>ta</em>6a<em>compra</em>a<em>termo</em>que<em>fecha</em>posicao<em>ja</em>vendida<em>avisa</em>o<em>mes</em>do_resultado: A liquidação fecha a posição vendida antes do contrato e realiza o resultado na data dela (IN RFB 1.585/2015 arts. 56 §§3º e 5º e 62): 17.500,00 - 15.520,00 = 1.980,00 em 04/2026, IR 297,00 (vence…</li>
 <li><code>tests/fiscal_cases/test_venda_a_termo.py</code> — módulo: …B7 do critério do COIR). - A alienação se dá na liquidação do contrato, no vencimento ou antecipada (IN RFB 1.585/2015 art. 59 §2º IV), e não no pregão da venda. - Ganho do vendedor descoberto: preço a termo - preço…</li>
 <li><code>tests/fiscal_cases/test_venda_cruza_zero.py</code> — módulo: …mesmo pregão que cruzam o zero: vale a ordem dos negócios. Não há norma de "preço médio de venda": a IN RFB 1.585/2015 art. 58 trata do custo médio de aquisição, e o único critério de ordem escrito é o do art. 65 §3º…</li>
 <li><code>tests/fiscal_cases/test_venda_descoberto_meses.py</code> — módulo: …conferidos à mão, sem custos. Fontes: resultado na recompra, pela receita média da posição vendida (IN RFB 1.585/2015 art. 76; Lei 15.265/2025 art. 29 §§1º, 2º e 4º); valor das alienações de ações no mês para o…</li>
