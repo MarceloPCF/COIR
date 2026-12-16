@@ -91,7 +91,8 @@ class Liquidacao:
     """Como o negócio liquida: partes (data, quantidade), na ordem, e os avisos, se houver."""
 
     partes: tuple[tuple[date, Decimal], ...]
-    aviso: str = ""  # a B3 não mostra a liquidação
+    sem_b3: bool = False  # a B3 não mostra a liquidação: a última parte usa o vencimento
+    aviso: str = ""  # o que conferir nesse caso; vazio se não há nada
     aviso_reparticao: str = ""  # a B3 mostra, mas não diz de qual negócio do contrato
 
 
@@ -147,17 +148,19 @@ def liquidacoes(
     ordem do vencimento e do pregão; em cada um, a linha com a quantidade exata do contrato vem
     antes, e as demais na ordem da data (no contrato de vários negócios, ver ``_casar``).
 
-    O que a B3 não mostra liquida no vencimento: com a movimentação do período importada, avisa
-    que a liquidação não apareceu nela. Sem ela (parecer do especialista de 17/11/2026), a venda a
-    termo sempre avisa (quem antecipa é o comprador); a compra a termo só avisa quando o titular
-    vendeu o ativo à vista entre o pregão e o vencimento (``vendas``: datas das vendas por titular
-    e ativo). Sem essa venda não há sinal de antecipação, e a entrada das ações na carteira no
-    vencimento não é motivo de aviso, nem quando ele cai em outro ano (decisão do usuário de
-    16/12/2026; o especialista não achou norma em contrário). Se a venda deixou a posição vendida,
-    o motor troca esse aviso por um mais forte (`coir/engine/movimentos/termo.py`), mantendo o
-    vencimento (decisão do usuário de 18/11/2026, seguindo o especialista). ``periodo``: primeira e
-    última data da movimentação importada de cada titular (um intervalo só: um buraco entre duas
-    planilhas não é visto, por isso o aviso diz "não encontrou", e não que a B3 não mostra).
+    O que a B3 não mostra liquida no vencimento: com a movimentação do período importada, avisa que
+    a liquidação não apareceu nela. Sem ela (parecer do especialista de 17/11/2026), a venda a termo
+    sempre avisa (quem antecipa é o comprador); a compra a termo só avisa quando o titular vendeu o
+    ativo à vista entre o pregão e o vencimento (``vendas``: datas das vendas por titular e ativo).
+    Sem essa venda não há sinal de antecipação, e a entrada das ações na carteira no vencimento não
+    é motivo de aviso, nem quando ele cai em outro ano (decisão do usuário de 16/12/2026; o
+    especialista não achou norma em contrário). Se a venda deixou a posição vendida, o motor troca
+    esse aviso por um mais forte (`coir/engine/movimentos/termo.py`), mantendo o vencimento (decisão
+    do usuário de 18/11/2026, seguindo o especialista). A compra a termo que fecha uma posição já
+    vendida antes dela quem avisa é o motor, que conhece a posição: aqui só vai a marca ``sem_b3``.
+    ``periodo``: primeira e última data da movimentação importada de cada titular (um intervalo só:
+    um buraco entre duas planilhas não é visto, por isso o aviso diz "não encontrou", e não que a B3
+    não mostra).
 
     Um aviso por contrato: os negócios dele recebem o mesmo texto, com a soma do que falta em
     todos, e o motor, que não repete texto igual, mostra um só.
@@ -197,8 +200,9 @@ def liquidacoes(
         for n in negocios:
             chave = n.contrato.chave
             saida[chave] = Liquidacao(
-                tuple(sorted(n.partes.items())), aviso if chave in sem_b3 else "", reparticao
-            )
+                partes=tuple(sorted(n.partes.items())), sem_b3=chave in sem_b3,
+                aviso=aviso if chave in sem_b3 else "", aviso_reparticao=reparticao,
+            )  # fmt: skip
     return saida
 
 

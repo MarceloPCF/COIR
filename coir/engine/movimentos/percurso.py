@@ -58,7 +58,7 @@ from coir.engine.movimentos.livro import (
     _proporcao,
 )
 from coir.engine.movimentos.posicao import _aplicar, _exercicio, _fim_da_isencao, _lote_pme
-from coir.engine.movimentos.termo import _avisar_termo_descoberto, _venda_a_termo
+from coir.engine.movimentos.termo import _avisar_compras_a_termo, _venda_a_termo
 from coir.engine.posicao import Posicao
 from coir.engine.rateio import ratear
 from coir.erros import CoirError, MotorError
@@ -388,7 +388,7 @@ class _Lidas:
     vendas_a_termo: list[tuple[NotaMotor, OperacaoMotor]] = field(
         default_factory=list[tuple[NotaMotor, OperacaoMotor]]
     )
-    # compra a termo com aviso
+    # compra a termo com a data presumida, sem a liquidação na B3
     compras_sem_b3: list[tuple[NotaMotor, OperacaoMotor]] = field(
         default_factory=list[tuple[NotaMotor, OperacaoMotor]]
     )
@@ -440,7 +440,7 @@ def _ler_notas(
                                      "data de liquidação (prazo)")  # fmt: skip
                 if op.cv == "V":
                     lidas.vendas_a_termo.append((nota, op))
-                elif op.aviso:
+                elif op.sem_b3:
                     lidas.compras_sem_b3.append((nota, op))
                 if op.liquidacao_termo <= ate:
                     lidas.ops.append((op.liquidacao_termo, item))
@@ -539,7 +539,7 @@ def _percorrer(
     livro.em_curso = None
     _avisar_suspeitas(livro)
     if livro.visao is Visao.TITULAR:
-        _avisar_termo_descoberto(livro, lidas.compras_sem_b3)
+        _avisar_compras_a_termo(livro, lidas.compras_sem_b3, ate)
     for dia, o in tiradas:
         _venda_isolada(livro, dia, o)
     return meses
