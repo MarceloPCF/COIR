@@ -26,7 +26,8 @@ programa; os dados continuam onde estão.
    dados** abre esta página.
 3. Extraia numa pasta nova (ex.: `Documentos\COIR-3.1.0`) ou apague o conteúdo da pasta antiga e
    extraia por cima. **Não apague a pasta de dados.**
-4. Abra o `COIR.exe` novo. Ele acha a pasta de dados pelo `config.json`.
+4. Abra o `COIR.exe` novo. Ele acha a pasta de dados pelo `config.json` ou, se você a definiu no
+   Windows, pela [variável `COIR_DADOS`](telas/configuracoes.md), que vale mais.
 5. Se o banco for de uma versão anterior, o COIR faz um **backup** em `COIR_DADOS\backups\` e
    **migra** o banco sozinho antes de abrir as telas.
 

@@ -4,17 +4,17 @@ Abre sozinho enquanto não houver banco ou titular. A custódia inicial e o prej
 anteriores ficam para os lançamentos manuais (F7).
 """
 
-import os
 from collections.abc import Callable
 from pathlib import Path
 
 from nicegui import ui
 
-from coir.config import VAR_DADOS, configurar_registro
+from coir.config import configurar_registro
 from coir.domain.cpf import cpf_valido
 from coir.erros import CoirError
 from coir.servicos import cadastros
 from coir.servicos.estado import Estado
+from coir.ui import pasta_variavel
 from coir.ui.dialogos import escolher_pasta
 from coir.ui.telas import importar
 
@@ -61,11 +61,13 @@ def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
                 ui.button("Procurar...", icon="folder_open", on_click=procurar).props(
                     "outline").mark("procurar-pasta")  # fmt: skip
             situacao = ui.label(_contar_pdfs(estado.dados)).classes("coir-subtitulo text-sm")
-            if os.environ.get(VAR_DADOS, "").strip():
-                ui.label(
-                    f"A variável {VAR_DADOS} está definida neste computador: ela continua "
-                    "escolhendo a pasta nas próximas aberturas."
-                ).classes("coir-carimbo text-sm")
+
+            @ui.refreshable
+            def aviso_variavel() -> None:
+                # aqui a pasta está para ser trocada: a linha discreta também chama a atenção
+                pasta_variavel.avisar(estado, discreto="coir-carimbo")
+
+            aviso_variavel()
             campo.on_value_change(lambda e: situacao.set_text(_contar_pdfs(Path(e.value or "."))))
 
             def confirmar_pasta() -> None:
@@ -80,6 +82,7 @@ def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
                     ui.notify(f"Não foi possível usar a pasta: {erro}", type="negative")
                     return
                 ao_mudar()
+                aviso_variavel.refresh()
                 mostrar_titular.refresh()
                 area_notas.refresh()
                 passos.next()

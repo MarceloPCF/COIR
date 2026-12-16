@@ -10,7 +10,7 @@ from coir.erros import CoirError
 from coir.reports.modelo import Coluna
 from coir.servicos import atualizacao, manutencao, versao
 from coir.servicos.estado import Estado
-from coir.ui import clique, ocupado, preferencias, tabela
+from coir.ui import clique, ocupado, pasta_variavel, preferencias, tabela
 from coir.ui.abrir import abrir
 
 COLUNAS_REGISTRO = (Coluna("Data e hora"), Coluna("Tipo"), Coluna("Área"), Coluna("O que houve"))
@@ -32,14 +32,13 @@ def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
     ui.label("Onde ficam os dados, a aparência, os backups e o registro de atividades.").classes(
         "coir-subtitulo"
     )
-    with (
-        _secao("Pasta de dados", "Notas em PDF, banco, backups, comprovantes e relatórios."),
-        ui.row().classes("items-center gap-3"),
-    ):
-        ui.label(str(estado.dados)).classes("coir-numero").mark("pasta-atual")
-        ui.button(
-            "Trocar a pasta", icon="folder", on_click=lambda: ui.navigate.to("/inicio")
-        ).props("flat")
+    with _secao("Pasta de dados", "Notas em PDF, banco, backups, comprovantes e relatórios."):
+        with ui.row().classes("items-center gap-3"):
+            ui.label(str(estado.dados)).classes("coir-numero").mark("pasta-atual")
+            ui.button(
+                "Trocar a pasta", icon="folder", on_click=lambda: ui.navigate.to("/inicio")
+            ).props("flat")
+        pasta_variavel.avisar(estado)
 
     with _secao("Aparência", "O tema segue o Windows ou fica fixo; vale nas próximas aberturas."):
         ui.radio(

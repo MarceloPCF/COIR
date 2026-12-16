@@ -55,6 +55,24 @@ footer{max-width:980px;margin:0 auto;padding:0 20px 40px;font-size:14px;color:#6
 
 <p>Para enviar uma nota que o COIR não lê, veja a tela <a href="suporte.html">Suporte</a>.</p>
 
+<h2 id="a-variavel-coir_dados">A variável COIR_DADOS</h2>
+
+<p>A maioria das pessoas não tem essa variável, e nesse caso nada aparece na tela. <code>COIR_DADOS</code> é uma variável de ambiente do Windows que diz ao COIR onde estão os dados. Quando ela existe, <strong>vale mais que a pasta escolhida no programa</strong>: a troca feita em <strong>Trocar a pasta</strong> só dura até fechar o COIR.</p>
+
+<ul>
+<li><strong>A variável aponta para a pasta em uso</strong>: aparece uma linha dizendo que a pasta vem da variável.</li>
+<li><strong>A variável aponta para outra pasta</strong>: aparece um aviso com as duas pastas. Na próxima abertura, o COIR vai usar a pasta da variável, com o banco que estiver nela; o que você gravou na outra continua lá, mas não aparece.</li>
+</ul>
+
+<p>O COIR não altera nem apaga a variável. Para resolver:</p>
+
+<ol>
+<li>No menu Iniciar do Windows, procure por <strong>variáveis de ambiente</strong> e abra a opção de editar as variáveis.</li>
+<li>Na lista, selecione <code>COIR_DADOS</code>.</li>
+<li>Mude o valor para o caminho da pasta que você quer usar. Se preferir, apague a variável: o COIR passa a usar a última pasta para a qual você trocou no programa (se você nunca trocou, ele usa a pasta <code>COIR-dados</code> dentro da sua pasta de usuário).</li>
+<li>Feche e abra o COIR, e confira a pasta em <strong>Configurações › Pasta de dados</strong>.</li>
+</ol>
+
 <p><a href="../">Voltar ao índice do manual</a></p>
 
 </main>
