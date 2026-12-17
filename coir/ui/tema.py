@@ -25,7 +25,7 @@ class Paleta:
     linha: str  # bordas finas e divisões
     tinta: str  # texto principal
     tinta_suave: str  # texto secundário
-    caneta: str  # cor de ação e de seleção (primária)
+    caneta: str  # cor de ação e de seleção (primária), como texto, traço e ícone
     caneta_fundo: str  # seleção suave
     carimbo: str  # atenção: vencimento próximo, acumulado
     positivo: str
@@ -36,6 +36,11 @@ class Paleta:
     topo_tinta: str
     destaque: str  # o verde do site: item ativo e ação principal de cada tela
     eixo: str  # rótulos e eixos dos gráficos
+    # fundo de botão cheio e de notificação, sempre sob texto branco (4,5:1 ou mais)
+    cheio_caneta: str
+    cheio_positivo: str
+    cheio_negativo: str
+    cheio_carimbo: str
 
 
 CLARO = Paleta(
@@ -46,7 +51,7 @@ CLARO = Paleta(
     tinta_suave="#52606D",
     caneta="#1B5DA8",
     caneta_fundo="#E3EEFA",
-    carimbo="#A86B00",
+    carimbo="#9C6300",
     positivo="#1A7F37",
     negativo="#B42318",
     lateral="#102A43",
@@ -54,7 +59,11 @@ CLARO = Paleta(
     topo="#102A43",
     topo_tinta="#FFFFFF",
     destaque="#2EA043",
-    eixo="#627D98",
+    eixo="#58728B",
+    cheio_caneta="#1B5DA8",
+    cheio_positivo="#1A7F37",
+    cheio_negativo="#B42318",
+    cheio_carimbo="#9C6300",
 )
 ESCURO = Paleta(
     fundo="#0B1A2B",
@@ -73,6 +82,10 @@ ESCURO = Paleta(
     topo_tinta="#FFFFFF",
     destaque="#2EA043",
     eixo="#829AB1",
+    cheio_caneta="#2E6FB8",
+    cheio_positivo="#1A7F37",
+    cheio_negativo="#D92D20",
+    cheio_carimbo="#9C6300",
 )
 
 # fatias e séries de gráfico, legíveis no claro e no escuro: o azul, o verde e o âmbar do tema
@@ -118,6 +131,17 @@ def _variaveis(p: Paleta) -> str:
     return "".join(f"--coir-{nome.replace('_', '-')}: {valor};" for nome, valor in vars(p).items())
 
 
+# cor do Quasar -> nome na paleta. O Quasar usa a mesma cor como texto (botão flat e outline, caixa
+# marcada, campo com erro) e como fundo sob texto branco (botão cheio, notificação), e no escuro
+# nenhuma cor serve aos dois: a página recebe a de texto, e .bg-* troca pela de preenchimento.
+# A troca vale também para o que está dentro do .bg-*: ali, texto só em branco ou herdado
+CORES_QUASAR = {"primary": "caneta", "positive": "positivo", "negative": "negativo",
+                "warning": "carimbo", "info": "caneta", "accent": "carimbo"}  # fmt: skip
+_PREENCHIMENTOS = "\n".join(
+    f".bg-{cor} {{ --q-{cor}: var(--coir-cheio-{nome}); }}" for cor, nome in CORES_QUASAR.items()
+)
+
+
 CSS = f"""
 :root {{ {_variaveis(CLARO)} }}
 body.body--dark {{ {_variaveis(ESCURO)} }}
@@ -129,14 +153,26 @@ h1, h2, h3, .coir-titulo {{ font-family: {FONTE_TITULO}; font-weight: 600; lette
 .coir-titulo-pagina {{ font-family: {FONTE_TITULO}; font-size: 26px; font-weight: 600;
   line-height: 1.15; margin: 0; }}
 .coir-subtitulo {{ color: var(--coir-tinta-suave); max-width: 72ch; }}
-body.body--dark {{ --q-primary: #2E6FB8; }}
-.coir-topo {{ background: var(--coir-topo); color: var(--coir-topo-tinta);
+{_PREENCHIMENTOS}
+/* a notificação de atenção vem do Quasar com texto escuro (--q-dark), e o botão dela, na cor
+   primária, some sobre o fundo colorido: os dois ficam brancos, como nas outras */
+.q-notification.bg-warning {{ --q-dark: #FFFFFF; }}
+.q-notification__actions {{ color: inherit; }}
+.nicegui-link, .nicegui-markdown a {{ color: var(--coir-caneta); }}
+.q-stepper__tab:not(.q-stepper__tab--active, .q-stepper__tab--done, .q-stepper__tab--error) {{
+  color: var(--coir-eixo); }}
+.q-expansion-item__toggle-icon {{ color: var(--coir-tinta-suave); }}
+.q-tooltip--style {{ background: #616161; }}
+.q-field__focusable-action:not(:hover, :focus) {{ opacity: .85; }}
+/* o topo é escuro nos dois temas: o contador do sino usa o vermelho cheio do escuro */
+.coir-topo {{ --coir-cheio-negativo: {ESCURO.cheio_negativo};
+  background: var(--coir-topo); color: var(--coir-topo-tinta);
   border-bottom: 1px solid rgba(255,255,255,.08); box-shadow: none; }}
 .coir-topo::before {{ content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 6px;
   background: var(--coir-destaque); }}
 .coir-topo .q-field__label, .coir-topo .q-field__native, .coir-topo .q-field__append,
 .coir-topo .q-field__control {{ color: var(--coir-topo-tinta) !important; }}
-.coir-topo .q-field--outlined .q-field__control:before {{ border-color: rgba(255,255,255,.28); }}
+.coir-topo .q-field--outlined .q-field__control:before {{ border-color: rgba(255,255,255,.36); }}
 .coir-simbolo svg {{ width: 34px; height: 34px; display: block; }}
 .coir-marca {{ font-family: {FONTE_TITULO}; font-size: 28px; font-weight: 700; line-height: 1;
   letter-spacing: .03em; color: var(--coir-topo-tinta); }}
@@ -214,10 +250,12 @@ body.body--dark {{ --q-primary: #2E6FB8; }}
 
 
 def aplicar() -> None:
-    """Cores do Quasar e CSS do tema na página atual."""
-    ui.colors(primary=CLARO.caneta, secondary=CLARO.tinta_suave, accent=CLARO.carimbo,
-              positive=CLARO.positivo, negative=CLARO.negativo, warning=CLARO.carimbo,
-              dark=ESCURO.fundo, dark_page=ESCURO.fundo)  # fmt: skip
+    """Cores do Quasar e CSS do tema na página atual.
+
+    ``ui.colors`` grava as cores no atributo ``style`` do ``body``, que vence qualquer regra
+    ``body.body--dark`` da folha: por isso vão como variáveis do COIR, que mudam com o tema."""
+    ui.colors(secondary="var(--coir-tinta-suave)", dark=ESCURO.fundo, dark_page=ESCURO.fundo,
+              **{cor: f"var(--coir-{nome})" for cor, nome in CORES_QUASAR.items()})  # fmt: skip
     ui.add_css(CSS)
     ui.button.default_props("no-caps unelevated")
 
