@@ -205,7 +205,7 @@ def montar(estado: Estado) -> None:
         botao = ui.button(icon="notifications_none").props("flat round color=white").tooltip(
             "Pendências").mark("sino")  # fmt: skip
         with botao:
-            selo = ui.badge("", color="red").props("floating").mark("sino-quantidade")
+            selo = ui.badge("", color="negative").props("floating").mark("sino-quantidade")
             selo.set_visibility(False)
             with ui.menu().props("anchor='bottom right' self='top right'") as menu:
                 lista = ui.column().classes("gap-1 p-3 min-w-[300px]")
