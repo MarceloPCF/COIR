@@ -161,17 +161,28 @@ class _FormatoSemDados(logging.Formatter):
         return RE_CPF.sub("***", texto)
 
 
+class _RegistroCoir(RotatingFileHandler):
+    """O ``coir.log`` que o COIR pôs no logger raiz: a marca o separa dos manipuladores de
+    terceiros (pytest, NiceGUI) quando a pasta de dados muda."""
+
+
 def configurar_registro(dados: Path) -> Path:
     """Registro de atividades em ``<dados>/logs/coir.log`` (rotativo, 1 MB x 5), que fica neste
-    computador, e o de auditoria (``coir.auditoria``), que o usuário pode mandar ao suporte."""
+    computador, e o de auditoria (``coir.auditoria``), que o usuário pode mandar ao suporte.
+    Trocar a pasta com o programa aberto fecha o ``coir.log`` da anterior: cada linha vai só para
+    a pasta em uso."""
     arquivo = dados / ARQUIVO_REGISTRO
     auditoria.configurar(dados, VERSAO)
     arquivo.parent.mkdir(parents=True, exist_ok=True)
     raiz = logging.getLogger()
-    if any(getattr(h, "baseFilename", None) == str(arquivo) for h in raiz.handlers):
+    nossos = [h for h in raiz.handlers if isinstance(h, _RegistroCoir)]
+    if any(mesma_pasta(Path(h.baseFilename), arquivo) for h in nossos):
         return arquivo
-    manipulador = RotatingFileHandler(arquivo, maxBytes=1_000_000, backupCount=5,
-                                      encoding="utf-8")  # fmt: skip
+    for antigo in nossos:
+        raiz.removeHandler(antigo)
+        antigo.setLevel(logging.CRITICAL + 1)  # outra thread que já o pegou não reabre o arquivo
+        antigo.close()
+    manipulador = _RegistroCoir(arquivo, maxBytes=1_000_000, backupCount=5, encoding="utf-8")
     manipulador.setFormatter(_FormatoSemDados("%(asctime)s %(levelname)s %(name)s: %(message)s"))
     manipulador.setLevel(logging.INFO)
     raiz.addHandler(manipulador)
