@@ -15,6 +15,7 @@ perguntar sobre o titular que ainda não existe e sobre a nota que já está no 
 import csv
 import hashlib
 import logging
+import re
 from collections import Counter
 from collections.abc import Callable, Collection, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
@@ -33,6 +34,7 @@ from coir.db.modelos import (
     CodigoEscolhido,
     Conta,
     Corretora,
+    CorretoraEscolhida,
     NegociacaoB3,
     NotaCorretagem,
     Titular,
@@ -42,8 +44,9 @@ from coir.domain.cpf import cpf_valido
 from coir.domain.nota import Cliente, NegocioBovespa, NotaExtraida, OperacaoExtraida
 from coir.domain.referencias import Referencias
 from coir.erros import ExtracaoError, ImportacaoError, NomeAmbiguoError
-from coir.parsing.extrair import Rejeitada, ResultadoExtracao, sem_duplicadas
+from coir.parsing.extrair import PerguntaCorretora, Rejeitada, ResultadoExtracao, sem_duplicadas
 from coir.parsing.normalizar import Desempate, classes_das_series, operacoes
+from coir.parsing.paginas import OUTRA, carregar_perfis, nome_da_chave
 from coir.parsing.texto_pdf import senhas_do_cpf
 from coir.servicos import extracao, trilha
 
@@ -201,7 +204,9 @@ def importar_arquivos(
         # voltam na ordem dos arquivos e a gravação continua aqui, nesta transação
         leitura = (iter(prontos) if lidos is not None
                    else map(extrator, a_ler) if extrator is not None
-                   else extracao.extrair_lote(a_ler, tentar))  # fmt: skip
+                   else extracao.extrair_lote(a_ler, tentar,
+                                              escolhas=repo.corretoras_escolhidas(sessao))
+                   )  # fmt: skip
         lote = ResultadoExtracao()
         try:
             for i, caminho in enumerate(a_ler):  # andamento: só os arquivos que serão lidos
@@ -251,6 +256,7 @@ def importar_arquivos(
             elif ops is not None:
                 _gravar(sessao, nota, ops, registros[nota.arquivo], contas, ativos, rel,
                         clientes.get(nota.chave), agora, reprocessar)  # fmt: skip
+        _marcar_escolhas_usadas(sessao, lote.escolhas_usadas, rel, agora)
         if reprocessar:
             _remover_sem_releitura(sessao, registros, ficam, rel, agora)
             _avisar_darf_paga(sessao, rel)
@@ -423,6 +429,116 @@ def escolher_codigo(
                                        ticker=ticker, registrado_em=agora))  # fmt: skip
         else:
             registro.ticker, registro.registrado_em = ticker, agora
+
+
+RE_CHAVE_CORRETORA = re.compile(r"codigo:\d{1,4}|cnpj:\d{14}")
+
+
+def corretoras_conhecidas() -> list[str]:
+    """As corretoras que o COIR lê (os perfis), para a pergunta da corretora não identificada."""
+    return sorted({p.corretora for p in carregar_perfis()})
+
+
+def escolher_corretora(banco: Path, chave: str, corretora: str, agora: datetime) -> None:
+    """Guarda a corretora que o usuário disse ser a das notas com esta ``chave`` (código da B3 ou
+    CNPJ, como em ``paginas.chave_corretora``). ``OUTRA``: nenhuma das conhecidas; a nota segue
+    pelos layouts padrão e a pergunta não volta. Escolher de novo troca. Vale para as próximas
+    leituras: nota já gravada fica como entrou.
+
+    Com notas já gravadas pelo nome genérico ("CORRETORA 308"), uma corretora conhecida é
+    recusada: o arquivo delas lido de novo (o que tem nota recusada é lido em toda importação)
+    daria outra conta às mesmas notas, e elas ficariam em dobro. Pelo mesmo motivo, a escolha
+    que já gravou notas (``usada_em``) não pode ser trocada: só desfazendo a importação."""
+    if not RE_CHAVE_CORRETORA.fullmatch(chave):
+        raise ImportacaoError(f"chave de corretora inválida: {chave!r}")
+    if corretora != OUTRA and corretora not in corretoras_conhecidas():
+        raise ImportacaoError(f"corretora desconhecida: {corretora!r}")
+    migrar(banco, agora)
+    with conectar(banco) as fabrica, fabrica.begin() as sessao:
+        generico = nome_da_chave(chave)
+        gravadas = repo.notas_da_corretora(sessao, generico)
+        if corretora != OUTRA and gravadas:
+            raise ImportacaoError(
+                f"há {gravadas} nota(s) gravada(s) como {generico}. Lidas de novo como "
+                f"{corretora}, ficariam em dobro. Desfaça a importação que as gravou e escolha "
+                "de novo, ou deixe como está (outra corretora)"
+            )
+        registro = sessao.scalar(
+            select(CorretoraEscolhida).where(CorretoraEscolhida.chave == chave)
+        )
+        if registro is None:
+            sessao.add(CorretoraEscolhida(chave=chave, corretora=corretora, registrado_em=agora))
+        elif registro.corretora != corretora:
+            _recusar_se_usada(registro, "trocá-la")
+            registro.corretora, registro.registrado_em = corretora, agora
+    auditoria.evento("importacao.corretora_escolhida",
+                     corretora=corretora, origem=chave.split(":", 1)[0])  # fmt: skip
+
+
+def esquecer_corretora(banco: Path, chave: str) -> None:
+    """Apaga a escolha guardada: a próxima importação pergunta de novo. Notas já gravadas com ela
+    ficam como entraram."""
+    with conectar(banco) as fabrica, fabrica.begin() as sessao:
+        registro = sessao.scalar(
+            select(CorretoraEscolhida).where(CorretoraEscolhida.chave == chave)
+        )
+        if registro is None:
+            raise ImportacaoError(f"nenhuma escolha guardada para {chave!r}")
+        _recusar_se_usada(registro, "esquecê-la")
+        sessao.delete(registro)
+    auditoria.evento("importacao.corretora_esquecida", origem=chave.split(":", 1)[0])
+
+
+def _recusar_se_usada(registro: CorretoraEscolhida, acao: str) -> None:
+    """A escolha de corretora conhecida que já gravou notas: relidas por outro nome, as notas do
+    arquivo que ainda tem página recusada entrariam em dobro."""
+    if registro.usada_em is not None and registro.corretora != OUTRA:
+        raise ImportacaoError(
+            f"a escolha {registro.corretora} já gravou notas em {registro.usada_em:%d/%m/%Y}; "
+            f"{acao} faria essas notas entrarem em dobro na próxima leitura. Desfaça antes a "
+            "importação que as gravou"
+        )
+
+
+def _marcar_escolhas_usadas(
+    sessao: Session, usadas: Mapping[str, set[str]], rel: RelatorioImportacao, agora: datetime
+) -> None:
+    """A escolha que leu notas gravadas nesta importação fica marcada como usada."""
+    chaves = [
+        c for c, arquivos in usadas.items() if any(rel.gravadas_por_arquivo[a] for a in arquivos)
+    ]
+    for registro in sessao.scalars(
+        select(CorretoraEscolhida).where(CorretoraEscolhida.chave.in_(chaves))
+    ):
+        if registro.usada_em is None:
+            registro.usada_em = agora
+
+
+@dataclass(frozen=True)
+class EscolhaCorretora:
+    chave: str
+    impresso: str  # "código 308 na B3" ou "CNPJ 00.000.000/0000-00"
+    corretora: str  # o perfil ou OUTRA
+    usada: bool  # já gravou notas: não pode ser trocada nem esquecida
+
+
+def escolhas_de_corretora(banco: Path) -> list[EscolhaCorretora]:
+    """As escolhas guardadas, para a lista de Configurações."""
+    if not banco.is_file():
+        return []
+    with conectar(banco) as fabrica, fabrica() as sessao:
+        registros = sessao.scalars(select(CorretoraEscolhida).order_by(CorretoraEscolhida.chave))
+        return [EscolhaCorretora(r.chave, PerguntaCorretora(r.chave).impresso, r.corretora,
+                                 r.usada_em is not None and r.corretora != OUTRA)
+                for r in registros]  # fmt: skip
+
+
+def corretoras_escolhidas(banco: Path) -> dict[str, str]:
+    """As escolhas guardadas (vazio se o banco ainda não existe)."""
+    if not banco.is_file():
+        return {}
+    with conectar(banco) as fabrica, fabrica() as sessao:
+        return repo.corretoras_escolhidas(sessao)
 
 
 def _normalizar(

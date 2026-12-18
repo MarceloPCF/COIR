@@ -192,3 +192,11 @@ def test_texto_ilegivel_falha_alto(tmp_path: Path) -> None:
     assert licencas.ler_texto(tmp_path / "ok.txt") == "Copyright © Fulano"
     with pytest.raises(licencas.AvisosIncompletos):
         licencas.ler_texto(tmp_path / "nao-existe.txt")
+
+
+def test_cada_yaml_do_parsing_vai_no_pacote() -> None:
+    """Um .yaml lido pelo parsing (rótulos, vocabulário do esqueleto) que ficasse fora do spec só
+    falharia no executável."""
+    spec = SPEC.read_text(encoding="utf-8")
+    for arquivo in (RAIZ / "coir" / "parsing").glob("*.yaml"):
+        assert f'"{arquivo.name}"' in spec, arquivo.name

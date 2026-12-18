@@ -14,6 +14,7 @@ from coir.db.modelos import (
     Ativo,
     Conta,
     Corretora,
+    CorretoraEscolhida,
     DarfPagamento,
     NotaAnterior,
     NotaCorretagem,
@@ -321,6 +322,17 @@ def ativo_pelo_codigo_antigo(sessao: Session, ticker: str, dia: date) -> int | N
 # --------------------------------------------------------------------------------- séries de opção
 def series(sessao: Session) -> dict[str, str]:
     return {s.serie: s.classe for s in sessao.scalars(select(SerieOpcao))}
+
+
+def corretoras_escolhidas(sessao: Session) -> dict[str, str]:
+    """Chave impressa na nota (código da B3 ou CNPJ) -> corretora escolhida pelo usuário."""
+    return {c.chave: c.corretora for c in sessao.scalars(select(CorretoraEscolhida))}
+
+
+def notas_da_corretora(sessao: Session, nome: str) -> int:
+    """Quantas notas estão gravadas em contas da corretora com este nome."""
+    consulta = select(func.count()).select_from(NotaCorretagem).join(Conta).join(Corretora)
+    return sessao.scalar(consulta.where(Corretora.nome == nome)) or 0
 
 
 def gravar_series(sessao: Session, novas: dict[str, str]) -> None:

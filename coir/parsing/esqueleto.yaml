@@ -1,0 +1,189 @@
+# Vocabulário fixo das notas SINACOR que o esqueleto mantém (coir/parsing/esqueleto.py). O esqueleto
+# vai ao suporte no lugar da nota: todo dígito vira 9 e toda palavra que não está aqui (nem nas formas
+# de rotulos.yaml) vira x. A segurança vem desta lista: só entra palavra do FORMULÁRIO da nota, nunca
+# do que se escreve nele (nome, endereço, cidade, bairro, assessor, ativo...).
+#
+# Duas listas, com regras diferentes:
+#   negocios: palavras da linha de negócio, que ficam em qualquer linha (a linha de negócio tem o nome
+#             de pregão do ativo, que vira x). Só palavras que não são nome de pessoa nem de lugar.
+#   formulario: rótulos, títulos de quadro e legenda. Ficam só nas linhas em que TODAS as palavras são
+#             do vocabulário; numa linha com qualquer palavra de fora (a do nome do cliente, por
+#             exemplo), viram x também. Assim um sobrenome que por acaso seja palavra de rótulo
+#             ("Mercado") não sai junto do nome.
+#
+# Cuidado ao acrescentar: nada de nome próprio, cidade, estado (SP, RJ...), bairro, logradouro (Rua,
+# Avenida), banco ou corretora, nem palavra que costume ser nome ou sobrenome de pessoa. Na dúvida,
+# deixe de fora: a palavra vira x e o suporte ainda vê a forma da linha.
+
+negocios:
+  - BOVESPA
+  - RV
+  - LISTADO
+  - VISTA
+  - VIS
+  - FRACIONARIO
+  - FRACIONÁRIO
+  - OPCAO
+  - OPÇÃO
+  - OPC
+  - EXERC
+  - COMPRA
+  - VENDA
+  - TERMO
+  - LEILAO
+  - LEILÃO
+  - "ON"
+  - PN
+  - PNA
+  - PNB
+  - PNC
+  - UNT
+  - CI
+  - NM
+  - DAY
+  - TRADE
+  - DAYTRADE
+  - NORMAL
+  - AJUPOS
+  - C
+  - V
+  - D
+
+formulario:
+  # cabeçalho e quadro do cliente (só os rótulos; os valores viram x ou 9)
+  - Negociações
+  - Negociação
+  - Negócios
+  - realizados
+  - Mercado
+  - Tipo
+  - Prazo
+  - Especificação
+  - Especificações
+  - título
+  - Obs
+  - OBS
+  - Quantidade
+  - Preço
+  - Ajuste
+  - Valor
+  - Operação
+  - Praça
+  - Liquidação
+  - Compra
+  - Venda
+  - SubTotal
+  - Subtotal
+  - NOTA
+  - NEGOCIAÇÃO
+  - Cliente
+  - Nome
+  - Código
+  - Assessor
+  - Participante
+  - destino
+  - repasse
+  - Banco
+  - Agência
+  - Conta
+  - corrente
+  - Acionista
+  - Administrador
+  - Custodiante
+  - Complemento
+  - Vinc
+  - Agente
+  - Compensação
+  - Carta
+  - Patente
+  - Ouvidoria
+  - Internet
+  - SAC
+  - Tel
+  - Fax
+  - mail
+  - Suporte
+  - Técnico
+  - Página
+  - CPF
+  - CNPJ
+  - CVM
+  - COB
+  - P
+  - nom
+  # letras da coluna Q, da legenda das observações e de "Custodiante C.I N" (só em linha de formulário)
+  - Q
+  - A
+  - B
+  - F
+  - H
+  - I
+  - L
+  - "N"
+  - T
+  - X
+  - "Y"
+  # resumo e legenda das observações
+  - diversas
+  - coluna
+  - indica
+  - Agente
+  - Qualificado
+  - Observação
+  - Observações
+  - Posição
+  - futuro
+  - Bruto
+  - pelo
+  - Corretora
+  - pessoa
+  - vinculada
+  - atuou
+  - na
+  - "no"
+  - contra
+  - parte
+  - Clubes
+  - fundos
+  - Ações
+  - POP
+  - direto
+  - Carteira
+  - Própria
+  - Institucional
+  - Home
+  - Broker
+  - Box
+  - Cobertura
+  - Desmanche
+  - Precatório
+  - Custos
+  - Operacionais
+  - computadas
+  - fatura
+  - Futuro
+  - Futuros
+  - Total
+  - Base
+  - IR
+  - IRRF
+  - PIS
+  - COFINS
+  - Custo
+  - Tributário
+  - nos
+  - termos
+  - Lei
+  - Mercadoria
+  - Vencimento
+  - Taxa
+  - Taxas
+  - registro
+  - emol
+  - gar
+  - operacional
+  - Normal
+  - Investimento
+  - liquido
+  - líquido
+  - disponível

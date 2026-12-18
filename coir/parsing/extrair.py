@@ -7,37 +7,41 @@ entra: vai para `rejeitadas` com o motivo. Nada é descartado em silêncio.
 
 Corretora sem perfil: as páginas são tentadas por cada layout padrão e vale o que mais notas fechar.
 A conciliação é o portão: a nota lida entra com um aviso, e a que não fecha é recusada dizendo que
-o COIR tentou e o que não deu certo.
+o COIR tentou e o que não deu certo. Se o usuário já disse qual é a corretora (``escolhas``, pelo
+código da B3 ou pelo CNPJ), a página é lida pelo perfil dela; sem a escolha, a chave vai para
+``perguntar``, para a tela e o CLI perguntarem antes de gravar.
+
+Toda nota recusada pela leitura leva o diagnóstico campo a campo (``coir.parsing.diagnostico``).
 """
 
-import re
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
 
 from coir.domain.nota import Cliente, NotaExtraida, Segmento
-from coir.erros import ExtracaoError
-from coir.parsing import bmf, bovespa, rotulos
+from coir.erros import CoirError, ExtracaoError
+from coir.parsing import bmf, bovespa
 from coir.parsing.cliente import cliente
 from coir.parsing.conciliar import conciliar
+from coir.parsing.diagnostico import Diagnostico, diagnosticar
 from coir.parsing.paginas import (
     GRAMATICAS_PADRAO,
     CorretoraDesconhecida,
     Gramatica,
     Pagina,
+    Perfil,
     TipoPagina,
+    carregar_perfis,
+    chave_corretora,
     classificar,
     nome_generico,
+    pagina_do_perfil,
     pagina_generica,
+    pela_ancora,
 )
 from coir.parsing.texto_pdf import PdfError
 from coir.parsing.texto_pdf import paginas as ler_paginas
-
-RE_CONTA_BMF_XP = re.compile(r"^\s*(?P<conta>\d+)\s*$")
-# BTG: número inteiro no fim da linha do endereço (não o "0,00" de um negócio)
-RE_CONTA_BMF_BTG = re.compile(r"(?:^|\s)(\d{3,})\s*$")
-CODIGO_CLIENTE_NO_FIM = re.compile(rotulos.padrao("codigo_cliente", colado=True) + r"\s*$")
 
 
 @dataclass
@@ -51,6 +55,25 @@ class Rejeitada:
     # o que a auditoria registra do erro, já calculado onde ele aconteceu (a leitura em outro
     # processo devolve só isto: a exceção não atravessa processos com a pilha)
     auditoria: dict[str, object] | None = field(default=None, compare=False, repr=False)
+    # o que foi lido e o que não, campo a campo (sem valores de conta ou CPF)
+    diagnostico: Diagnostico | None = field(default=None, compare=False, repr=False)
+
+
+@dataclass(frozen=True)
+class PerguntaCorretora:
+    """Corretora que nenhum perfil reconhece e que o usuário ainda não disse qual é: a escolha fica
+    guardada pela ``chave`` (``codigo:308`` ou ``cnpj:<dígitos>``)."""
+
+    chave: str
+    paginas: int = 1
+
+    @property
+    def impresso(self) -> str:
+        """Como a nota identifica a corretora: "código 308 na B3" ou "CNPJ 00.000.000/0000-00"."""
+        tipo, valor = self.chave.split(":", 1)
+        if tipo == "codigo":
+            return f"código {valor} na B3"
+        return f"CNPJ {valor[:2]}.{valor[2:5]}.{valor[5:8]}/{valor[8:12]}-{valor[12:]}"
 
 
 @dataclass
@@ -60,12 +83,22 @@ class ResultadoExtracao:
     avisos: list[str] = field(default_factory=list)
     # cliente impresso em cada nota, pela chave (dado pessoal: fora de NotaExtraida)
     clientes: dict[tuple[object, ...], Cliente] = field(default_factory=dict)
+    # corretora sem perfil e sem escolha guardada: a tela e o CLI perguntam qual é
+    perguntar: dict[str, PerguntaCorretora] = field(default_factory=dict[str, PerguntaCorretora])
+    # escolha guardada que leu alguma nota: chave -> arquivos (a importação marca a escolha usada)
+    escolhas_usadas: dict[str, set[str]] = field(default_factory=dict[str, set[str]])
 
     def juntar(self, outro: "ResultadoExtracao") -> None:
         self.notas += outro.notas
         self.rejeitadas += outro.rejeitadas
         self.avisos += outro.avisos
         self.clientes.update(outro.clientes)
+        for chave, arquivos in outro.escolhas_usadas.items():
+            self.escolhas_usadas.setdefault(chave, set()).update(arquivos)
+        for chave, p in outro.perguntar.items():
+            antes = self.perguntar.get(chave)
+            self.perguntar[chave] = PerguntaCorretora(chave, p.paginas + (antes.paginas if antes
+                                                                          else 0))  # fmt: skip
 
 
 @dataclass
@@ -76,21 +109,65 @@ class _Grupo:
     folhas: list[int]
 
 
-def extrair_pdf(caminho: Path, senhas: Sequence[str] = ()) -> ResultadoExtracao:
-    """Notas de um PDF (``senhas``: tentadas se o PDF for protegido); ilegível vira rejeição."""
+def extrair_pdf(
+    caminho: Path, senhas: Sequence[str] = (), escolhas: Mapping[str, str] | None = None
+) -> ResultadoExtracao:
+    """Notas de um PDF (``senhas``: tentadas se o PDF for protegido); ilegível vira rejeição.
+    ``escolhas``: a corretora escolhida pelo usuário para cada chave (``paginas.classificar``)."""
     try:
         textos = ler_paginas(caminho, senhas)
     except PdfError as erro:
         return ResultadoExtracao(rejeitadas=[Rejeitada(caminho.name, (), str(erro), erro=erro)])
-    return extrair_textos(caminho.name, textos)
+    return extrair_textos(caminho.name, textos, escolhas)
 
 
-def extrair_textos(arquivo: str, textos: Sequence[str]) -> ResultadoExtracao:
+def extrair_textos(
+    arquivo: str, textos: Sequence[str], escolhas: Mapping[str, str] | None = None
+) -> ResultadoExtracao:
     res = ResultadoExtracao()
-    desconhecidas = _ler(arquivo, textos, range(len(textos)), classificar, res)
+    ja = dict(escolhas or {})
+    perfis = carregar_perfis()
+    do_pdf = chave_corretora(textos)  # o código costuma estar só na última folha da nota
+    usadas: set[str] = set()
+
+    def classifica(texto: str) -> Pagina:
+        """Sem âncora, vale a escolha do usuário: pela chave da folha ou pela do PDF inteiro."""
+        if pela_ancora(texto, perfis) is None:
+            for chave in (chave_corretora([texto]), do_pdf):
+                nome = ja.get(chave) if chave is not None else None
+                perfil = next((p for p in perfis if p.corretora == nome), None)
+                if chave is not None and perfil is not None:
+                    usadas.add(chave)
+                    return pagina_do_perfil(texto, perfil)
+        return classificar(texto, perfis)
+
+    desconhecidas = _ler(arquivo, textos, range(len(textos)), classifica, res)
+    if res.notas:
+        res.escolhas_usadas = {chave: {arquivo} for chave in usadas}
     if desconhecidas:
-        _pelo_layout_padrao(arquivo, textos, desconhecidas, res)
+        _pelo_layout_padrao(arquivo, textos, desconhecidas, res, ja)
     return res
+
+
+def _diagnosticar(
+    res: ResultadoExtracao,
+    arquivo: str,
+    textos: Sequence[str],
+    indices: Sequence[int],
+    gramatica: Gramatica | None = None,
+    escolhido: Perfil | None = None,
+    motivo: str = "",
+) -> Diagnostico | None:
+    """O diagnóstico é só um auxílio sobre texto qualquer (até de PDF que nem é nota): se ele
+    falhar, a recusa continua valendo como está, sem diagnóstico, e o aviso diz que ele falhou
+    (só o tipo do erro: a mensagem poderia trazer texto da nota)."""
+    try:
+        return diagnosticar([textos[k] for k in indices], gramatica, escolhido, motivo)
+    except (CoirError, ValueError, ArithmeticError, LookupError) as erro:
+        paginas = ", ".join(str(k + 1) for k in indices)
+        res.avisos.append(f"{arquivo}, página(s) {paginas}: o diagnóstico da nota recusada "
+                          f"falhou ({type(erro).__name__}); a recusa continua valendo")  # fmt: skip
+        return None
 
 
 def _generica(gramatica: Gramatica, nome: str) -> Callable[[str], Pagina]:
@@ -102,19 +179,27 @@ def _pelo_layout_padrao(
     textos: Sequence[str],
     desconhecidas: dict[int, CorretoraDesconhecida],
     res: ResultadoExtracao,
+    escolhas: Mapping[str, str],
 ) -> None:
     """Corretora sem perfil: tenta cada layout padrão e fica com o que mais notas fechar. Página
-    em que nenhum layout achou uma nota mantém a recusa original: pode nem ser nota."""
+    em que nenhum layout achou uma nota mantém a recusa original: pode nem ser nota. Toda recusa
+    leva o diagnóstico com o layout mais próximo."""
+    chave = chave_corretora(textos[i] for i in desconhecidas)
+    if chave is not None and chave not in escolhas:
+        res.perguntar[chave] = PerguntaCorretora(chave, len(desconhecidas))
     nome = nome_generico(textos[i] for i in desconhecidas)
     if nome is None:  # sem identificar a corretora, a conta poderia ser de outra
         res.rejeitadas += [
-            Rejeitada(arquivo, (i + 1,), str(erro), erro=erro) for i, erro in desconhecidas.items()
-        ]
+            Rejeitada(arquivo, (i + 1,), str(erro), erro=erro,
+                      diagnostico=_diagnosticar(res, arquivo, textos, [i], motivo=str(erro)))
+            for i, erro in desconhecidas.items()
+        ]  # fmt: skip
         return
     tentativas: list[ResultadoExtracao] = []
     for gramatica in GRAMATICAS_PADRAO:
         tentativa = ResultadoExtracao()
-        _ler(arquivo, textos, list(desconhecidas), _generica(gramatica, nome), tentativa)
+        _ler(arquivo, textos, list(desconhecidas), _generica(gramatica, nome), tentativa,
+             diagnosticar_recusas=False)  # fmt: skip
         tentativas.append(tentativa)
     melhor = max(tentativas, key=lambda t: (len(t.notas), sum(bool(r.nota) for r in t.rejeitadas)))
     for r in melhor.rejeitadas:
@@ -126,6 +211,8 @@ def _pelo_layout_padrao(
             )
         else:
             r.motivo, r.erro = str(original), original
+        r.diagnostico = _diagnosticar(res, arquivo, textos, [p - 1 for p in r.paginas],
+                                      motivo=r.motivo)  # fmt: skip
     if melhor.notas:
         melhor.avisos.append(
             f"{arquivo}: corretora sem perfil no COIR ({nome}), lida pelo layout padrão. Os "
@@ -141,12 +228,25 @@ def _ler(
     indices: Sequence[int],
     classifica: Callable[[str], Pagina],
     res: ResultadoExtracao,
+    diagnosticar_recusas: bool = True,
 ) -> dict[int, CorretoraDesconhecida]:
-    """Lê as páginas `indices`; devolve as de corretora desconhecida, com o erro."""
+    """Lê as páginas `indices`; devolve as de corretora desconhecida, com o erro. Cada recusa
+    leva o diagnóstico (``diagnosticar_recusas``: as tentativas dos layouts padrão deixam para
+    depois, quando se sabe qual delas vale)."""
     desconhecidas: dict[int, CorretoraDesconhecida] = {}
     grupos: list[_Grupo] = []
+
+    def diagnostico(
+        indices_: Sequence[int], motivo: str, pagina: Pagina | None = None
+    ) -> Diagnostico | None:
+        if not diagnosticar_recusas:
+            return None
+        return _diagnosticar(res, arquivo, textos, indices_, pagina.gramatica if pagina else None,
+                             _perfil_real(pagina.perfil) if pagina else None, motivo)  # fmt: skip
+
     for i in indices:
         texto = textos[i]
+        pagina: Pagina | None = None
         try:
             pagina = classifica(texto)
             if pagina.tipo is TipoPagina.OPCAO_FLEXIVEL:
@@ -159,7 +259,15 @@ def _ler(
             desconhecidas[i] = erro
             continue
         except ExtracaoError as erro:
-            res.rejeitadas.append(Rejeitada(arquivo, (i + 1,), str(erro), erro=erro))
+            res.rejeitadas.append(
+                Rejeitada(
+                    arquivo,
+                    (i + 1,),
+                    str(erro),
+                    erro=erro,
+                    diagnostico=diagnostico([i], str(erro), pagina),
+                )
+            )
             continue
         anterior = grupos[-1] if grupos else None
         if (
@@ -189,8 +297,14 @@ def _ler(
                 res.clientes[nota.chave] = impresso
         except ExtracaoError as erro:
             rejeitada.motivo, rejeitada.erro = f"nota {g.cabecalho.numero}: {erro}", erro
+            rejeitada.diagnostico = diagnostico(g.indices, rejeitada.motivo, g.pagina)
             res.rejeitadas.append(rejeitada)
     return desconhecidas
+
+
+def _perfil_real(perfil: Perfil) -> Perfil | None:
+    """O perfil de uma corretora conhecida; None para o montado na hora (layout padrão)."""
+    return perfil if perfil.ancoras or perfil.codigos else None
 
 
 def _montar(arquivo: str, g: _Grupo, textos: list[str]) -> NotaExtraida:
@@ -218,36 +332,10 @@ def _montar(arquivo: str, g: _Grupo, textos: list[str]) -> NotaExtraida:
     negocios_bmf = [n for t in textos for n in bmf.negocios(t)]
     return NotaExtraida(
         **comum,
-        conta=_conta_bmf(ultima, variante_bmf),
+        conta=bmf.conta(ultima, variante_bmf),
         negocios_bmf=tuple(negocios_bmf),
         resumo_bmf=bmf.resumo(ultima, variante_bmf, negocios_bmf),
     )
-
-
-def _conta_bmf(texto: str, variante: str) -> str:
-    linhas = [linha for linha in texto.splitlines() if linha.strip()]
-    if variante == "xp":
-        # 2022+: a conta vem logo após "Codigo do Cliente"; antes, na última linha
-        for i, linha in enumerate(linhas[:-1]):
-            if rotulos.linha_inteira(linha, "codigo_cliente"):
-                m = RE_CONTA_BMF_XP.match(linhas[i + 1])
-                if m:
-                    return str(int(m["conta"]))
-        m = RE_CONTA_BMF_XP.match(linhas[-1])
-        if m:
-            return str(int(m["conta"]))
-        raise ExtracaoError("conta do cliente (BM&F XP) não impressa")
-    # BTG: no fim da linha seguinte a "... Código cliente" (depois do endereço); sem ela, na
-    # última linha. A última linha pode ser o rodapé (telefone da ouvidoria, endereço da BTG)
-    for i, linha in enumerate(linhas[:-1]):
-        if CODIGO_CLIENTE_NO_FIM.search(linha):
-            m = RE_CONTA_BMF_BTG.search(linhas[i + 1])
-            if m:
-                return str(int(m.group(1)))
-    m = re.search(r"(\d+)\s*$", linhas[-1])
-    if m:
-        return str(int(m.group(1)))
-    raise ExtracaoError("conta do cliente (BM&F BTG) não encontrada")
 
 
 def extrair_pasta(pasta: Path, sufixo: str = ".pdf") -> ResultadoExtracao:

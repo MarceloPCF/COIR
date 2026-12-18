@@ -8,7 +8,7 @@ nenhum perfil cobre é tentada pelos layouts padrão (`pagina_generica`), e a co
 """
 
 import re
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from enum import StrEnum
 from functools import cache
@@ -39,6 +39,7 @@ RE_CODIGO_NO_ROTULO = re.compile(
 RE_OPCAO_FLEXIVEL = re.compile(r"^\s*F[A-Z]{2}\s*-\s*(?:Com|Sem)\s+Garantia", re.MULTILINE)
 RE_CNPJ = re.compile(r"\b\d{2}\.\d{3}\.\d{3}/\d{4}-\d{2}\b")
 GRAMATICAS_PADRAO: tuple[Gramatica, ...] = ("xp", "btg", "agora")  # layouts de nota que o COIR lê
+OUTRA = "OUTRA"  # escolha do usuário: a corretora não é nenhuma das que o COIR conhece
 
 
 class CorretoraDesconhecida(ExtracaoError):
@@ -79,7 +80,7 @@ def carregar_perfis() -> tuple[Perfil, ...]:
     return tuple(sorted(perfis, key=lambda p: (p.prioridade, p.corretora)))
 
 
-def _codigos(texto: str) -> list[str]:
+def codigos(texto: str) -> list[str]:
     """Códigos da B3 impressos na página, ao lado da conta ou no rótulo."""
     return sorted(
         {m["codigo"] for m in RE_CODIGO_CORRETORA.finditer(texto)}
@@ -89,11 +90,11 @@ def _codigos(texto: str) -> list[str]:
 
 def _pelo_codigo(texto: str, perfis: tuple[Perfil, ...]) -> Perfil:
     """Segunda tentativa, sem nome nem CNPJ conhecidos: o código da corretora na B3."""
-    codigos = {m["codigo"] for m in RE_CODIGO_CORRETORA.finditer(texto)}
-    achados = [p for p in perfis if codigos & set(p.codigos)]
+    na_conta = {m["codigo"] for m in RE_CODIGO_CORRETORA.finditer(texto)}
+    achados = [p for p in perfis if na_conta & set(p.codigos)]
     if len({p.corretora for p in achados}) == 1:
         return achados[0]
-    impresso = ", ".join(_codigos(texto))
+    impresso = ", ".join(codigos(texto))
     impresso = f" (código {impresso} na B3)" if impresso else ""
     raise CorretoraDesconhecida(
         f"corretora não identificada{impresso}: nem o nome, nem o CNPJ, nem o código da B3 "
@@ -101,12 +102,48 @@ def _pelo_codigo(texto: str, perfis: tuple[Perfil, ...]) -> Perfil:
     )
 
 
-def classificar(texto: str, perfis: tuple[Perfil, ...] | None = None) -> Pagina:
+def pela_ancora(texto: str, perfis: tuple[Perfil, ...] | None = None) -> Perfil | None:
+    """O perfil cuja âncora (nome ou CNPJ) está impressa na página."""
     compacto = compactar(texto)
     todos = perfis or carregar_perfis()
-    perfil = next((p for p in todos if any(compactar(a) in compacto for a in p.ancoras)), None)
+    return next((p for p in todos if any(compactar(a) in compacto for a in p.ancoras)), None)
+
+
+def classificar(
+    texto: str,
+    perfis: tuple[Perfil, ...] | None = None,
+    escolhas: Mapping[str, str] | None = None,
+) -> Pagina:
+    """``escolhas``: a corretora que o usuário disse ser a da página sem âncora, pela chave de
+    ``chave_corretora`` (código da B3 ou CNPJ); ``OUTRA`` deixa a página para os layouts padrão."""
+    todos = perfis or carregar_perfis()
+    perfil = pela_ancora(texto, todos) or escolhido(texto, todos, escolhas or {})
     if perfil is None:
         perfil = _pelo_codigo(texto, todos)
+    return _pagina(texto, perfil)
+
+
+def chave_corretora(textos: Iterable[str]) -> str | None:
+    """A chave com que a escolha da corretora fica guardada, pelo mesmo critério de
+    ``nome_generico``: o código da B3 (``codigo:308``) ou, sem um código único, o CNPJ
+    (``cnpj:<14 dígitos>``). Sem um único dos dois, None: não há como guardar a escolha."""
+    paginas = list(textos)
+    achados = {c for t in paginas for c in codigos(t)}
+    if len(achados) == 1:
+        return f"codigo:{achados.pop()}"
+    cnpjs = {re.sub(r"\D", "", m.group(0)) for t in paginas for m in RE_CNPJ.finditer(t)}
+    return f"cnpj:{cnpjs.pop()}" if len(cnpjs) == 1 else None
+
+
+def escolhido(texto: str, perfis: tuple[Perfil, ...], escolhas: Mapping[str, str]) -> Perfil | None:
+    """O perfil da corretora que o usuário escolheu para a chave desta página, se houver."""
+    chave = chave_corretora([texto])
+    nome = escolhas.get(chave) if chave else None
+    return next((p for p in perfis if p.corretora == nome), None)
+
+
+def pagina_do_perfil(texto: str, perfil: Perfil) -> Pagina:
+    """A página lida pelo perfil dado (o que o usuário escolheu), sem procurar a âncora."""
     return _pagina(texto, perfil)
 
 
@@ -116,12 +153,15 @@ def nome_generico(textos: Iterable[str]) -> str | None:
 
     Quando a corretora ganhar perfil, as notas gravadas com este nome continuam com ele: tratar
     a troca de nome no commit que criar o perfil."""
-    paginas = list(textos)
-    codigos = {c for t in paginas for c in _codigos(t)}
-    if len(codigos) == 1:
-        return f"CORRETORA {codigos.pop()}"
-    cnpjs = {m.group(0) for t in paginas for m in RE_CNPJ.finditer(t)}
-    return f"CORRETORA CNPJ {re.sub(r'\D', '', cnpjs.pop())}" if len(cnpjs) == 1 else None
+    chave = chave_corretora(textos)
+    return nome_da_chave(chave) if chave is not None else None
+
+
+def nome_da_chave(chave: str) -> str:
+    """O nome com que as notas da corretora sem perfil são gravadas: "CORRETORA 308" pelo código
+    da B3, "CORRETORA CNPJ <dígitos>" pelo CNPJ."""
+    tipo, _, valor = chave.partition(":")
+    return f"CORRETORA {valor}" if tipo == "codigo" else f"CORRETORA CNPJ {valor}"
 
 
 def pagina_generica(texto: str, gramatica: Gramatica, nome: str) -> Pagina:
