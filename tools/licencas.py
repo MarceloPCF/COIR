@@ -18,9 +18,13 @@ from dataclasses import dataclass, field
 from importlib import metadata
 from pathlib import Path, PurePosixPath
 
+from empacotamento import verificar_pacote
+
 RAIZ = Path(__file__).resolve().parents[1]
 LICENCAS = RAIZ / "empacotamento" / "licencas"
 EXECUTAVEIS = ("COIR.exe", "coir-cli.exe")
+# módulos do próprio COIR empacotados fora do pacote `coir` (launcher de conferência do pacote)
+MODULOS_PROPRIOS = frozenset({"coir", "verificar_pacote"})
 DLLS_DO_PYTHON = "@dlls-do-python"
 # Código e dados do próprio COIR (licença AGPL, em LICENSE.txt).
 DO_COIR = (
@@ -158,7 +162,7 @@ def pacotes_do_pacote(
     achadas: dict[str, metadata.Distribution] = {}
     problemas: list[str] = []
     for topo in sorted({m.split(".")[0] for m in modulos}):
-        if topo == "coir" or topo in sys.stdlib_module_names:
+        if topo in MODULOS_PROPRIOS or topo in sys.stdlib_module_names:
             continue
         nomes = por_modulo.get(topo)
         if not nomes:
@@ -251,7 +255,11 @@ def avisos(
     """Texto de AVISOS-DE-TERCEIROS.txt para a pasta montada pelo PyInstaller."""
     lista = expandir(lista or carregar(), Path(sys.base_prefix) / "DLLs")
     pacotes, de_pacotes, problemas = pacotes_do_pacote(pasta, modulos(pasta))
-    arquivos = [a.relative_to(pasta).as_posix() for a in pasta.rglob("*") if a.is_file()]
+    arquivos = [
+        a.relative_to(pasta).as_posix()
+        for a in pasta.rglob("*")
+        if a.is_file() and a.name != verificar_pacote.NOME_MANIFESTO
+    ]  # o manifesto é do próprio COIR, não de terceiros
     problemas += verificar_cobertura(arquivos, lista, de_pacotes)
     proibidos = sorted(set(pacotes) & (de_desenvolvimento() | lista.proibidos))
     if proibidos:
