@@ -62,7 +62,7 @@ PASSOS = [
         "Arraste os PDFs das notas de corretagem (padrão "
         "SINACOR) e as planilhas da Área do Investidor da B3. Cada nota é conferida com o resumo dela; "
         "divergência é avisada, nunca ignorada.",
-        "Testado com XP, Clear, Rico, BTG, Necton e Ágora, inclusive as notas em PDF com senha que "
+        "Testado com XP, Clear, Rico, BTG, Necton e Ágora (BB e Inter, por enquanto, na Bovespa), inclusive as notas em PDF com senha que "
         "chegam por e-mail. Se a sua corretora não for lida, a tela "
         '<a href="#corretora">Suporte</a> manda a nota sem os seus dados pessoais.',
     ),

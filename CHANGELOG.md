@@ -8,7 +8,7 @@ Este projeto segue o [Versionamento Semântico](https://semver.org/lang/pt-BR/) 
 
 O formato deste arquivo segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/).
 
-## [Não lançado]
+## [3.1.8] - 2026-12-18
 
 ### Adicionado
 - **Aviso da compra a termo que fecha uma posição já vendida**: quando o ativo já estava vendido antes da compra a termo, a liquidação fecha essa posição, e a data dela decide o mês do ganho e da DARF. Sem a movimentação da B3, o COIR usa o vencimento, e a liquidação antecipada passava sem aviso. Agora a Apuração mostra a posição vendida, o resultado e o mês em que ele ficou, e pede para conferir a data no extrato da corretora. Também avisa quando outra compra fechou a posição antes do vencimento, porque a ordem das duas pode mudar o resultado e a isenção. Não avisa quando a data não mudaria nada. Nenhum cálculo muda.
@@ -456,6 +456,7 @@ Até 2.0.4 o repositório usava tags fora do padrão e sem Releases. Elas foram 
 
 Entre abril de 2025 e junho de 2026 houve atualizações sem tag (`xp_rico_clear.py`, `acoes.csv`, `opcoes.csv` e a planilha-modelo); elas estão incorporadas à 2.1.0.
 
+[3.1.8]: https://github.com/MarceloPCF/COIR/releases/tag/v3.1.8
 [3.1.7]: https://github.com/MarceloPCF/COIR/releases/tag/v3.1.7
 [3.1.6]: https://github.com/MarceloPCF/COIR/releases/tag/v3.1.6
 [3.1.5]: https://github.com/MarceloPCF/COIR/releases/tag/v3.1.5

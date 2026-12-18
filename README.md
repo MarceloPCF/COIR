@@ -26,7 +26,7 @@ arquivo é o publicado, compare o SHA-256 do `.zip` com o `.sha256` da página d
 
 ## O que o COIR faz
 
-- Lê notas SINACOR (Bovespa e BM&F) da Ágora, BTG/Necton, BB (Bovespa), Clear, Rico e XP e confere
+- Lê notas SINACOR (Bovespa e BM&F) da Ágora, BTG/Necton, BB (Bovespa), Clear, Inter (Bovespa), Rico e XP e confere
   cada nota ao centavo antes de aceitá-la.
 - Ações, FII, opções (com exercício e opção que vira pó), termo, futuros, day trade, isenção de
   R$ 20 mil, compensação de prejuízo, IRRF, proventos e eventos corporativos.
