@@ -26,6 +26,7 @@ from contextlib import closing
 from datetime import datetime
 from pathlib import Path
 
+from empacotamento import verificar_pacote
 from tools import licencas
 
 RAIZ = Path(__file__).resolve().parents[1]
@@ -187,6 +188,8 @@ def main(argv: list[str] | None = None) -> int:
     inicio = datetime.now()
     trabalho = RAIZ / "build" / "pyinstaller"
     pasta = pyinstaller(trabalho)
+    # o manifesto vai dentro de _internal/: a conferência ao abrir o programa usa a mesma lista
+    verificar_pacote.gerar_manifesto(pasta / "_internal", numero)
     if "--sem-fumaca" not in args:
         fumaca(pasta)
     destino = montar_zip(pasta, numero, saida)
