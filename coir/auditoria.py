@@ -278,7 +278,7 @@ def configurar(dados: Path, versao: str) -> None:
     """Liga o registro em ``<dados>/logs``. Outra pasta (do primeiro uso) troca o destino."""
     global _alvo
     with _trava:
-        if _alvo is not None and _alvo.dados == dados:
+        if _alvo is not None and _alvo.dados.resolve() == dados.resolve():  # como mesma_pasta
             return
         _desligar()
         _alvo = _Alvo(dados)
