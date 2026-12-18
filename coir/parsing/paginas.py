@@ -113,13 +113,15 @@ def classificar(
     texto: str,
     perfis: tuple[Perfil, ...] | None = None,
     escolhas: Mapping[str, str] | None = None,
+    do_pdf: str | None = None,
 ) -> Pagina:
-    """``escolhas``: a corretora que o usuário disse ser a da página sem âncora, pela chave de
-    ``chave_corretora`` (código da B3 ou CNPJ); ``OUTRA`` deixa a página para os layouts padrão."""
+    """``escolhas``: a corretora que o usuário disse ser a da página sem âncora (ver
+    ``escolhido``); ``OUTRA`` deixa a página para os layouts padrão."""
     todos = perfis or carregar_perfis()
-    perfil = pela_ancora(texto, todos) or escolhido(texto, todos, escolhas or {})
+    perfil = pela_ancora(texto, todos)
     if perfil is None:
-        perfil = _pelo_codigo(texto, todos)
+        achado = escolhido(texto, todos, escolhas or {}, do_pdf)
+        perfil = achado[1] if achado else _pelo_codigo(texto, todos)
     return _pagina(texto, perfil)
 
 
@@ -135,16 +137,21 @@ def chave_corretora(textos: Iterable[str]) -> str | None:
     return f"cnpj:{cnpjs.pop()}" if len(cnpjs) == 1 else None
 
 
-def escolhido(texto: str, perfis: tuple[Perfil, ...], escolhas: Mapping[str, str]) -> Perfil | None:
-    """O perfil da corretora que o usuário escolheu para a chave desta página, se houver."""
-    chave = chave_corretora([texto])
-    nome = escolhas.get(chave) if chave else None
-    return next((p for p in perfis if p.corretora == nome), None)
-
-
-def pagina_do_perfil(texto: str, perfil: Perfil) -> Pagina:
-    """A página lida pelo perfil dado (o que o usuário escolheu), sem procurar a âncora."""
-    return _pagina(texto, perfil)
+def escolhido(
+    texto: str,
+    perfis: tuple[Perfil, ...],
+    escolhas: Mapping[str, str],
+    do_pdf: str | None = None,
+) -> tuple[str, Perfil] | None:
+    """A chave e o perfil da corretora que o usuário escolheu para a página: pela chave da
+    própria folha ou, sem escolha para ela, pela do PDF inteiro (``do_pdf``: o código da B3
+    costuma vir só na folha com a conta). None: nenhuma escolha de corretora conhecida."""
+    for chave in (chave_corretora([texto]), do_pdf):
+        nome = escolhas.get(chave) if chave is not None else None
+        perfil = next((p for p in perfis if p.corretora == nome), None)
+        if chave is not None and perfil is not None:
+            return chave, perfil
+    return None
 
 
 def nome_generico(textos: Iterable[str]) -> str | None:

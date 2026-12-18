@@ -35,8 +35,8 @@ from coir.parsing.paginas import (
     carregar_perfis,
     chave_corretora,
     classificar,
+    escolhido,
     nome_generico,
-    pagina_do_perfil,
     pagina_generica,
     pela_ancora,
 )
@@ -128,24 +128,18 @@ def extrair_textos(
     ja = dict(escolhas or {})
     perfis = carregar_perfis()
     do_pdf = chave_corretora(textos)  # o código costuma estar só na última folha da nota
-    usadas: set[str] = set()
+    usadas: dict[str, str] = {}  # chave -> corretora escolhida que leu alguma folha
 
     def classifica(texto: str) -> Pagina:
-        """Sem âncora, vale a escolha do usuário: pela chave da folha ou pela do PDF inteiro."""
-        if pela_ancora(texto, perfis) is None:
-            for chave in (chave_corretora([texto]), do_pdf):
-                nome = ja.get(chave) if chave is not None else None
-                perfil = next((p for p in perfis if p.corretora == nome), None)
-                if chave is not None and perfil is not None:
-                    usadas.add(chave)
-                    return pagina_do_perfil(texto, perfil)
-        return classificar(texto, perfis)
+        if pela_ancora(texto, perfis) is None and (achado := escolhido(texto, perfis, ja, do_pdf)):
+            usadas[achado[0]] = achado[1].corretora
+        return classificar(texto, perfis, ja, do_pdf)
 
     desconhecidas = _ler(arquivo, textos, range(len(textos)), classifica, res)
-    if res.notas:
-        res.escolhas_usadas = {chave: {arquivo} for chave in usadas}
+    lidas = {n.corretora for n in res.notas}  # a escolha só conta se uma nota dela fechou
+    res.escolhas_usadas = {c: {arquivo} for c, nome in usadas.items() if nome in lidas}
     if desconhecidas:
-        _pelo_layout_padrao(arquivo, textos, desconhecidas, res, ja)
+        _pelo_layout_padrao(arquivo, textos, desconhecidas, res, ja, do_pdf)
     return res
 
 
@@ -180,12 +174,13 @@ def _pelo_layout_padrao(
     desconhecidas: dict[int, CorretoraDesconhecida],
     res: ResultadoExtracao,
     escolhas: Mapping[str, str],
+    do_pdf: str | None,
 ) -> None:
     """Corretora sem perfil: tenta cada layout padrão e fica com o que mais notas fechar. Página
     em que nenhum layout achou uma nota mantém a recusa original: pode nem ser nota. Toda recusa
     leva o diagnóstico com o layout mais próximo."""
     chave = chave_corretora(textos[i] for i in desconhecidas)
-    if chave is not None and chave not in escolhas:
+    if chave is not None and chave not in escolhas and do_pdf not in escolhas:
         res.perguntar[chave] = PerguntaCorretora(chave, len(desconhecidas))
     nome = nome_generico(textos[i] for i in desconhecidas)
     if nome is None:  # sem identificar a corretora, a conta poderia ser de outra

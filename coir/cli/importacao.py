@@ -134,7 +134,8 @@ def _perguntar_corretoras(caminho: Path, lote: "LoteLido", agora: "datetime") ->
         if not resposta.isdigit() or int(resposta) > len(conhecidas):
             print("Resposta não reconhecida: nada gravado para esta corretora")
             continue
-        escolha = OUTRA if resposta == "0" else conhecidas[int(resposta) - 1]
+        numero = int(resposta)  # "00" é zero: nunca o índice -1 da lista
+        escolha = OUTRA if numero == 0 else conhecidas[numero - 1]
         try:
             escolher_corretora(caminho, c.chave, escolha, agora)
         except ImportacaoError as erro:

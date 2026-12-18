@@ -368,3 +368,43 @@ def test_cli_opcao_corretora_invalida(pasta_cli: Path, opcao: str) -> None:
     r = runner.invoke(app, ["importar", "--corretora", opcao])
     assert r.exit_code != 0
     assert corretoras_escolhidas(pasta_cli / "coir.db") == {}
+
+
+class _Terminal:
+    @staticmethod
+    def isatty() -> bool:
+        return True
+
+
+@pytest.mark.parametrize(("resposta", "guardada"), [("0", OUTRA), ("00", OUTRA), ("1", None)])
+def test_cli_no_terminal_zero_e_outra_nunca_a_ultima_da_lista(
+    dados: Path, monkeypatch: pytest.MonkeyPatch, resposta: str, guardada: str | None
+) -> None:
+    from types import SimpleNamespace
+
+    from coir.cli import importacao as cli_importacao
+
+    monkeypatch.setattr(cli_importacao.sys, "stdin", _Terminal())
+    monkeypatch.setattr(cli_importacao.typer, "prompt", lambda *_, **__: resposta)
+    banco = dados / "coir.db"
+    migrar(banco, AGORA)
+    lido = SimpleNamespace(
+        corretoras=[lote.CorretoraAPerguntar("codigo:999", "código 999 na B3", 1, 1)]
+    )
+    cli_importacao._perguntar_corretoras(banco, lido, AGORA)  # pyright: ignore[reportPrivateUsage, reportArgumentType]
+    esperado = guardada or corretoras_conhecidas()[0]
+    assert corretoras_escolhidas(banco) == {"codigo:999": esperado}
+
+
+def test_juntar_soma_as_perguntas_e_une_as_escolhas_usadas() -> None:
+    a = extrair_textos("a.pdf", [_nova(_demonstracao()[0])])
+    b = extrair_textos("b.pdf", [_nova(_demonstracao()[1])])
+    c = extrair_textos("c.pdf", [_nova(_demonstracao()[0])], {"codigo:999": "XP"})
+    d = extrair_textos("d.pdf", [_nova(_demonstracao()[1])], {"codigo:999": "XP"})
+    assert c.escolhas_usadas == {"codigo:999": {"c.pdf"}}
+    junto = type(a)()
+    for r in (a, b, c, d):
+        junto.juntar(r)
+    assert junto.perguntar["codigo:999"].paginas == 2
+    assert junto.escolhas_usadas == {"codigo:999": {"c.pdf", "d.pdf"}}
+    assert c.escolhas_usadas == {"codigo:999": {"c.pdf"}}  # juntar não altera o original
