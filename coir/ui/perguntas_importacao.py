@@ -142,7 +142,11 @@ def notas_repetidas(
     """Por corretora e par de contas: não importar (já marcado) ou importar mesmo assim.
     ``continuar`` recebe as aceitas; cancelar não grava nada."""
     total = sum(r.notas for r in repetidas)
-    if any(r.no_banco for r in repetidas):
+    if all(r.lida_como for r in repetidas):
+        antigo = "com o nome antigo da corretora"
+        titulo = (f"1 nota já está no COIR, {antigo}" if total == 1
+                  else f"{total} notas já estão no COIR, {antigo}")  # fmt: skip
+    elif any(r.no_banco for r in repetidas):
         titulo = ("1 nota já está no COIR, em outra conta" if total == 1
                   else f"{total} notas já estão no COIR, em outra conta")  # fmt: skip
     else:
@@ -153,9 +157,12 @@ def notas_repetidas(
         ui.card().classes("w-[620px] max-w-full gap-3").mark("nota-repetida"),
     ):
         ui.label(titulo).classes("coir-titulo text-base")
+        muda = "só muda a conta impressa no PDF"
+        if any(r.lida_como for r in repetidas):
+            muda = "muda a conta impressa no PDF ou o nome com que a corretora foi gravada"
         ui.label(
-            "A corretora, o número, a data e as operações são os mesmos; só muda a conta impressa "
-            "no PDF. Se entrar de novo, as operações contam duas vezes na carteira e no imposto."
+            f"O número, a data e as operações são os mesmos; {muda}. Se entrar de novo, as "
+            "operações contam duas vezes na carteira e no imposto."
         ).classes("coir-subtitulo text-sm")
         escolhas: list[tuple[Repetidas, ui.radio]] = []
         for i, r in enumerate(repetidas):
@@ -171,10 +178,15 @@ def notas_repetidas(
                 )
                 ui.label(f"{r.corretora} · {quantas}").classes("font-medium")
                 ui.label(periodo).classes("coir-subtitulo text-sm")
-                ui.label(
-                    f"{onde} {r.conta}; {'entraria' if uma else 'entrariam'} na conta "
-                    f"{r.conta_nova}."
-                ).classes("text-sm break-words")
+                entraria = "entraria" if uma else "entrariam"
+                if r.lida_como:  # gravada antes de a corretora ter perfil no COIR
+                    gravada = "Já está gravada" if uma else "Já estão gravadas"
+                    texto = (f"{gravada} como {r.lida_como}, conta {r.conta}, lida antes de o "
+                             f"COIR ter o perfil da {r.corretora}; {entraria} como {r.corretora}, "
+                             f"conta {r.conta_nova}.")  # fmt: skip
+                else:
+                    texto = f"{onde} {r.conta}; {entraria} na conta {r.conta_nova}."
+                ui.label(texto).classes("text-sm break-words")
                 opcao = ui.radio(
                     {"fora": "Não importar a repetida" if uma else "Não importar as repetidas",
                      "importar": "Importar mesmo assim"}, value="fora"

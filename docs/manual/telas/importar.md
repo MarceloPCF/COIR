@@ -25,6 +25,8 @@ Isso vale para a pasta e para os PDFs escolhidos ou arrastados. No primeiro uso,
 - **Importar mesmo assim**: as notas entram também na outra conta, e as operações contam duas vezes. Use só se forem mesmo duas operações diferentes.
 - **Cancelar a importação**: nada é gravado.
 
+A mesma pergunta aparece quando a nota já está gravada com um nome genérico de corretora, como "CORRETORA 077": é a nota de uma corretora que o COIR ainda não conhecia e leu pelo layout padrão. Quando uma versão nova passa a conhecer essa corretora, a nota lida de novo chega com o nome certo. Para trocar a gravada pela nova, importe de novo o mesmo PDF com **Reprocessar notas já importadas** marcado.
+
 A conferência também acha a repetição entre os arquivos do mesmo lote. Ela não mexe no que já está gravado: se a mesma nota já entrou em duas contas antes, o COIR não apaga nenhuma.
 
 **Desfazer esta importação:** depois de importar notas ou planilhas, uma faixa na tela diz o que entrou e traz o botão **Desfazer esta importação**. Ele pede confirmação e volta o banco a como estava antes: saem as notas, o titular criado e os eventos lançados sozinhos por causa dessa importação. Só o banco muda: os PDFs e as planilhas continuam na pasta, e tudo entra outra vez se você importar a pasta de novo. Por isso, se a pasta estava errada, troque a pasta antes de importar outra vez.

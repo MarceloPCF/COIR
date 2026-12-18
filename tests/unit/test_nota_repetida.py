@@ -16,7 +16,7 @@ from typer.testing import CliRunner
 from coir import referencias
 from coir.cli import app
 from coir.config import VAR_DADOS
-from coir.db.modelos import ArquivoImportado, Conta, NotaCorretagem, Operacao
+from coir.db.modelos import ArquivoImportado, Conta, Corretora, NotaCorretagem, Operacao
 from coir.db.sessao import conectar
 from coir.domain.nota import NotaExtraida, ResumoBovespa
 from coir.erros import ImportacaoError
@@ -311,6 +311,82 @@ def test_nota_sem_cpf_segue_a_conta_do_lote(estado: Estado) -> None:
     _gravar(estado, _ler(estado, leitor, "a"))
     assert [r.conta_nova for r in _ler(estado, leitor, "a", "b", "c").repetidas] == ["222"]
     assert _ler(estado, leitor, "a", "b").repetidas == []  # sem titular definido: seria recusada
+
+
+# ------------------------------------------------- corretora que ganhou perfil numa versão nova
+GENERICA = "CORRETORA 999"
+
+
+def _generica(nota: NotaExtraida) -> NotaExtraida:
+    """A nota como o layout padrão a gravava antes de a corretora ter perfil (``nome_generico``)."""
+    return nota.model_copy(update={"corretora": GENERICA})
+
+
+def _corretoras(banco: Path) -> list[str]:
+    """A corretora de cada nota gravada."""
+    with conectar(banco) as fabrica, fabrica() as s:
+        return sorted(s.scalars(select(Corretora.nome).join(Conta).join(NotaCorretagem)))
+
+
+@pytest.mark.parametrize("conta", ["111", "222"], ids=["mesma_conta", "outra_conta"])
+def test_nota_gravada_com_nome_generico_e_apontada_quando_o_perfil_le(
+    estado: Estado, conta: str
+) -> None:
+    """A nota lida antes pelo layout padrão ("CORRETORA nnn") volta pelo perfil com outro nome de
+    corretora e entraria em dobro; por padrão não entra, e a gravada não muda."""
+    leitor = Leitor(a=Pdf(XP, "111", mudar=_generica), b=Pdf(XP, conta))
+    _gravar(estado, _ler(estado, leitor, "a"))
+    lido = _ler(estado, leitor, "b")
+    [r] = lido.repetidas
+    assert (r.lida_como, r.conta, r.conta_nova, r.no_banco, r.notas) == (
+        GENERICA, "111", conta, True, 1)  # fmt: skip
+    assert r.corretora != GENERICA and GENERICA not in repr(r.corretora)
+    rel = _gravar(estado, lido)
+    assert (rel.notas_gravadas, rel.notas_outra_conta) == (0, 1)
+    assert _corretoras(estado.banco) == [GENERICA]
+
+
+def test_nome_generico_lido_diferente_pelo_layout_padrao_ainda_e_repetida(estado: Estado) -> None:
+    """O perfil existe porque o layout padrão lia algo errado: as operações podem divergir, mas os
+    totais impressos no resumo (conciliados ao centavo nas duas leituras) são os mesmos."""
+    leitor = Leitor(a=Pdf(XP, "111", mudar=_generica), b=Pdf(XP, "111", mudar=_com_quantidade))
+    _gravar(estado, _ler(estado, leitor, "a"))
+    assert [r.lida_como for r in _ler(estado, leitor, "b").repetidas] == [GENERICA]
+
+
+def test_nome_generico_com_outro_resumo_e_outras_operacoes_nao_e_repetida(estado: Estado) -> None:
+    def outra_nota(n: NotaExtraida) -> NotaExtraida:
+        assert n.resumo_bovespa is not None
+        resumo = n.resumo_bovespa.model_copy(
+            update={"valor_operacoes": n.resumo_bovespa.valor_operacoes + 1}
+        )
+        return _com_quantidade(n).model_copy(update={"resumo_bovespa": resumo})
+
+    leitor = Leitor(a=Pdf(XP, "111", mudar=_generica), b=Pdf(XP, "111", mudar=outra_nota))
+    _gravar(estado, _ler(estado, leitor, "a"))
+    assert _ler(estado, leitor, "b").repetidas == []
+
+
+def test_nome_generico_de_outro_titular_nao_e_repetida(estado: Estado) -> None:
+    leitor = Leitor(a=Pdf(XP, "111", OUTRO, mudar=_generica), b=Pdf(XP, "111"))
+    lido = _ler(estado, leitor, "a")
+    lote.importar(estado.banco, lido, REFS, AGORA)
+    assert _ler(estado, leitor, "b").repetidas == []
+
+
+def test_reprocessar_o_pdf_lido_pelo_nome_generico_troca_a_nota_sem_perguntar(
+    estado: Estado,
+) -> None:
+    """Reprocessar o mesmo PDF é o caminho pedido pelo usuário (regra 7): com backup, a nota lida
+    pelo perfil toma o lugar da genérica."""
+    leitor = Leitor(a=Pdf(XP, "111", mudar=_generica))
+    _gravar(estado, _ler(estado, leitor))
+    leitor.pdfs["a"] = Pdf(XP, "111")
+    lido = _ler(estado, leitor, reprocessar=True)
+    assert lido.repetidas == []
+    rel = _gravar(estado, lido)
+    assert (rel.notas_gravadas, rel.notas_removidas) == (1, 1)
+    assert GENERICA not in _corretoras(estado.banco)
 
 
 # ------------------------------------------------------------------------------- reprocessar

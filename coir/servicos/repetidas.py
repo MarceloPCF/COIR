@@ -8,6 +8,11 @@ O que faz duas notas serem a mesma é o conteúdo: mesma corretora, número, dat
 operações. O número igual em contas diferentes não basta, porque nada garante que a corretora numere
 sem repetir entre as contas. O custo e o líquido não entram na comparação: o que dobra são as
 operações, e a corretora pode ter corrigido um custo na segunda via.
+
+A corretora que ganhou perfil numa versão nova: a nota lida antes pelo layout padrão está gravada
+com o nome genérico ("CORRETORA 077", "CORRETORA CNPJ ..."), e a mesma nota lida agora pelo perfil
+chega com outro nome e, às vezes, a mesma conta. Ela também é comparada, pelo conteúdo, em
+qualquer conta; a gravada não muda (regra 7), e a pergunta é a mesma.
 """
 
 from collections import Counter
@@ -26,6 +31,7 @@ from coir.domain.referencias import Referencias
 from coir.erros import ExtracaoError
 from coir.parsing.extrair import ResultadoExtracao
 from coir.parsing.normalizar import classes_das_series, operacoes
+from coir.parsing.paginas import PREFIXO_GENERICO
 from coir.servicos.importacao import Chave, desempate
 
 Negocios = Counter[tuple[object, ...]]
@@ -47,6 +53,8 @@ class Repetidas:
     de: date
     ate: date
     chaves: frozenset[Chave] = field(repr=False)
+    # o nome com que já estão gravadas, quando é o genérico de antes de a corretora ter perfil
+    lida_como: str | None = None
 
 
 @dataclass(frozen=True)
@@ -95,6 +103,28 @@ def _mesma(a: NotaExtraida, negocios_a: Negocios, b: NotaExtraida, negocios_b: N
     return repo.mesmo_conteudo(a, b)  # nota de futuros só com ajuste de posição: nenhuma operação
 
 
+def _mesmo_resumo(a: NotaExtraida, b: NotaExtraida) -> bool:
+    """Os totais impressos pela corretora no resumo, conciliados ao centavo nas duas leituras. A
+    corretora ganha perfil justamente quando o layout padrão lia algo errado (um preço, um ativo),
+    então a nota genérica pode ter operações diferentes da lida pelo perfil; os totais não mudam."""
+    ra, rb = a.resumo_bovespa, b.resumo_bovespa
+    if ra is None or rb is None:
+        return False
+    return (ra.valor_operacoes, ra.compras, ra.vendas) == (
+        rb.valor_operacoes,
+        rb.compras,
+        rb.vendas,
+    )
+
+
+def _ha_generica(sessao: Session) -> bool:
+    """Alguma corretora gravada com nome genérico: sem ela, nada a procurar nota a nota."""
+    consulta = select(Corretora.id).where(
+        Corretora.nome.startswith(PREFIXO_GENERICO, autoescape=True)
+    )
+    return sessao.scalar(consulta.limit(1)) is not None
+
+
 def procurar(
     sessao: Session,
     lote: ResultadoExtracao,
@@ -118,13 +148,16 @@ def procurar(
     novas.sort(key=lambda n: not donos.conta_existe(n))
     no_dia = Counter(_numero(n) for n in novas)
     vistas: dict[tuple[object, ...], list[_Vista]] = {}
-    grupos: dict[tuple[str, str, str, bool], list[NotaExtraida]] = {}
+    grupos: dict[tuple[str, str | None, str, str, bool], list[NotaExtraida]] = {}
+    generica = _ha_generica(sessao)
     for nota in novas:
         dono = donos.da_nota(nota)
         if dono is None:
             continue  # recusada ao gravar: conta de outro titular ou sem titular definido
         no_lote = vistas.setdefault((*_numero(nota), dono), [])
         no_banco = repo.em_outra_conta(sessao, nota, dono)
+        if generica:
+            no_banco += _com_nome_generico(sessao, nota, dono)
         if not no_banco and no_dia[_numero(nota)] == 1:
             continue  # o caso normal: nenhuma outra com esse número, nada a comparar
         negocios = leitor.do_lote(nota, donos.id_do(dono))
@@ -132,18 +165,46 @@ def procurar(
             continue
         if not _toma_o_lugar(nota, no_banco, chaves, lote, relidos or {}):
             achada = next(
-                (r.conta.numero for r in no_banco
+                (r.conta for r in no_banco
                  if _mesma(gravada := NotaExtraida.model_validate_json(r.json_nota),
-                           leitor.do_banco(r, gravada), nota, negocios)), None)  # fmt: skip
+                           leitor.do_banco(r, gravada), nota, negocios)
+                 or (r.conta.corretora.nome != nota.corretora and _mesmo_resumo(gravada, nota))),
+                None)  # fmt: skip
             outra = next((v.nota.conta for v in no_lote
                           if _mesma(v.nota, v.operacoes, nota, negocios)), None)  # fmt: skip
-            conta = achada or outra
+            conta = achada.numero if achada is not None else outra
             if conta is not None:
-                grupo = (nota.corretora, conta, nota.conta, achada is not None)
+                lida_como = None
+                if achada is not None and achada.corretora.nome != nota.corretora:
+                    lida_como = achada.corretora.nome
+                grupo = (nota.corretora, lida_como, conta, nota.conta, achada is not None)
                 grupos.setdefault(grupo, []).append(nota)
                 continue
         no_lote.append(_Vista(nota, negocios))
     return [_resumir(*grupo, notas) for grupo, notas in grupos.items()]
+
+
+def _com_nome_generico(sessao: Session, nota: NotaExtraida, cpf: str) -> list[NotaCorretagem]:
+    """As notas do titular com o mesmo número, data e segmento gravadas com o nome genérico de
+    uma corretora sem perfil, em qualquer conta (a conta impressa pode ser a mesma). Quem decide
+    se é a mesma nota são as operações; o nome genérico não diz qual corretora a nota de agora é."""
+    if nota.corretora.startswith(PREFIXO_GENERICO):
+        return []  # as duas sem perfil: a comparação comum (mesmo nome) já cobre
+    consulta = (
+        select(NotaCorretagem)
+        .join(Conta)
+        .join(Corretora)
+        .join(Titular)
+        .where(
+            Corretora.nome.startswith(PREFIXO_GENERICO, autoescape=True),
+            Titular.cpf == cpf,
+            NotaCorretagem.numero == nota.numero,
+            NotaCorretagem.data_pregao == nota.data_pregao,
+            NotaCorretagem.segmento == nota.segmento.value,
+        )
+        .order_by(NotaCorretagem.id)
+    )
+    return list(sessao.scalars(consulta))
 
 
 def _numero(nota: NotaExtraida) -> tuple[object, ...]:
@@ -152,12 +213,17 @@ def _numero(nota: NotaExtraida) -> tuple[object, ...]:
 
 
 def _resumir(
-    corretora: str, conta: str, conta_nova: str, no_banco: bool, notas: Sequence[NotaExtraida]
+    corretora: str,
+    lida_como: str | None,
+    conta: str,
+    conta_nova: str,
+    no_banco: bool,
+    notas: Sequence[NotaExtraida],
 ) -> Repetidas:
     datas = [n.data_pregao for n in notas]
     return Repetidas(
         corretora, conta, conta_nova, no_banco, len(notas), len({n.arquivo for n in notas}),
-        min(datas), max(datas), frozenset(n.chave for n in notas),
+        min(datas), max(datas), frozenset(n.chave for n in notas), lida_como,
     )  # fmt: skip
 
 

@@ -203,15 +203,18 @@ async def test_titular_novo_so_entra_com_confirmacao(estado: Estado) -> None:
         assert len(listar(estado.banco, None, None)) == 2 and len(estado.titulares()) == 2
 
 
-def _em_contas(estado: Estado, **pdfs: tuple[str, str, str]) -> None:
-    """Na pasta das notas, um PDF por item: nome=(fixture, conta impressa, CPF)."""
+def _em_contas(estado: Estado, **pdfs: tuple[str, ...]) -> None:
+    """Na pasta das notas, um PDF por item: nome=(fixture, conta impressa, CPF[, corretora])."""
 
     def ler(caminho: Path) -> ResultadoExtracao:
-        fixture, conta, cpf = pdfs[caminho.stem]
+        fixture, conta, cpf, *corretora = pdfs[caminho.stem]
         lido = extrator(cpf)(FIXTURES / f"{fixture}.txt")
         res = ResultadoExtracao()
         for n in lido.notas:
-            res.notas.append(n.model_copy(update={"arquivo": caminho.name, "conta": conta}))
+            trocar = {"arquivo": caminho.name, "conta": conta}
+            if corretora:
+                trocar["corretora"] = corretora[0]
+            res.notas.append(n.model_copy(update=trocar))
             res.clientes[res.notas[-1].chave] = lido.clientes[n.chave]
         return res
 
@@ -225,6 +228,24 @@ def _ja_importado(estado: Estado, nome: str) -> None:
     arquivo = [estado.pasta_notas / f"{nome}.pdf"]
     lido = lote.ler(estado.banco, arquivo, estado.refs, AGORA, None, estado.extrator)
     assert lote.importar(estado.banco, lido, estado.refs, AGORA).notas_gravadas == 1
+
+
+@pytest.mark.asyncio
+async def test_nota_gravada_com_o_nome_generico_da_corretora_e_explicada(estado: Estado) -> None:
+    """Lida antes pelo layout padrão ("CORRETORA nnn"), agora pelo perfil: a mesma pergunta, que
+    diz com que nome a nota já está gravada."""
+    _em_contas(estado, a=(XP, "111", MEU, "CORRETORA 999"), b=(XP, "111", MEU))
+    _ja_importado(estado, "a")
+    async with user_simulation(lambda: montar(estado)) as user:
+        await user.open("/importar")
+        await _pedir_a_pasta(user)
+        user.find(marker="confirmar-importar").click()
+        await user.should_see(marker="nota-repetida", retries=ESPERA)
+        await user.should_see("1 nota já está no COIR, com o nome antigo da corretora")
+        await user.should_see("Já está gravada como CORRETORA 999, conta 111")
+        user.find(marker="continuar-nota-repetida").click()
+        await user.should_see("notas já em outra conta", retries=ESPERA)
+        assert len(listar(estado.banco, None, None)) == 1
 
 
 @pytest.mark.asyncio
