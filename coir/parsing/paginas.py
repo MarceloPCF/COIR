@@ -7,6 +7,7 @@ na B3, impresso antes da conta do cliente ("3-5 000000" na XP, "85-0 ..." na BTG
 nenhum perfil cobre é tentada pelos layouts padrão (`pagina_generica`), e a conciliação decide.
 """
 
+import logging
 import re
 from collections.abc import Iterable
 from dataclasses import dataclass
@@ -16,14 +17,16 @@ from importlib import resources
 from typing import Literal
 
 import yaml
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, ValidationError
 
 from coir.domain.nota import Segmento
 from coir.erros import ExtracaoError
 from coir.parsing import rotulos
 from coir.parsing.numeros import compactar
 
-Gramatica = Literal["agora", "xp", "btg", "b3rv"]
+_log = logging.getLogger(__name__)
+
+Gramatica = Literal["agora", "xp", "btg", "b3rv", "bb", "inter"]
 # opção flexível (BTG): "Mercadoria:" e depois a modalidade, ex.: "FCA - Com Garantia"
 # código da corretora na B3 e dígito antes da conta do cliente, como em bovespa.RE_CONTA; no layout
 # b3rv a conta também tem dígito e o assessor vem depois: "308 - 9 123456 - 7 1"
@@ -69,14 +72,31 @@ class Pagina:
 
 
 @cache
-def carregar_perfis() -> tuple[Perfil, ...]:
+def _carregar() -> tuple[tuple[Perfil, ...], tuple[str, ...]]:
+    """Perfis válidos e os nomes dos arquivos que não validaram. Um perfil com erro não derruba
+    os outros: ele fica de fora e o motivo aparece só nas notas que ele deveria reconhecer."""
     pasta = resources.files("coir.parsing").joinpath("profiles")
-    perfis = [
-        Perfil.model_validate(yaml.safe_load(arquivo.read_text(encoding="utf-8")))
-        for arquivo in pasta.iterdir()
-        if arquivo.name.endswith(".yaml")
-    ]
-    return tuple(sorted(perfis, key=lambda p: (p.prioridade, p.corretora)))
+    perfis: list[Perfil] = []
+    falhas: list[str] = []
+    for arquivo in sorted(pasta.iterdir(), key=lambda a: a.name):
+        if not arquivo.name.endswith(".yaml"):
+            continue
+        try:
+            perfis.append(
+                Perfil.model_validate(yaml.safe_load(arquivo.read_text(encoding="utf-8")))
+            )
+        except (ValidationError, yaml.YAMLError) as erro:
+            falhas.append(arquivo.name)
+            _log.error("perfil ignorado: %s (%s)", arquivo.name, erro.__class__.__name__)
+    return tuple(sorted(perfis, key=lambda p: (p.prioridade, p.corretora))), tuple(falhas)
+
+
+def carregar_perfis() -> tuple[Perfil, ...]:
+    return _carregar()[0]
+
+
+def perfis_com_erro() -> tuple[str, ...]:
+    return _carregar()[1]
 
 
 def _codigos(texto: str) -> list[str]:
@@ -106,7 +126,16 @@ def classificar(texto: str, perfis: tuple[Perfil, ...] | None = None) -> Pagina:
     todos = perfis or carregar_perfis()
     perfil = next((p for p in todos if any(compactar(a) in compacto for a in p.ancoras)), None)
     if perfil is None:
-        perfil = _pelo_codigo(texto, todos)
+        try:
+            perfil = _pelo_codigo(texto, todos)
+        except CorretoraDesconhecida as erro:
+            com_erro = perfis_com_erro() if perfis is None else ()
+            if com_erro:
+                raise CorretoraDesconhecida(
+                    f"{erro}. Atenção: perfil com erro, ignorado: {', '.join(com_erro)}; se a "
+                    "nota for dessa corretora, reinstale o COIR (baixe o zip de novo)"
+                ) from erro
+            raise
     return _pagina(texto, perfil)
 
 

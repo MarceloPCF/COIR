@@ -1,0 +1,56 @@
+{
+  "id": "inter_2020_02_bovespa",
+  "corretora": "INTER",
+  "segmento": "bovespa",
+  "layout": "Inter DTVM (2020), Bovespa: 'Data pregão', 'Nº Nota' e 'Folha' na mesma linha; código do cliente sem rótulo no começo da linha do nome; mercado 'VIS' (vista abreviado); notas de rodapé (1), (2), (3), (A+B) e '/Futuro' colados nos rótulos; 'Total Bolsa B' com sinal de menos e D; subtotal 'Total(1+2+3) A' do CBLC; corretagem, ISS e outras sem total impresso",
+  "data_pregao": "2020-02-03",
+  "numero_nota": "1000012",
+  "folha": "1",
+  "conta": "000123456-7",
+  "operacoes": [
+    {"negociacao": "1-Bovespa", "cv": "V", "mercado": "VISTA", "prazo": "", "papel": "CYRE3F ON NM", "observacao": "", "quantidade": "1", "preco": "31.93", "valor": "31.93", "dc": "C"},
+    {"negociacao": "1-Bovespa", "cv": "C", "mercado": "VISTA", "prazo": "", "papel": "EGIE3F ON NM", "observacao": "", "quantidade": "1", "preco": "52.07", "valor": "52.07", "dc": "D"},
+    {"negociacao": "1-Bovespa", "cv": "V", "mercado": "VISTA", "prazo": "", "papel": "EZTC3F ON NM", "observacao": "", "quantidade": "1", "preco": "55.72", "valor": "55.72", "dc": "C"},
+    {"negociacao": "1-Bovespa", "cv": "C", "mercado": "VISTA", "prazo": "", "papel": "KLBN11F UNT N2", "observacao": "", "quantidade": "1", "preco": "20.82", "valor": "20.82", "dc": "D"},
+    {"negociacao": "1-Bovespa", "cv": "V", "mercado": "VISTA", "prazo": "", "papel": "SULA11F UNT N2", "observacao": "", "quantidade": "1", "preco": "62.68", "valor": "62.68", "dc": "C"},
+    {"negociacao": "1-Bovespa", "cv": "V", "mercado": "VISTA", "prazo": "", "papel": "VALE3F ON NM", "observacao": "", "quantidade": "1", "preco": "49.90", "valor": "49.90", "dc": "C"},
+    {"negociacao": "1-Bovespa", "cv": "C", "mercado": "VISTA", "prazo": "", "papel": "VIVT4F PN", "observacao": "", "quantidade": "1", "preco": "59.80", "valor": "59.80", "dc": "D"},
+    {"negociacao": "1-Bovespa", "cv": "C", "mercado": "VISTA", "prazo": "", "papel": "WEGE3F ON NM", "observacao": "", "quantidade": "1", "preco": "39.71", "valor": "39.71", "dc": "D"}
+  ],
+  "resumo_financeiro": {
+    "valor_das_operacoes": "372.63",
+    "resumo_dos_negocios": {
+      "Debêntures": "0.00",
+      "Vendas à vista": "200.23",
+      "Compras à vista": "172.40",
+      "Opções - compras": "0.00",
+      "Opções - vendas": "0.00",
+      "Operações à termo": "0.00",
+      "Valor das oper. c/ títulos públ. (v. nom.)": "0.00"
+    },
+    "valor_liquido_das_operacoes": {
+      "valor": "27.83",
+      "dc": "C"
+    },
+    "custos": {
+      "Taxa de liquidação/CCP": {"valor": "0.10", "dc": "D"},
+      "Taxa de Registro": {"valor": "0.00", "dc": "D"},
+      "Taxa de termo/opções": {"valor": "0.00", "dc": "D"},
+      "Taxa A.N.A.": {"valor": "0.00", "dc": "D"},
+      "Emolumentos": {"valor": "0.01", "dc": "D"},
+      "Corretagem": {"valor": "0.00", "dc": "D"},
+      "ISS": {"valor": "0.00", "dc": "D"},
+      "Outras": {"valor": "0.00", "dc": "D"}
+    },
+    "subtotais": {
+      "Total A (CBLC)": {"valor": "27.73", "dc": "C"},
+      "Total Bolsa B": {"valor": "0.01", "dc": "D"}
+    },
+    "irrf": {"base": "200.23", "valor": "0.01", "dc": "D"},
+    "liquido": {
+      "data": "2020-02-05",
+      "valor": "27.72",
+      "dc": "C"
+    }
+  }
+}

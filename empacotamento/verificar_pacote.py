@@ -62,18 +62,26 @@ def conferir(pasta_interna: Path) -> list[str]:
         return []
     try:
         dados = json.loads(manifesto.read_text(encoding="utf-8"))
-        esperados: dict[str, dict[str, object]] = dados["arquivos"]
-    except (OSError, ValueError, KeyError) as erro:
+        esperados = dados["arquivos"]
+        if not isinstance(esperados, dict) or not all(
+            isinstance(info, dict) and isinstance(info.get("tamanho"), int)
+            for info in esperados.values()
+        ):
+            raise ValueError("entrada malformada")
+    except (OSError, ValueError, KeyError, TypeError) as erro:
         return [f"{NOME_MANIFESTO}: ilegível ({erro.__class__.__name__})"]
     problemas: list[str] = []
     for rel, info in esperados.items():
         caminho = pasta_interna / rel
-        if not caminho.is_file():
-            problemas.append(f"{rel}: faltando")
-        elif caminho.stat().st_size != info["tamanho"]:
-            problemas.append(f"{rel}: tamanho diferente do pacote original")
-        elif "crc32" in info and _crc32(caminho) != info["crc32"]:
-            problemas.append(f"{rel}: conteúdo diferente do pacote original")
+        try:
+            if not caminho.is_file():
+                problemas.append(f"{rel}: faltando")
+            elif caminho.stat().st_size != info["tamanho"]:
+                problemas.append(f"{rel}: tamanho diferente do pacote original")
+            elif "crc32" in info and _crc32(caminho) != info["crc32"]:
+                problemas.append(f"{rel}: conteúdo diferente do pacote original")
+        except OSError:  # arquivo travado (antivírus varrendo, sem permissão): nomeia o arquivo
+            problemas.append(f"{rel}: não foi possível ler")
     return problemas
 
 

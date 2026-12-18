@@ -51,10 +51,19 @@ def extrator(cpf: str) -> Callable[[Path], ResultadoExtracao]:
     return extrair
 
 
+# Fixtures só de layout de corretora (testadas em tests/unit/parsing/test_fixtures.py): ficam fora
+# do banco de demonstração para não mudar a carteira que os testes de tela esperam.
+SO_LAYOUT = ("bb_", "inter_")
+
+
 def notas() -> list[Path]:
-    """As fixtures, menos o exercício de opção: a série exercida não está nas outras notas e o
-    motor falha alto com histórico incompleto."""
-    return [p for p in sorted(FIXTURES.glob("*.txt")) if "exercicio" not in p.stem]
+    """As fixtures, menos o exercício de opção (a série exercida não está nas outras notas e o
+    motor falha alto com histórico incompleto) e as que só cobrem o layout de uma corretora."""
+    return [
+        p
+        for p in sorted(FIXTURES.glob("*.txt"))
+        if "exercicio" not in p.stem and not p.stem.startswith(SO_LAYOUT)
+    ]
 
 
 def criar(pasta: Path, pdfs: bool = False, roteiro: Path | None = None) -> Path:

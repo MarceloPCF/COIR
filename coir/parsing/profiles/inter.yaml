@@ -1,0 +1,7 @@
+# Inter DTVM (Banco Inter): nota SINACOR com "Data pregão: ... Nº Nota: ... Folha: ..." numa linha só
+# e o código do cliente no começo da linha do nome. O nome da corretora e o CNPJ vêm impressos em
+# todas as páginas. Só Bovespa vista (notas de 2020).
+corretora: INTER
+prioridade: 10
+ancoras: ["Inter DTVM", "18.945.670/0001-46"]
+gramaticas: {bovespa: inter}

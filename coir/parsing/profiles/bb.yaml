@@ -1,0 +1,6 @@
+# BB Investimentos (BB Banco de Investimento S.A.): nota SINACOR com "Cliente" e "Código cliente"
+# no cabeçalho; o nome da corretora e o CNPJ vêm impressos em todas as páginas
+corretora: BB
+prioridade: 10
+ancoras: ["BB BANCO DE INVESTIMENTO", "24.933.830/0001-30"]
+gramaticas: {bovespa: bb}

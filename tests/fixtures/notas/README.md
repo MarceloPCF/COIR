@@ -1,6 +1,6 @@
 # Fixtures de notas de corretagem (texto anonimizado)
 
-Dez notas reais em **texto extraído** (pypdfium2, `get_textpage().get_text_range()`), uma nota por arquivo, para
+Doze notas em **texto extraído** (pypdfium2, `get_textpage().get_text_range()`), uma nota por arquivo, para
 testar o extrator SINACOR (F2). Quando a nota tem mais de uma folha (página), o `.txt` traz o texto de todas
 as folhas, separadas por uma linha com `` (form feed). Cada `<id>.txt` tem um `<id>.esperado.json` com o
 resultado esperado (operações, resumo financeiro, IRRF, líquido). Valores monetários são strings decimais com
@@ -9,6 +9,8 @@ ponto (`"18660.00"`); datas em ISO.
 | id | Corretora / layout | Segmento | O que cobre |
 |---|---|---|---|
 | `agora_2008_04_bovespa` | Ágora, layout antigo (2008) | Bovespa | 1 compra à vista (obs. `H`), corretagem + ISS, sem IRRF, D/C antes do valor |
+| `inter_2020_02_bovespa` | Inter DTVM (2020) | Bovespa | 8 negócios à vista (mercado abreviado `VIS`), notas de rodapé `(1)`, `(2)`, `(A+B)` e `/Futuro` nos rótulos, "Total Bolsa B" negativo (`-0,01 D`), subtotal "Total(1+2+3) A" do CBLC, cabeçalho com rótulo e valor na mesma linha, IRRF de R$ 0,01 não debitado (<= R$ 1) |
+| `bb_2020_07_bovespa_fii` | BB Investimentos (2020) | Bovespa | 2 compras de FII (obs. `H`); número `DDMMAAAA/número` com a data do pregão; conta com pontos e dígito (`638-7 123.456-7`); totais do CBLC, Bolsa e despesas sem D/C impresso; resumo em bloco depois dos rótulos; taxas do CBLC só como total |
 | `xp_2026_08_bovespa` | XP, layout novo (2026) | Bovespa | 13 vendas à vista (obs. `@` e `@#`), 2 ativos, IRRF de R$ 4,20 incluído em "Total Custos / Despesas", rótulos e valores do resumo separados |
 | `btg_2023_01_bovespa_opcoes` | BTG/Necton (2023) | Bovespa | 6 opções (CALL e PUT, compra e venda, PN/ON/UNT), IRRF de R$ 0,01 não debitado (<= R$ 1) |
 | `btg_2023_01_bovespa_exercicio` | BTG/Necton (2023) | Bovespa | exercício de opção de venda (`EXERC OPC VENDA`, código com sufixo `E`, sem classe), D/C = D |
@@ -44,7 +46,7 @@ Nas linhas pessoais foram substituídos:
 - CPF por `000.000.000-00`; código do cliente/conta por `000000` (formato de conta SINACOR por
   `85-0 000000000`, ou `3-5 000000` na XP); código do assessor por `0000`; banco, agência e conta
   corrente por zeros;
-- número da nota por número fictício (`1000001` a `1000010`), em todas as ocorrências (inclusive em todas as
+- número da nota por número fictício (`1000001` a `1000012`), em todas as ocorrências (inclusive em todas as
   folhas de uma nota multipágina). A base de desenvolvimento guarda o número real da nota; aqui, num
   repositório público, ele continua fictício.
 
