@@ -38,7 +38,7 @@ from pydantic import BaseModel, ConfigDict, Field, PrivateAttr
 
 from coir.domain.cpf import cpf_valido, so_digitos
 from coir.erros import AnonimizacaoError, ExtracaoError
-from coir.parsing.cliente import RE_CODIGO, RE_CPF
+from coir.parsing.cliente import JANELA_CONTA_NOME, RE_CODIGO, RE_CONTA_NOME, RE_CPF
 from coir.parsing.extrair import ResultadoExtracao, extrair_textos
 from coir.parsing.numeros import compactar
 from coir.parsing.paginas import carregar_perfis, classificar, layout_b3rv
@@ -49,7 +49,9 @@ SEM_CORRETORA = "?"  # página que nenhum perfil reconhece (corretora nova)
 RE_LINHA = re.compile(r"[^\r\n]+")
 RE_PALAVRA = re.compile(r"[^\W_]+")  # letras (com acento) e dígitos
 RE_LETRAS = re.compile(r"[^\W\d_]+")
-RE_CODIGO_CONTA = re.compile(r"^\s*\d{1,4}-\d\s+(\d+)\s*$")  # "<código>-<dígito> <conta>"
+RE_CODIGO_CONTA = re.compile(
+    r"^\s*\d{1,4}-\d\s+(\d[\d.]*?)(?:-\d)?\s*$"
+)  # "<código>-<dígito> <conta>" (BB: com pontos e dígito)
 RE_SO_NUMERO = re.compile(r"^\s*\d[\d.\-/ ]*\s*$")
 # rótulos que ficam no bloco do cliente (o resto do bloco é dado pessoal)
 ROTULOS_DO_BLOCO = frozenset({"codigo", "cliente", "assessor", "tel", "fone", "fax", "e", "mail"})
@@ -59,7 +61,7 @@ FIM_DO_BLOCO = (
     "negociosrealizados", "assessor", "banco", "c.n.p.j", "numerodacorretora", "c.p.f",
     "custodiante", "qnegociacao", "ouvidoria", "internet", "sac:",
 )  # fmt: skip
-NAO_E_NOME = (*FIM_DO_BLOCO, "valor", "agencia", "contacorrente")
+NAO_E_NOME = (*FIM_DO_BLOCO, "valor", "agencia", "contacorrente", "datapregao")
 RE_SO_LETRAS = re.compile(r"[^\W\d_]+(?:[ '?][^\W\d_?]*)*")
 LINHAS_DO_BLOCO = 5  # no máximo, depois da linha do nome
 VALOR_NA_LINHA_SEGUINTE = (
@@ -86,6 +88,8 @@ CAMPOS_LIVRES = (
 RE_EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
 RE_CEP = re.compile(r"(?<![\d.,/-])(?:\d{5}|\d{2}\.\d{3})-\d{3}(?![\d-])(?![.,]\d)")
 RE_TELEFONE = re.compile(r"(?<![\d.,/-])(?:\(\d{2,3}\)\s?)?\d{4,5}-\d{4}(?![\d-])(?![.,]\d)")
+# endereço que começa pelo CEP e termina em "CIDADE - UF" (BB: longe do nome, no cabeçalho)
+RE_CEP_CIDADE = re.compile(r"^\s*\d{5}-?\d{3}\s+[^\d\r\n]+?-\s*[^\W\d_]{2}\s*$")
 
 
 class MapaAnonimizacao(BaseModel):
@@ -338,6 +342,7 @@ def _anonimizar(
             _trocar_valores_rotulados(p, mapa)
             if layout_b3rv(p.original):
                 _trocar_cabecalho_b3rv(p, mapa)
+        _trocar_cep_cidade(p, mapa)
         _trocar_informados(p, fortes, fracos, padroes, mapa)
     termos = frozenset(t for p in paginas for t in p.termos) | frozenset(nomes)
     desconhecidas = [n for n, p in enumerate(paginas, start=1) if p.corretora == SEM_CORRETORA]
@@ -381,7 +386,7 @@ def _contas(textos: Sequence[str]) -> set[tuple[str, str]]:
             if achado is None and i and compactar(linhas[i - 1].group(0)) == "codigodocliente":
                 achado = re.match(r"^\s*(\d+)\s*$", m.group(0))
             if achado:
-                contas.add((corretora, achado.group(1)))
+                contas.add((corretora, achado.group(1).replace(".", "")))
     return {(c, conta.lstrip("0")) for c, conta in contas if len(conta.lstrip("0")) >= MINIMO_TERMO}
 
 
@@ -403,11 +408,23 @@ def _trocar_contas(p: _Pagina, contas: set[tuple[str, str]], mapa: MapaAnonimiza
         if corretora not in (p.corretora, SEM_CORRETORA) and p.corretora != SEM_CORRETORA:
             continue
         ficticia = mapa.conta(corretora, real)
+        # com pontos e dígito ("1.234.567-8"): o dígito também sai, com outro dígito fictício
+        for m in _padrao_conta_pontuada(real).finditer(p.original):
+            largura = len(re.sub(r"\D", "", m.group(0))) - 1
+            if len(ficticia) > largura:
+                raise AnonimizacaoError("conta fictícia com mais dígitos que a impressa")
+            dv = mapa.digitos(f"dv:{corretora}|{real}", 1)
+            p.trocar(m.start(), m.end(), _formatado(m.group(0), ficticia.zfill(largura) + dv))
         for m in re.finditer(rf"(?<![\d.,/])(0*){real}(?!\d)(?![.,]\d)", p.original):
             largura = m.end() - m.start()
             if len(ficticia) > largura:
                 raise AnonimizacaoError("conta fictícia com mais dígitos que a impressa")
             p.trocar(m.start(), m.end(), ficticia.zfill(largura))
+
+
+def _padrao_conta_pontuada(real: str) -> re.Pattern[str]:
+    """Conta com dígito e com ou sem pontos entre os dígitos ("1.234.567-8", "1234567-8")."""
+    return re.compile(r"(?<![\d.,/])0*" + r"\.?".join(real) + r"-\d(?!\d)")
 
 
 def _nome(linhas: list[re.Match[str]]) -> str | None:
@@ -433,6 +450,17 @@ def _indice_do_nome(linhas: list[re.Match[str]]) -> int | None:
         return None
     if _nome_da_linha(linhas[i_cpf].group(0)) is not None:
         return i_cpf
+    depois = next(
+        (
+            j
+            for j in range(i_cpf + 1, min(len(linhas), i_cpf + 1 + JANELA_CONTA_NOME))
+            if RE_CONTA_NOME.match(linhas[j].group(0))
+            and _nome_da_linha(linhas[j].group(0)) is not None
+        ),
+        None,
+    )  # BB: o CPF numa linha só dele e o nome na linha "<conta> NOME", depois
+    if depois is not None:
+        return depois
     rodape = [j for j in range(i_cpf) if "ouvidoria" in linhas[j].group(0).lower()]
     if rodape:
         j = rodape[-1] + 1
@@ -519,6 +547,13 @@ def _trocar_formatos(p: _Pagina, mapa: MapaAnonimizacao) -> None:
                 p.termos = antes  # vazamento (o e-mail informado é conferido à parte)
 
 
+def _trocar_cep_cidade(p: _Pagina, mapa: MapaAnonimizacao) -> None:
+    """Linha "CEP CIDADE - UF" do endereço: CEP, cidade e UF saem (qualquer corretora)."""
+    for m in _linhas(p.original):
+        if RE_CEP_CIDADE.match(m.group(0)):
+            _trocar_palavras(p, m.start(), m.end(), mapa, "cep")
+
+
 def _padroes_informados(
     informados: Sequence[DadosPessoais],
 ) -> tuple[list[tuple[str, re.Pattern[str]]], list[re.Pattern[str]]]:
@@ -557,7 +592,9 @@ def _padroes_informados(
 def _padrao_da_conta(digitos: str) -> re.Pattern[str]:
     """Conta com ou sem zeros à esquerda e com ou sem o traço do dígito; nunca dentro de um
     valor (1.234,56) nem de outro número."""
-    return re.compile(rf"(?<![\d.,/])0*{digitos[:-1]}-?{digitos[-1]}(?!\d)(?![.,]\d)")
+    return re.compile(
+        r"(?<![\d.,/])0*" + r"\.?".join(digitos[:-1]) + rf"\.?-?{digitos[-1]}(?!\d)(?![.,]\d)"
+    )
 
 
 def _padrao_do_numero(digitos: str) -> re.Pattern[str]:
@@ -632,10 +669,18 @@ def _trocar_valores_rotulados(p: _Pagina, mapa: MapaAnonimizacao) -> None:
             _trocar_palavras(p, alvo.start(), alvo.end(), mapa)
         if c.startswith("bancoagenciacontacorrente") and i + 1 < len(linhas):
             seguinte = linhas[i + 1]
-            for w in re.finditer(r"(?<!\S)\d+(?!\S)", seguinte.group(0)):
-                ini, fim = seguinte.start() + w.start(), seguinte.start() + w.end()
-                if p.livre(ini, fim):
-                    p.trocar(ini, fim, mapa.trocar("banco", w.group(0)))
+            # "077 00001 1234567-8" (Inter): cada grupo de dígitos da palavra sai, o dígito depois
+            # do hífen também; sem isso a conta com dígito (1234567-8) sobrava na cópia
+            for w in re.finditer(r"(?<!\S)\d[\d.\-]*(?!\S)", seguinte.group(0)):
+                for d in re.finditer(r"\d+", w.group(0)):
+                    ini = seguinte.start() + w.start() + d.start()
+                    fim = seguinte.start() + w.start() + d.end()
+                    if p.livre(ini, fim):
+                        p.trocar(ini, fim, mapa.trocar("banco", d.group(0)))
+        elif c.startswith("agenciacontacorrente") and i + 1 < len(linhas):
+            seguinte = linhas[i + 1]  # BB: "4.321 654.321-0", cada grupo de dígitos sai
+            if RE_SO_NUMERO.match(seguinte.group(0)):
+                _trocar_palavras(p, seguinte.start(), seguinte.end(), mapa, "banco")
 
 
 def _trocar_cabecalho_b3rv(p: _Pagina, mapa: MapaAnonimizacao) -> None:

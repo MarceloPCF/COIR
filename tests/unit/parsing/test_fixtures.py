@@ -1,4 +1,4 @@
-"""As 10 notas anonimizadas de tests/fixtures/notas extraídas e conciliadas = o esperado.json."""
+"""As 12 notas anonimizadas de tests/fixtures/notas extraídas e conciliadas = o esperado.json."""
 
 import json
 import re
@@ -24,8 +24,8 @@ def _ler(nome: str) -> tuple[list[str], dict]:
     return texto.split("\f"), esperado
 
 
-def test_ha_dez_fixtures() -> None:
-    assert len(FIXTURES) == 10
+def test_ha_doze_fixtures() -> None:
+    assert len(FIXTURES) == 12
 
 
 @pytest.mark.parametrize("nome", FIXTURES)
@@ -287,3 +287,70 @@ def test_rotulo_sem_codigo_valido_nao_mostra_codigo(linha: str) -> None:
     with pytest.raises(ExtracaoError, match="corretora não identificada") as erro:
         classificar(f"NOTA DE CORRETAGEM\nCorretora Nova S.A.\n{linha}\n")
     assert "código" not in str(erro.value).split(":")[0]
+
+
+def test_bb_cabecalho_conta_e_resumo_em_blocos() -> None:
+    """BB (2020): número "DDMMAAAA/número" com a data do pregão, conta com pontos e dígito,
+    totais sem D/C (o sentido vem da compra) e resumo dos negócios em bloco."""
+    paginas, _ = _ler("bb_2020_07_bovespa_fii")
+    [nota] = extrair_textos("x.pdf", paginas).notas
+    assert (nota.numero, nota.conta, nota.data_pregao) == (
+        "1000011",
+        "123456",
+        date(2020, 7, 6),
+    )
+    r = nota.resumo_bovespa
+    assert r is not None
+    assert (r.compras, r.vendas, r.valor_operacoes) == (
+        Decimal("483.41"),
+        Decimal("0"),
+        Decimal("483.41"),
+    )
+    assert (r.total_cblc.valor, r.total_cblc.dc) == (Decimal("483.54"), "D")
+    assert (r.liquido.valor, r.liquido.dc) == (Decimal("493.44"), "D")
+    assert sum(c.valor for c in r.custos) == Decimal("493.44") - Decimal("483.41")
+
+
+def test_bb_data_do_numero_da_nota_tem_de_ser_a_do_pregao() -> None:
+    """Se o número traz outra data, a nota não é lida (falhar alto, nunca um número errado)."""
+    paginas, _ = _ler("bb_2020_07_bovespa_fii")
+    paginas[0] = paginas[0].replace("06072020/1.000.011", "07072020/1.000.011", 1)
+    res = extrair_textos("x.pdf", paginas)
+    assert res.notas == [] and res.rejeitadas
+    assert "não é a do pregão" in res.rejeitadas[0].motivo
+
+
+def test_inter_cabecalho_conta_resumo_e_notas_de_rodape() -> None:
+    """Inter (2020): rótulos e valores na mesma linha, mercado "VIS", notas de rodapé (1), (2),
+    (A+B) e "/Futuro" fora dos valores, subtotal "Total(1+2+3) A" do CBLC e total da Bolsa com
+    sinal de menos e D ("-0,01 D") gravado como débito positivo."""
+    paginas, _ = _ler("inter_2020_02_bovespa")
+    [nota] = extrair_textos("x.pdf", paginas).notas
+    assert (nota.numero, nota.conta, nota.data_pregao) == (
+        "1000012",
+        "123456",
+        date(2020, 2, 3),
+    )
+    assert {n.mercado for n in nota.negocios_bovespa} == {"VISTA"}
+    r = nota.resumo_bovespa
+    assert r is not None
+    assert (r.compras, r.vendas, r.valor_operacoes) == (
+        Decimal("172.40"),
+        Decimal("200.23"),
+        Decimal("372.63"),
+    )
+    vl = r.valor_liquido_operacoes
+    assert (vl.valor, vl.dc) == (Decimal("27.83"), "C")
+    assert (r.total_cblc.valor, r.total_cblc.dc) == (Decimal("27.73"), "C")
+    assert (r.total_bovespa.valor, r.total_bovespa.dc) == (Decimal("0.01"), "D")
+    assert (r.total_despesas.valor, r.total_despesas.dc) == (Decimal("0.00"), "D")
+    assert (r.liquido.valor, r.liquido.dc) == (Decimal("27.72"), "C")
+    assert r.irrf == Decimal("0.01") and r.irrf_base == Decimal("200.23")
+
+
+def test_inter_nota_com_valor_de_bolsa_a_credito_e_recusada() -> None:
+    """Total da Bolsa com C não foi visto em nota Inter: a nota não entra (falhar alto)."""
+    paginas, _ = _ler("inter_2020_02_bovespa")
+    paginas[0] = paginas[0].replace("Total Bolsa B -0,01 D", "Total Bolsa B 0,01 C", 1)
+    res = extrair_textos("x.pdf", paginas)
+    assert res.notas == [] and res.rejeitadas

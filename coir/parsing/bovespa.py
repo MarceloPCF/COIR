@@ -34,11 +34,11 @@ from coir.parsing.numeros import (
 )
 from coir.parsing.rotulos import padrao, procurar
 
-Variante = Literal["agora", "xp", "btg", "b3rv"]
+Variante = Literal["agora", "xp", "btg", "b3rv", "bb", "inter"]
 
 MERCADOS = (
     r"OPCAO\s*DE\s*COMPRA|OPCAO\s*DE\s*VENDA|EXERC\s*OPC\s*COMPRA|EXERC\s*OPC\s*VENDA|"
-    r"VISTA|FRACIONARIO|TERMO|LEILAO"
+    r"VISTA|VIS|FRACIONARIO|TERMO|LEILAO"  # a Inter imprime "VIS" no lugar de "VISTA"
 )
 _FIM_XP = (
     rf"(?P<qtd>{RE_INTEIRO})\s+(?P<preco>{RE_DECIMAL})\s+(?P<valor>{RE_DECIMAL})\s+(?P<dc>[DC])"
@@ -49,12 +49,14 @@ _FIM_AGORA = (
 # o layout b3rv imprime a praça "B3 RV LISTADO" colada no C/V: "B3 RV LISTADOC VISTA"
 _PRACA = r"(?:(?:\d-)?BOVESPA\s+|B3\s*RV\s*LISTADO\s*)"
 _INICIO = rf"^\s*{_PRACA}(?P<cv>[CV])\s+(?P<mercado>{MERCADOS})\s+(?P<meio>.*?)\s+"
-RE_INICIO_NEGOCIO = re.compile(rf"^\s*{_PRACA}[CV]\s")
+RE_INICIO_NEGOCIO = re.compile(rf"^\s*{_PRACA}[CV]\s", re.IGNORECASE)  # Inter: "1-Bovespa"
 RE_NEGOCIO = {
     "xp": re.compile(_INICIO + _FIM_XP + r"\s*$"),
     "btg": re.compile(_INICIO + _FIM_XP + r"\s*$"),
     "agora": re.compile(_INICIO + _FIM_AGORA + r"\s*$"),
     "b3rv": re.compile(_INICIO + _FIM_XP + r"\s*$"),
+    "bb": re.compile(_INICIO + _FIM_XP + r"\s*$"),
+    "inter": re.compile(_INICIO + _FIM_XP + r"\s*$", re.IGNORECASE),
 }
 RE_PRAZO = re.compile(r"^(?P<prazo>\d{2}/\d{2}|\d{1,4})\s+")
 RE_LIQUIDO = re.compile(
@@ -81,6 +83,21 @@ RE_SO_VALOR = re.compile(rf"^\s*{RE_MONTANTE.pattern}\s*$")
 RE_CONTA = re.compile(r"^\s*(?P<codigo>\d{1,4}-\d)\s+(?P<conta>\d+)\s*$")
 RE_CONTA_AGORA = re.compile(r"^\s*(?P<conta>\d+)-(?P<dv>\d)\s+\D")
 RE_CONTA_B3RV = re.compile(r"^\s*\d{1,4}\s*-\s*\d\s+(?P<conta>\d+)\s*-\s*\d(?:\s+\d+)?\s*$")
+# BB: "<código>-<dígito> <conta com pontos>-<dígito>" ("638-7 1.234.567-8")
+RE_CONTA_BB = re.compile(r"^\s*\d{1,4}-\d\s+(?P<conta>\d{1,3}(?:\.\d{3})*)-\d\s*$")
+# BB: número da nota "<DDMMAAAA>/<número>" ("01072020/12.345"): a data é a do pregão
+RE_NUMERO_BB = re.compile(r"^\s*(?P<data>\d{8})/(?P<numero>\d{1,3}(?:\.\d{3})*)\s*$")
+RE_FOLHA_DATA_BB = re.compile(r"^\s*(?P<folha>\d+)\s+(?P<data>\d{2}/\d{2}/\d{4})\s*$")
+# Inter DTVM: rótulos e valores na mesma linha ("Data pregão: 05/02/2020 Nº Nota: 1000012 Folha: 1")
+RE_CABECALHO_INTER = re.compile(
+    rf"{padrao('data_pregao')}:?\s*(?P<data>\d{{2}}/\d{{2}}/\d{{4}})\s+"
+    rf"{padrao('numero_nota')}:?\s*(?P<numero>\d[\d.]*)\s+{padrao('folha')}:?\s*(?P<folha>\d+)"
+)
+# Inter: a conta é o código do cliente, no começo da linha do nome ("000123456-7 NOME ...")
+RE_CONTA_INTER = re.compile(r"^\s*(?P<conta>\d{4,9})-\d\s+[^\W\d_]")
+# notas de rodapé que o layout Inter põe nos rótulos ("Taxa de Liquidação(2)", "Total(1+2+3) A",
+# "Liquido (A+B) para", "Termo/Opções/Futuro") e que não fazem parte do valor
+RE_NOTAS_INTER = re.compile(r"\((?:\d(?:\+\d)*|A\+B)\)|/Futuro")
 RE_LIQUIDO_B3RV = re.compile(
     rf"{padrao('liquido_para')}\s*(?P<valor>{RE_DECIMAL})\s*(?P<dc>[DC])\s*$"
 )
@@ -100,6 +117,11 @@ CUSTOS_COMUNS: tuple[RegraCusto, ...] = (
 CUSTOS_DESPESAS: dict[Variante, tuple[RegraCusto, ...]] = {
     "agora": (
         (("corretagem",), "Corretagem", CategoriaCusto.CORRETAGEM, "despesas"),
+        (("outras",), "Outras", CategoriaCusto.OUTROS, "despesas"),
+    ),
+    "inter": (
+        (("corretagem",), "Corretagem", CategoriaCusto.CORRETAGEM, "despesas"),
+        (("iss",), "ISS", CategoriaCusto.IMPOSTOS, "despesas"),
         (("outras",), "Outras", CategoriaCusto.OUTROS, "despesas"),
     ),
     "xp": (
@@ -189,6 +211,24 @@ def cabecalho(texto: str, variante: Variante) -> Cabecalho:
     """Rótulo quebrado em duas linhas: o valor de depois vem após a segunda, o de antes, antes da
     primeira."""
     linhas = _linhas(texto)
+    if variante == "bb":  # número na linha de baixo do rótulo; folha e data juntas, abaixo da data
+        i_nota, _ = procurar(linhas, "numero_nota")
+        m_nota = RE_NUMERO_BB.match(_vizinha(linhas, i_nota + 1, "Nr.Nota"))
+        _, fim_data = procurar(linhas, "data_pregao")
+        m_folha = RE_FOLHA_DATA_BB.match(_vizinha(linhas, fim_data + 1, "Data pregão"))
+        if m_nota is None or m_folha is None:
+            raise ExtracaoError("cabeçalho da nota (BB) fora do padrão")
+        data = data_br(m_folha["data"])
+        if m_nota["data"] != data.strftime("%d%m%Y"):
+            raise ExtracaoError("cabeçalho (BB): a data do número da nota não é a do pregão")
+        return Cabecalho(numero_nota(m_nota["numero"]), _folha(m_folha["folha"]), data)
+    if variante == "inter":  # rótulo, valor e rótulo seguinte na mesma linha
+        m_inter = RE_CABECALHO_INTER.search(texto)
+        if m_inter is None:
+            raise ExtracaoError("cabeçalho da nota (Inter) fora do padrão")
+        return Cabecalho(
+            numero_nota(m_inter["numero"]), _folha(m_inter["folha"]), data_br(m_inter["data"])
+        )
     if variante == "b3rv":  # número antes dos rótulos, data depois, folha antes do título da nota
         ini, fim = procurar(linhas, "numero_nota", "data_pregao")
         i_titulo = procurar(linhas, "nota_de_corretagem", inicio=ini)[0]
@@ -221,6 +261,17 @@ def cabecalho(texto: str, variante: Variante) -> Cabecalho:
 def conta(texto: str, variante: Variante) -> str:
     """Conta do cliente sem zeros à esquerda (como o gabarito guarda)."""
     linhas = _linhas(texto)
+    if variante == "bb":  # a conta vem na linha de baixo de "Código cliente", com pontos
+        m = RE_CONTA_BB.match(_vizinha(linhas, procurar(linhas, "codigo_cliente")[1] + 1, "conta"))
+        if m is None:
+            raise ExtracaoError("conta do cliente (BB) não encontrada")
+        return str(int(m["conta"].replace(".", "")))
+    if variante == "inter":  # código do cliente na linha do nome (sem rótulo); a conta do banco
+        for linha in linhas:  # ("077 00001 ...") não tem o formato do código
+            m = RE_CONTA_INTER.match(linha)
+            if m:
+                return str(int(m["conta"]))
+        raise ExtracaoError("conta do cliente (Inter) não encontrada")
     if variante == "b3rv":
         m = RE_CONTA_B3RV.match(
             _vizinha(linhas, procurar(linhas, "codigo_cliente")[1] + 1, "conta")
@@ -246,7 +297,7 @@ def negocios(texto: str, variante: Variante) -> list[NegocioBovespa]:
     saida: list[NegocioBovespa] = []
     marcas = observacoes.legenda(texto)
     for linha in texto.splitlines():
-        if "BOVESPA" not in linha and "B3" not in linha:
+        if "BOVESPA" not in linha.upper() and "B3" not in linha.upper():
             continue
         m = RE_NEGOCIO[variante].match(linha)
         if not m:
@@ -285,6 +336,8 @@ def _confere_valor(
 
 def _negocio(m: re.Match[str], marcas: frozenset[str] = frozenset()) -> NegocioBovespa:
     mercado = re.sub(r"\s+", " ", m["mercado"]).strip()
+    if mercado == "VIS":  # abreviação da Inter
+        mercado = "VISTA"
     meio = m["meio"].strip()
     prazo = ""
     p = RE_PRAZO.match(meio)
@@ -476,6 +529,157 @@ def _resumo_b3rv(texto: str) -> ResumoBovespa:
     )
 
 
+def _unico_valor(texto: str, linhas: list[str], chave: str) -> Decimal:
+    """Valor na linha do rótulo ou, sem ele, o único valor logo depois dele."""
+    v = rotulos.valor_apos(texto, chave)
+    if v is not None:
+        return v.valor
+    bloco = _bloco_depois(linhas, chave)
+    if len(bloco) != 1:
+        raise ExtracaoError(f"valor de {rotulos.referencia(chave)!r} não encontrado no resumo (BB)")
+    return bloco[0].valor
+
+
+def _resumo_bb(texto: str) -> ResumoBovespa:
+    """Resumo da nota BB. A nota não imprime D/C nos totais, e os valores dos negócios vêm em
+    bloco depois dos rótulos. O sentido da nota (compra ou venda) é o do próprio resumo: vendas
+    menos compras dá o valor líquido impresso, e o líquido e o total do CBLC seguem esse sentido.
+    Custo do CBLC = diferença entre o líquido e o total do CBLC (liquidação e registro vêm
+    somados); Bovespa e corretagem/despesas são os totais impressos. A conciliação confere a
+    nota: líquido = CBLC + Bovespa + despesas, ao centavo."""
+    linhas = _linhas(texto)
+    compras = _obrigatorio(texto, "compras_a_vista").valor
+    vendas = _obrigatorio(texto, "vendas_a_vista").valor
+    opcoes = _bloco_depois(linhas, "opcoes_vendas")  # opções: compras, vendas
+    if len(opcoes) != 2:
+        raise ExtracaoError(f"resumo BB: {len(opcoes)} valores de opções (esperado 2)")
+    fechamento = _bloco_depois(linhas, "valor_operacoes")  # termo, títulos públicos, operações
+    if len(fechamento) != 3:
+        raise ExtracaoError(f"resumo BB: {len(fechamento)} valores após 'Valor das operações' (3)")
+    compras += opcoes[0].valor
+    vendas += opcoes[1].valor
+    termo, valor_operacoes = fechamento[0].valor, fechamento[2].valor
+    if valor_operacoes != compras + vendas + termo:
+        raise ExtracaoError("resumo BB: valor das operações não fecha com compras e vendas")
+    vl = _obrigatorio(texto, "valor_liquido_operacoes").valor
+    if vl == 0 or vl != abs(vendas - compras):
+        raise ExtracaoError("resumo BB: valor líquido das operações não fecha com vendas e compras")
+    dc: DC = "C" if vendas > compras else "D"
+    valor_liquido = Montante(valor=vl, dc=dc)
+    total_cblc = Montante(valor=_obrigatorio(texto, "total_cblc").valor, dc=dc)
+    total_bovespa = Montante(valor=_obrigatorio(texto, "total_bovespa").valor, dc="D")
+    total_despesas = Montante(valor=_unico_valor(texto, linhas, "total_despesas"), dc="D")
+    cblc = valor_liquido.assinado - total_cblc.assinado
+    if cblc < 0:
+        raise ExtracaoError("resumo BB: total do CBLC maior que o valor líquido das operações")
+    custos: list[Custo] = []
+    if cblc:
+        custos.append(
+            Custo(
+                rotulo="Taxas de liquidação e registro (total CBLC)",
+                categoria=CategoriaCusto.LIQUIDACAO,
+                grupo="cblc",
+                valor=cblc,
+            )
+        )
+    if total_bovespa.valor:
+        custos.append(
+            Custo(
+                rotulo="Total Bovespa / Soma",
+                categoria=CategoriaCusto.EMOLUMENTOS,
+                grupo="bolsa",
+                valor=total_bovespa.valor,
+            )
+        )
+    if total_despesas.valor:
+        custos.append(
+            Custo(
+                rotulo="Total corretagem / despesas",
+                categoria=CategoriaCusto.CORRETAGEM,
+                grupo="despesas",
+                valor=total_despesas.valor,
+            )
+        )
+    liquido = RE_LIQUIDO.search(texto)
+    if not liquido:
+        raise ExtracaoError("'Líquido para' não encontrado")
+    dc_liquido: DC = dc if liquido["dc"] is None else ("D" if liquido["dc"] == "D" else "C")
+    return ResumoBovespa(
+        valor_operacoes=valor_operacoes,
+        compras=compras,
+        vendas=vendas,
+        termo=termo,
+        valor_liquido_operacoes=valor_liquido,
+        custos=tuple(custos),
+        total_cblc=total_cblc,
+        total_bovespa=total_bovespa,
+        total_despesas=total_despesas,
+        irrf=Decimal(0),
+        irrf_base=None,
+        irrf_no_liquido=False,  # decidido na conciliação
+        irrf_day_trade=_irrf_day_trade(texto),
+        liquido=Montante(valor=decimal_br(liquido["valor"]), dc=dc_liquido),
+        data_liquidacao=data_br(liquido["data"]),
+    )
+
+
+def _resumo_inter(texto: str) -> ResumoBovespa:
+    """Resumo da nota Inter DTVM: cada rótulo traz o valor e o D/C na mesma linha. As notas de
+    rodapé saem antes de ler os valores. "Total A" é o subtotal do CBLC (líquido das operações
+    menos liquidação e registro). O total da Bolsa sai com sinal de menos e D ("-0,01 D"): é um
+    débito, gravado positivo com D. Corretagem, ISS e outras não têm total impresso: o total de
+    despesas é a soma delas. A conciliação confere o líquido."""
+    limpo = RE_NOTAS_INTER.sub("", texto)
+    negs = {
+        c: _obrigatorio(limpo, c).valor
+        for c in RESUMO_NEGOCIOS
+        if c != "valor_operacoes_titulos_publicos"
+    }
+    compras = negs["compras_a_vista"] + negs["opcoes_compras"]
+    vendas = negs["vendas_a_vista"] + negs["opcoes_vendas"]
+    termo = negs["operacoes_a_termo"]
+    if negs["valor_operacoes"] != compras + vendas + termo:
+        raise ExtracaoError("resumo Inter: valor das operações não fecha com compras e vendas")
+    vl = _obrigatorio(limpo, "valor_liquido_operacoes")
+    if vl.dc is None or vl.valor == 0 or vl.valor != abs(vendas - compras):
+        raise ExtracaoError("resumo Inter: valor líquido não fecha com vendas e compras")
+    subtotal = rotulos.valor_apos(limpo, "subtotal_a")
+    if subtotal is None or subtotal.dc is None:
+        raise ExtracaoError("resumo Inter: 'Total A' (subtotal do CBLC) não encontrado")
+    bolsa = _obrigatorio(limpo, "total_bovespa")
+    if bolsa.dc == "C":
+        raise ExtracaoError("resumo Inter: total da Bolsa com crédito, não visto antes")
+    custos: list[Custo] = []
+    for chaves, nome, categoria, grupo in (*CUSTOS_COMUNS, *CUSTOS_DESPESAS["inter"]):
+        v = _valor(limpo, chaves)
+        if v is not None:
+            custos.append(_custo(nome, categoria, grupo, v))
+    despesas = sum((c.valor for c in custos if c.grupo == "despesas"), Decimal(0))
+    liquido = RE_LIQUIDO.search(limpo)
+    if not liquido:
+        raise ExtracaoError("'Líquido para' não encontrado")
+    if liquido["dc"] is None:
+        raise ExtracaoError("'Líquido para' sem D/C (Inter)")
+    irrf, base = _irrf(limpo, "inter")
+    return ResumoBovespa(
+        valor_operacoes=negs["valor_operacoes"],
+        compras=compras,
+        vendas=vendas,
+        termo=termo,
+        valor_liquido_operacoes=vl,
+        custos=tuple(custos),
+        total_cblc=subtotal,
+        total_bovespa=Montante(valor=abs(bolsa.valor), dc="D"),
+        total_despesas=Montante(valor=despesas, dc="D"),
+        irrf=irrf,
+        irrf_base=base,
+        irrf_no_liquido=False,  # decidido na conciliação
+        irrf_day_trade=_irrf_day_trade(limpo),
+        liquido=Montante(valor=decimal_br(liquido["valor"]), dc=liquido["dc"]),  # type: ignore[arg-type]
+        data_liquidacao=data_br(liquido["data"]),
+    )
+
+
 def _irrf(texto: str, variante: Variante) -> tuple[Decimal, Decimal | None]:
     """Valor e base do IRRF sobre operações, na linha "I.R.R.F. s/ operações, base ..."."""
     m_irrf = RE_IRRF.search(texto)
@@ -503,6 +707,10 @@ def resumo(texto: str, variante: Variante) -> ResumoBovespa:
     """Resumo dos negócios + resumo financeiro da última folha da nota."""
     if variante == "b3rv":
         return _resumo_b3rv(texto)
+    if variante == "bb":
+        return _resumo_bb(texto)
+    if variante == "inter":
+        return _resumo_inter(texto)
     linhas = _linhas(texto)
     if variante == "xp":
         bloco = _bloco_antes(linhas, "resumo_negocios")
