@@ -4,7 +4,10 @@ pede a pasta."""
 
 import multiprocessing
 
+import verificar_pacote  # antes de qualquer import do COIR: confere os arquivos do pacote
+
 if __name__ == "__main__":
+    verificar_pacote.verificar_e_avisar(janela=True)
     multiprocessing.freeze_support()  # a janela nativa (pywebview) roda num processo à parte
 
     from coir.config import dados_dir
