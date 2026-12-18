@@ -34,6 +34,13 @@ def dados_da_variavel(ambiente: Mapping[str, str] | None = None) -> Path | None:
     return Path(valor).expanduser() if valor else None
 
 
+def dados_escolhida(ambiente: Mapping[str, str] | None = None) -> Path | None:
+    """A última pasta de dados escolhida no programa (None se nunca houve escolha). Com
+    ``COIR_DADOS`` definida, não é ela que o COIR usa ao abrir."""
+    valor = _ler_config(os.environ if ambiente is None else ambiente).get("dados", "")
+    return Path(valor.strip()) if isinstance(valor, str) and valor.strip() else None
+
+
 def mesma_pasta(a: Path, b: Path) -> bool:
     """Compara as pastas como o sistema as vê: barra no fim, ``..`` e, no Windows, maiúsculas não
     fazem diferença."""
@@ -49,12 +56,12 @@ def dados_dir(*, exigir: bool = False, ambiente: Mapping[str, str] | None = None
     """
     env = os.environ if ambiente is None else ambiente
     da_variavel = dados_da_variavel(env)
-    escolhida = "" if da_variavel else _ler_config(env).get("dados", "")  # a variável manda
+    escolhida = None if da_variavel else dados_escolhida(env)  # a variável manda
     if da_variavel:
         pasta = da_variavel
         origem = VAR_DADOS
-    elif isinstance(escolhida, str) and escolhida.strip():
-        pasta = Path(escolhida.strip())
+    elif escolhida:
+        pasta = escolhida
         origem = "configuração"
     else:
         pasta = Path.home() / PASTA_PADRAO

@@ -6,6 +6,7 @@ DARF, ou a CLI gravando por fora com o app aberto).
 """
 
 import logging
+import os
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date, datetime
@@ -18,6 +19,7 @@ from sqlalchemy import func, select
 from coir import referencias
 from coir.config import (
     dados_dir,
+    dados_escolhida,
     dentro_do_repositorio,
     ler_preferencia,
     mesma_pasta,
@@ -107,6 +109,14 @@ class TitularResumo:
     nome: str
 
 
+@dataclass(frozen=True)
+class PastaEscolhida:
+    """A última pasta de dados escolhida no programa, quando não é a que está em uso."""
+
+    pasta: Path
+    problema: str = ""  # por que não dá para passar a usá-la agora (vazio: dá)
+
+
 class Estado:
     """Um por processo (o app é local e de um usuário só)."""
 
@@ -136,6 +146,7 @@ class Estado:
         self.versao_verificada = False
         self.darf_escolhida: tuple[int, int] | None = None  # o Painel abre a DARF desta competência
         self.importacao: manutencao.ImportacaoFeita | None = None  # a última, para desfazer
+        self.outra_pasta: PastaEscolhida | None = None  # conferir_pasta_escolhida
         self._cache: dict[tuple[object, ...], object] = {}
         self._geracao = 0  # muda a cada invalidar(): cálculo de antes não fica guardado
         self._trava = Lock()
@@ -187,19 +198,57 @@ class Estado:
         self, pasta: Path, agora: datetime, salvar: Callable[[Path], object] = salvar_dados_dir
     ) -> None:
         """Passa a usar outra pasta de dados: cria ou migra o banco nela e só então a grava na
-        configuração (pasta que falha não fica gravada). Nunca dentro de um repositório."""
+        configuração (pasta que falha não fica gravada). Nunca dentro de um repositório.
+        Escolher a pasta que já está em uso só a grava se a última escolhida era outra."""
         if dentro_do_repositorio(pasta):
             raise ConfiguracaoError(f"a pasta de dados não pode ficar num repositório: {pasta}")
         banco = pasta / NOME_BANCO
         if not mesma_pasta(pasta, self.dados):
             pasta.mkdir(parents=True, exist_ok=True)
-            migrar(banco, agora)
+            migracao = migrar(banco, agora)
             salvar(pasta)
+            self.migracao = migracao  # a anterior era do banco da outra pasta
             self.banco = banco
             self.titular = self.ano = None
             self.importacao = None  # o backup dela é da outra pasta
+            self.outra_pasta = None
             self.recarregar_referencias()
+        elif self.outra_pasta is not None:
+            self.manter_pasta(salvar)
         self.preparar(agora)
+
+    def conferir_pasta_escolhida(self) -> PastaEscolhida | None:
+        """Confere se a pasta em uso é a última escolhida no programa: com ``COIR_DADOS`` apontando
+        para outra, o COIR abre na da variável. Lê o disco (unidade de rede fora do ar demora):
+        chamar fora do laço da interface."""
+        banco = self.banco
+        outra = self._outra_pasta_escolhida()
+        if self.banco == banco:  # senão, o usuário trocou a pasta durante a conferência
+            self.outra_pasta = outra
+        return self.outra_pasta
+
+    def _outra_pasta_escolhida(self) -> PastaEscolhida | None:
+        try:
+            escolhida = dados_escolhida()
+        except ConfiguracaoError as erro:
+            log.warning("pasta escolhida não conferida: %s", erro)
+            return None
+        if escolhida is None or mesma_pasta(escolhida, self.dados):
+            return None
+        problema = ""
+        if not os.path.isdir(escolhida):  # falso também para a unidade desconectada ou sem acesso
+            problema = (
+                "O COIR não encontrou essa pasta: a unidade pode estar desconectada, ou a pasta "
+                "foi apagada ou mudou de lugar."
+            )
+        elif not os.path.isfile(escolhida / NOME_BANCO):  # trocar criaria um banco vazio
+            problema = f"Essa pasta não tem mais o banco do COIR ({NOME_BANCO})."
+        return PastaEscolhida(escolhida, problema)
+
+    def manter_pasta(self, salvar: Callable[[Path], object] = salvar_dados_dir) -> None:
+        """A pasta em uso passa a ser a escolhida: o aviso das duas pastas não volta."""
+        salvar(self.dados.absolute())
+        self.outra_pasta = None
 
     def _aplicar_fonte_b3(self) -> bool:
         """Liga ou desliga a fonte da bolsa pela configuração (``fontes.b3``); valor inválido

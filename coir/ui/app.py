@@ -14,7 +14,7 @@ from coir import auditoria
 from coir.config import ARQUIVO_REGISTRO
 from coir.erros import CoirError
 from coir.servicos.estado import Estado, Pendencia
-from coir.ui import ajuda, mascara, ocupado, preferencias, tema
+from coir.ui import ajuda, mascara, ocupado, pasta_dados, preferencias, tema
 from coir.ui.telas import (
     apuracao,
     assistente,
@@ -159,6 +159,15 @@ def montar_erro(estado: Estado, mensagem: str) -> None:
             "mais nova, volte a usar a mais nova. O guia de atualização do manual explica como "
             "restaurar um backup."
         ).classes("coir-subtitulo")
+        # talvez o banco que o usuário espera abrir esteja na outra pasta
+        faixa = ui.refreshable(lambda: pasta_dados.faixa(estado, None))
+        faixa()
+
+        async def conferir_pasta() -> None:
+            await run.io_bound(estado.conferir_pasta_escolhida)  # unidade fora do ar demora
+            faixa.refresh()
+
+        ui.timer(0.01, conferir_pasta, once=True)
 
 
 def montar(estado: Estado) -> None:
@@ -178,6 +187,20 @@ def montar(estado: Estado) -> None:
         """Uma tela gravou no banco: o topo (titulares, anos e o sino) se refaz."""
         seletores.refresh()
         sino.refresh()
+        faixa_da_pasta.refresh()
+
+    def trocou_a_pasta() -> None:
+        mudou()
+        if paginas is not None:
+            paginas.refresh()
+
+    @ui.refreshable
+    def faixa_da_pasta() -> None:
+        pasta_dados.faixa(estado, trocou_a_pasta)
+
+    async def conferir_pasta() -> None:
+        await run.io_bound(estado.conferir_pasta_escolhida)  # unidade fora do ar demora
+        faixa_da_pasta.refresh()
 
     def escolher(atributo: str) -> Callable[[ValueChangeEventArguments], None]:
         def mudar(e: ValueChangeEventArguments) -> None:
@@ -298,6 +321,8 @@ def montar(estado: Estado) -> None:
                 _itens(telas)
 
     with ui.column().classes("w-full max-w-[1400px] mx-auto px-6 py-5 gap-4"):
+        faixa_da_pasta()
+        ui.timer(0.01, conferir_pasta, once=True)
         if estado.aviso_tabelas:
             ui.label(estado.aviso_tabelas).classes("coir-carimbo text-sm").mark("aviso-tabelas")
         if estado.aviso_fonte_b3:

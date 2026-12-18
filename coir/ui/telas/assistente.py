@@ -9,12 +9,11 @@ from pathlib import Path
 
 from nicegui import ui
 
-from coir.config import configurar_registro
 from coir.domain.cpf import cpf_valido
 from coir.erros import CoirError
 from coir.servicos import cadastros
 from coir.servicos.estado import Estado
-from coir.ui import pasta_variavel
+from coir.ui import clique, pasta_dados, pasta_variavel
 from coir.ui.dialogos import escolher_pasta
 from coir.ui.telas import importar
 
@@ -70,16 +69,13 @@ def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
             aviso_variavel()
             campo.on_value_change(lambda e: situacao.set_text(_contar_pdfs(Path(e.value or "."))))
 
-            def confirmar_pasta() -> None:
+            @clique.unico
+            async def confirmar_pasta() -> None:
                 texto = (campo.value or "").strip()
                 if not texto:
                     ui.notify("Informe a pasta de dados.", type="warning")
                     return
-                try:
-                    estado.trocar_dados(Path(texto).expanduser(), estado.agora())
-                    configurar_registro(estado.dados)
-                except (CoirError, OSError) as erro:
-                    ui.notify(f"Não foi possível usar a pasta: {erro}", type="negative")
+                if not await pasta_dados.trocar(estado, Path(texto).expanduser()):
                     return
                 ao_mudar()
                 aviso_variavel.refresh()
