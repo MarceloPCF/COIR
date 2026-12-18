@@ -63,6 +63,25 @@ def test_manifesto_ilegivel_vira_problema(interna: Path) -> None:
     assert vp.NOME_MANIFESTO in problema and "ilegível" in problema
 
 
+def test_entrada_malformada_no_manifesto_vira_manifesto_ilegivel(interna: Path) -> None:
+    (interna / vp.NOME_MANIFESTO).write_text(
+        '{"versao": "x", "arquivos": {"a.dll": {"crc32": "00"}}}', encoding="utf-8"
+    )
+    [problema] = vp.conferir(interna)
+    assert "ilegível" in problema
+
+
+def test_arquivo_travado_e_nomeado_sem_derrubar_a_conferencia(
+    interna: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def travado(_caminho: Path) -> str:
+        raise PermissionError("em uso por outro processo")
+
+    monkeypatch.setattr(vp, "_crc32", travado)
+    problemas = vp.conferir(interna)
+    assert "base.dll: não foi possível ler" in problemas
+
+
 def test_mensagem_lista_os_arquivos_e_diz_o_que_fazer() -> None:
     texto = vp.mensagem(["a.pyd: faltando"] * 12)
     assert "a.pyd: faltando" in texto
@@ -77,8 +96,9 @@ def test_fora_do_pacote_congelado_nao_faz_nada(monkeypatch: pytest.MonkeyPatch) 
 
 @pytest.mark.parametrize("launcher", ["coir_janela.py", "coir_cli.py"])
 def test_launcher_confere_antes_de_importar_o_coir(launcher: str) -> None:
-    """A conferência tem de ser o primeiro import: uma falha de módulo do COIR aconteceria antes
-    de qualquer aviso (foi o caso do erro "No module named ...")."""
+    """A conferência vem antes de qualquer import do COIR: uma falha de módulo do COIR aconteceria
+    antes de qualquer aviso (foi o caso do erro "No module named ..."). E vem depois do
+    freeze_support, para os processos filhos (janela, leitura em paralelo) não a refazerem."""
     fonte = (RAIZ / "empacotamento" / launcher).read_text(encoding="utf-8")
     arvore = ast.parse(fonte)
     importa_verificador = [
@@ -92,4 +112,4 @@ def test_launcher_confere_antes_de_importar_o_coir(launcher: str) -> None:
     chamada = fonte.index("verificar_pacote.verificar_e_avisar(")
     assert importa_verificador and importa_coir
     assert max(importa_verificador) < min(importa_coir)
-    assert chamada < fonte.index("from coir")
+    assert fonte.index("multiprocessing.freeze_support()") < chamada < fonte.index("from coir")

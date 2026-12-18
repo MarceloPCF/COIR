@@ -47,16 +47,17 @@ _FIM_AGORA = (
     rf"(?P<qtd>{RE_INTEIRO})\s+(?P<preco>{RE_DECIMAL})\s+(?P<dc>[DC])\s+(?P<valor>{RE_DECIMAL})"
 )
 # o layout b3rv imprime a praça "B3 RV LISTADO" colada no C/V: "B3 RV LISTADOC VISTA"
-_PRACA = r"(?:(?:\d-)?BOVESPA\s+|B3\s*RV\s*LISTADO\s*)"
+# a Inter grafa a praça "1-Bovespa"; as outras, "BOVESPA" (maiúsculas exatas, sem IGNORECASE)
+_PRACA = r"(?:(?:\d-)?(?:BOVESPA|Bovespa)\s+|B3\s*RV\s*LISTADO\s*)"
 _INICIO = rf"^\s*{_PRACA}(?P<cv>[CV])\s+(?P<mercado>{MERCADOS})\s+(?P<meio>.*?)\s+"
-RE_INICIO_NEGOCIO = re.compile(rf"^\s*{_PRACA}[CV]\s", re.IGNORECASE)  # Inter: "1-Bovespa"
+RE_INICIO_NEGOCIO = re.compile(rf"^\s*{_PRACA}[CV]\s")
 RE_NEGOCIO = {
     "xp": re.compile(_INICIO + _FIM_XP + r"\s*$"),
     "btg": re.compile(_INICIO + _FIM_XP + r"\s*$"),
     "agora": re.compile(_INICIO + _FIM_AGORA + r"\s*$"),
     "b3rv": re.compile(_INICIO + _FIM_XP + r"\s*$"),
     "bb": re.compile(_INICIO + _FIM_XP + r"\s*$"),
-    "inter": re.compile(_INICIO + _FIM_XP + r"\s*$", re.IGNORECASE),
+    "inter": re.compile(_INICIO + _FIM_XP + r"\s*$"),
 }
 RE_PRAZO = re.compile(r"^(?P<prazo>\d{2}/\d{2}|\d{1,4})\s+")
 RE_LIQUIDO = re.compile(
@@ -548,6 +549,12 @@ def _resumo_bb(texto: str) -> ResumoBovespa:
     somados); Bovespa e corretagem/despesas são os totais impressos. A conciliação confere a
     nota: líquido = CBLC + Bovespa + despesas, ao centavo."""
     linhas = _linhas(texto)
+    irrf, _base = _irrf(texto, "bb")
+    if irrf:  # sem nota da BB com IRRF conferida: o valor poderia virar custo sem aviso
+        raise ExtracaoError(
+            "nota da BB com I.R.R.F. s/ operações ainda não conferida pelo COIR; mande a nota "
+            "pela tela Suporte"
+        )
     compras = _obrigatorio(texto, "compras_a_vista").valor
     vendas = _obrigatorio(texto, "vendas_a_vista").valor
     opcoes = _bloco_depois(linhas, "opcoes_vendas")  # opções: compras, vendas

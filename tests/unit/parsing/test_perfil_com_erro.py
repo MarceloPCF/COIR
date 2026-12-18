@@ -46,6 +46,8 @@ def test_nota_sem_perfil_valido_informa_o_arquivo_com_erro(pasta_de_perfis: Path
     with pytest.raises(CorretoraDesconhecida) as aviso:
         classificar("texto qualquer, sem nome, CNPJ nem código de corretora conhecidos")
     assert "quebrado.yaml" in str(aviso.value)
+    assert "corretora não identificada" in str(aviso.value)  # a mensagem original continua
+    assert "Suporte" in str(aviso.value)
 
 
 def test_sem_arquivo_com_erro_a_mensagem_e_a_de_corretora_desconhecida(

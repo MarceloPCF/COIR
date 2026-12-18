@@ -132,8 +132,8 @@ def classificar(texto: str, perfis: tuple[Perfil, ...] | None = None) -> Pagina:
             com_erro = perfis_com_erro() if perfis is None else ()
             if com_erro:
                 raise CorretoraDesconhecida(
-                    f"perfil com erro, ignorado: {', '.join(com_erro)}. Corrija ou reinstale "
-                    "esse arquivo de perfil para ler esta nota"
+                    f"{erro}. Atenção: perfil com erro, ignorado: {', '.join(com_erro)}; se a "
+                    "nota for dessa corretora, reinstale o COIR (baixe o zip de novo)"
                 ) from erro
             raise
     return _pagina(texto, perfil)

@@ -320,6 +320,16 @@ def test_bb_data_do_numero_da_nota_tem_de_ser_a_do_pregao() -> None:
     assert "não é a do pregão" in res.rejeitadas[0].motivo
 
 
+def test_bb_com_irrf_sobre_operacoes_e_recusada() -> None:
+    """Sem nota da BB com IRRF conferida, o valor poderia virar custo sem aviso: a nota é recusada
+    com o motivo (falhar alto)."""
+    paginas, _ = _ler("bb_2020_07_bovespa_fii")
+    paginas[-1] = paginas[-1] + "\nI.R.R.F. s/ operações, base 1.000,00 0,05\n"
+    res = extrair_textos("x.pdf", paginas)
+    assert res.notas == [] and res.rejeitadas
+    assert "I.R.R.F." in res.rejeitadas[0].motivo
+
+
 def test_inter_cabecalho_conta_resumo_e_notas_de_rodape() -> None:
     """Inter (2020): rótulos e valores na mesma linha, mercado "VIS", notas de rodapé (1), (2),
     (A+B) e "/Futuro" fora dos valores, subtotal "Total(1+2+3) A" do CBLC e total da Bolsa com
