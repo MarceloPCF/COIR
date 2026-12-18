@@ -20,6 +20,7 @@ from coir.servicos.importacao import (
     escolher_codigo,
     por_arquivo,
 )
+from coir.servicos.repetidas import Repetidas
 from coir.ui import clique, mascara, ocupado, pastas, perguntas_importacao
 from coir.ui.telas import importar_b3
 
@@ -29,6 +30,7 @@ ICONES = {
     "rejeitado": ("cancel", "coir-negativo"),
     "aviso": ("warning", "coir-carimbo"),
     "fora": ("person_off", "coir-carimbo"),
+    "outra_conta": ("content_copy", "coir-carimbo"),
 }
 ROTULOS = {
     "gravado": "gravado",
@@ -36,6 +38,7 @@ ROTULOS = {
     "rejeitado": "rejeitado",
     "aviso": "gravado com aviso",
     "fora": "deixado de fora",
+    "outra_conta": "já está em outra conta",
 }
 
 
@@ -185,7 +188,7 @@ def area(estado: Estado, ao_mudar: Callable[[], object]) -> None:
         arquivos: Sequence[Path], enviados: Sequence[tuple[str, bytes]] = ()
     ) -> None:
         """Lê os arquivos (os da pasta ou os enviados) sem gravar nada, pergunta se algum é de
-        titular que não existe e só então grava."""
+        titular que não existe ou tem nota que já está em outra conta, e só então grava."""
         if andamento.ativo:
             return
         if not arquivos and not enviados:
@@ -213,20 +216,30 @@ def area(estado: Estado, ao_mudar: Callable[[], object]) -> None:
             terminar()
         if lido.perguntar:
             perguntas_importacao.titulares_novos(
-                lido.novos, lido.primeiro_uso, lambda recusados: gravar(lido, recusados)
+                lido.novos, lido.primeiro_uso, lambda recusados: conferir_contas(lido, recusados)
             )
         else:
-            await gravar(lido, ())
+            await conferir_contas(lido, ())
+
+    async def conferir_contas(lido: lote.LoteLido, recusados: tuple[lote.TitularNovo, ...]) -> None:
+        if repetidas := lido.repetidas_sem(recusados):
+            perguntas_importacao.notas_repetidas(
+                repetidas, lambda aceitas: gravar(lido, recusados, aceitas)
+            )
+        else:
+            await gravar(lido, recusados, ())
 
     @clique.unico
-    async def gravar(lido: lote.LoteLido, recusados: tuple[lote.TitularNovo, ...]) -> None:
+    async def gravar(
+        lido: lote.LoteLido, recusados: tuple[lote.TitularNovo, ...], aceitas: tuple[Repetidas, ...]
+    ) -> None:
         if andamento.ativo:
             return
         comecar(len(lido.arquivos), "")
         try:
             with ocupado.processando("Gravando as notas"):
                 rel = await run.io_bound(lote.importar, estado.banco, lido, estado.refs,
-                                         estado.agora(), recusados)  # fmt: skip
+                                         estado.agora(), recusados, aceitas)  # fmt: skip
         except CoirError as erro:
             desfeito(erro)
             return
@@ -356,6 +369,11 @@ def _resumo(rel: RelatorioImportacao, linhas: list[ResultadoArquivo]) -> None:
                 if rel.notas_fora
                 else []
             ),
+            *(
+                [("notas já em outra conta", rel.notas_outra_conta, "coir-carimbo")]
+                if rel.notas_outra_conta
+                else []
+            ),
             ("notas rejeitadas", len(rel.rejeitadas), "coir-negativo" if rejeitados else ""),
         ):
             with ui.column().classes("gap-0"):
@@ -366,6 +384,11 @@ def _resumo(rel: RelatorioImportacao, linhas: list[ResultadoArquivo]) -> None:
             "As notas do titular que você não quis criar não entraram no banco. Se esses arquivos "
             "forem importados de novo, o COIR pergunta outra vez."
         ).classes("coir-subtitulo text-sm").mark("info-fora")
+    if rel.notas_outra_conta:
+        ui.label(
+            "As notas que já estão em outra conta não foram importadas, e o COIR lembra dessa "
+            'escolha. Para importá-las, marque "Reprocessar notas já importadas" e importe de novo.'
+        ).classes("coir-subtitulo text-sm").mark("info-outra-conta")
     if rel.titulares_criados:
         ui.label("Titular criado pela nota: confira o nome em Cadastros.").classes("coir-carimbo")
     if rel.notas_renormalizadas:

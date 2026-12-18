@@ -1,5 +1,6 @@
-"""As perguntas da tela Importar (notas e planilhas): confirmar a pasta, criar titular novo e
-desfazer a última importação. As contagens e a restauração vêm dos serviços."""
+"""As perguntas da tela Importar (notas e planilhas): confirmar a pasta, criar titular novo, nota
+que já está em outra conta e desfazer a última importação. As contagens e a restauração vêm dos
+serviços."""
 
 from collections.abc import Awaitable, Callable, Sequence
 from pathlib import Path
@@ -10,6 +11,7 @@ from coir.erros import CoirError
 from coir.servicos import manutencao
 from coir.servicos.estado import Estado
 from coir.servicos.lote import Conferencia, TitularNovo
+from coir.servicos.repetidas import Repetidas
 from coir.ui import clique, ocupado
 
 Acao = Callable[[], Awaitable[None]]
@@ -129,6 +131,72 @@ def titulares_novos(
             ui.button("Cancelar a importação", on_click=cancelar).props("flat").mark(
                 "cancelar-titular-novo")  # fmt: skip
             ui.button("Continuar", on_click=seguir).mark("continuar-titular-novo")
+    janela.open()
+
+
+# ------------------------------------------------------------ no meio: já está em outra conta
+def notas_repetidas(
+    repetidas: Sequence[Repetidas],
+    continuar: Callable[[tuple[Repetidas, ...]], Awaitable[None]],
+) -> None:
+    """Por corretora e par de contas: não importar (já marcado) ou importar mesmo assim.
+    ``continuar`` recebe as aceitas; cancelar não grava nada."""
+    total = sum(r.notas for r in repetidas)
+    if any(r.no_banco for r in repetidas):
+        titulo = ("1 nota já está no COIR, em outra conta" if total == 1
+                  else f"{total} notas já estão no COIR, em outra conta")  # fmt: skip
+    else:
+        titulo = ("1 nota veio duas vezes, em contas diferentes" if total == 1
+                  else f"{total} notas vieram duas vezes, em contas diferentes")  # fmt: skip
+    with (
+        ui.dialog().props("persistent") as janela,
+        ui.card().classes("w-[620px] max-w-full gap-3").mark("nota-repetida"),
+    ):
+        ui.label(titulo).classes("coir-titulo text-base")
+        ui.label(
+            "A corretora, o número, a data e as operações são os mesmos; só muda a conta impressa "
+            "no PDF. Se entrar de novo, as operações contam duas vezes na carteira e no imposto."
+        ).classes("coir-subtitulo text-sm")
+        escolhas: list[tuple[Repetidas, ui.radio]] = []
+        for i, r in enumerate(repetidas):
+            periodo = (f"{r.de:%d/%m/%Y}" if r.de == r.ate
+                       else f"{r.de:%d/%m/%Y} a {r.ate:%d/%m/%Y}")  # fmt: skip
+            uma = r.notas == 1
+            onde = "Já está na conta" if uma else "Já estão na conta"
+            if not r.no_banco:  # as duas contas vieram neste lote: a primeira entra
+                onde = "Também neste lote, na conta"
+            with ui.column().classes("coir-item-lista w-full gap-0 py-2"):
+                quantas = (
+                    f"{_n(r.notas, 'nota', 'notas')} em {_n(r.arquivos, 'arquivo', 'arquivos')}"
+                )
+                ui.label(f"{r.corretora} · {quantas}").classes("font-medium")
+                ui.label(periodo).classes("coir-subtitulo text-sm")
+                ui.label(
+                    f"{onde} {r.conta}; {'entraria' if uma else 'entrariam'} na conta "
+                    f"{r.conta_nova}."
+                ).classes("text-sm break-words")
+                opcao = ui.radio(
+                    {"fora": "Não importar a repetida" if uma else "Não importar as repetidas",
+                     "importar": "Importar mesmo assim"}, value="fora"
+                )  # fmt: skip
+                escolhas.append((r, opcao.props("dense").mark(f"nota-repetida-{i}")))
+        ui.label(
+            "O COIR lembra da escolha de não importar. Para mudar depois, importe de novo com "
+            '"Reprocessar notas já importadas" marcado.'
+        ).classes("coir-subtitulo text-sm")
+
+        def cancelar() -> None:
+            janela.close()
+            ui.notify("Importação cancelada: nada foi gravado.")
+
+        async def seguir() -> None:
+            janela.close()
+            await continuar(tuple(r for r, opcao in escolhas if opcao.value == "importar"))
+
+        with ui.row().classes("w-full justify-end"):
+            ui.button("Cancelar a importação", on_click=cancelar).props("flat").mark(
+                "cancelar-nota-repetida")  # fmt: skip
+            ui.button("Continuar", on_click=seguir).mark("continuar-nota-repetida")
     janela.open()
 
 

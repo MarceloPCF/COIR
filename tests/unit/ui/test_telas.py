@@ -31,7 +31,7 @@ from coir.servicos import manutencao
 from coir.servicos.cadastros import adicionar_titular
 from coir.servicos.estado import Estado, Pendencia
 from coir.servicos.notas import listar
-from coir.ui import tema
+from coir.ui import ocupado, tema
 from coir.ui.app import montar
 from tests.apoio import cpf_de_teste
 from tests.fiscal_cases.apoio import Livro
@@ -56,6 +56,17 @@ async def _importar_a_pasta(user: User) -> None:
     user.find(marker="confirmar-importar").click()
 
 
+async def _continuar_pasta(user: User, estado: Estado) -> None:
+    """O "Continuar" do primeiro passo: a troca da pasta roda numa thread, com a janela bloqueada (a
+    simulação enxerga os passos seguintes antes da hora)."""
+    user.find(marker="continuar-pasta").click()
+    for _ in range(ESPERA):
+        await asyncio.sleep(0.1)
+        if estado.existe and not ocupado.SITUACAO.ativo:
+            break
+    await asyncio.sleep(0.2)  # os passos se refazem com o banco novo
+
+
 @pytest.fixture(scope="module")
 def demo(tmp_path_factory: pytest.TempPathFactory) -> Path:
     return criar(tmp_path_factory.mktemp("demo"))
@@ -71,7 +82,7 @@ async def test_assistente_do_zero_pasta_titular_e_notas(
         await user.open("/")
         await user.should_see("Bem-vindo ao COIR")
         user.find(marker="pasta-dados").clear().type(str(dados))
-        user.find(marker="continuar-pasta").click()
+        await _continuar_pasta(user, estado)
         await user.should_see("Quem é o titular das notas?")
         assert estado.banco == dados / "coir.db" and estado.existe
         assert json.loads(configuracao_temporaria.read_text(encoding="utf-8")) == {
@@ -92,7 +103,7 @@ async def test_assistente_recusa_cpf_invalido(tmp_path: Path) -> None:
     estado = _estado(tmp_path / "coir.db")
     async with user_simulation(lambda: montar(estado)) as user:
         await user.open("/")
-        user.find(marker="continuar-pasta").click()
+        await _continuar_pasta(user, estado)
         await user.should_see("Quem é o titular das notas?")
         user.find(marker="nome").type("Fulano")
         user.find(marker="cpf").type("11111111111")
@@ -1224,7 +1235,7 @@ async def test_assistente_troca_a_pasta_e_o_aviso_da_variavel_acompanha(
         await user.should_see(marker="variavel-igual")
         user.find(marker="pasta-dados").clear().type(str(nova))
         user.find(marker="continuar-pasta").click()
-        await user.should_see("Titular já cadastrado")
+        await user.should_see("Titular já cadastrado", retries=ESPERA)
         assert estado.dados == nova
         await user.should_not_see(marker="variavel-igual")  # o passo 1 já está refeito
         await user.should_see(f"Em uso agora: {nova}")

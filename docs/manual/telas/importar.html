@@ -70,6 +70,16 @@ footer{max-width:980px;margin:0 auto;padding:0 20px 40px;font-size:14px;color:#6
 
 <p>Isso vale para a pasta e para os PDFs escolhidos ou arrastados. No primeiro uso, sem nenhum titular cadastrado e com notas de uma pessoa só, o COIR cria o titular sem perguntar.</p>
 
+<p><strong>Nota que já está em outra conta:</strong> a corretora pode imprimir o número da conta de outro jeito (com ou sem o dígito, uma conta nova depois de uma fusão), e a mesma nota entraria de novo, com as operações contadas duas vezes na carteira e no imposto. Antes de gravar, o COIR procura, entre as notas do mesmo titular, as que têm a mesma corretora, o mesmo número, a mesma data e as mesmas operações, mas em outra conta. Se achar, ele mostra quantas são, o período, a conta em que já estão e a conta em que entrariam, e pergunta para cada conta:</p>
+
+<ul>
+<li><strong>Não importar as repetidas</strong> (já vem marcado): as outras notas entram normalmente. O COIR lembra da escolha e não pergunta de novo por esses arquivos. Se mudar de ideia, marque <strong>Reprocessar notas já importadas</strong> e importe outra vez.</li>
+<li><strong>Importar mesmo assim</strong>: as notas entram também na outra conta, e as operações contam duas vezes. Use só se forem mesmo duas operações diferentes.</li>
+<li><strong>Cancelar a importação</strong>: nada é gravado.</li>
+</ul>
+
+<p>A conferência também acha a repetição entre os arquivos do mesmo lote. Ela não mexe no que já está gravado: se a mesma nota já entrou em duas contas antes, o COIR não apaga nenhuma.</p>
+
 <p><strong>Desfazer esta importação:</strong> depois de importar notas ou planilhas, uma faixa na tela diz o que entrou e traz o botão <strong>Desfazer esta importação</strong>. Ele pede confirmação e volta o banco a como estava antes: saem as notas, o titular criado e os eventos lançados sozinhos por causa dessa importação. Só o banco muda: os PDFs e as planilhas continuam na pasta, e tudo entra outra vez se você importar a pasta de novo. Por isso, se a pasta estava errada, troque a pasta antes de importar outra vez.</p>
 
 <p>O botão vale para a última importação e some quando você grava qualquer outra coisa (um evento, um pagamento, um titular), para não apagar o que veio depois, e quando você fecha o COIR. Nesses casos, use o backup feito antes da importação, em <a href="configuracoes.html">Configurações</a>, sabendo que tudo o que foi gravado depois dele se perde.</p>
@@ -80,7 +90,7 @@ footer{max-width:980px;margin:0 auto;padding:0 20px 40px;font-size:14px;color:#6
 
 <p>Depois de importar notas, os desdobramentos, grupamentos e bonificações com custo publicado das ações em carteira entram sozinhos, e um aviso diz quantos; veja a tela <a href="eventos.html">Eventos</a>.</p>
 
-<p><strong>Pela linha de comando:</strong> <code>coir importar</code> pergunta antes de criar um titular novo. Com <code>--titular-novo criar</code> ele cria sem perguntar, e com <code>--titular-novo recusar</code> deixa essas notas de fora. Num script, sem essa opção, as notas do titular novo ficam de fora e o comando termina com o código 1.</p>
+<p><strong>Pela linha de comando:</strong> <code>coir importar</code> pergunta antes de criar um titular novo. Com <code>--titular-novo criar</code> ele cria sem perguntar, e com <code>--titular-novo recusar</code> deixa essas notas de fora. Num script, sem essa opção, as notas do titular novo ficam de fora e o comando termina com o código 1. Para as notas que já estão em outra conta, a opção é <code>--nota-repetida importar</code> ou <code>--nota-repetida recusar</code>. Num script, sem ela, essas notas ficam de fora, o comando termina com o código 1 e o COIR volta a conferir na próxima importação.</p>
 
 <p><a href="../">Voltar ao índice do manual</a></p>
 

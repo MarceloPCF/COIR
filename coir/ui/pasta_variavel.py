@@ -9,7 +9,10 @@ from coir.servicos.estado import Estado
 
 def avisar(estado: Estado, *, discreto: str = "coir-subtitulo") -> None:
     """Sem a variável, nada. Com ela igual à pasta em uso, uma linha (na classe ``discreto``). Com
-    ela em outra pasta, as duas pastas, o que acontece na próxima abertura e como resolver."""
+    ela em outra pasta, as duas pastas, o que acontece na próxima abertura e como resolver.
+
+    Com a faixa das duas pastas no topo (``pasta_dados.faixa``), que já fala da variável, a linha
+    fica escondida."""
     pasta = dados_da_variavel()
     if pasta is None:
         return
@@ -17,7 +20,9 @@ def avisar(estado: Estado, *, discreto: str = "coir-subtitulo") -> None:
         ui.label(
             f"Esta pasta vem da variável {VAR_DADOS} do Windows: trocá-la aqui só vale até fechar "
             "o programa."
-        ).classes(f"{discreto} text-sm").style("max-width: none").mark("variavel-igual")
+        ).classes(f"{discreto} text-sm").style("max-width: none").mark(
+            "variavel-igual"
+        ).bind_visibility_from(estado, "outra_pasta", lambda outra: outra is None)
         return
     with ui.column().classes("w-full gap-1").mark("variavel-diferente"):
         ui.label(

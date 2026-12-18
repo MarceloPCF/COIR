@@ -1,10 +1,11 @@
 """O lote de notas antes de entrar no banco: o que a pasta tem de novo, a leitura dos PDFs sem
-gravar nada e a pergunta sobre o titular que ainda não existe.
+gravar nada e as perguntas sobre o titular que ainda não existe e sobre a nota que já está no banco
+em outra conta.
 
-O CPF só é conhecido depois de ler o PDF. Por isso a importação tem dois passos: ``ler`` (ou
-``ler_enviados``) lê tudo uma vez e diz quem seria criado; ``importar`` grava com a mesma leitura,
-numa transação só, sem as notas de quem o usuário não quis criar. Desistir entre os dois não deixa
-nada: nem no banco, nem backup, nem o PDF enviado copiado para a pasta das notas.
+O CPF e a conta só são conhecidos depois de ler o PDF. Por isso a importação tem dois passos:
+``ler`` (ou ``ler_enviados``) lê tudo uma vez e diz o que precisa de resposta; ``importar`` grava
+com a mesma leitura, numa transação só, sem as notas que o usuário não quis. Desistir entre os dois
+não deixa nada: nem no banco, nem backup, nem o PDF enviado copiado para a pasta das notas.
 """
 
 from collections.abc import Collection, Sequence
@@ -28,7 +29,7 @@ from coir.erros import ExtracaoError, ImportacaoError
 from coir.parsing.extrair import ResultadoExtracao, sem_duplicadas
 from coir.parsing.normalizar import classes_das_series, operacoes
 from coir.parsing.texto_pdf import senhas_do_cpf
-from coir.servicos import extracao
+from coir.servicos import extracao, repetidas
 from coir.servicos.cadastros import mascarar_cpf
 from coir.servicos.importacao import (
     Chave,
@@ -42,6 +43,7 @@ from coir.servicos.importacao import (
     importar_lista,
     sha256_do_arquivo,
 )
+from coir.servicos.repetidas import Repetidas
 
 TEMPORARIA = "_lendo-"  # começo do nome da pasta com as cópias dos PDFs enviados
 UM_DIA = 24 * 60 * 60
@@ -101,6 +103,7 @@ class TitularNovo:
 class LoteLido:
     """Os arquivos do lote já lidos, à espera de ``importar``."""
 
+    banco: Path  # o conferido na leitura: as perguntas só valem para ele
     arquivos: list[Path]  # onde estão ou, dos enviados, onde vão ficar
     lidos: dict[tuple[str, str], ResultadoExtracao] = field(repr=False)
     novos: list[TitularNovo]
@@ -109,12 +112,19 @@ class LoteLido:
     reprocessar: bool
     enviados: dict[Path, bytes] | None = field(default=None, repr=False)
     avisos: list[str] = field(default_factory=list[str])
+    # notas que já estão em outra conta do titular: só entram se o usuário pedir
+    repetidas: list[Repetidas] = field(default_factory=list[Repetidas])
 
     @property
     def perguntar(self) -> bool:
         """Titular novo só entra com confirmação. Exceção: banco sem nenhum titular e um CPF só no
         lote (é o próprio usuário começando). Vários CPFs no primeiro lote: pergunta."""
         return bool(self.novos) and not (self.primeiro_uso and len(self.novos) == 1)
+
+    def repetidas_sem(self, recusados: Collection[TitularNovo]) -> list[Repetidas]:
+        """As repetidas a perguntar, sem as dos titulares que já ficaram de fora."""
+        fora = _chaves(recusados)
+        return [r for r in self.repetidas if not r.chaves <= fora]
 
     def so_com(self, fora: Collection[Chave]) -> set[str]:
         """Os arquivos que só têm notas em ``fora`` (nada deles entraria no banco)."""
@@ -151,9 +161,18 @@ def ler(
                     a_ler.append((sha, caminho))
         lidos = _ler_arquivos(a_ler, tentar, extrator, progresso)
         with fabrica() as s:
-            novos = [] if titular is not None else _titulares_novos(s, list(lidos.values()), refs)
+            junto = ResultadoExtracao()
+            for lido in lidos.values():
+                junto.juntar(lido)
+            junto = sem_duplicadas(junto)
+            novos = [] if titular is not None else _titulares_novos(
+                s, junto, list(lidos.values()), refs)  # fmt: skip
             primeiro_uso = not repo.titulares(s)
-    return LoteLido(list(arquivos), lidos, novos, primeiro_uso, titular, reprocessar)
+            ja_gravadas = repetidas.procurar(
+                s, junto, refs, titular, dict(lidos.keys()) if reprocessar else None
+            )
+    return LoteLido(banco, list(arquivos), lidos, novos, primeiro_uso, titular, reprocessar,
+                    repetidas=ja_gravadas)  # fmt: skip
 
 
 def ler_pasta(
@@ -247,15 +266,12 @@ def _ler_arquivos(
 
 
 def _titulares_novos(
-    s: Session, lidos: Sequence[ResultadoExtracao], refs: Referencias
+    s: Session, lote: ResultadoExtracao, lidos: Sequence[ResultadoExtracao], refs: Referencias
 ) -> list[TitularNovo]:
     """Quem a importação criaria: CPF válido impresso na nota, que não está no banco, numa conta que
     também não está (conta de outro titular é recusada), em nota que entraria (a que tem ativo sem
-    cadastro é recusada antes). A nota sem CPF da mesma conta segue junto."""
-    lote = ResultadoExtracao()
-    for lido in lidos:
-        lote.juntar(lido)
-    lote = sem_duplicadas(lote)
+    cadastro é recusada antes). A nota sem CPF da mesma conta segue junto. ``lote``: os ``lidos``
+    juntos, sem as duplicadas."""
     contas = {
         (corretora, numero)
         for corretora, numero in s.execute(select(Corretora.nome, Conta.numero).join(Conta))
@@ -293,23 +309,41 @@ def _titulares_novos(
 
 
 # ------------------------------------------------------------------------------ a gravação
+def _chaves(grupos: Collection[TitularNovo] | Collection[Repetidas]) -> frozenset[Chave]:
+    return frozenset[Chave](chave for g in grupos for chave in g.chaves)
+
+
 def importar(
     banco: Path,
     lote: LoteLido,
     refs: Referencias,
     agora: datetime,
     recusados: Collection[TitularNovo] = (),
+    aceitas: Collection[Repetidas] = (),
+    lembrar: bool = True,
 ) -> RelatorioImportacao:
     """Grava o lote já lido, numa transação, com backup antes. ``recusados``: os titulares de
     ``lote.novos`` que o usuário não quis criar; as notas deles ficam de fora, e o arquivo que só
-    tem notas deles não é registrado nem copiado para a pasta das notas."""
-    fora = frozenset[Chave](chave for t in recusados for chave in t.chaves)
+    tem notas deles não é registrado nem copiado para a pasta das notas.
+
+    ``aceitas``: as de ``lote.repetidas`` que o usuário quer gravar mesmo assim; as outras não
+    entram. O COIR lembra dessa resposta: o arquivo fica como já importado, e só reprocessando a
+    pergunta volta. ``lembrar=False``: ninguém respondeu (script), e a próxima importação pergunta
+    de novo."""
+    if banco != lote.banco:
+        raise ImportacaoError("a pasta de dados mudou depois da leitura; importe de novo")
+    fora = _chaves(recusados)
+    dobradas = _chaves(lote.repetidas) - _chaves(aceitas) - fora
+    quantas_fora, quantas_dobradas = len(fora), len(dobradas)
+    if not lembrar:
+        fora, dobradas = fora | dobradas, frozenset[Chave]()
     so_fora = lote.so_com(fora)
     entram = [a for a in lote.arquivos if a.name not in so_fora]
     if so_fora and not entram:
         return RelatorioImportacao(
-            avisos=lote.avisos, arquivos_fora=sorted(so_fora), notas_fora=len(fora)
-        )
+            avisos=lote.avisos, arquivos_fora=sorted(so_fora), notas_fora=quantas_fora,
+            notas_outra_conta=quantas_dobradas,
+        )  # fmt: skip
     if lote.enviados is not None:
         enviados, pasta = [(a.name, lote.enviados[a]) for a in entram], entram[0].parent
         if [destino for destino, _ in destinos_na_pasta(enviados, pasta)] != entram:
@@ -317,7 +351,14 @@ def importar(
             raise ImportacaoError("a pasta das notas mudou depois da leitura; importe de novo")
         copiar_para_pasta(enviados, pasta)
     rel = importar_lista(banco, entram, refs, agora, lote.titular, reprocessar=lote.reprocessar,
-                         lidos=lote.lidos, fora=fora)  # fmt: skip
-    rel.avisos = lote.avisos + rel.avisos
-    rel.arquivos_fora, rel.notas_fora = sorted(so_fora), len(fora)
+                         lidos=lote.lidos, fora=fora, repetidas=dobradas)  # fmt: skip
+    rel.avisos = [*lote.avisos, *(_aviso_em_dobro(r) for r in aceitas), *rel.avisos]
+    rel.arquivos_fora = sorted(so_fora)
+    rel.notas_fora, rel.notas_outra_conta = quantas_fora, quantas_dobradas
     return rel
+
+
+def _aviso_em_dobro(r: Repetidas) -> str:
+    return (f"{r.notas} nota(s) da {r.corretora} gravada(s) na conta {r.conta_nova} a seu pedido, "
+            f"com as mesmas operações da conta {r.conta}: elas contam duas vezes na carteira e no "
+            "imposto")  # fmt: skip

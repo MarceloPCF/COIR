@@ -1,0 +1,224 @@
+"""Nota do lote que já está no banco em outra conta do mesmo titular.
+
+A chave da nota inclui a conta (regra 8). Se o PDF traz outro número de conta, a mesma nota entra
+de novo como nova e dobra as operações. Aqui só se
+compara: quem decide é o usuário, e o padrão é não importar.
+
+O que faz duas notas serem a mesma é o conteúdo: mesma corretora, número, data, segmento e as mesmas
+operações. O número igual em contas diferentes não basta, porque nada garante que a corretora numere
+sem repetir entre as contas. O custo e o líquido não entram na comparação: o que dobra são as
+operações, e a corretora pode ter corrigido um custo na segunda via.
+"""
+
+from collections import Counter
+from collections.abc import Collection, Mapping, Sequence
+from dataclasses import dataclass, field
+from datetime import date
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from coir.db import repositorio as repo
+from coir.db.modelos import Conta, Corretora, NotaCorretagem, Titular
+from coir.domain.cpf import cpf_valido, so_digitos
+from coir.domain.nota import NotaExtraida, OperacaoExtraida
+from coir.domain.referencias import Referencias
+from coir.erros import ExtracaoError
+from coir.parsing.extrair import ResultadoExtracao
+from coir.parsing.normalizar import classes_das_series, operacoes
+from coir.servicos.importacao import Chave, desempate
+
+Negocios = Counter[tuple[object, ...]]
+# a operação sem o que identifica a nota (a conta é o que muda)
+CAMPOS = ("categoria", "cv", "papel", "mercado", "preco", "quantidade", "total", "ativo_objeto",
+          "prazo_termo_dias")  # fmt: skip
+
+
+@dataclass(frozen=True)
+class Repetidas:
+    """As notas do lote de uma conta que já estão em outra conta do mesmo titular."""
+
+    corretora: str
+    conta: str = field(repr=False)  # onde já estão
+    conta_nova: str = field(repr=False)  # onde entrariam
+    no_banco: bool  # falso: as duas contas estão neste lote, e a primeira entra
+    notas: int
+    arquivos: int
+    de: date
+    ate: date
+    chaves: frozenset[Chave] = field(repr=False)
+
+
+@dataclass(frozen=True)
+class _Vista:
+    """Nota do lote que vai entrar: a mesma nota em outra conta do lote é repetida dela."""
+
+    nota: NotaExtraida
+    operacoes: Negocios
+
+
+class _Leitor:
+    """As operações de uma nota do lote ou do banco, com as tabelas atuais."""
+
+    def __init__(self, sessao: Session, refs: Referencias, notas: Sequence[NotaExtraida]) -> None:
+        self._sessao = sessao
+        self._refs = refs
+        self._series = {**classes_das_series(notas, refs), **repo.series(sessao)}
+
+    def do_lote(self, nota: NotaExtraida, titular: int | None) -> Negocios | None:
+        """None: a nota seria recusada (ativo sem cadastro, nome em dúvida), então não dobra."""
+        try:
+            return _negocios(operacoes(nota, self._refs, self._series,
+                                       desempate(self._sessao, nota, titular)))  # fmt: skip
+        except ExtracaoError:
+            return None
+
+    def do_banco(self, registro: NotaCorretagem, nota: NotaExtraida) -> Negocios:
+        """As tabelas podem ter mudado depois da gravação: normaliza a nota gravada de novo, como a
+        importação faz. Se ela não normaliza mais, valem as operações gravadas."""
+        gravadas = repo.operacoes_gravadas(registro)
+        decidir = desempate(self._sessao, nota, registro.conta.titular_id, gravadas)
+        try:
+            return _negocios(operacoes(nota, self._refs, self._series, decidir))
+        except ExtracaoError:
+            return _negocios(gravadas)
+
+
+def _negocios(ops: Sequence[OperacaoExtraida]) -> Negocios:
+    """Sem ordem: a segunda via pode listar os negócios em outra sequência."""
+    return Counter(tuple(getattr(o, c) for c in CAMPOS) for o in ops)
+
+
+def _mesma(a: NotaExtraida, negocios_a: Negocios, b: NotaExtraida, negocios_b: Negocios) -> bool:
+    if negocios_a or negocios_b:
+        return negocios_a == negocios_b
+    return repo.mesmo_conteudo(a, b)  # nota de futuros só com ajuste de posição: nenhuma operação
+
+
+def procurar(
+    sessao: Session,
+    lote: ResultadoExtracao,
+    refs: Referencias,
+    titular: str | None = None,
+    relidos: Mapping[str, str] | None = None,
+) -> list[Repetidas]:
+    """As notas de ``lote`` (já sem as duplicadas) que entrariam como novas mas já estão em outra
+    conta do mesmo titular, no banco ou no próprio lote, por corretora e par de contas.
+
+    ``titular``: o CPF escolhido (--titular). ``relidos``: no reprocessamento, nome -> SHA-256 dos
+    arquivos; a nota que corrige a conta de outra do mesmo arquivo toma o lugar dela e não dobra.
+    """
+    novas = [n for n in lote.notas if repo.nota_por_chave(sessao, n.chave) is None]
+    if not novas:
+        return []
+    chaves = {n.chave for n in lote.notas}
+    leitor = _Leitor(sessao, refs, lote.notas)
+    donos = _Donos(sessao, lote, titular)
+    # no lote, fica a da conta que já existe no banco; entre contas novas, a do primeiro arquivo
+    novas.sort(key=lambda n: not donos.conta_existe(n))
+    no_dia = Counter(_numero(n) for n in novas)
+    vistas: dict[tuple[object, ...], list[_Vista]] = {}
+    grupos: dict[tuple[str, str, str, bool], list[NotaExtraida]] = {}
+    for nota in novas:
+        dono = donos.da_nota(nota)
+        if dono is None:
+            continue  # recusada ao gravar: conta de outro titular ou sem titular definido
+        no_lote = vistas.setdefault((*_numero(nota), dono), [])
+        no_banco = repo.em_outra_conta(sessao, nota, dono)
+        if not no_banco and no_dia[_numero(nota)] == 1:
+            continue  # o caso normal: nenhuma outra com esse número, nada a comparar
+        negocios = leitor.do_lote(nota, donos.id_do(dono))
+        if negocios is None:
+            continue
+        if not _toma_o_lugar(nota, no_banco, chaves, lote, relidos or {}):
+            achada = next(
+                (r.conta.numero for r in no_banco
+                 if _mesma(gravada := NotaExtraida.model_validate_json(r.json_nota),
+                           leitor.do_banco(r, gravada), nota, negocios)), None)  # fmt: skip
+            outra = next((v.nota.conta for v in no_lote
+                          if _mesma(v.nota, v.operacoes, nota, negocios)), None)  # fmt: skip
+            conta = achada or outra
+            if conta is not None:
+                grupo = (nota.corretora, conta, nota.conta, achada is not None)
+                grupos.setdefault(grupo, []).append(nota)
+                continue
+        no_lote.append(_Vista(nota, negocios))
+    return [_resumir(*grupo, notas) for grupo, notas in grupos.items()]
+
+
+def _numero(nota: NotaExtraida) -> tuple[object, ...]:
+    """A chave da nota sem a conta."""
+    return (nota.corretora, nota.numero, nota.data_pregao, nota.segmento)
+
+
+def _resumir(
+    corretora: str, conta: str, conta_nova: str, no_banco: bool, notas: Sequence[NotaExtraida]
+) -> Repetidas:
+    datas = [n.data_pregao for n in notas]
+    return Repetidas(
+        corretora, conta, conta_nova, no_banco, len(notas), len({n.arquivo for n in notas}),
+        min(datas), max(datas), frozenset(n.chave for n in notas),
+    )  # fmt: skip
+
+
+def _toma_o_lugar(
+    nota: NotaExtraida,
+    gravadas: Sequence[NotaCorretagem],
+    chaves: Collection[Chave],
+    lote: ResultadoExtracao,
+    relidos: Mapping[str, str],
+) -> bool:
+    """A releitura do mesmo arquivo leu outra conta nas mesmas páginas: o registro antigo sai
+    (``importacao._remover_sem_releitura``) e este entra no lugar."""
+    sha = relidos.get(nota.arquivo)
+    recusadas = {p for r in lote.rejeitadas if r.arquivo == nota.arquivo for p in r.paginas}
+    for registro in gravadas:
+        if sha is None or registro.arquivo.sha256 != sha:
+            continue
+        antiga = NotaExtraida.model_validate_json(registro.json_nota)
+        paginas = set(antiga.paginas)
+        if antiga.chave not in chaves and paginas & set(nota.paginas) and not paginas & recusadas:
+            return True
+    return False
+
+
+class _Donos:
+    """De quem cada nota do lote seria, pelas regras de ``repositorio.Contas`` (CPF)."""
+
+    def __init__(self, sessao: Session, lote: ResultadoExtracao, titular: str | None) -> None:
+        self._ids = {t.cpf: t.id for t in repo.titulares(sessao)}
+        self._explicito = None if titular is None else so_digitos(titular)
+        unico = next(iter(self._ids)) if len(self._ids) == 1 else None
+        self._padrao = self._explicito or unico
+        self._contas = {
+            (corretora, numero): cpf
+            for corretora, numero, cpf in sessao.execute(
+                select(Corretora.nome, Conta.numero, Titular.cpf)
+                .select_from(Conta).join(Corretora).join(Titular)
+            )
+        }  # fmt: skip
+        self._impresso = {n.chave: c.cpf for n in lote.notas
+                          if (c := lote.clientes.get(n.chave)) and cpf_valido(c.cpf)}  # fmt: skip
+        # a nota sem CPF da mesma conta nova segue a que tem
+        self._conta_nova: dict[tuple[str, str], str] = {}
+        for n in lote.notas:
+            if n.chave in self._impresso:
+                self._conta_nova.setdefault((n.corretora, n.conta), self._impresso[n.chave])
+
+    def id_do(self, cpf: str) -> int | None:
+        return self._ids.get(cpf)
+
+    def conta_existe(self, nota: NotaExtraida) -> bool:
+        return (nota.corretora, nota.conta) in self._contas
+
+    def da_nota(self, nota: NotaExtraida) -> str | None:
+        conta = (nota.corretora, nota.conta)
+        impresso = self._impresso.get(nota.chave)
+        dono = self._contas.get(conta)
+        if dono is None:
+            dono = impresso or self._conta_nova.get(conta) or self._padrao
+        if impresso is not None and impresso != dono:
+            return None
+        if self._explicito is not None and dono != self._explicito:
+            return None
+        return dono

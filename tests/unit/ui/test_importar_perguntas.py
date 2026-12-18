@@ -1,5 +1,6 @@
 """Tela Importar: a pasta só é importada depois de mostrada, o titular novo só entra com
-confirmação e a importação pode ser desfeita (pedido do usuário de 16/12/2026)."""
+confirmação, a nota que já está em outra conta é perguntada e a importação pode ser desfeita
+(pedidos do usuário de 16 e 17/12/2026)."""
 
 import asyncio
 import shutil
@@ -14,7 +15,7 @@ from nicegui.testing.user import User
 from nicegui.testing.user_simulation import user_simulation
 
 from coir.parsing.extrair import ResultadoExtracao
-from coir.servicos import cadastros, manutencao
+from coir.servicos import cadastros, lote, manutencao
 from coir.servicos.estado import Estado
 from coir.servicos.notas import listar
 from coir.ui import dialogos, pastas
@@ -59,7 +60,7 @@ def _marcado(user: User, marca: str) -> bool:
 
 def _apagar_janelas_fechadas(user: User) -> None:
     """A simulação enxerga a janela já fechada; no navegador ela some."""
-    for marca in ("confirmar-pasta", "titular-novo"):
+    for marca in ("confirmar-pasta", "titular-novo", "nota-repetida"):
         if _marcado(user, marca):
             for cartao in user.find(marker=marca).elements:
                 janela = cartao.parent_slot.parent if cartao.parent_slot else None
@@ -200,6 +201,101 @@ async def test_titular_novo_so_entra_com_confirmacao(estado: Estado) -> None:
         user.find(marker="continuar-titular-novo").click()
         await user.should_see("Titular criado pela nota", retries=ESPERA)
         assert len(listar(estado.banco, None, None)) == 2 and len(estado.titulares()) == 2
+
+
+def _em_contas(estado: Estado, **pdfs: tuple[str, str, str]) -> None:
+    """Na pasta das notas, um PDF por item: nome=(fixture, conta impressa, CPF)."""
+
+    def ler(caminho: Path) -> ResultadoExtracao:
+        fixture, conta, cpf = pdfs[caminho.stem]
+        lido = extrator(cpf)(FIXTURES / f"{fixture}.txt")
+        res = ResultadoExtracao()
+        for n in lido.notas:
+            res.notas.append(n.model_copy(update={"arquivo": caminho.name, "conta": conta}))
+            res.clientes[res.notas[-1].chave] = lido.clientes[n.chave]
+        return res
+
+    estado.extrator = ler
+    estado.pasta_notas.mkdir(exist_ok=True)
+    for nome in pdfs:
+        (estado.pasta_notas / f"{nome}.pdf").write_bytes(nome.encode())
+
+
+def _ja_importado(estado: Estado, nome: str) -> None:
+    arquivo = [estado.pasta_notas / f"{nome}.pdf"]
+    lido = lote.ler(estado.banco, arquivo, estado.refs, AGORA, None, estado.extrator)
+    assert lote.importar(estado.banco, lido, estado.refs, AGORA).notas_gravadas == 1
+
+
+@pytest.mark.asyncio
+async def test_nota_que_ja_esta_em_outra_conta_so_entra_se_o_usuario_pedir(
+    estado: Estado,
+) -> None:
+    _em_contas(estado, a=(XP, "111", MEU), b=(XP, "222", MEU))
+    _ja_importado(estado, "a")
+    backups = len(manutencao.backups(estado.banco))
+    async with user_simulation(lambda: montar(estado)) as user:
+        await user.open("/importar")
+        await _pedir_a_pasta(user)
+        user.find(marker="confirmar-importar").click()
+        await user.should_see(marker="nota-repetida", retries=ESPERA)
+        await user.should_see("1 nota já está no COIR, em outra conta")
+        await user.should_see("Já está na conta 111; entraria na conta 222.")
+        user.find(marker="cancelar-nota-repetida").click()
+        await user.should_see("Importação cancelada: nada foi gravado.")
+        assert len(listar(estado.banco, None, None)) == 1
+        assert len(manutencao.backups(estado.banco)) == backups
+
+        await _pedir_a_pasta(user)
+        user.find(marker="confirmar-importar").click()
+        await user.should_see(marker="continuar-nota-repetida", retries=ESPERA)
+        [radio] = user.find(marker="nota-repetida-0").elements
+        assert isinstance(radio, ui.radio) and radio.value == "fora"  # o padrão seguro
+        user.find(marker="continuar-nota-repetida").click()
+        await user.should_see("notas já em outra conta", retries=ESPERA)
+        await user.should_see("já está em outra conta")
+        await user.should_see(marker="info-outra-conta")
+        assert len(listar(estado.banco, None, None)) == 1
+
+        await _pedir_a_pasta(user)  # lembrado: nada a importar
+        await user.should_see("Nada novo para importar (2 PDFs)")
+        user.find(marker="cancelar-pasta").click()
+        [opcao] = user.find(marker="reprocessar").elements
+        assert isinstance(opcao, ui.checkbox)
+        opcao.set_value(True)
+        await _pedir_a_pasta(user)
+        user.find(marker="confirmar-importar").click()
+        await user.should_see(marker="continuar-nota-repetida", retries=ESPERA)
+        [radio] = user.find(marker="nota-repetida-0").elements
+        assert isinstance(radio, ui.radio)
+        radio.set_value("importar")
+        user.find(marker="continuar-nota-repetida").click()
+        await user.should_see("gravada(s) na conta 222 a seu pedido", retries=ESPERA)
+        assert len(listar(estado.banco, None, None)) == 2
+        await user.should_see(marker="desfazer-importacao", retries=ESPERA)
+
+
+@pytest.mark.asyncio
+async def test_titular_novo_e_nota_repetida_sao_perguntados_um_depois_do_outro(
+    estado: Estado,
+) -> None:
+    _em_contas(estado, a=(XP, "111", MEU), b=(XP, "222", MEU), c=(RICO, "333", OUTRO),
+               d=(RICO, "444", OUTRO))  # fmt: skip
+    async with user_simulation(lambda: montar(estado)) as user:
+        await user.open("/importar")
+        await _pedir_a_pasta(user)
+        user.find(marker="confirmar-importar").click()
+        await user.should_see(marker="titular-novo", retries=ESPERA)
+        assert not _marcado(user, "nota-repetida")
+        _escolher(user, 0, "fora")
+        user.find(marker="continuar-titular-novo").click()
+        await user.should_see(marker="nota-repetida", retries=ESPERA)
+        await user.should_see("1 nota veio duas vezes, em contas diferentes")
+        await user.should_see("Também neste lote, na conta 111; entraria na conta 222.")
+        assert not _marcado(user, "nota-repetida-1")  # a do titular deixado de fora não conta
+        user.find(marker="continuar-nota-repetida").click()
+        await user.should_see("notas deixadas de fora", retries=ESPERA)
+        assert len(listar(estado.banco, None, None)) == 1 and len(estado.titulares()) == 1
 
 
 @pytest.mark.asyncio

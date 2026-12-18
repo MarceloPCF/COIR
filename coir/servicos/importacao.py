@@ -8,7 +8,8 @@ Um lote = uma transação: qualquer erro inesperado desfaz tudo. Idempotente:
   cadastrar o ativo em data/ativos.csv); as notas dele já gravadas são ignoradas.
 
 A tela Importar e a CLI passam por ``coir.servicos.lote``: ele lê o lote antes, sem gravar, para
-perguntar sobre o titular que ainda não existe, e chama ``importar_lista`` com a leitura pronta.
+perguntar sobre o titular que ainda não existe e sobre a nota que já está no banco em outra conta
+(``coir.servicos.repetidas``), e chama ``importar_lista`` com a leitura pronta.
 """
 
 import csv
@@ -89,6 +90,9 @@ class RelatorioImportacao:
     fora_por_arquivo: Counter[str] = field(default_factory=Counter[str])
     arquivos_fora: list[str] = field(default_factory=list[str])
     notas_fora: int = 0  # o total, nos dois casos
+    # notas que o usuário não quis importar porque já estão em outra conta
+    outra_conta_por_arquivo: Counter[str] = field(default_factory=Counter[str])
+    notas_outra_conta: int = 0
     backup: Path | None = None  # o feito logo antes de gravar (None: nada estava pendente)
 
     @property
@@ -141,6 +145,7 @@ def importar_arquivos(
     reprocessar: bool = False,
     lidos: Lidos | None = None,
     fora: Collection[Chave] = frozenset(),
+    repetidas: Collection[Chave] = frozenset(),
 ) -> RelatorioImportacao:
     """Importa os arquivos numa transação da sessão (que não pode ter uma transação aberta).
     PDF protegido: tenta as ``senhas`` informadas e depois as do CPF dos titulares cadastrados.
@@ -151,7 +156,9 @@ def importar_arquivos(
 
     ``lidos``: a leitura já feita dos arquivos (``coir.servicos.lote``); o arquivo que mudou depois
     dela cancela o lote. ``fora``: notas que o usuário deixou de fora (titular que não quis criar);
-    o arquivo delas fica incompleto e volta a ser lido na próxima importação."""
+    o arquivo delas fica incompleto e volta a ser lido na próxima importação. ``repetidas``: notas
+    que já estão em outra conta e que o usuário não quis gravar de novo; o arquivo fica completo,
+    como o da nota idêntica a uma já gravada, e só volta a ser lido reprocessando."""
     rel = RelatorioImportacao()
     with sessao.begin():
         tentar = [*senhas, *senhas_do_cpf(t.cpf for t in repo.titulares(sessao))]
@@ -223,7 +230,7 @@ def importar_arquivos(
                               "ou pelo titular escolhido (--titular na linha de comando); confira "
                               "se o layout mudou")  # fmt: skip
 
-        ficam = [n for n in lote.notas if n.chave not in fora]
+        ficam = [n for n in lote.notas if n.chave not in fora and n.chave not in repetidas]
         conhecidas = repo.series(sessao)
         repo.gravar_series(sessao, {s: c for s, c in classes_das_series(ficam, refs).items()
                                     if s not in conhecidas})  # fmt: skip
@@ -238,6 +245,9 @@ def importar_arquivos(
             if ops is not None and nota.chave in fora:
                 rel.fora_por_arquivo[nota.arquivo] += 1
                 trilha.nota(nota, "deixada_de_fora")
+            elif ops is not None and nota.chave in repetidas:
+                rel.outra_conta_por_arquivo[nota.arquivo] += 1
+                trilha.nota(nota, "ja_em_outra_conta")
             elif ops is not None:
                 _gravar(sessao, nota, ops, registros[nota.arquivo], contas, ativos, rel,
                         clientes.get(nota.chave), agora, reprocessar)  # fmt: skip
@@ -588,11 +598,12 @@ def importar_lista(
     reprocessar: bool = False,
     lidos: Lidos | None = None,
     fora: Collection[Chave] = frozenset(),
+    repetidas: Collection[Chave] = frozenset(),
 ) -> RelatorioImportacao:
     """Migração (com backup, se houver o que migrar) e importação dos arquivos num lote.
     Backup antes de importar só quando há arquivo novo ou incompleto ou operações a regravar:
     reimportar sem mudança não gira os backups. O backup feito vai no relatório, para a tela poder
-    desfazer esta importação. ``lidos`` e ``fora``: ver ``importar_arquivos``."""
+    desfazer esta importação. ``lidos``, ``fora`` e ``repetidas``: ver ``importar_arquivos``."""
     migrar(banco, agora)
     with conectar(banco) as fabrica:
         with fabrica() as sessao:
@@ -612,7 +623,7 @@ def importar_lista(
         copia = fazer_backup(banco, agora) if pendente else None
         with fabrica() as sessao:
             rel = importar_arquivos(sessao, arquivos, refs, agora, titular, extrator, progresso,
-                                    senhas, reprocessar, lidos, fora)  # fmt: skip
+                                    senhas, reprocessar, lidos, fora, repetidas)  # fmt: skip
     rel.backup = copia
     return rel
 
@@ -733,7 +744,7 @@ class ResultadoArquivo:
     """Uma linha da tela de importação."""
 
     arquivo: str
-    situacao: str  # gravado, repetido, rejeitado, aviso, fora
+    situacao: str  # gravado, repetido, rejeitado, aviso, fora, outra_conta
     notas: int  # notas gravadas deste arquivo
     detalhes: tuple[str, ...]  # motivos (com as páginas) e avisos
     conhecida: bool = False  # todas as rejeições já explicadas (divergências conhecidas)
@@ -754,13 +765,19 @@ def por_arquivo(
         )
         if fora := rel.fora_por_arquivo[nome]:
             detalhes += (f"{fora} nota(s) de titular não cadastrado, deixada(s) de fora",)
+        if outra := rel.outra_conta_por_arquivo[nome]:
+            detalhes += (
+                f"{outra} nota(s) que já está(ão) no banco em outra conta, não importada(s)",
+            )
         if rejeitadas:
             situacao = "rejeitado"
         elif fora and not gravadas:
             situacao = "fora"
+        elif outra and not gravadas:
+            situacao = "outra_conta"
         elif nome in rel.arquivos_ignorados or (not gravadas and rel.repetidas_por_arquivo[nome]):
             situacao = "repetido"
-        elif avisos or fora:
+        elif avisos or fora or outra:
             situacao = "aviso"
         else:
             situacao = "gravado"

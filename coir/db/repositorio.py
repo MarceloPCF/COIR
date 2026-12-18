@@ -383,6 +383,26 @@ def nota_por_chave(
     )
 
 
+def em_outra_conta(sessao: Session, nota: NotaExtraida, cpf: str) -> list[NotaCorretagem]:
+    """As notas do titular com a mesma corretora, número, data e segmento, em outra conta."""
+    consulta = (
+        select(NotaCorretagem)
+        .join(Conta)
+        .join(Corretora)
+        .join(Titular)
+        .where(
+            Corretora.nome == nota.corretora,
+            Conta.numero != nota.conta,
+            Titular.cpf == cpf,
+            NotaCorretagem.numero == nota.numero,
+            NotaCorretagem.data_pregao == nota.data_pregao,
+            NotaCorretagem.segmento == nota.segmento.value,
+        )
+        .order_by(NotaCorretagem.id)
+    )
+    return list(sessao.scalars(consulta))
+
+
 def gravar_nota(
     sessao: Session,
     nota: NotaExtraida,

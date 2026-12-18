@@ -12,12 +12,19 @@ from coir.config import dados_dir
 
 if TYPE_CHECKING:
     from coir.servicos.lote import LoteLido, TitularNovo
+    from coir.servicos.repetidas import Repetidas
 from coir.cli.comum import ARQUIVO_EVENTOS, OpcaoBanco, _agora, _banco, _refs, app
 
 
 class TitularNovoOpcao(StrEnum):
     PERGUNTAR = "perguntar"
     CRIAR = "criar"
+    RECUSAR = "recusar"
+
+
+class NotaRepetidaOpcao(StrEnum):
+    PERGUNTAR = "perguntar"
+    IMPORTAR = "importar"
     RECUSAR = "recusar"
 
 
@@ -46,6 +53,31 @@ def _recusados(lote: "LoteLido", opcao: TitularNovoOpcao | None) -> Sequence["Ti
         recusados.append(t)
         print(f"Titular não cadastrado, notas deixadas de fora: {quem}")
     return recusados
+
+
+def _aceitas(
+    lote: "LoteLido", recusados: Sequence["TitularNovo"], opcao: NotaRepetidaOpcao | None
+) -> "tuple[list[Repetidas], int]":
+    """As notas já gravadas em outra conta que entram mesmo assim, e quantas ficam de fora. Sem a
+    opção: pergunta no terminal; num script nunca espera resposta e recusa."""
+    if opcao is None:
+        terminal = sys.stdin.isatty()
+        opcao = NotaRepetidaOpcao.PERGUNTAR if terminal else NotaRepetidaOpcao.RECUSAR
+    aceitas: list[Repetidas] = []
+    de_fora = 0
+    for r in lote.repetidas_sem(recusados):
+        quais = (f"{r.notas} nota(s) da {r.corretora} de {r.de:%d/%m/%Y} a {r.ate:%d/%m/%Y}, já na "
+                 f"conta {r.conta}{'' if r.no_banco else ' (neste lote)'}, entrariam na conta "
+                 f"{r.conta_nova} com as mesmas operações")  # fmt: skip
+        if opcao is NotaRepetidaOpcao.IMPORTAR or (
+            opcao is NotaRepetidaOpcao.PERGUNTAR
+            and _sim(f"Nota repetida em outra conta: {quais}. Importar mesmo assim?")
+        ):
+            aceitas.append(r)
+            continue
+        de_fora += r.notas
+        print(f"Nota repetida em outra conta, não importada: {quais}")
+    return aceitas, de_fora
 
 
 @app.command("importar")
@@ -78,11 +110,20 @@ def importar(
         "fora) ou perguntar. Sem a opção, pergunta no terminal e, num script, recusa e sai com "
         "código 1. Banco sem titular e notas de um CPF só: cria sem perguntar.",
     ),
+    nota_repetida: NotaRepetidaOpcao | None = typer.Option(
+        None,
+        "--nota-repetida",
+        help="Nota que já está no banco em outra conta do mesmo titular (mesma corretora, número, "
+        "data e operações): importar mesmo assim (as operações contam duas vezes), recusar ou "
+        "perguntar. Sem a opção, pergunta no terminal e, num script, recusa, sai com código 1 e "
+        "volta a conferir na próxima importação.",
+    ),
 ) -> None:
     """Importa as notas da pasta para o banco, numa transação e sem duplicar.
 
     Sai com código 1 se alguma nota for rejeitada sem estar no CSV de divergências conhecidas, ou
-    se ficarem de fora notas de titular não cadastrado sem --titular-novo recusar.
+    se, num script, ficarem de fora notas de titular não cadastrado sem --titular-novo recusar ou
+    notas repetidas em outra conta sem --nota-repetida recusar.
     """
     from coir.gabarito.comparar import carregar_explicacoes
     from coir.servicos import lote as servico
@@ -92,7 +133,9 @@ def importar(
     lote = servico.ler_pasta(caminho, pasta or dados / "_notas-corretagens", refs, agora, titular,
                              senhas=senha or (), reprocessar=reprocessar)  # fmt: skip
     recusados = _recusados(lote, titular_novo)
-    rel = servico.importar(caminho, lote, refs, agora, recusados)
+    aceitas, repetidas_fora = _aceitas(lote, recusados, nota_repetida)
+    sem_resposta = nota_repetida is None and not sys.stdin.isatty()
+    rel = servico.importar(caminho, lote, refs, agora, recusados, aceitas, not sem_resposta)
     print(
         f"Arquivos lidos: {len(rel.arquivos_lidos)}; já importados: {len(rel.arquivos_ignorados)}"
     )
@@ -116,7 +159,15 @@ def importar(
     if recusados:
         print(f"Notas deixadas de fora: {rel.notas_fora} (para criar o titular: coir importar "
               "--titular-novo criar)")  # fmt: skip
-    if novas or (recusados and titular_novo is None and not sys.stdin.isatty()):
+    if repetidas_fora:
+        depois = "--nota-repetida importar" + ("" if sem_resposta else " --reprocessar")
+        print(f"Notas já em outra conta, não importadas: {repetidas_fora} (para importar mesmo "
+              f"assim: coir importar {depois})")  # fmt: skip
+    if (
+        novas
+        or (recusados and titular_novo is None and not sys.stdin.isatty())
+        or (repetidas_fora and sem_resposta)
+    ):
         raise typer.Exit(1)
 
 

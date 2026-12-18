@@ -13,7 +13,12 @@ Para enviar uma nota que o COIR não lê, veja a tela [Suporte](suporte.md).
 A maioria das pessoas não tem essa variável, e nesse caso nada aparece na tela. `COIR_DADOS` é uma variável de ambiente do Windows que diz ao COIR onde estão os dados. Quando ela existe, **vale mais que a pasta escolhida no programa**: a troca feita em **Trocar a pasta** só dura até fechar o COIR.
 
 - **A variável aponta para a pasta em uso**: aparece uma linha dizendo que a pasta vem da variável.
-- **A variável aponta para outra pasta**: aparece um aviso com as duas pastas. Na próxima abertura, o COIR vai usar a pasta da variável, com o banco que estiver nela; o que você gravou na outra continua lá, mas não aparece.
+- **A variável aponta para outra pasta, e você acabou de trocar a pasta no programa**: aparece um aviso com as duas pastas em **Pasta de dados**. Na próxima abertura, o COIR vai usar a pasta da variável, com o banco que estiver nela; o que você gravou na outra continua lá, mas não aparece.
+- **O COIR abriu numa pasta que não é a última que você escolheu**: uma faixa no topo de todas as telas mostra a pasta em uso e a última escolhida, até você responder:
+    - **Usar a pasta escolhida** troca na hora e vale até fechar o programa. Enquanto a variável apontar para a outra pasta, a faixa volta na próxima abertura.
+    - **Continuar na pasta em uso** grava essa pasta como a escolhida, e a faixa não aparece mais. Nada é apagado na outra.
+
+Se a pasta escolhida não for encontrada (pendrive ou unidade de rede desconectada, pasta apagada) ou não tiver mais o banco do COIR, a faixa avisa e não oferece a troca.
 
 O COIR não altera nem apaga a variável. Para resolver:
 
