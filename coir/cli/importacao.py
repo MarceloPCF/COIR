@@ -11,6 +11,9 @@ import typer
 from coir.config import dados_dir
 
 if TYPE_CHECKING:
+    from datetime import datetime
+
+    from coir.parsing.extrair import Rejeitada
     from coir.servicos.lote import LoteLido, TitularNovo
     from coir.servicos.repetidas import Repetidas
 from coir.cli.comum import ARQUIVO_EVENTOS, OpcaoBanco, _agora, _banco, _refs, app
@@ -80,6 +83,87 @@ def _aceitas(
     return aceitas, de_fora
 
 
+def _chave_corretora(texto: str) -> str:
+    """ "308" -> "codigo:308"; um CNPJ, com ou sem pontuação -> "cnpj:<14 dígitos>". O código
+    fica como foi digitado, zeros à esquerda inclusive: é como a nota o imprime e como a pergunta
+    o mostra ("0088" e "88" seriam chaves diferentes)."""
+    digitos = "".join(c for c in texto if c.isdigit())
+    if digitos and len(digitos) <= 4 and digitos == texto.strip():
+        return f"codigo:{digitos}"
+    if len(digitos) == 14:
+        return f"cnpj:{digitos}"
+    raise typer.BadParameter(
+        f"{texto!r}: use o código da corretora na B3 (até 4 dígitos) ou o CNPJ (14 dígitos)"
+    )
+
+
+def _gravar_corretoras(caminho: Path, opcoes: Sequence[str], agora: "datetime") -> None:
+    """``--corretora 308=XP``: guarda a escolha antes de ler, como a resposta à pergunta."""
+    from coir.servicos.importacao import escolher_corretora
+
+    for opcao in opcoes:
+        chave, sinal, nome = opcao.partition("=")
+        if not sinal or not nome.strip():
+            raise typer.BadParameter(f"{opcao!r}: use CHAVE=CORRETORA (ex.: 308=XP ou 308=OUTRA)")
+        escolher_corretora(caminho, _chave_corretora(chave), nome.strip().upper(), agora)
+
+
+def _perguntar_corretoras(caminho: Path, lote: "LoteLido", agora: "datetime") -> None:
+    """Depois de gravar, a corretora que o COIR não identificou: no terminal, pergunta qual é e
+    guarda para as próximas leituras; num script só avisa como responder."""
+    from coir.erros import ImportacaoError
+    from coir.parsing.paginas import OUTRA
+    from coir.servicos.importacao import corretoras_conhecidas, escolher_corretora
+
+    conhecidas = corretoras_conhecidas()
+    for c in lote.corretoras:
+        quem = f"{c.impresso}: {c.paginas} página(s) em {c.arquivos} arquivo(s)"
+        valor = c.chave.split(":", 1)[1]
+        print(f"Corretora não identificada ({quem}). Notas lidas pelo layout padrão entram como "
+              f"{c.nome}.")  # fmt: skip
+        if not sys.stdin.isatty():
+            print(f"  Para dizer qual é (vale nas próximas leituras): coir importar "
+                  f"--corretora {valor}=<{'|'.join(conhecidas)}|OUTRA>")  # fmt: skip
+            continue
+        opcoes = "  ".join(f"[{i}] {n}" for i, n in enumerate(conhecidas, start=1))
+        print(f"Qual é? (vale nas próximas leituras)\n  {opcoes}  [0] outra")
+        resposta = str(typer.prompt("Número (Enter: decidir depois)", default="",
+                                    show_default=False)).strip()  # fmt: skip
+        if not resposta:
+            continue
+        if not resposta.isdigit() or int(resposta) > len(conhecidas):
+            print("Resposta não reconhecida: nada gravado para esta corretora")
+            continue
+        numero = int(resposta)  # "00" é zero: nunca o índice -1 da lista
+        escolha = OUTRA if numero == 0 else conhecidas[numero - 1]
+        try:
+            escolher_corretora(caminho, c.chave, escolha, agora)
+        except ImportacaoError as erro:
+            print(f"Não guardado: {erro}")
+            continue
+        print(f"Guardado: {c.impresso} = {escolha}")
+
+
+def _grupos(rejeitadas: Sequence["Rejeitada"]) -> None:
+    """As notas não lidas por corretora e layout: a primeira de cada grupo campo a campo e, das
+    outras, só o que muda."""
+    from coir.servicos import diagnostico
+
+    grupos = diagnostico.grupos(rejeitadas)
+    if not grupos:
+        return
+    print("Notas não lidas, por corretora e layout:")
+    for g in grupos:
+        print(f"  {g.titulo()}")
+        for c in g.primeiro.problemas:
+            print(f"    - {diagnostico.detalhe(c)}")
+        for r, d in g.itens[1:]:
+            novos = [c for c in g.novidades(d) if c.problema]
+            if novos:
+                print(f"    {r.arquivo} p. {list(r.paginas)}: "
+                      + "; ".join(diagnostico.detalhe(c) for c in novos))  # fmt: skip
+
+
 @app.command("importar")
 def importar(
     pasta: Path | None = typer.Argument(None, help="Pasta dos PDFs (padrão: _notas-corretagens)."),
@@ -102,6 +186,12 @@ def importar(
         "--reprocessar",
         help="Relê também as notas já importadas: a releitura vale sobre o que está gravado. "
         "Faz backup antes; nota que a releitura não confirma continua gravada.",
+    ),
+    corretora: list[str] | None = typer.Option(
+        None,
+        help="Corretora de notas que o COIR não identifica, pelo código da B3 ou pelo CNPJ "
+        "impresso: 308=XP, 24933830000130=BTG ou 308=OUTRA (nenhuma das conhecidas). Fica "
+        "guardada; repita a opção para várias. Sem ela, pergunta no terminal.",
     ),
     titular_novo: TitularNovoOpcao | None = typer.Option(
         None,
@@ -130,6 +220,7 @@ def importar(
 
     dados = dados_dir(exigir=True)
     caminho, refs, agora = _banco(banco), _refs(), _agora()
+    _gravar_corretoras(caminho, corretora or (), agora)
     lote = servico.ler_pasta(caminho, pasta or dados / "_notas-corretagens", refs, agora, titular,
                              senhas=senha or (), reprocessar=reprocessar)  # fmt: skip
     recusados = _recusados(lote, titular_novo)
@@ -154,6 +245,7 @@ def importar(
     for r in rel.rejeitadas:
         marca = "" if r in novas else " (conhecida)"
         print(f"  rejeitada{marca}: {r.arquivo} p. {list(r.paginas)}: {r.motivo}")
+    _grupos(rel.rejeitadas)
     for aviso in rel.avisos:
         print(f"  aviso: {aviso}")
     if recusados:
@@ -163,6 +255,8 @@ def importar(
         depois = "--nota-repetida importar" + ("" if sem_resposta else " --reprocessar")
         print(f"Notas já em outra conta, não importadas: {repetidas_fora} (para importar mesmo "
               f"assim: coir importar {depois})")  # fmt: skip
+    if lote.corretoras:
+        _perguntar_corretoras(caminho, lote, agora)
     if (
         novas
         or (recusados and titular_novo is None and not sys.stdin.isatty())
