@@ -28,6 +28,7 @@ ACEITAS: dict[str, tuple[str, ...]] = {
                     "No. nota", "No nota", "Nro. nota", "Num. nota", "Número da nota",
                     "NUMERO DA NOTA", "Nr.   nota"),
     "folha": ("Folha", "FOLHA", "Fl.", "Fl 1", "Fls."),
+    "subtotal_a": ("Total A", "TOTAL A", "Total   A"),
     "data_pregao": ("Data pregão", "Data pregao", "DATA PREGÃO", "Data do pregão", "Data de pregão",
                     "Datapregão", "Data   pregão", "D. pregão", "D.pregão",
                     "Dt. pregão", "Dt pregão", "Dt. do pregão", "data do pregao"),

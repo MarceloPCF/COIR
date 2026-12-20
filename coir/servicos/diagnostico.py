@@ -36,7 +36,8 @@ log = logging.getLogger(__name__)
 
 GrupoRecusa = Grupo[Rejeitada]
 NOMES_SEGMENTO = {"bovespa": "Bovespa", "bmf": "BM&F"}
-NOMES_LAYOUT = {"xp": "XP", "btg": "BTG", "agora": "Ágora", "b3rv": "B3 RV (Clear)", "": "nenhum"}
+NOMES_LAYOUT = {"xp": "XP", "btg": "BTG", "agora": "Ágora", "b3rv": "B3 RV (Clear)", "bb": "BB",
+                "inter": "Inter", "": "nenhum"}  # fmt: skip
 MINIMO_PALAVRA_PESSOAL = 2  # "LI" pode ser sobrenome
 CONECTIVOS = frozenset({"de", "da", "do", "das", "dos", "e"})  # "Maria da Silva": não identificam
 

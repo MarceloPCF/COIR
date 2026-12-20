@@ -33,8 +33,9 @@ CPF_PONTO = f"{CPF[:3]}.{CPF[3:6]}.{CPF[6:9]}.{CPF[9:]}"
 CONTA = "731942"  # fictícia, como a corretora imprime sem zeros
 ASSESSOR = "51873"
 NOME = "JOANA PEREIRA DOS SANTOS"
+CONTA_BB = "731.942-4"  # conta com pontos e dígito, como a BB imprime
 PESSOAIS = ("JOANA", "PEREIRA", "SANTOS", "ACACIAS", "GOIANIA", "BUENO", "98765", "74210",
-            "765432", ASSESSOR, CONTA, CPF)  # fmt: skip
+            "765432", ASSESSOR, CONTA, CPF, "654321")  # fmt: skip
 
 
 def _mapa() -> MapaAnonimizacao:
@@ -98,6 +99,11 @@ def _pessoal(texto: str) -> str:
         (r"(?m)^(CIDADE - UF|GOIANIA - GO) 000000$", rf"\g<1> {CONTA}"),
         (r"(?m)(Assessor\r?\n)0000$", rf"\g<1>{ASSESSOR}"),
         (r"(?m)^000 0000 000000$", "237 4321 765432"),
+        # BB: conta com pontos e dígito (no código do cliente e na linha do nome), agência e
+        # conta corrente bancárias
+        (r"(?m)^ 638-7 123\.456-7$", f" 638-7 {CONTA_BB}"),
+        (r"(?m)^123\.456-7 ", f"{CONTA_BB} "),
+        (r"(?m)^1234 12\.345-6$", "4321 654.321-0"),
     ]
     for padrao, novo in trocas:
         texto = re.sub(padrao, novo, texto)
@@ -467,3 +473,12 @@ def test_nome_detectado_em_uma_pagina_e_trocado_nas_outras() -> None:
     textos = [_xp_bovespa_nova(), f"Folha 2\n{NOME}\nRua das Acácias\n"]
     copia = anonimizar(textos, _mapa())
     assert all("JOANA" not in t for t in copia.textos)
+
+
+def test_cep_cidade_e_conta_com_pontos_saem_em_qualquer_corretora() -> None:
+    """Linha "CEP CIDADE - UF" e conta com pontos e dígito ("1.234.567-8", como a BB imprime) não
+    sobram na cópia, mesmo numa página de corretora que nenhum perfil reconhece."""
+    texto = "Corretora sem perfil\n638-7 1.234.567-8\n12345-678 SAO LOURENCO - MG\nFim\n"
+    copia = anonimizar([texto], _mapa()).textos[0]
+    assert "1.234.567-8" not in copia and "12345-678" not in copia
+    assert "SAO LOURENCO" not in copia and "638-7" in copia  # o código da corretora fica

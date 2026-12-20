@@ -80,7 +80,7 @@ def test_liquido_que_nao_fecha_e_a_nota_continua_recusada() -> None:
 
 
 def test_linha_de_negocio_fora_do_padrao() -> None:
-    texto = _bovespa().replace("1-BOVESPA C VISTA WEG", "1-Bovespa C VIS WEG")
+    texto = _bovespa().replace("1-BOVESPA C VISTA WEG", "1-BOVESPA C VISTAX WEG")
     d = diagnosticar([texto])
     negocios = next(c for c in d.campos if c.chave == "negocios")
     assert negocios.situacao is Situacao.NAO_LIDO and "1 de 4" in negocios.detalhe
@@ -144,7 +144,7 @@ def test_esqueleto_da_nota_so_tem_rotulos_e_noves() -> None:
 def test_grupo_le_a_primeira_e_mostra_so_o_novo() -> None:
     sem_data = [_bovespa(i).replace("Data pregão", "Quando") for i in (0, 1)]
     tambem_negocio = _bovespa(2).replace("Data pregão", "Quando")
-    tambem_negocio = tambem_negocio.replace("1-BOVESPA", "1-Bovespa", 1)
+    tambem_negocio = re.sub(r"1-BOVESPA ([CV]) ", r"1-BOVESPA \1 X", tambem_negocio, count=1)
     bmf = _bmf()
     itens = [(f"n{i}", diagnosticar([t])) for i, t in enumerate([*sem_data, tambem_negocio, bmf])]
     grupos = agrupar(itens)

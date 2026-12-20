@@ -408,3 +408,11 @@ def test_juntar_soma_as_perguntas_e_une_as_escolhas_usadas() -> None:
     assert junto.perguntar["codigo:999"].paginas == 2
     assert junto.escolhas_usadas == {"codigo:999": {"c.pdf", "d.pdf"}}
     assert c.escolhas_usadas == {"codigo:999": {"c.pdf"}}  # juntar não altera o original
+
+
+def test_todo_layout_tem_nome_na_tela() -> None:
+    from typing import get_args
+
+    from coir.parsing.paginas import Gramatica
+
+    assert set(get_args(Gramatica)) <= set(diagnostico.NOMES_LAYOUT)

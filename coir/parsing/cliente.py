@@ -14,7 +14,10 @@ from coir.domain.cpf import so_digitos
 from coir.domain.nota import Cliente
 
 RE_CPF = re.compile(r"(?<![\d./])\d{3}\.\d{3}\.\d{3}[-.]\d{2}(?![\d])")
-RE_CODIGO = re.compile(r"^\s*\d[\d-]*(?:\s+-\s+\d)?\s+")
+RE_CODIGO = re.compile(r"^\s*\d[\d.-]*(?:\s+-\s+\d)?\s+")
+# BB: o nome vem numa linha só dele, com o número da conta antes ("123.456-7 NOME"), longe do CPF
+RE_CONTA_NOME = re.compile(r"^\s*\d[\d.]*\d-\d\s+(?P<nome>[^\W\d_][^\d]*?)\s*$")
+JANELA_CONTA_NOME = 30  # linhas depois do CPF em que o nome com a conta é procurado
 ROTULOS = {"cliente", "corretora", "nota de corretagem"}
 
 
@@ -27,10 +30,21 @@ def cliente(texto: str) -> Cliente | None:
             continue
         nome = _nome(linha[: m.start()])
         if nome is None:
-            nome = _depois_do_rotulo(linhas, i, "ouvidoria") or _depois_do_rotulo(
-                linhas, i, "internet"
+            nome = (
+                _conta_e_nome(linhas, i)
+                or _depois_do_rotulo(linhas, i, "ouvidoria")
+                or _depois_do_rotulo(linhas, i, "internet")
             )
         return Cliente(cpf=so_digitos(m.group(0)), nome=nome)
+    return None
+
+
+def _conta_e_nome(linhas: list[str], cpf: int) -> str | None:
+    """Nome na linha "<conta> NOME" logo depois do CPF (layout BB, com o CPF numa linha só dele)."""
+    for linha in linhas[cpf + 1 : cpf + 1 + JANELA_CONTA_NOME]:
+        m = RE_CONTA_NOME.match(linha)
+        if m and _nome(m["nome"]):
+            return _nome(m["nome"])
     return None
 
 

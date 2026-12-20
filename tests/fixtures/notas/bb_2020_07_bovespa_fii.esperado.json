@@ -1,0 +1,86 @@
+{
+  "id": "bb_2020_07_bovespa_fii",
+  "corretora": "BB",
+  "segmento": "bovespa",
+  "layout": "BB Investimentos (2020), Bovespa: número da nota 'DDMMAAAA/número' com a data do pregão, folha e data na mesma linha; totais de CBLC, Bovespa e despesas sem D/C impresso (o sentido vem da compra); valores do resumo em bloco depois dos rótulos; taxas do CBLC só como total",
+  "data_pregao": "2020-07-06",
+  "numero_nota": "1000011",
+  "folha": "1",
+  "conta": "638-7 123.456-7",
+  "operacoes": [
+    {
+      "negociacao": "1-BOVESPA",
+      "cv": "C",
+      "mercado": "VISTA",
+      "prazo": "",
+      "papel": "HEDGEBS CI ER",
+      "observacao": "H",
+      "quantidade": "1",
+      "preco": "211.55",
+      "valor": "211.55",
+      "dc": "D"
+    },
+    {
+      "negociacao": "1-BOVESPA",
+      "cv": "C",
+      "mercado": "VISTA",
+      "prazo": "",
+      "papel": "KINEA RI CI ER",
+      "observacao": "H",
+      "quantidade": "3",
+      "preco": "90.62",
+      "valor": "271.86",
+      "dc": "D"
+    }
+  ],
+  "resumo_financeiro": {
+    "valor_das_operacoes": "483.41",
+    "resumo_dos_negocios": {
+      "Debêntures": "0.00",
+      "Vendas à vista": "0.00",
+      "Compras à vista": "483.41",
+      "Opções - compras": "0.00",
+      "Opções - vendas": "0.00",
+      "Operações à termo": "0.00",
+      "Valor das oper. c/ títulos públ. (v. nom.)": "0.00"
+    },
+    "valor_liquido_das_operacoes": {
+      "valor": "483.41",
+      "dc": "D"
+    },
+    "custos": {
+      "Taxas de liquidação e registro (total CBLC)": {
+        "valor": "0.13",
+        "dc": "D"
+      },
+      "Total Bovespa / Soma": {
+        "valor": "0.01",
+        "dc": "D"
+      },
+      "Total corretagem / despesas": {
+        "valor": "9.89",
+        "dc": "D"
+      }
+    },
+    "subtotais": {
+      "Total CBLC": {
+        "valor": "483.54",
+        "dc": "D"
+      },
+      "Total Bovespa / Soma": {
+        "valor": "0.01",
+        "dc": "D"
+      },
+      "Total corretagem / Despesas": {
+        "valor": "9.89",
+        "dc": "D"
+      }
+    },
+    "irrf": null,
+    "liquido": {
+      "data": "2020-07-08",
+      "valor": "493.44",
+      "dc": "D"
+    }
+  }
+}
