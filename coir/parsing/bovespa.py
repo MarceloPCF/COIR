@@ -639,12 +639,23 @@ def _resumo_bb(texto: str) -> ResumoBovespa:
     )
 
 
+def _debito_inter(m: Montante, rotulo: str) -> Montante:
+    """A Inter imprime alguns débitos com sinal de menos além do D ("-0,01 D" no total da Bolsa,
+    "-1.234,56 D" no valor líquido, no "Total A" e no líquido de uma nota de compra): o menos só
+    repete o D, e o valor é gravado positivo. Menos com C ou sem D/C não foi visto: falha alto."""
+    if m.valor >= 0:
+        return m
+    if m.dc != "D":
+        raise ExtracaoError(f"resumo Inter: {rotulo} negativo sem D, não visto antes")
+    return Montante(valor=-m.valor, dc="D")
+
+
 def _resumo_inter(texto: str) -> ResumoBovespa:
     """Resumo da nota Inter DTVM: cada rótulo traz o valor e o D/C na mesma linha. As notas de
     rodapé saem antes de ler os valores. "Total A" é o subtotal do CBLC (líquido das operações
-    menos liquidação e registro). O total da Bolsa sai com sinal de menos e D ("-0,01 D"): é um
-    débito, gravado positivo com D. Corretagem, ISS e outras não têm total impresso: o total de
-    despesas é a soma delas. A conciliação confere o líquido."""
+    menos liquidação e registro). Débito pode vir também com sinal de menos (``_debito_inter``).
+    Corretagem, ISS e outras não têm total impresso: o total de despesas é a soma delas. A
+    conciliação confere o líquido."""
     limpo = RE_NOTAS_INTER.sub("", texto)
     negs = {
         c: _obrigatorio(limpo, c).valor
@@ -656,13 +667,14 @@ def _resumo_inter(texto: str) -> ResumoBovespa:
     termo = negs["operacoes_a_termo"]
     if negs["valor_operacoes"] != compras + vendas + termo:
         raise ExtracaoError("resumo Inter: valor das operações não fecha com compras e vendas")
-    vl = _obrigatorio(limpo, "valor_liquido_operacoes")
+    vl = _debito_inter(_obrigatorio(limpo, "valor_liquido_operacoes"), "valor líquido")
     if vl.dc is None or vl.valor == 0 or vl.valor != abs(vendas - compras):
         raise ExtracaoError("resumo Inter: valor líquido não fecha com vendas e compras")
     subtotal = rotulos.valor_apos(limpo, "subtotal_a")
     if subtotal is None or subtotal.dc is None:
         raise ExtracaoError("resumo Inter: 'Total A' (subtotal do CBLC) não encontrado")
-    bolsa = _obrigatorio(limpo, "total_bovespa")
+    subtotal = _debito_inter(subtotal, "'Total A'")
+    bolsa = _debito_inter(_obrigatorio(limpo, "total_bovespa"), "total da Bolsa")
     if bolsa.dc == "C":
         raise ExtracaoError("resumo Inter: total da Bolsa com crédito, não visto antes")
     custos: list[Custo] = []
@@ -676,6 +688,10 @@ def _resumo_inter(texto: str) -> ResumoBovespa:
         raise ExtracaoError("'Líquido para' não encontrado")
     if liquido["dc"] is None:
         raise ExtracaoError("'Líquido para' sem D/C (Inter)")
+    liquido_para = _debito_inter(
+        Montante(valor=decimal_br(liquido["valor"]), dc=liquido["dc"]),  # type: ignore[arg-type]
+        "líquido",
+    )
     irrf, base = _irrf(limpo, "inter")
     return ResumoBovespa(
         valor_operacoes=negs["valor_operacoes"],
@@ -685,13 +701,13 @@ def _resumo_inter(texto: str) -> ResumoBovespa:
         valor_liquido_operacoes=vl,
         custos=tuple(custos),
         total_cblc=subtotal,
-        total_bovespa=Montante(valor=abs(bolsa.valor), dc="D"),
+        total_bovespa=bolsa,
         total_despesas=Montante(valor=despesas, dc="D"),
         irrf=irrf,
         irrf_base=base,
         irrf_no_liquido=False,  # decidido na conciliação
         irrf_day_trade=_irrf_day_trade(limpo),
-        liquido=Montante(valor=decimal_br(liquido["valor"]), dc=liquido["dc"]),  # type: ignore[arg-type]
+        liquido=liquido_para,
         data_liquidacao=data_br(liquido["data"]),
     )
 
