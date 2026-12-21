@@ -46,7 +46,7 @@ from coir.domain.referencias import Referencias
 from coir.erros import ExtracaoError, ImportacaoError, NomeAmbiguoError
 from coir.parsing.extrair import PerguntaCorretora, Rejeitada, ResultadoExtracao, sem_duplicadas
 from coir.parsing.normalizar import Desempate, classes_das_series, operacoes
-from coir.parsing.paginas import OUTRA, carregar_perfis, nome_da_chave
+from coir.parsing.paginas import OUTRA, TESOURO_DIRETO, carregar_perfis, nome_da_chave
 from coir.parsing.texto_pdf import senhas_do_cpf
 from coir.servicos import extracao, trilha
 
@@ -860,7 +860,7 @@ class ResultadoArquivo:
     """Uma linha da tela de importação."""
 
     arquivo: str
-    situacao: str  # gravado, repetido, rejeitado, aviso, fora, outra_conta
+    situacao: str  # gravado, repetido, rejeitado, aviso, nao_se_aplica, fora, outra_conta
     notas: int  # notas gravadas deste arquivo
     detalhes: tuple[str, ...]  # motivos (com as páginas) e avisos
     conhecida: bool = False  # todas as rejeições já explicadas (divergências conhecidas)
@@ -891,6 +891,8 @@ def por_arquivo(
             situacao = "fora"
         elif outra and not gravadas:
             situacao = "outra_conta"
+        elif not gravadas and avisos and all(TESOURO_DIRETO in a for a in avisos):
+            situacao = "nao_se_aplica"  # só Tesouro Direto: nada a importar
         elif nome in rel.arquivos_ignorados or (not gravadas and rel.repetidas_por_arquivo[nome]):
             situacao = "repetido"
         elif avisos or fora or outra:

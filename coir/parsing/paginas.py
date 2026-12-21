@@ -40,6 +40,10 @@ RE_CODIGO_NO_ROTULO = re.compile(
     r"N.?mero\s*da\s*Corretora[ \t]+(?P<codigo>\d{1,4})-\d\b", re.IGNORECASE
 )
 RE_OPCAO_FLEXIVEL = re.compile(r"^\s*F[A-Z]{2}\s*-\s*(?:Com|Sem)\s+Garantia", re.MULTILINE)
+# Nota de Negociação de Títulos Públicos (Tesouro Direto), de qualquer corretora: fora do escopo
+TESOURO_DIRETO = (
+    "nota de Tesouro Direto (títulos públicos): fora do escopo do COIR; não é preciso importar"
+)
 RE_CNPJ = re.compile(r"\b\d{2}\.\d{3}\.\d{3}/\d{4}-\d{2}\b")
 GRAMATICAS_PADRAO: tuple[Gramatica, ...] = ("xp", "btg", "agora")  # layouts de nota que o COIR lê
 PREFIXO_GENERICO = "CORRETORA "  # nome da corretora sem perfil (``nome_generico``)
@@ -99,6 +103,16 @@ def carregar_perfis() -> tuple[Perfil, ...]:
 
 def perfis_com_erro() -> tuple[str, ...]:
     return _carregar()[1]
+
+
+def tesouro_direto(texto: str) -> bool:
+    """A página é da "Nota de Negociação de Títulos Públicos" (Tesouro Direto): o título ou, se
+    ele vier partido, "títulos públicos" com um campo próprio dela ("Valor do título", "Tx Agente
+    Custódia"). A nota de ações só fala em "títulos públ." no resumo, abreviado."""
+    c = compactar(texto)
+    if "notadenegociacaodetitulospublicos" in c:
+        return True
+    return "titulospublicos" in c and ("valordotitulo" in c or "txagentecustodia" in c)
 
 
 def codigos(texto: str) -> list[str]:

@@ -1,0 +1,105 @@
+ Nr.Nota Folha
+07122026/1.000.013
+ Data pregão
+1 07/12/2026
+ RUA SENADOR DANTAS, 105 - 36º ANDAR - CENTRO RIO DE JANEIRO - RJ CEP: 27628-098
+ Tel. 3086-1479 ou 0800 729 0001 Suporte Técnico: Tel. 0800 729 0200
+ Internet : www.bb.com.br/acoes e-mail: contato@exemplo.com.br
+ C.N.P.J.: 24.933.830/0001-30 Carta Patente: 9.927.802/87
+ Ouvidoria: Tel. 0800 729 5678 e-mail ouvidoria:
+ Cliente C.P.F./C.N.P.J./C.V.M./C.O.B.
+000.000.000-00
+ Código cliente
+ 638-7 123.456-7
+ Assessor
+0
+ Agente de Compensação
+ -
+ Cliente
+ -
+ Valor
+493,44
+ Custodiante C.I.
+ - N
+ Agência Conta Corrente Acionista Administrador Complemento nome P.
+1234 12.345-6
+ BB BANCO DE INVESTIMENTO S.A.
+123.456-7 FULANO DE TAL
+RUA EXEMPLO, 0
+ NOTA DE CORRETAGEM
+ Banco
+1
+ Negócios realizados
+ | D
+00000-000 CIDADE - UF
+Q Negociação C/V Tipo mercado Prazo Especificação do título Obs. Quantidade Preço / Valor Operação / D/C
+1-BOVESPA C VISTA FII VINCI SC CI ER - VISC11 H 1 211,55 211,55 D
+1-BOVESPA C VISTA LOJAS RENNER ON EJ NM - LREN3 H 3 90,62 271,86 D
+D
+D
+D
+D
+D
+D
+D
+D
+D
+D
+D
+D
+ Resumo dos Negócios
+ Debêntures 0,00
+ Vendas à vista 0,00
+ Compras à vista 483,41
+ Opções - compras
+ Opções - vendas
+0,00
+0,00
+ Operações à termo
+ Valor das oper. c/ títulos públ. (v. nom.)
+ Valor das operações
+0,00
+0,00
+483,41
+ Especificações diversas
+ A Coluna Q indica liquidação no Agente do Qualificado.
+ I.R.R.F Day-Trade: Base R$ 0,00 Projeção R$ 0,00
+ (*) - Observações:
+ 2 - Corretora ou pessoa vinculada atuou na contra
+A - Posição Futuro T - Liquidação pelo Bruto
+C - Clubes e Fundos de Ações I - POP
+ # - Negócio direto P - Carteira Própria
+ 8 - Liquidação Institucional. H - Home Broker
+ D - Day-Trade X - Box
+ F - Cobertura Y - Desmanche de Box
+ B - Debêntures L - Precatório
+ Resumo Financeiro
+ CBLC
+ Valor líquido das operações 483,41
+ Taxa de liquidação
+ Taxa de Registro
+0,13
+ Total CBLC 483,54
+ Bovespa / Soma
+ Taxa de termo/opções
+ Taxa A.N.A.
+ Emolumentos 0,01
+ Total Bovespa / Soma 0,01
+ Corretagem / Despesas
+ Corretagem
+ Outras
+ Total corretagem / Despesas
+9,89
+ Líquido para 09/12/2026 493,44
+ Observação: (1) As operações a termo não são computadas no líquido da fatura
+____________________________________________________________________
+BB BANCO DE INVESTIMENTO S.A.
+Banco do Brasil - Home Broker (v #)
+Página 1 de 1 10/12/2026 09:31
+0,00
+0,00
+0,00
+0,00
+0,00
+9,89
+D/C

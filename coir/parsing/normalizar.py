@@ -6,6 +6,10 @@ curadas e no histórico de nomes de pregão da B3, pela data do negócio. Exerc�
 ativo-objeto = 4 letras do código + dígito
 da classe (ON->3, PN->4, ...); sem classe na linha, a classe da abertura da série; por último
 data/opcoes_raiz.csv.
+
+Código impresso: a especificação pode trazer o código de negociação no fim, depois de " - " (BB
+desde 2026: "AMBEV S/A ON - ABEV3"). Vale para qualquer corretora: o código tem de estar nas tabelas
+e, quando o nome antes do " - " é conhecido, ser o desse nome na data; senão a nota é recusada.
 """
 
 import re
@@ -29,6 +33,8 @@ RE_DIREITO = re.compile(r"^(?P<base>.+?)\s+D(?P<letra>[A-Z])\s+\d+,\d{2}$")
 RE_OPCAO = re.compile(
     r"^(?P<serie>[A-Z0-9]{4}[A-X]\d{1,4}(?:W\d)?)(?P<e>E)?(?P<classe>ON|PN[A-C]?|UNT)?$"
 )  # W1..W5: opção semanal
+# código de negociação no fim da especificação, depois de " - ": "FII ALIANZA CI - ALZR11"
+RE_CODIGO_IMPRESSO = re.compile(r"^(?P<nome>.*\S)\s+-\s+(?P<codigo>[A-Z0-9]{5,12})$")
 
 # (negócio, posição dele na nota, nome compacto em dúvida, códigos candidatos) -> código ou None
 Desempate = Callable[[NegocioBovespa, int, str, tuple[str, ...]], str | None]
@@ -129,7 +135,8 @@ def _papel(
     dia: date,
     escolher: _Escolher | None,
 ) -> tuple[str, str | None]:
-    tokens = n.especificacao.split()
+    nome, codigo = codigo_impresso(n.especificacao)
+    tokens = nome.split()
     primeiro = tokens[0] if tokens else ""
     if mercado in ("CALL", "PUT", "EXERC CALL", "EXERC PUT"):
         m = RE_OPCAO.match(primeiro)
@@ -137,17 +144,99 @@ def _papel(
             raise ReferenciaError(f"código de opção inválido: {n.especificacao!r}")
         classe = m["classe"] or (tokens[1] if len(tokens) > 1 else None) or series.get(m["serie"])
         objeto = _ativo_objeto(m["serie"], classe, refs, dia)
+        if codigo is not None:
+            _confere_codigo_da_opcao(n.especificacao, codigo, m["serie"], objeto)
         if mercado.startswith("EXERC"):
             if objeto is None:
                 raise ReferenciaError(f"exercício {primeiro}: ativo-objeto não identificado")
             return objeto, m["serie"]
         return m["serie"], objeto
+    if codigo is not None:
+        if not RE_TICKER.match(codigo):  # série de opção num mercado que não é de opção
+            raise ReferenciaError(
+                f"ativo {n.especificacao!r}: o código impresso {codigo} é de opção, mas o tipo "
+                f"de mercado é {n.mercado!r}. Mande a nota pela tela Suporte"
+            )
+        return _pelo_codigo(n.especificacao, nome, codigo, refs, dia), None
     if RE_TICKER.match(primeiro):  # BTG imprime o código (às vezes o fracionário "LREN3F" na VISTA)
         suspeita = next((t for t in tokens[1:] if marca_suspeita(t)), None)
         if suspeita is not None:
             raise ReferenciaError(_marca_de_day_trade(n.especificacao, suspeita))
         return _sem_fracionario(primeiro), None
     return _ticker_por_nome(n, refs, dia, escolher), None
+
+
+def codigo_impresso(especificacao: str) -> tuple[str, str | None]:
+    """Especificação -> (nome, código impresso depois de " - "), se houver um com forma de ticker
+    ("ALZR11", "LREN3F") ou de série de opção ("PETRA250"); sem ele, (especificação, None). Nome de
+    pregão com " - " no meio ("B2W - COMPANON") não tem código e segue inteiro."""
+    m = RE_CODIGO_IMPRESSO.match(especificacao.strip())
+    if m and (RE_TICKER.match(m["codigo"]) or RE_OPCAO.match(m["codigo"])):
+        return m["nome"], m["codigo"]
+    return especificacao, None
+
+
+_CONHECIDOS: dict[int, tuple[Referencias, frozenset[str]]] = {}
+
+
+def _tickers_conhecidos(refs: Referencias) -> frozenset[str]:
+    """Códigos das tabelas (curadas, histórico de nomes da B3 e trocas). Guarda o resultado por
+    objeto (a referência guardada impede que outro objeto reaproveite o mesmo id)."""
+    guardado = _CONHECIDOS.get(id(refs))
+    if guardado is not None and guardado[0] is refs:
+        return guardado[1]
+    conhecidos = frozenset(
+        {*refs.ativos.values()}
+        | {t for periodos in refs.nomes_historicos.values() for _, _, t in periodos}
+        | {c for t in refs.trocas for c in (t.ticker_impresso, t.ticker)}
+    )
+    if len(_CONHECIDOS) >= 8:
+        _CONHECIDOS.clear()
+    _CONHECIDOS[id(refs)] = (refs, conhecidos)
+    return conhecidos
+
+
+def _pelo_codigo(especificacao: str, nome: str, codigo: str, refs: Referencias, dia: date) -> str:
+    """O código impresso, conferido: tem de estar nas tabelas e, quando o nome antes do " - " é
+    conhecido na data (ou o primeiro token já é um código), ser o mesmo ativo. Fracionário (final
+    F) é o mesmo ativo do lote padrão."""
+    ticker = _sem_fracionario(codigo)
+    if ticker not in _tickers_conhecidos(refs):
+        raise ReferenciaError(
+            f"ativo {especificacao!r}: o código impresso {codigo} não está nas tabelas do COIR. "
+            "Atualize as tabelas em Configurações e importe de novo; se continuar, mande a nota "
+            "pela tela Suporte."
+        )
+    tokens = nome.split()
+    if tokens and RE_TICKER.match(tokens[0]):
+        candidatos: tuple[str, ...] = (_sem_fracionario(tokens[0]),)
+    elif (pelo_nome := _procurar(nome, refs, dia)) is not None:
+        candidatos = (pelo_nome,)
+    else:
+        ambiguo = _dois_codigos(nome, refs, dia)
+        candidatos = ambiguo[1] if ambiguo else ()  # nome desconhecido: vale o código
+    atual = refs.ticker_na_data(ticker, dia)
+    if candidatos and atual not in {refs.ticker_na_data(c, dia) for c in candidatos}:
+        raise ReferenciaError(
+            f"ativo {especificacao!r}: o código impresso {codigo} não é o do nome {nome!r} em "
+            f"{dia:%d/%m/%Y} ({', '.join(candidatos)}). O COIR não escolhe entre os dois: "
+            "atualize as tabelas em Configurações e importe de novo; se continuar, mande a nota "
+            "pela tela Suporte."
+        )
+    return ticker
+
+
+def _confere_codigo_da_opcao(
+    especificacao: str, codigo: str, serie: str, objeto: str | None
+) -> None:
+    """Na opção, o código impresso é a série (com ou sem o E do exercício) ou o ativo-objeto."""
+    m = RE_OPCAO.match(codigo)
+    if (m and m["serie"] == serie) or (objeto is not None and _sem_fracionario(codigo) == objeto):
+        return
+    raise ReferenciaError(
+        f"opção {especificacao!r}: o código impresso {codigo} não é o da série {serie}. Mande a "
+        "nota pela tela Suporte."
+    )
 
 
 def _ativo_objeto(serie: str, classe: str | None, refs: Referencias, dia: date) -> str | None:
