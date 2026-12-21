@@ -24,7 +24,7 @@ from coir.erros import CoirError, ExtracaoError
 from coir.parsing import bmf, bovespa
 from coir.parsing.cliente import cliente
 from coir.parsing.conciliar import conciliar
-from coir.parsing.diagnostico import Diagnostico, diagnosticar
+from coir.parsing.diagnostico import Diagnostico, diagnosticar, parece_nota
 from coir.parsing.paginas import (
     GRAMATICAS_PADRAO,
     CorretoraDesconhecida,
@@ -36,7 +36,7 @@ from coir.parsing.paginas import (
     chave_corretora,
     classificar,
     escolhido,
-    nome_generico,
+    nome_da_chave,
     pagina_generica,
     pela_ancora,
 )
@@ -152,9 +152,12 @@ def _diagnosticar(
     escolhido: Perfil | None = None,
     motivo: str = "",
 ) -> Diagnostico | None:
-    """O diagnóstico é só um auxílio sobre texto qualquer (até de PDF que nem é nota): se ele
-    falhar, a recusa continua valendo como está, sem diagnóstico, e o aviso diz que ele falhou
-    (só o tipo do erro: a mensagem poderia trazer texto da nota)."""
+    """O diagnóstico é só um auxílio sobre texto qualquer: página sem cara de nota (um informe,
+    um extrato) fica sem ele, e a recusa vale como está, sem esqueleto para o suporte. Se ele
+    falhar, a recusa também continua valendo, e o aviso diz que ele falhou (só o tipo do erro: a
+    mensagem poderia trazer texto da nota)."""
+    if not parece_nota(textos[k] for k in indices):
+        return None
     try:
         return diagnosticar([textos[k] for k in indices], gramatica, escolhido, motivo)
     except (CoirError, ValueError, ArithmeticError, LookupError) as erro:
@@ -178,11 +181,15 @@ def _pelo_layout_padrao(
 ) -> None:
     """Corretora sem perfil: tenta cada layout padrão e fica com o que mais notas fechar. Página
     em que nenhum layout achou uma nota mantém a recusa original: pode nem ser nota. Toda recusa
-    leva o diagnóstico com o layout mais próximo."""
-    chave = chave_corretora(textos[i] for i in desconhecidas)
+    de página com cara de nota leva o diagnóstico com o layout mais próximo.
+
+    A corretora sai só das páginas com cara de nota (``parece_nota``), e só elas fazem a tela
+    perguntar qual é: o CNPJ de um informe no mesmo PDF não vira pergunta nem outra corretora."""
+    de_nota = [textos[i] for i in desconhecidas if parece_nota([textos[i]])]
+    chave = chave_corretora(de_nota) if de_nota else None
     if chave is not None and chave not in escolhas and do_pdf not in escolhas:
-        res.perguntar[chave] = PerguntaCorretora(chave, len(desconhecidas))
-    nome = nome_generico(textos[i] for i in desconhecidas)
+        res.perguntar[chave] = PerguntaCorretora(chave, len(de_nota))
+    nome = nome_da_chave(chave) if chave is not None else None
     if nome is None:  # sem identificar a corretora, a conta poderia ser de outra
         res.rejeitadas += [
             Rejeitada(arquivo, (i + 1,), str(erro), erro=erro,

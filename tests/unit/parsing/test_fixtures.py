@@ -11,6 +11,7 @@ import pytest
 from coir.domain.nota import Segmento
 from coir.erros import ExtracaoError
 from coir.parsing.cliente import cliente
+from coir.parsing.diagnostico import parece_nota
 from coir.parsing.extrair import extrair_textos
 from coir.parsing.paginas import carregar_perfis, classificar, nome_generico
 
@@ -198,10 +199,14 @@ def _ancora_nova(ancora: str) -> str:
 
 @pytest.mark.parametrize(
     ("fixture", "segmento"),
-    [("agora_2008_04_bovespa", Segmento.BOVESPA), ("btg_2023_11_bmf", Segmento.BMF)],
+    [
+        ("agora_2008_04_bovespa", Segmento.BOVESPA),
+        ("btg_2023_11_bmf", Segmento.BMF),
+    ],
 )
 def test_corretora_sem_perfil_nos_outros_layouts(fixture: str, segmento: Segmento) -> None:
-    """Vale o layout que fechar a nota, não só o da XP, em Bovespa e em BM&F."""
+    """Vale o layout que fechar a nota, não só o da XP, em Bovespa e em BM&F; a nota lida faz a
+    tela perguntar a corretora."""
     paginas, esperado = _ler(fixture)
     perfil = next(p for p in carregar_perfis() if classificar(paginas[0]).perfil == p)
     for ancora in perfil.ancoras:
@@ -212,6 +217,16 @@ def test_corretora_sem_perfil_nos_outros_layouts(fixture: str, segmento: Segment
     [nota] = res.notas
     assert nota.numero == esperado["numero_nota"] and nota.segmento is segmento
     assert nota.corretora.startswith("CORRETORA ") and "layout padrão" in res.avisos[0]
+    [pergunta] = res.perguntar.values()
+    assert pergunta.paginas == len([p for p in paginas if p.strip()])
+
+
+@pytest.mark.parametrize("nome", FIXTURES)
+def test_toda_folha_de_nota_tem_cara_de_nota(nome: str) -> None:
+    """Cada folha de cada layout (até a segunda de uma nota de várias folhas) é reconhecida como
+    nota: senão, a de uma corretora sem perfil perderia o diagnóstico e a pergunta da corretora."""
+    paginas, _ = _ler(nome)
+    assert all(parece_nota([p]) for p in paginas if p.strip())
 
 
 def test_corretora_sem_perfil_que_nao_fecha_e_recusada_dizendo_o_problema() -> None:

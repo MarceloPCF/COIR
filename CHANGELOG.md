@@ -13,6 +13,11 @@ O formato deste arquivo segue o [Keep a Changelog](https://keepachangelog.com/pt
 ### Atualizado
 - **Tabelas de referência (FIIs e eventos de outubro a dezembro de 2026)**: trocas de código APXM11 → VIML11 e VCRR11 → STAY11; incorporações de LVBI11 (HGLG11) e EMAE3/EMAE4 (SBSP3) no aviso de ativo que parou de negociar; tipo de STAY11, TUDO11 e BDEV11; Selic de novembro de 2026.
 
+### Corrigido
+- **PDF que não é nota não pergunta mais a corretora**: um informe de rendimentos ou um extrato junto com as notas trazia o CNPJ da corretora, e a tela Importar perguntava "Qual é a corretora?" por causa dele, além de oferecer o esqueleto para o suporte de um arquivo que nem era nota. Agora só as páginas com cara de nota (número da nota, data do pregão ou linhas de negócio) fazem o COIR perguntar a corretora e ganham o detalhe campo a campo. O PDF que não é nota continua aparecendo como não lido, com o motivo.
+- **CNPJ oculto no detalhe das notas não lidas**: o detalhe na tela Importar e na linha de comando mostrava o CNPJ impresso na nota, que pode ser o de um cliente pessoa jurídica. Agora ele aparece só como "não mostrado", como no esqueleto. A pergunta da corretora continua mostrando o CNPJ, para você saber de qual corretora se trata.
+- **Cabeçalho fora do lugar não acusa mais os três campos**: quando o número da nota, a folha e a data do pregão estavam todos na nota, com o valor ao lado, mas fora da posição que o layout lê, o detalhe dizia que nenhum dos três tinha sido lido. Agora aparece um item só, "cabeçalho (número, folha e data)", explicando que o problema é a posição.
+
 ## [3.1.8] - 2026-12-21
 
 ### Adicionado
