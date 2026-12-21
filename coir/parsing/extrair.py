@@ -27,6 +27,7 @@ from coir.parsing.conciliar import conciliar
 from coir.parsing.diagnostico import Diagnostico, diagnosticar
 from coir.parsing.paginas import (
     GRAMATICAS_PADRAO,
+    TESOURO_DIRETO,
     CorretoraDesconhecida,
     Gramatica,
     Pagina,
@@ -39,6 +40,7 @@ from coir.parsing.paginas import (
     nome_generico,
     pagina_generica,
     pela_ancora,
+    tesouro_direto,
 )
 from coir.parsing.texto_pdf import PdfError
 from coir.parsing.texto_pdf import paginas as ler_paginas
@@ -127,7 +129,8 @@ def extrair_textos(
     res = ResultadoExtracao()
     ja = dict(escolhas or {})
     perfis = carregar_perfis()
-    do_pdf = chave_corretora(textos)  # o código costuma estar só na última folha da nota
+    # o código costuma estar só na última folha da nota; a de Tesouro Direto fica de fora
+    do_pdf = chave_corretora(t for t in textos if not tesouro_direto(t))
     usadas: dict[str, str] = {}  # chave -> corretora escolhida que leu alguma folha
 
     def classifica(texto: str) -> Pagina:
@@ -242,6 +245,9 @@ def _ler(
     for i in indices:
         texto = textos[i]
         pagina: Pagina | None = None
+        if tesouro_direto(texto):  # não se aplica: nem recusa, nem diagnóstico
+            res.avisos.append(f"{arquivo} p. {i + 1}: {TESOURO_DIRETO}")
+            continue
         try:
             pagina = classifica(texto)
             if pagina.tipo is TipoPagina.OPCAO_FLEXIVEL:

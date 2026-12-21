@@ -360,17 +360,17 @@ def test_titular_com_cpf_invalido_ou_repetido(fabrica: sessionmaker[Session]) ->
 def test_importar_duas_vezes_nao_muda_nada(fabrica: sessionmaker[Session], tmp_path: Path) -> None:
     arquivos = _todas(tmp_path / "notas")
     rel = _importar(fabrica, arquivos)
-    assert (rel.notas_gravadas, len(rel.rejeitadas), len(rel.arquivos_lidos)) == (12, 0, 12)
+    assert (rel.notas_gravadas, len(rel.rejeitadas), len(rel.arquivos_lidos)) == (13, 0, 13)
     antes = _contagens(fabrica)
     with fabrica() as s:
         notas_antes = repo.carregar_notas(s)
     rel2 = _importar(fabrica, arquivos)
     assert not rel2.mudou
-    assert len(rel2.arquivos_ignorados) == 12 and rel2.arquivos_lidos == []
+    assert len(rel2.arquivos_ignorados) == 13 and rel2.arquivos_lidos == []
     assert _contagens(fabrica) == antes
     with fabrica() as s:
         assert repo.carregar_notas(s) == notas_antes
-    assert antes["nota_corretagem"] == 12 and antes["operacao"] > 12
+    assert antes["nota_corretagem"] == 13 and antes["operacao"] > 13
 
 
 def test_ida_e_volta_nota_e_operacoes_iguais_as_extraidas(

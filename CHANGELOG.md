@@ -10,6 +10,10 @@ O formato deste arquivo segue o [Keep a Changelog](https://keepachangelog.com/pt
 
 ## [Não publicado]
 
+### Corrigido
+- **Notas da BB de 2026 recusadas com "ativo não encontrado"**: desde 2026, a BB imprime o código depois do nome do ativo ("AMBEV S/A ON - ABEV3", "FII ALIANZA CI - ALZR11"), e o COIR procurava o nome com o código junto. Agora, em qualquer corretora, o código impresso depois de " - " é usado e conferido: ele tem de estar nas tabelas e, se o nome também estiver, ser o do mesmo ativo na data. Se não estiver nas tabelas ou se nome e código forem de ativos diferentes, a nota é recusada com o motivo. O fracionário (final F) vale como o lote padrão; na opção, o código tem de ser o da série ou o do ativo-objeto. Quando o nome valia para dois códigos na data, o código impresso decide.
+- **Nota de Tesouro Direto**: a "Nota de Negociação de Títulos Públicos" era recusada com "EASYNVEST: perfil sem gramática para bovespa", como se faltasse algo no COIR. Agora ela é reconhecida, de qualquer corretora, e aparece na tela Importar como **não se aplica**, com o aviso "nota de Tesouro Direto (títulos públicos): fora do escopo do COIR; não é preciso importar". Ela não é recusada nem entra nas notas não lidas, e as notas de ações do mesmo PDF são lidas normalmente.
+
 ### Atualizado
 - **Tabelas de referência (FIIs e eventos de outubro a dezembro de 2026)**: trocas de código APXM11 → VIML11 e VCRR11 → STAY11; incorporações de LVBI11 (HGLG11) e EMAE3/EMAE4 (SBSP3) no aviso de ativo que parou de negociar; tipo de STAY11, TUDO11 e BDEV11; Selic de novembro de 2026.
 

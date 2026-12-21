@@ -1,0 +1,86 @@
+{
+  "id": "bb_2026_12_bovespa_codigo",
+  "corretora": "BB",
+  "segmento": "bovespa",
+  "layout": "BB Investimentos (2026), Bovespa: o layout de 2020 com o código de negociação no fim da especificação, depois de ' - ' ('LOJAS RENNER ON EJ NM - LREN3'); nota sintética derivada da de 2020",
+  "data_pregao": "2026-12-07",
+  "numero_nota": "1000013",
+  "folha": "1",
+  "conta": "638-7 123.456-7",
+  "operacoes": [
+    {
+      "negociacao": "1-BOVESPA",
+      "cv": "C",
+      "mercado": "VISTA",
+      "prazo": "",
+      "papel": "VINCI SC CI ER - VISC11",
+      "observacao": "H",
+      "quantidade": "1",
+      "preco": "211.55",
+      "valor": "211.55",
+      "dc": "D"
+    },
+    {
+      "negociacao": "1-BOVESPA",
+      "cv": "C",
+      "mercado": "VISTA",
+      "prazo": "",
+      "papel": "LOJAS RENNER ON EJ NM - LREN3",
+      "observacao": "H",
+      "quantidade": "3",
+      "preco": "90.62",
+      "valor": "271.86",
+      "dc": "D"
+    }
+  ],
+  "resumo_financeiro": {
+    "valor_das_operacoes": "483.41",
+    "resumo_dos_negocios": {
+      "Debêntures": "0.00",
+      "Vendas à vista": "0.00",
+      "Compras à vista": "483.41",
+      "Opções - compras": "0.00",
+      "Opções - vendas": "0.00",
+      "Operações à termo": "0.00",
+      "Valor das oper. c/ títulos públ. (v. nom.)": "0.00"
+    },
+    "valor_liquido_das_operacoes": {
+      "valor": "483.41",
+      "dc": "D"
+    },
+    "custos": {
+      "Taxas de liquidação e registro (total CBLC)": {
+        "valor": "0.13",
+        "dc": "D"
+      },
+      "Total Bovespa / Soma": {
+        "valor": "0.01",
+        "dc": "D"
+      },
+      "Total corretagem / despesas": {
+        "valor": "9.89",
+        "dc": "D"
+      }
+    },
+    "subtotais": {
+      "Total CBLC": {
+        "valor": "483.54",
+        "dc": "D"
+      },
+      "Total Bovespa / Soma": {
+        "valor": "0.01",
+        "dc": "D"
+      },
+      "Total corretagem / Despesas": {
+        "valor": "9.89",
+        "dc": "D"
+      }
+    },
+    "irrf": null,
+    "liquido": {
+      "data": "2026-12-09",
+      "valor": "493.44",
+      "dc": "D"
+    }
+  }
+}

@@ -21,6 +21,7 @@ from coir.db.modelos import ArquivoImportado, Conta, NotaCorretagem
 from coir.db.sessao import conectar, fazer_backup
 from coir.erros import BancoError, ImportacaoError
 from coir.parsing.extrair import ResultadoExtracao
+from coir.parsing.paginas import TESOURO_DIRETO
 from coir.servicos import cadastros, lote, manutencao
 from coir.servicos.b3 import conferir_planilhas, importar_planilhas
 from coir.servicos.estado import Estado
@@ -491,3 +492,13 @@ def test_cli_banco_sem_titular_cria_sem_perguntar(
     r = runner.invoke(app, ["importar"])
     assert r.exit_code == 0, r.output
     assert _titulares(tmp_path) == [cpf_de_teste()]
+
+
+def test_pdf_so_de_tesouro_direto_nao_se_aplica() -> None:
+    """Arquivo só com nota de Tesouro Direto: "não se aplica", e não "gravado com aviso"."""
+    rel = RelatorioImportacao(arquivos_lidos=["td.pdf", "misto.pdf"],
+                              avisos=[f"td.pdf p. 1: {TESOURO_DIRETO}",
+                                      f"misto.pdf p. 2: {TESOURO_DIRETO}"])  # fmt: skip
+    rel.gravadas_por_arquivo["misto.pdf"] = 1
+    assert {(x.arquivo, x.situacao) for x in por_arquivo(rel)} == {
+        ("td.pdf", "nao_se_aplica"), ("misto.pdf", "aviso")}  # fmt: skip
