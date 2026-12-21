@@ -379,3 +379,53 @@ def test_inter_nota_com_valor_de_bolsa_a_credito_e_recusada() -> None:
     paginas[0] = paginas[0].replace("Total Bolsa B -0,01 D", "Total Bolsa B 0,01 C", 1)
     res = extrair_textos("x.pdf", paginas)
     assert res.notas == [] and res.rejeitadas
+
+
+def _inter_de_compra() -> list[str]:
+    """A nota Inter da fixture virada em nota de compra (cada C/V e D/C trocado), com os débitos
+    impressos com sinal de menos, como na nota de compra de 2019 de um usuário."""
+    paginas, _ = _ler("inter_2020_02_bovespa")
+    texto = re.sub(
+        r"^( 1-Bovespa )([CV])( .* )([CD])$",
+        lambda m: m[1] + ("C" if m[2] == "V" else "V") + m[3] + ("D" if m[4] == "C" else "C"),
+        paginas[0],
+        flags=re.MULTILINE,
+    )
+    trocas = {
+        "Vendas à Vista 200,23\nCompras à Vista 172,40": (
+            "Vendas à Vista 172,40\nCompras à Vista 200,23"
+        ),
+        "Valor Líquido das Operações(1) 27,83 C": "Valor Líquido das Operações(1) -27,83 D",
+        "Total(1+2+3) A 27,73 C": "Total(1+2+3) A -27,93 D",
+        "base 200,23 0,01 D": "base 172,40 0,00 D",
+        "para 05/02/2020 27,72 C": "para 05/02/2020 -27,94 D",
+    }
+    for velho, novo in trocas.items():
+        assert velho in texto
+        texto = texto.replace(velho, novo)
+    return [texto, *paginas[1:]]
+
+
+def test_inter_nota_de_compra_com_debitos_negativos() -> None:
+    """Inter (2019): numa nota de compra, o valor líquido, o "Total A" e o líquido saem com sinal
+    de menos e D ("-27,83 D"), como o total da Bolsa: o menos repete o D, e o valor é gravado
+    positivo com D."""
+    [nota] = extrair_textos("x.pdf", _inter_de_compra()).notas
+    assert {n.cv for n in nota.negocios_bovespa} == {"C", "V"}
+    r = nota.resumo_bovespa
+    assert r is not None
+    assert (r.compras, r.vendas) == (Decimal("200.23"), Decimal("172.40"))
+    assert (r.valor_liquido_operacoes.valor, r.valor_liquido_operacoes.dc) == (
+        Decimal("27.83"),
+        "D",
+    )
+    assert (r.total_cblc.valor, r.total_cblc.dc) == (Decimal("27.93"), "D")
+    assert (r.liquido.valor, r.liquido.dc) == (Decimal("27.94"), "D")
+
+
+def test_inter_valor_negativo_a_credito_e_recusado() -> None:
+    """Menos com C não foi visto: a nota não entra (falhar alto)."""
+    paginas = _inter_de_compra()
+    paginas[0] = paginas[0].replace("-27,83 D", "-27,83 C", 1)
+    res = extrair_textos("x.pdf", paginas)
+    assert res.notas == [] and "negativo sem D" in res.rejeitadas[0].motivo
