@@ -40,11 +40,13 @@ imposto.
   - nenhum CPF, conta, quantidade ou valor;
   - nome de pregão desconhecido numa nota faz baixar o COTAHIST só do ano dela.
 - **Quando coleta:**
-  - ao importar notas (o gatilho principal): antes de ler, se a última coleta não é de hoje; depois
-    de gravar, para os emissores novos e os nomes desconhecidos;
+  - ao importar notas (o gatilho principal, na tela e na linha de comando): antes de ler, se a
+    última coleta não é de hoje; depois de gravar, para os emissores novos. Nota recusada por nome
+    desconhecido: a tela oferece baixar os nomes daquele ano e importar de novo;
   - ao abrir o programa, em segundo plano, se a última coleta tem mais de 7 dias. Dá para desligar
-    com `fontes.b3_coletar_ao_abrir`;
-  - pelo botão em Configurações e por `coir tabelas-b3 coletar`.
+    em Configurações (`fontes.b3_coletar_ao_abrir`);
+  - pelo botão **Coletar agora** na seção "Tabelas da B3" de Configurações (com **Voltar à
+    anterior**) e por `coir tabelas-b3 coletar`.
 - **Cache, validação e correção:**
   - as respostas brutas ficam em `bruto/<data>/`, compactadas, com o SHA-256 de cada uma;
   - outra coleta no mesmo dia reaproveita as listas gerais e só consulta quem ainda não respondeu,

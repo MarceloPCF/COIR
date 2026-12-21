@@ -225,8 +225,7 @@ def preparar(dados: Path, remoto: PacoteRemoto, obter: Baixar = baixar) -> Mudan
         if info is None or info[0] not in referencias.FORMATOS_ACEITOS or info[1] != remoto.data:
             raise AtualizacaoError("pacote.json não confere com o release")
         # sem o cache de carregar(): a pasta "novo" é a mesma a cada pacote preparado
-        referencias.carregar.__wrapped__(nova)
-        referencias.carregar_fiscais.__wrapped__(nova)
+        referencias.conferir_pasta(nova)
         fontes.validar_pacote(nova)
     except (AtualizacaoError, ConfiguracaoError, ValueError, KeyError) as erro:
         shutil.rmtree(nova, ignore_errors=True)
@@ -253,8 +252,7 @@ def aplicar(dados: Path) -> None:
             raise
     except OSError as erro:
         raise AtualizacaoError(f"não foi possível trocar as tabelas ({erro}); nada mudou") from erro
-    referencias.carregar.cache_clear()
-    referencias.carregar_fiscais.cache_clear()
+    referencias.limpar_caches()
     log.info("tabelas de referência atualizadas: %s", referencias.info_pacote(atual))
 
 
@@ -279,5 +277,4 @@ def voltar(dados: Path) -> None:
             troca.rename(anterior)
     except OSError as erro:
         raise AtualizacaoError(f"não foi possível voltar ({erro}); nada mudou") from erro
-    referencias.carregar.cache_clear()
-    referencias.carregar_fiscais.cache_clear()
+    referencias.limpar_caches()

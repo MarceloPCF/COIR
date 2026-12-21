@@ -31,7 +31,8 @@ import os
 import shutil
 import threading
 import zipfile
-from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterable, Iterator, Mapping, Sequence
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from datetime import date, datetime
 from pathlib import Path
@@ -46,7 +47,7 @@ from coir.coleta.historico import ler_nomes
 from coir.coleta.local import ARQUIVOS, ColetaLocal, gerar_local, recusas
 from coir.db.modelos import MovimentacaoB3, NegociacaoB3, PosicaoB3, TickerHistorico
 from coir.db.sessao import conectar
-from coir.erros import CoirError, NomeSemCadastroError
+from coir.erros import CoirError, ConfiguracaoError, NomeSemCadastroError
 from coir.fontes.provedores import b3 as provedor
 from coir.parsing.extrair import Rejeitada
 
@@ -59,11 +60,25 @@ FORMATO = 1
 DIAS_AO_ABRIR = 7  # ao abrir o app, coleta em segundo plano se a última tem mais dias que isto
 ANO_NOMES_DESDE = 2008  # primeiro ano com nota (o COTAHIST de antes não serve)
 RE_RAIZ_VALIDA = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+ROTULO_SEMENTE = "semente.txt"  # de onde veio a semente (ex.: "pacote de 11/11/2026")
+TENTATIVAS_RENOMEAR = 5
 _TRAVA = threading.Lock()  # uma coleta por vez neste processo (abrir o app x importar notas)
 
 
 class ColetaB3Error(CoirError):
     """A coleta não terminou; as tabelas em uso continuam as mesmas."""
+
+
+@contextmanager
+def _travada() -> Iterator[None]:
+    """A trava da coleta sem esperar: com uma coleta em andamento (minutos), voltar ou refazer
+    falham na hora em vez de prender a tela."""
+    if not _TRAVA.acquire(blocking=False):
+        raise ColetaB3Error("há uma coleta da bolsa em andamento; tente quando ela terminar")
+    try:
+        yield
+    finally:
+        _TRAVA.release()
 
 
 @dataclass(frozen=True)
@@ -142,7 +157,11 @@ def recuperar(dados: Path) -> bool:
             except CoirError as erro:
                 log.warning("tabelas da bolsa em %s fora: %s", origem.name, erro)
                 continue
-            origem.rename(p.atual)
+            try:
+                _renomear(origem, p.atual)
+            except OSError as erro:  # pasta presa: a próxima abertura tenta de novo
+                log.warning("tabelas da bolsa não recompostas de %s: %s", origem.name, erro)
+                return False
             log.warning("tabelas da bolsa recompostas de %s (troca interrompida)", origem.name)
             referencias.limpar_caches()
             return True
@@ -282,6 +301,7 @@ def semear(dados: Path) -> str:
         log.warning("tabelas da bolsa do pacote baixado não servem de semente: %s", erro)
         return ""
     temporaria.rename(p.semente)
+    (p.base / ROTULO_SEMENTE).write_text(rotulo, encoding="utf-8")
     log.info("tabelas da bolsa semeadas do %s", rotulo)
     return rotulo
 
@@ -434,11 +454,12 @@ def _marcar(progresso: Progresso, feitos: set[str], falhas: set[str], emissor: s
 
 
 def _aplicar(p: Pastas, coletas: Sequence[ColetaLocal], progresso: Progresso | None,
-             resultado: Resultado) -> tuple[list[str], list[str]]:  # fmt: skip
-    """Gera as tabelas sobre as em uso (ou sobre a semente), valida e troca as pastas."""
+             resultado: Resultado, info: Mapping[str, Any] | None = None,
+             comparar: Mapping[str, str] | None = None) -> tuple[list[str], list[str]]:  # fmt: skip
+    """Gera as tabelas sobre as em uso (ou sobre a semente), valida e troca as pastas. ``info`` e
+    ``comparar`` (refazer): o estado e as tabelas da coleta que está sendo substituída."""
     base = p.atual if p.atual.is_dir() else (p.semente if p.semente.is_dir() else None)
-    anteriores = {n: (base / n).read_text(encoding="utf-8") for n in ARQUIVOS
-                  if base is not None and (base / n).is_file()}  # fmt: skip
+    anteriores = _textos(base)
     eventos: list[str] = []
     nomes: list[str] = []
     pasta = base
@@ -451,11 +472,11 @@ def _aplicar(p: Pastas, coletas: Sequence[ColetaLocal], progresso: Progresso | N
         shutil.rmtree(preparo, ignore_errors=True)
         _gravar_tabelas(preparo, textos)
         pasta = preparo
-    motivos = recusas(anteriores, textos)
+    motivos = recusas(anteriores if comparar is None else comparar, textos)
     if motivos:
         shutil.rmtree(preparo, ignore_errors=True)
         raise ColetaB3Error("coleta recusada (as tabelas em uso continuam): " + "; ".join(motivos))
-    info = _estado(p.atual)
+    info = _estado(p.atual) if info is None else info
     cobertura: dict[str, str] = dict(info.get("emissores", {}))
     if progresso is not None:
         for emissor in set(progresso.feitos) - set(progresso.falhas):
@@ -477,8 +498,19 @@ def _aplicar(p: Pastas, coletas: Sequence[ColetaLocal], progresso: Progresso | N
     return eventos, nomes
 
 
+def _textos(pasta: Path | None) -> dict[str, str]:
+    return {n: (pasta / n).read_text(encoding="utf-8") for n in ARQUIVOS
+            if pasta is not None and (pasta / n).is_file()}  # fmt: skip
+
+
 def _rotulo_semente(p: Pastas) -> str:
-    return "pacote baixado antes da versão 3.2" if p.semente.is_dir() else ""
+    """De onde veio a semente (gravado por ``semear``); "" sem semente."""
+    if not p.semente.is_dir():
+        return ""
+    try:
+        return (p.base / ROTULO_SEMENTE).read_text(encoding="utf-8").strip() or "pacote baixado"
+    except OSError:
+        return "pacote baixado"
 
 
 def _gravar_tabelas(pasta: Path, textos: Mapping[str, str]) -> None:
@@ -487,23 +519,44 @@ def _gravar_tabelas(pasta: Path, textos: Mapping[str, str]) -> None:
         (pasta / nome).write_text(texto, encoding="utf-8", newline="")
 
 
+def _renomear(origem: Path, destino: Path) -> None:
+    """Rename com novas tentativas curtas: no Windows, antivírus e indexador prendem por instantes
+    a pasta recém-gravada (WinError 5/32)."""
+    for n in range(TENTATIVAS_RENOMEAR):
+        try:
+            origem.rename(destino)
+            return
+        except OSError:
+            if n == TENTATIVAS_RENOMEAR - 1:
+                raise
+            threading.Event().wait(0.2 * (n + 1))
+
+
 def _trocar(p: Pastas) -> None:
-    """``novo`` passa a ser ``atual``; o ``atual`` vira ``anterior``. Falha no meio desfaz."""
+    """``novo`` passa a ser ``atual``; o ``atual`` vira ``anterior``. A anterior velha só é apagada
+    depois da troca; falha no meio desfaz (ou, se nem isso der, ``recuperar`` refaz)."""
+    velha = p.base / "anterior.apagar"
+    shutil.rmtree(velha, ignore_errors=True)
     try:
         if p.anterior.exists():
-            shutil.rmtree(p.anterior)
+            _renomear(p.anterior, velha)
         if p.atual.exists():
-            p.atual.rename(p.anterior)
+            _renomear(p.atual, p.anterior)
         try:
-            p.novo.rename(p.atual)
+            _renomear(p.novo, p.atual)
         except OSError:
             if p.anterior.exists() and not p.atual.exists():
-                p.anterior.rename(p.atual)
+                _renomear(p.anterior, p.atual)
+            if velha.exists() and not p.anterior.exists():
+                _renomear(velha, p.anterior)
             raise
     except OSError as erro:
-        raise ColetaB3Error(f"não foi possível trocar as tabelas da bolsa ({erro}); nada mudou"
-                            ) from erro  # fmt: skip
-    referencias.limpar_caches()
+        recuperar(p.base.parent)
+        raise ColetaB3Error(f"não foi possível trocar as tabelas da bolsa ({erro}); seguem as "
+                            "de antes") from erro  # fmt: skip
+    finally:
+        referencias.limpar_caches()
+    shutil.rmtree(velha, ignore_errors=True)
 
 
 def voltar(dados: Path) -> None:
@@ -511,22 +564,31 @@ def voltar(dados: Path) -> None:
     p = Pastas(dados)
     if not p.anterior.is_dir():
         raise ColetaB3Error("não há coleta anterior da bolsa")
-    with _TRAVA:
+    faltam = [n for n in (*ARQUIVOS, ESTADO) if not (p.anterior / n).is_file()]
+    try:
+        if faltam:
+            raise ConfiguracaoError(f"faltam {', '.join(faltam)}")
+        provedor.validar(p.anterior)
+    except CoirError as erro:
+        raise ColetaB3Error(f"a coleta anterior da bolsa está incompleta: {erro}") from erro
+    with _travada():
         try:
             shutil.rmtree(p.troca, ignore_errors=True)
             if p.atual.exists():
-                p.atual.rename(p.troca)
+                _renomear(p.atual, p.troca)
             try:
-                p.anterior.rename(p.atual)
+                _renomear(p.anterior, p.atual)
             except OSError:
                 if p.troca.exists() and not p.atual.exists():
-                    p.troca.rename(p.atual)
+                    _renomear(p.troca, p.atual)
                 raise
             if p.troca.exists():
-                p.troca.rename(p.anterior)
+                _renomear(p.troca, p.anterior)
         except OSError as erro:
-            raise ColetaB3Error(f"não foi possível voltar ({erro}); nada mudou") from erro
-    referencias.limpar_caches()
+            recuperar(dados)
+            raise ColetaB3Error(f"não foi possível voltar ({erro}); seguem as de antes") from erro
+        finally:
+            referencias.limpar_caches()
 
 
 def refazer(dados: Path, hoje: date) -> Resultado:
@@ -536,25 +598,38 @@ def refazer(dados: Path, hoje: date) -> Resultado:
     pastas = sorted(d for d in p.bruto.iterdir() if d.is_dir()) if p.bruto.is_dir() else []
     coletas = []
     for d in pastas:
-        try:
-            coletas.append(ler_bruto(d))
-        except ColetaB3Error as erro:
-            log.warning("respostas de %s fora: %s", d.name, erro)  # coleta interrompida
+        if Bruto(d).ler_json("coleta") is None:  # coleta interrompida antes de terminar
+            log.warning("respostas de %s fora: coleta sem fim registrado", d.name)
+            continue
+        coletas.append(ler_bruto(d))  # resposta alterada ou ilegível falha alto
     if not coletas:
         raise ColetaB3Error("nenhuma coleta guardada para refazer as tabelas da bolsa")
     resultado = Resultado(data=max(c.data for c in coletas))
-    with _TRAVA:
+    with _travada():
+        info: dict[str, Any] | None = None
+        comparar: dict[str, str] | None = None
         if p.atual.is_dir():  # parte da semente: a em uso pode estar estragada
+            info = _estado(p.atual)
+            resultado.falhas = list(info.get("falhas", []))
+            try:  # em uso boa: as refeitas não podem encolher em relação a ela
+                provedor.validar(p.atual)
+                comparar = _textos(p.atual)
+            except CoirError:
+                log.warning("tabelas da bolsa em uso inválidas: refeitas sem comparar com elas")
             shutil.rmtree(p.troca, ignore_errors=True)
-            p.atual.rename(p.troca)
+            try:
+                _renomear(p.atual, p.troca)
+            except OSError as erro:
+                raise ColetaB3Error(f"não foi possível refazer ({erro}); nada mudou") from erro
         try:
-            _aplicar(p, coletas, None, resultado)
+            _aplicar(p, coletas, None, resultado, info, comparar)
         except (CoirError, GeracaoError):
             if p.troca.is_dir() and not p.atual.exists():
-                p.troca.rename(p.atual)
+                _renomear(p.troca, p.atual)
+            referencias.limpar_caches()
             raise
         if p.troca.is_dir():
             shutil.rmtree(p.anterior, ignore_errors=True)
-            p.troca.rename(p.anterior)
+            _renomear(p.troca, p.anterior)
     log.info("tabelas da bolsa refeitas de %d coleta(s) guardada(s) até %s", len(coletas), hoje)
     return resultado

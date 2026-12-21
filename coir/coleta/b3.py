@@ -14,6 +14,7 @@ seguidas abortam a coleta (a bolsa fora do ar).
 from __future__ import annotations
 
 import base64
+import http.client
 import json
 import time
 import urllib.error
@@ -53,7 +54,7 @@ def baixar(url: str, tentativas: int = 3, pausa: float = 2.0) -> bytes:
             pedido = urllib.request.Request(url, headers={"User-Agent": AGENTE})
             with urllib.request.urlopen(pedido, timeout=120) as resposta:
                 return cast(bytes, resposta.read())
-        except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
+        except (OSError, http.client.HTTPException) as e:  # rede, SSL, download cortado no meio
             erro = e
             time.sleep(pausa * (n + 1))
     raise ColetaError(f"falha ao baixar {url.split('?')[0]}: {erro}")

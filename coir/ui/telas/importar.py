@@ -9,8 +9,8 @@ from pathlib import Path
 
 from nicegui import events, run, ui
 
-from coir.erros import CoirError
-from coir.servicos import lote
+from coir.erros import CoirError, NomeSemCadastroError
+from coir.servicos import coleta_b3, lote
 from coir.servicos.estado import Estado
 from coir.servicos.importacao import (
     NomeAmbiguo,
@@ -199,6 +199,7 @@ def area(estado: Estado, ao_mudar: Callable[[], object]) -> None:
             estado.senhas_informadas.append(digitada)  # vale até fechar o COIR; nunca gravada
         opcoes = (estado.extrator, andamento, list(estado.senhas_informadas),
                   bool(c.reprocessar.value))  # fmt: skip
+        await _coletar_b3_antes(estado)
         comecar(len(arquivos) or len(enviados), arquivos[0].name if arquivos else enviados[0][0])
         try:
             with ocupado.processando("Lendo as notas"):
@@ -248,6 +249,8 @@ def area(estado: Estado, ao_mudar: Callable[[], object]) -> None:
         lidos[:] = lido.arquivos
         estado.invalidar()
         mostrar(rel, lido.corretoras)
+        if rel.mudou:  # emissores novos: os eventos e proventos deles vêm da B3 antes
+            await _coletar_b3_depois(estado)
         if rel.mudou:  # as notas novas podem pôr ativos em carteira na data de um evento
             eventos_lancados = await _eventos_automaticos(estado)
             await run.io_bound(
@@ -318,9 +321,66 @@ def area(estado: Estado, ao_mudar: Callable[[], object]) -> None:
         linhas = por_arquivo(rel, divergencias_conhecidas(estado.dados))
         resultado.clear()
         with resultado:
+            _nomes_b3(estado, rel, lambda nomes: importar([p for p in lidos if p.name in nomes]))
             _resultado(rel, linhas, gravar_escolhas)
             importar_recusas.corretoras(estado, corretoras)
             importar_recusas.grupos(estado, rel.rejeitadas)
+
+
+async def _coletar_b3_antes(estado: Estado) -> None:
+    """Antes de ler as notas: as tabelas da B3 do dia (ADR 0006). Sem internet ou com resposta
+    ruim, avisa e lê com as de antes."""
+    if not estado.fonte_b3 or coleta_b3.situacao(estado.dados).data == estado.agora().date():
+        return
+    try:
+        with ocupado.processando("Atualizando as tabelas públicas da B3"):
+            await run.io_bound(estado.coletar_b3, (), ocupado.detalhar)
+    except CoirError as erro:
+        ui.notify(f"Tabelas da B3 não atualizadas; as notas são lidas com as de antes: {erro}",
+                  type="warning", multi_line=True)  # fmt: skip
+
+
+async def _coletar_b3_depois(estado: Estado, anos: Sequence[int] = ()) -> bool:
+    """Depois de gravar: os emissores novos das notas (eventos e proventos deles) e, com
+    ``anos``, os nomes de pregão desses anos. Devolve se terminou."""
+    if not estado.fonte_b3:
+        return False
+    texto = ("Baixando os nomes de pregão da B3 (arquivo grande, alguns minutos)" if anos
+             else "Consultando a B3 pelos eventos das empresas novas")  # fmt: skip
+    try:
+        with ocupado.processando(texto):
+            await run.io_bound(estado.coletar_b3, anos, ocupado.detalhar)
+    except CoirError as erro:
+        ui.notify(f"Tabelas da B3 não atualizadas (seguem as de antes): {erro}",
+                  type="warning", multi_line=True)  # fmt: skip
+        return False
+    return True
+
+
+def _nomes_b3(
+    estado: Estado,
+    rel: RelatorioImportacao,
+    importar_de_novo: Callable[[set[str]], Awaitable[None]],
+) -> None:
+    """Notas recusadas por nome de pregão desconhecido: oferece baixar os nomes daqueles anos
+    (COTAHIST, só os anos que faltam) e importar de novo esses arquivos."""
+    anos = coleta_b3.anos_sem_nome(rel.rejeitadas)
+    if not anos or not estado.fonte_b3:
+        return
+    arquivos = {r.arquivo for r in rel.rejeitadas if isinstance(r.erro, NomeSemCadastroError)}
+    rotulo = ", ".join(map(str, anos))
+
+    @clique.unico
+    async def baixar() -> None:
+        if await _coletar_b3_depois(estado, anos):
+            await importar_de_novo(arquivos)
+
+    with ui.row().classes("w-full items-center gap-3").mark("nomes-b3"):
+        texto = (f"{len(arquivos)} arquivo(s) com nome de pregão que as tabelas não conhecem. "
+                 "A B3 publica os nomes de cada ano num arquivo de cotações.")  # fmt: skip
+        ui.label(texto).classes("text-sm")
+        ui.button(f"Baixar nomes de {rotulo} e tentar de novo", icon="download",
+                  on_click=baixar).props("unelevated").mark("baixar-nomes-b3")  # fmt: skip
 
 
 def _resultado(

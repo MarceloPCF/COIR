@@ -94,7 +94,7 @@ def test_formatos_2_e_3_dao_o_mesmo_resultado(tmp_path: Path) -> None:
     novo = pasta_data()
     assert fontes.eventos(antigo) == fontes.eventos(novo)
     assert fontes.saidas.__wrapped__(antigo) == fontes.saidas.__wrapped__(novo)
-    assert referencias.carregar.__wrapped__(antigo) == referencias.carregar.__wrapped__(novo)
+    assert referencias.carregar(antigo) == referencias.carregar(novo)
 
 
 def test_pasta_efetiva_aceita_formatos_2_e_3(tmp_path: Path) -> None:

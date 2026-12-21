@@ -82,9 +82,16 @@ O que cada norma diz (vigência, artigos, pontos em aberto) está na base normat
 ## Fontes dos dados públicos (pacote de referências)
 
 As tabelas geradas em `data/` (o pacote que vai no zip do programa e no release
-`referencias-AAAA.MM.DD`) vêm só de fontes públicas, sem login. Os eventos ficam num arquivo por
-fonte (`data/eventos_cvm.csv` e `data/eventos_b3.csv`), e cada linha diz de onde veio (coluna
-`origem`, e `referencia` com o documento).
+`referencias-AAAA.MM.DD`) vêm só dos dados abertos da CVM e do Banco Central, sem login. As
+tabelas da B3 não vão no pacote: cada computador as coleta para uso próprio, na pasta de dados do
+usuário (`b3_local/`), pelo mesmo gerador (`coir/coleta/`; decisão em
+`docs/adr/0006-b3-coleta-local.md`). Os eventos ficam num arquivo por fonte (`data/eventos_cvm.csv`
+no pacote e `eventos_b3.csv` na coleta local), e cada linha diz de onde veio (coluna `origem`, e
+`referencia` com o documento).
+
+As linhas da B3 na tabela abaixo dizem o que a coleta local consulta. Vão à B3 só as listas
+gerais e o código de 4 letras dos emissores das notas e dos relatórios do usuário; o COTAHIST é
+baixado só para o ano de uma nota com nome de pregão desconhecido.
 
 | Fonte | URL | O que cobre | Onde entra |
 |---|---|---|---|
@@ -217,8 +224,13 @@ Fontes por origem e a chave `fontes.b3` (decisão em `docs/adr/0005-fontes-por-o
 
 - cada origem tem os seus arquivos, e `data/procedencia.csv` diz a categoria e a licença de cada
   um; o app junta as origens por conceito (eventos, emissores, tipos de ativo);
+- `"fontes.b3": "local"` (o padrão desde a ADR 0006) lê as tabelas da bolsa da coleta local,
+  em `<pasta de dados>/b3_local/atual/`; o valor antigo `"pacote"` vale como `"local"`, e as
+  tabelas da bolsa de um pacote baixado antes são ignoradas;
+- `"fontes.b3_coletar_ao_abrir": "nao"` desliga a coleta em segundo plano ao abrir o programa (a
+  da importação e a do botão em Configurações continuam);
 - `"fontes.b3": "desligada"` no `config.json` faz o app usar só a curadoria e os dados abertos da
-  CVM e do Banco Central, sem abrir as tabelas da bolsa. Fica sem cobertura o que só a bolsa
+  CVM e do Banco Central, sem abrir as tabelas da bolsa e sem consultar a B3. Fica sem cobertura o que só a bolsa
   dá: nome de pregão de ativo fora de `ativos.csv`, eventos que só a bolsa lista, proventos em
   dinheiro, restituição de capital, o aviso de ativo que parou de negociar e o tipo de ETF, BDR,
   FIP, FIDC e FI-Infra que não estiver em `tipos_ativo.csv`.
@@ -228,8 +240,9 @@ Licenças e atribuição (`data/LICENCA_DADOS.md` acompanha as tabelas):
 - CVM: contém informações do Portal de Dados Abertos da CVM (https://dados.cvm.gov.br), sob a
   Open Database License (ODbL) 1.0; as linhas derivadas ficam sob a mesma licença;
 - Banco Central: série 4390 do SGS, do Portal de Dados Abertos do Banco Central, sob a ODbL 1.0;
-- B3: páginas e arquivos públicos, sujeitos aos termos de uso da B3. O COIR não tem vínculo com a
-  B3 nem é endossado por ela.
+- B3: páginas e arquivos públicos, consultados por cada computador para uso próprio e sujeitos aos
+  termos de uso da B3; nenhuma tabela da B3 é redistribuída. O COIR não tem vínculo com a B3 nem
+  é endossado por ela.
 
 ## LC 224/2025
 

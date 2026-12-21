@@ -4,9 +4,12 @@ A bolsa falsa responde com as amostras reais (recortadas) de ``tests/fixtures/re
 guarda cada URL pedida, para conferir que só os emissores do usuário são consultados."""
 
 import base64
+import gzip
+import http.client
 import io
 import json
 import shutil
+import ssl
 import zipfile
 from datetime import date, datetime
 from pathlib import Path
@@ -14,6 +17,7 @@ from pathlib import Path
 import pytest
 
 from coir.coleta import b3
+from coir.coleta.b3 import baixar as BAIXAR_DE_VERDADE  # antes do conftest trocar por sem rede
 from coir.erros import NomeSemCadastroError, ReferenciaError
 from coir.parsing.extrair import Rejeitada
 from coir.servicos import coleta_b3
@@ -318,3 +322,101 @@ def test_coleta_ao_abrir_respeita_a_chave_e_a_data(
     e.agora = lambda: datetime(2026, 10, 22, 9, 0)  # 3 dias depois: ainda vale
     assert e.coletar_b3_ao_abrir() is None
     assert e.situacao_b3() == "Dados da B3 de 19/10/2026"
+
+
+# ------------------------------------------------------------- casos da revisão (21/12/2026)
+def test_download_cortado_ou_ssl_vira_erro_de_coleta(monkeypatch: pytest.MonkeyPatch) -> None:
+    """IncompleteRead e erro de SSL (COTAHIST grande em rede ruim) saem como ColetaError."""
+    for erro in (http.client.IncompleteRead(b"parcial"), ssl.SSLError("conexão cortada")):
+
+        def falha(*_a: object, erro: Exception = erro, **_k: object) -> bytes:
+            raise erro
+
+        monkeypatch.setattr(b3.urllib.request, "urlopen", falha)
+        with pytest.raises(b3.ColetaError, match="falha ao baixar"):
+            BAIXAR_DE_VERDADE("https://bvmf.bmfbovespa.com.br/x.zip", tentativas=2, pausa=0)
+
+
+def test_troca_com_pasta_presa_tenta_de_novo_e_sem_sucesso_mantem_a_em_uso(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _coletar(tmp_path, BolsaFalsa())
+    renomear = Path.rename
+    presas = {"vezes": 2}
+
+    def presa(self: Path, destino: Path) -> Path:
+        if self.name == "novo" and presas["vezes"] > 0:
+            presas["vezes"] -= 1
+            raise PermissionError(32, "arquivo em uso por outro processo")
+        return renomear(self, destino)
+
+    monkeypatch.setattr(Path, "rename", presa)
+    _coletar(tmp_path, BolsaFalsa(), datetime(2026, 10, 26, 10, 0))  # 2 falhas, depois vai
+    assert coleta_b3.situacao(tmp_path).data == date(2026, 10, 26)
+    presas["vezes"] = 99
+    with pytest.raises(ColetaB3Error, match="seguem as de antes"):
+        _coletar(tmp_path, BolsaFalsa(), datetime(2026, 11, 2, 10, 0))
+    assert coleta_b3.situacao(tmp_path).data == date(2026, 10, 26)  # a em uso, inteira
+    assert (tmp_path / "b3_local" / "anterior").is_dir()
+
+
+def test_voltar_recusa_coleta_anterior_incompleta(tmp_path: Path) -> None:
+    _coletar(tmp_path, BolsaFalsa())
+    _coletar(tmp_path, BolsaFalsa(), datetime(2026, 10, 26, 10, 0))
+    (tmp_path / "b3_local" / "anterior" / "ativos_b3.csv").unlink()
+    with pytest.raises(ColetaB3Error, match="incompleta"):
+        coleta_b3.voltar(tmp_path)
+    assert coleta_b3.situacao(tmp_path).data == date(2026, 10, 26)
+
+
+def test_refazer_guarda_a_cobertura_e_quem_ficou_sem_resposta(tmp_path: Path) -> None:
+    bolsa = BolsaFalsa()
+    bolsa.sem_resposta = "GetListedCashDividends"
+    _coletar(tmp_path, bolsa)
+    antes = coleta_b3.situacao(tmp_path)
+    assert antes.falhas == ("DIRR", "ITSA")
+    coleta_b3.refazer(tmp_path, date(2026, 10, 20))
+    depois = coleta_b3.situacao(tmp_path)
+    assert (depois.falhas, depois.emissores) == (antes.falhas, antes.emissores)
+
+
+def test_refazer_com_resposta_guardada_alterada_falha_alto(tmp_path: Path) -> None:
+    _coletar(tmp_path, BolsaFalsa())
+    [arquivo] = (tmp_path / "b3_local" / "bruto").glob("*/empresas.gz")
+    arquivo.write_bytes(gzip.compress(b"[]"))
+    antes = _tabelas(tmp_path / "b3_local" / "atual")
+    with pytest.raises(ColetaB3Error, match="alterada"):
+        coleta_b3.refazer(tmp_path, date(2026, 10, 20))
+    assert _tabelas(tmp_path / "b3_local" / "atual") == antes
+
+
+def test_voltar_e_refazer_nao_esperam_a_coleta_em_andamento(tmp_path: Path) -> None:
+    _coletar(tmp_path, BolsaFalsa())
+    _coletar(tmp_path, BolsaFalsa(), datetime(2026, 10, 26, 10, 0))
+    with coleta_b3._TRAVA:  # outra coleta rodando (thread da abertura do app)
+        for acao in (lambda: coleta_b3.voltar(tmp_path),
+                     lambda: coleta_b3.refazer(tmp_path, date(2026, 10, 27)),
+                     lambda: _coletar(tmp_path, BolsaFalsa())):  # fmt: skip
+            with pytest.raises(ColetaB3Error, match="em andamento"):
+                acao()
+
+
+def test_leitura_antiga_nao_fica_no_cache_depois_da_troca(tmp_path: Path) -> None:
+    """Uma leitura que termina depois de limpar_caches fica na geração velha, que ninguém pede."""
+    from coir import referencias
+
+    pasta = Path(__file__).parents[2] / "data"
+    geracao = referencias._GERACAO[0]
+    referencias.limpar_caches()
+    velha = referencias._carregar(pasta, geracao)  # a leitura atrasada grava no cache velho
+    assert referencias.carregar(pasta) is not velha
+
+
+def test_semente_guarda_de_onde_veio(tmp_path: Path) -> None:
+    origem = tmp_path / "referencias" / "atual"
+    origem.mkdir(parents=True)
+    shutil.copy2(SINTETICA / "nomes_pregao_b3.csv", origem / "nomes_pregao_b3.csv")
+    (origem / "pacote.json").write_text('{"formato": 3, "data": "2026-11-11"}', encoding="utf-8")
+    coleta_b3.semear(tmp_path)
+    _coletar(tmp_path, BolsaFalsa())
+    assert coleta_b3.situacao(tmp_path).semente == "pacote de 11/11/2026"

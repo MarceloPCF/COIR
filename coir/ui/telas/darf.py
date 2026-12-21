@@ -64,6 +64,8 @@ def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
         "(0190), o vencimento, o pagamento, a multa e os juros de mora por atraso (Lei "
         "9.430/1996 art. 61)."
     ).classes("coir-subtitulo")
+    if frase := estado.situacao_b3():  # de quando são os eventos e proventos da bolsa em uso
+        ui.label(frase).classes("coir-subtitulo text-sm").mark("dados-b3")
     with ui.row().classes("w-full items-start gap-4"):
         lista = ui.column().classes("min-w-[520px] flex-[1.8] gap-2")
         lado = ui.column().classes("min-w-[380px] flex-1 gap-2")

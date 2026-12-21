@@ -91,8 +91,9 @@ def definir_fonte_b3(modo: str, local: Path | None = None) -> bool:
 
 def limpar_caches() -> None:
     """Depois de trocar as tabelas da bolsa (coleta nova, voltar à anterior): relê tudo."""
-    carregar.cache_clear()
-    carregar_fiscais.cache_clear()
+    _GERACAO[0] += 1
+    _carregar.cache_clear()
+    _carregar_fiscais.cache_clear()
     fontes.ultimos_negocios.cache_clear()
 
 
@@ -130,8 +131,29 @@ def _nomes_historicos(pasta: Path) -> dict[str, tuple[tuple[str, str, str], ...]
     return {nome: tuple(periodos) for nome, periodos in saida.items()}
 
 
-@cache
+# Geração das tabelas: limpar_caches a avança. Uma leitura que começou antes da troca das pastas
+# (coleta em segundo plano) e termina depois fica guardada na geração velha, que ninguém pede mais.
+_GERACAO = [0]
+
+
 def carregar(pasta: Path | None = None) -> Referencias:
+    return _carregar(pasta, _GERACAO[0])
+
+
+def carregar_fiscais(pasta: Path | None = None) -> ReferenciasFiscais:
+    """Parâmetros fiscais, tipos de ativo e calendário (feriados e vencimento de opções)."""
+    return _carregar_fiscais(pasta, _GERACAO[0])
+
+
+def conferir_pasta(pasta: Path) -> None:
+    """Lê as tabelas de ``pasta`` sem guardar no cache (pacote ainda em preparo): o erro de
+    formato sai aqui, antes de a pasta entrar em uso."""
+    _carregar.__wrapped__(pasta, -1)
+    _carregar_fiscais.__wrapped__(pasta, -1)
+
+
+@cache
+def _carregar(pasta: Path | None, _geracao: int) -> Referencias:
     base = pasta or pasta_data()
     contratos = tuple(
         ContratoFuturo(
@@ -170,8 +192,7 @@ DIAS_SEMANA = {"segunda": 0, "terca": 1, "quarta": 2, "quinta": 3, "sexta": 4}
 
 
 @cache
-def carregar_fiscais(pasta: Path | None = None) -> ReferenciasFiscais:
-    """Parâmetros fiscais, tipos de ativo e calendário (feriados e vencimento de opções)."""
+def _carregar_fiscais(pasta: Path | None, _geracao: int) -> ReferenciasFiscais:
     base = pasta or pasta_data()
     parametros = ParametrosFiscais(
         parametros=tuple(

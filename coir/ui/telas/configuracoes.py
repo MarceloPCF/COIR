@@ -8,7 +8,7 @@ from nicegui import run, ui
 from coir.config import ARQUIVO_REGISTRO, VERSAO
 from coir.erros import CoirError
 from coir.reports.modelo import Coluna
-from coir.servicos import atualizacao, importacao, manutencao, versao
+from coir.servicos import atualizacao, coleta_b3, importacao, manutencao, versao
 from coir.servicos.estado import Estado
 from coir.ui import clique, ocupado, pasta_variavel, preferencias, tabela
 from coir.ui.abrir import abrir
@@ -48,6 +48,7 @@ def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
         ).props("inline").mark("tema")
 
     _programa(estado)
+    _tabelas_b3(estado, ao_mudar)
     _tabelas(estado, ao_mudar)
     _corretoras(estado)
 
@@ -324,6 +325,82 @@ def _tabelas(estado: Estado, ao_mudar: Callable[[], object]) -> None:
             mostrar()
 
     botao.on_click(verificar)
+    voltar.on_click(desfazer)
+    mostrar()
+
+
+def _tabelas_b3(estado: Estado, ao_mudar: Callable[[], object]) -> None:
+    """Tabelas da B3 coletadas neste computador (ADR 0006): de quando são, coletar agora, voltar à
+    coleta anterior e a coleta ao abrir. Some com a fonte da bolsa desligada (fontes.b3)."""
+    if not estado.fonte_b3:
+        return
+    with _secao(
+        "Tabelas da B3 (coletadas neste computador)",
+        "Ativos, nomes de pregão, eventos e proventos, das páginas públicas da B3. Vão à B3 as "
+        "listas gerais e o código de 4 letras das empresas e dos fundos das suas notas (PETR, "
+        "por exemplo). Nenhum CPF, quantidade ou valor sai do computador. Sem internet, valem as "
+        "da última coleta.",
+    ):
+        em_uso = ui.label("").classes("coir-numero").mark("b3-em-uso")
+        faltas = ui.label("").classes("coir-subtitulo text-sm").mark("b3-sem-resposta")
+        with ui.row().classes("items-center gap-3"):
+            botao = ui.button("Coletar agora", icon="sync").mark("coletar-b3")
+            voltar = ui.button("Voltar à anterior", icon="undo").props("flat").mark("voltar-b3")
+        ui.checkbox(
+            f"Coletar ao abrir o app, se a última coleta tiver mais de {coleta_b3.DIAS_AO_ABRIR} "
+            "dias",
+            value=preferencias.coletar_b3_ao_abrir(),
+            on_change=lambda e: preferencias.escolher_coletar_b3_ao_abrir(bool(e.value)),
+        ).mark("coletar-b3-ao-abrir")
+
+    def mostrar() -> None:
+        s = coleta_b3.situacao(estado.dados)
+        if s.data is None:
+            em_uso.set_text("Nenhuma coleta neste computador ainda")
+        else:
+            em_uso.set_text(f"Em uso: coleta de {_data(s.data)} · {s.emissores} emissor(es)")
+        faltas.set_text(f"Sem resposta na última coleta: {', '.join(s.falhas)} (a próxima "
+                        "tenta de novo)" if s.falhas else "")  # fmt: skip
+        faltas.set_visibility(bool(s.falhas))
+        voltar.set_visibility(s.anterior is not None)
+
+    @clique.unico
+    async def coletar() -> None:
+        pagina = ui.context.client
+        try:
+            with ocupado.processando("Consultando as tabelas públicas da B3"):
+                r = await run.io_bound(estado.coletar_b3, (), ocupado.detalhar)
+                if r is not None and r.mudou:
+                    await run.io_bound(estado.preparar, estado.agora())  # renormaliza as notas
+        except CoirError as erro:
+            with pagina:
+                ui.notify(f"Tabelas da B3 não atualizadas (seguem as de antes): {erro}",
+                          type="negative", multi_line=True)  # fmt: skip
+            return
+        if r is not None and r.mudou:
+            ao_mudar()
+        with pagina:
+            novos = f", {r.eventos_novos} evento(s) novo(s)" if r and r.eventos_novos else ""
+            ui.notify(f"Tabelas da B3 atualizadas{novos}.", type="positive")
+        if not em_uso.is_deleted:
+            mostrar()
+
+    @clique.unico
+    async def desfazer() -> None:
+        try:
+            with ocupado.processando("Voltando às tabelas da B3 da coleta anterior"):
+                await run.io_bound(coleta_b3.voltar, estado.dados)
+                estado.recarregar_referencias()
+                await run.io_bound(estado.preparar, estado.agora())
+        except CoirError as erro:
+            ui.notify(str(erro), type="negative")
+            return
+        ao_mudar()
+        ui.notify("Voltou às tabelas da B3 da coleta anterior.", type="positive")
+        if not em_uso.is_deleted:
+            mostrar()
+
+    botao.on_click(coletar)
     voltar.on_click(desfazer)
     mostrar()
 

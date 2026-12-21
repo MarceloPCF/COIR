@@ -43,11 +43,11 @@ def _fonte_b3_ligada(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyP
     """A fonte da bolsa (chave fontes.b3, estado do processo) lê as tabelas sintéticas, inclusive
     pelo Estado (que pede a pasta local da pasta de dados); o golden lê a coleta real de
     COIR_DADOS. O que um teste desligou volta ligado."""
-    if request.node.get_closest_marker("golden"):
+    if request.node.get_closest_marker("golden"):  # inclusive o Estado de uma cópia do banco
         local = referencias.pasta_b3_local(dados_dir())
     else:
         local = B3_SINTETICA
-        monkeypatch.setattr(referencias, "pasta_b3_local", lambda _dados: B3_SINTETICA)
+    monkeypatch.setattr(referencias, "pasta_b3_local", lambda _dados: local)
     referencias.definir_fonte_b3("local", local)
     yield
     referencias.definir_fonte_b3("local", local)

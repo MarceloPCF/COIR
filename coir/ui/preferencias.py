@@ -4,7 +4,7 @@ from weakref import WeakKeyDictionary
 
 from nicegui import Client, ui
 
-from coir.config import ler_preferencia, salvar_preferencia
+from coir.config import CHAVE_COLETA_AO_ABRIR, coletar_ao_abrir, ler_preferencia, salvar_preferencia
 from coir.erros import ConfiguracaoError
 
 TEMAS = {"sistema": None, "claro": False, "escuro": True}
@@ -44,6 +44,21 @@ def _redesenhar_graficos() -> None:
     for elemento in list(ui.context.client.elements.values()):
         if isinstance(elemento, ui.echart):
             elemento.update()
+
+
+def coletar_b3_ao_abrir() -> bool:
+    """Opção "coletar as tabelas da B3 ao abrir" (ligada por padrão; ADR 0006)."""
+    try:
+        return coletar_ao_abrir()
+    except ConfiguracaoError:
+        return True
+
+
+def escolher_coletar_b3_ao_abrir(sim: bool) -> None:
+    try:
+        salvar_preferencia(CHAVE_COLETA_AO_ABRIR, "sim" if sim else "nao")
+    except ConfiguracaoError as erro:
+        ui.notify(f"A opção vale só nesta janela: {erro}", type="warning")
 
 
 def verificar_tabelas() -> bool:

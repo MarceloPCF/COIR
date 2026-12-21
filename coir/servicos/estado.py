@@ -324,6 +324,9 @@ class Estado:
                 self.coletar_b3()
             except CoirError as erro:  # sem rede, bolsa fora do ar: tenta na próxima abertura
                 log.info("coleta da bolsa ao abrir não terminou: %s", erro)
+            except Exception:  # defeito: ao registro, com a pilha (a thread não avisa ninguém)
+                log.exception("coleta da bolsa ao abrir falhou")
+                raise
 
         tarefa = Thread(target=rodar, name="coleta-b3", daemon=True)
         tarefa.start()
