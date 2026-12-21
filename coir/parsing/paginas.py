@@ -42,6 +42,7 @@ RE_CODIGO_NO_ROTULO = re.compile(
 RE_OPCAO_FLEXIVEL = re.compile(r"^\s*F[A-Z]{2}\s*-\s*(?:Com|Sem)\s+Garantia", re.MULTILINE)
 RE_CNPJ = re.compile(r"\b\d{2}\.\d{3}\.\d{3}/\d{4}-\d{2}\b")
 GRAMATICAS_PADRAO: tuple[Gramatica, ...] = ("xp", "btg", "agora")  # layouts de nota que o COIR lê
+PREFIXO_GENERICO = "CORRETORA "  # nome da corretora sem perfil (``nome_generico``)
 OUTRA = "OUTRA"  # escolha do usuário: a corretora não é nenhuma das que o COIR conhece
 
 
@@ -189,17 +190,18 @@ def nome_generico(textos: Iterable[str]) -> str | None:
     """Nome da corretora sem perfil nestas páginas: pelo código da B3 ou, sem ele, pelo CNPJ. Sem
     um único código nem um único CNPJ, None: corretoras diferentes não podem virar a mesma conta.
 
-    Quando a corretora ganhar perfil, as notas gravadas com este nome continuam com ele: tratar
-    a troca de nome no commit que criar o perfil."""
+    Quando a corretora ganha perfil, as notas gravadas com este nome continuam com ele; a mesma
+    nota lida de novo pelo perfil não entra em dobro: ``coir.servicos.repetidas`` a compara com
+    as gravadas com nome que começa por ``PREFIXO_GENERICO``."""
     chave = chave_corretora(textos)
     return nome_da_chave(chave) if chave is not None else None
 
 
 def nome_da_chave(chave: str) -> str:
     """O nome com que as notas da corretora sem perfil são gravadas: "CORRETORA 308" pelo código
-    da B3, "CORRETORA CNPJ <dígitos>" pelo CNPJ."""
+    da B3, "CORRETORA CNPJ <dígitos>" pelo CNPJ (sempre com ``PREFIXO_GENERICO``)."""
     tipo, _, valor = chave.partition(":")
-    return f"CORRETORA {valor}" if tipo == "codigo" else f"CORRETORA CNPJ {valor}"
+    return f"{PREFIXO_GENERICO}{valor}" if tipo == "codigo" else f"{PREFIXO_GENERICO}CNPJ {valor}"
 
 
 def pagina_generica(texto: str, gramatica: Gramatica, nome: str) -> Pagina:
