@@ -72,6 +72,8 @@ def iniciar(estado: Estado, *, navegador: bool = False, porta: int | None = None
         except CoirError as falha:  # a janela abre e explica (banco mais novo, migração falhou)
             log.exception("o banco não abriu")
             erro = str(falha)
+        else:  # tabelas da bolsa em segundo plano, se a última coleta tem alguns dias (ADR 0006)
+            estado.coletar_b3_ao_abrir()
     nativo = not navegador and tem_webview2()
     if not navegador and not nativo:
         log.warning("WebView2 não encontrado: o COIR abre no navegador padrão")

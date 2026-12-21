@@ -139,11 +139,19 @@ def salvar_preferencia(chave: str, valor: str, ambiente: Mapping[str, str] | Non
 
 
 CHAVE_FONTE_B3 = "fontes.b3"
+# coleta da bolsa ao abrir o app, em segundo plano, quando a última tem mais dias que o limite
+CHAVE_COLETA_AO_ABRIR = "fontes.b3_coletar_ao_abrir"
 
 
 def modo_fonte_b3(ambiente: Mapping[str, str] | None = None) -> str:
-    """Modo da fonte da bolsa (``pacote``, ``local`` ou ``desligada``); sem a chave, ``pacote``."""
-    return ler_preferencia(CHAVE_FONTE_B3, ambiente) or "pacote"
+    """Modo da fonte da bolsa (``local`` ou ``desligada``; ``pacote``, de versão antiga, vale
+    como ``local``); sem a chave, ``local``."""
+    return ler_preferencia(CHAVE_FONTE_B3, ambiente) or "local"
+
+
+def coletar_ao_abrir(ambiente: Mapping[str, str] | None = None) -> bool:
+    """Se o app coleta as tabelas da bolsa ao abrir (padrão: sim; "nao" desliga)."""
+    return ler_preferencia(CHAVE_COLETA_AO_ABRIR, ambiente) != "nao"
 
 
 # ------------------------------------------------------------------- registro de atividades

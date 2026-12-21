@@ -231,9 +231,9 @@ def _programa(estado: Estado) -> None:
 
 def _tabelas(estado: Estado, ao_mudar: Callable[[], object]) -> None:
     with _secao(
-        "Tabelas da B3 e da Receita (ativos, eventos e Selic)",
-        "Ativos, nomes de pregão, eventos corporativos da B3 e Selic, do pacote público do COIR "
-        "(atualizado toda semana na área de downloads do site do COIR). Só baixa dados públicos: "
+        "Pacote público (eventos da CVM, CNPJ e Selic)",
+        "Eventos dos documentos da CVM, CNPJ das companhias e dos fundos, setores e Selic, do "
+        "pacote público do COIR (área de downloads do site do COIR). Só baixa dados públicos: "
         "nada da sua carteira sai do computador. Sem internet, vale o pacote que já está em uso.",
     ):
         em_uso = ui.label("").classes("coir-numero").mark("tabelas-em-uso")
@@ -281,8 +281,7 @@ def _tabelas(estado: Estado, ao_mudar: Callable[[], object]) -> None:
             return
         selic = f" · Selic de {', '.join(mudancas.selic_nova)}" if mudancas.selic_nova else ""
         with novo, ui.row().classes("items-center gap-3"):
-            texto = (f"Novo: {_data(remoto.data)} · {mudancas.ativos_novos} ativo(s) novo(s) · "
-                     f"{mudancas.eventos_novos} evento(s){selic}")  # fmt: skip
+            texto = f"Novo: {_data(remoto.data)} · {mudancas.eventos_novos} evento(s){selic}"
             ui.label(texto).classes("coir-numero")
             ui.button("Aplicar", icon="download_done", on_click=aplicar).props("unelevated").mark(
                 "aplicar-tabelas")  # fmt: skip

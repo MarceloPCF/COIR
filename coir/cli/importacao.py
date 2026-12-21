@@ -202,6 +202,14 @@ def importar(
         "fora) ou perguntar. Sem a opção, pergunta no terminal e, num script, recusa e sai com "
         "código 1. Banco sem titular e notas de um CPF só: cria sem perguntar.",
     ),
+    coletar: bool = typer.Option(
+        True,
+        "--coletar/--sem-coletar",
+        help="Consulta as tabelas públicas da B3 antes de ler (se a última coleta não é de hoje) e "
+        "depois de gravar (emissores novos e nomes de pregão desconhecidos). Vão à B3 só as "
+        "listas gerais e o código de 4 letras dos emissores; sem internet, segue com as tabelas "
+        "em uso.",
+    ),
     nota_repetida: NotaRepetidaOpcao | None = typer.Option(
         None,
         "--nota-repetida",
@@ -218,10 +226,14 @@ def importar(
     notas repetidas em outra conta sem --nota-repetida recusar.
     """
     from coir.gabarito.comparar import carregar_explicacoes
+    from coir.servicos import coleta_b3
     from coir.servicos import lote as servico
 
     dados = dados_dir(exigir=True)
-    caminho, refs, agora = _banco(banco), _refs(), _agora()
+    caminho, agora = _banco(banco), _agora()
+    if coletar:  # antes de ler: tabelas da bolsa do dia (ADR 0006)
+        _coletar_b3(dados, caminho, agora, antes=True)
+    refs = _refs()
     _gravar_corretoras(caminho, corretora or (), agora)
     lote = servico.ler_pasta(caminho, pasta or dados / "_notas-corretagens", refs, agora, titular,
                              senhas=senha or (), reprocessar=reprocessar)  # fmt: skip
@@ -259,12 +271,95 @@ def importar(
               f"assim: coir importar {depois})")  # fmt: skip
     if lote.corretoras:
         _perguntar_corretoras(caminho, lote, agora)
+    # depois de gravar: emissores novos (eventos e proventos deles) e os nomes de pregão dos anos
+    # das notas recusadas por nome desconhecido
+    anos = coleta_b3.anos_sem_nome(rel.rejeitadas)
+    if coletar and (rel.mudou or anos) and _coletar_b3(dados, caminho, agora, anos=anos) and anos:
+        print(f"Nomes de pregão de {', '.join(map(str, anos))} baixados da B3: rode "
+              "'coir importar' de novo para ler as notas recusadas por nome")  # fmt: skip
     if (
         novas
         or (recusados and titular_novo is None and not sys.stdin.isatty())
         or (repetidas_fora and sem_resposta)
     ):
         raise typer.Exit(1)
+
+
+def _coletar_b3(dados: Path, banco: Path, agora: "datetime", anos: Sequence[int] = (),
+                antes: bool = False) -> bool:  # fmt: skip
+    """Uma coleta da bolsa com o progresso no terminal; sem internet ou com resposta ruim, avisa e
+    segue com as tabelas em uso. Devolve se terminou."""
+    from coir import referencias
+    from coir.config import modo_fonte_b3
+    from coir.servicos import coleta_b3
+
+    if not referencias.definir_fonte_b3(modo_fonte_b3(), referencias.pasta_b3_local(dados)):
+        return False  # fonte da bolsa desligada (fontes.b3)
+    if antes and coleta_b3.situacao(dados).data == agora.date():
+        return True  # já coletou hoje
+    try:
+        r = coleta_b3.coletar(dados, banco, agora, anos_nomes=anos,
+                              avisar=lambda texto: print(f"  {texto}", flush=True))  # fmt: skip
+    except coleta_b3.ColetaB3Error as erro:
+        print(f"Tabelas da B3 não atualizadas (seguem as de antes): {erro}")
+        return False
+    faltam = f"; sem resposta: {', '.join(r.falhas)}" if r.falhas else ""
+    print(f"Tabelas da B3 de {r.data:%d/%m/%Y}: {r.emissores} emissor(es), "
+          f"{r.eventos_novos} evento(s) novo(s){faltam}")  # fmt: skip
+    return True
+
+
+tabelas_b3_app = typer.Typer(help="Tabelas públicas da B3 coletadas neste computador.",
+                             no_args_is_help=True)  # fmt: skip
+app.add_typer(tabelas_b3_app, name="tabelas-b3")
+
+
+@tabelas_b3_app.command("coletar")
+def tabelas_b3_coletar(
+    banco: Path | None = OpcaoBanco,
+    ano: list[int] | None = typer.Option(
+        None, help="Baixa também os nomes de pregão deste ano (COTAHIST, arquivo grande)."
+    ),
+) -> None:
+    """Consulta a B3 agora: listas gerais e os emissores das notas de todos os titulares."""
+    if not _coletar_b3(dados_dir(exigir=True), _banco(banco), _agora(), anos=ano or ()):
+        raise typer.Exit(1)
+
+
+@tabelas_b3_app.command("situacao")
+def tabelas_b3_situacao() -> None:
+    """De quando são as tabelas da B3 em uso e quem ficou sem resposta."""
+    from coir.servicos import coleta_b3
+
+    s = coleta_b3.situacao(dados_dir(exigir=True))
+    if s.data is None:
+        print("Nenhuma coleta da B3 neste computador ainda (coir tabelas-b3 coletar).")
+        return
+    print(f"Tabelas da B3 de {s.data:%d/%m/%Y}: {s.emissores} emissor(es) consultado(s)")
+    if s.falhas:
+        print(f"Sem resposta na última coleta: {', '.join(s.falhas)}")
+    if s.anterior is not None:
+        print(f"Coleta anterior guardada: {s.anterior:%d/%m/%Y} (coir tabelas-b3 voltar)")
+    if s.semente:
+        print(f"Histórico inicial: {s.semente}")
+
+
+@tabelas_b3_app.command("voltar")
+def tabelas_b3_voltar() -> None:
+    """Volta às tabelas da B3 da coleta anterior (de novo: desfaz a volta)."""
+    from coir.servicos import coleta_b3
+
+    coleta_b3.voltar(dados_dir(exigir=True))
+    print("Tabelas da B3 da coleta anterior em uso.")
+
+
+@tabelas_b3_app.command("refazer")
+def tabelas_b3_refazer() -> None:
+    """Refaz as tabelas da B3 sem internet, pelas respostas guardadas de todas as coletas."""
+    from coir.servicos import coleta_b3
+
+    r = coleta_b3.refazer(dados_dir(exigir=True), _agora().date())
+    print(f"Tabelas da B3 refeitas até a coleta de {r.data:%d/%m/%Y}.")
 
 
 eventos_app = typer.Typer(help="Eventos corporativos e de custódia.", no_args_is_help=True)

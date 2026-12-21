@@ -28,6 +28,7 @@ from pathlib import Path
 
 from empacotamento import verificar_pacote
 from tools import licencas
+from tools.procedencia import TABELAS_B3
 
 RAIZ = Path(__file__).resolve().parents[1]
 SPEC = RAIZ / "empacotamento" / "coir.spec"
@@ -75,13 +76,20 @@ Linha de comando: coir-cli.exe --help
 Manual, novidades e versões novas: {REPOSITORIO}/releases
 Código-fonte desta versão (licença AGPL-3.0-or-later): {REPOSITORIO}/tree/v{numero}
 
-Privacidade: o COIR roda só no seu computador. Nada da sua carteira é enviado a lugar nenhum;
-as únicas consultas à internet (tabelas públicas da B3 e versão nova do programa) são feitas
-quando você pede, ou ao abrir, se você ligar essa opção em Configurações.
+Privacidade: o COIR roda só no seu computador. Nenhum CPF, quantidade ou valor da sua carteira
+é enviado a lugar nenhum. As consultas à internet são estas:
+- tabelas públicas da B3: ao importar notas, pelo botão em Configurações e ao abrir o programa
+  (desligável em Configurações). A B3 recebe as listas gerais pedidas e o código de 4 letras das
+  empresas e fundos das suas notas (PETR, por exemplo), para buscar eventos e proventos delas;
+- pacote público do COIR (CVM e Selic) e versão nova do programa: quando você pede, ou ao abrir,
+  se você ligar essa opção em Configurações.
 """
 
 
 def montar_zip(pasta: Path, numero: str, saida: Path) -> Path:
+    da_bolsa = sorted(str(a.relative_to(pasta)) for a in pasta.rglob("*") if a.name in TABELAS_B3)
+    if da_bolsa:  # ADR 0006: cada computador coleta as tabelas da bolsa; nenhuma vai no programa
+        raise SystemExit(f"tabela da bolsa no pacote do programa: {', '.join(da_bolsa)}")
     shutil.copy2(RAIZ / "LICENSE", pasta / "LICENSE.txt")
     (pasta / "LEIA-ME.txt").write_text(leia_me(numero), encoding="utf-8")
     (pasta / "AVISOS-DE-TERCEIROS.txt").write_text(licencas.avisos(pasta, numero), encoding="utf-8")

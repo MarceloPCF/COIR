@@ -8,12 +8,15 @@ import io
 import zipfile
 from pathlib import Path
 
+import pytest
+
 from coir import fontes, referencias
+from coir.coleta import gerar
 from coir.domain.fiscal import TipoAtivo
 from coir.fontes import composicao
 from coir.fontes.provedores import cvm as provedor
 from coir.recursos import pasta_data
-from tools.referencias import cvm, gerar
+from tools.referencias import cvm
 
 CABECALHO_FCA = ("CNPJ_Companhia;Data_Referencia;Versao;ID_Documento;Nome_Empresarial;"
                  "Valor_Mobiliario;Sigla_Classe_Acao_Preferencial;Classe_Acao_Preferencial;"
@@ -106,6 +109,7 @@ def _pasta(tmp_path: Path, valores: str, fundos: str) -> Path:
         "ticker,cnpj,razao_social,especie,visto_ate\n" + valores, encoding="utf-8")  # fmt: skip
     (tmp_path / provedor.FUNDOS).write_text(
         "isin,cnpj,nome,tipo,visto_ate\n" + fundos, encoding="utf-8")  # fmt: skip
+    referencias.definir_fonte_b3("local", tmp_path)  # a bolsa do teste na mesma pasta
     return tmp_path
 
 
@@ -148,7 +152,7 @@ def test_bolsa_vale_sobre_a_cvm_e_a_cvm_completa(tmp_path: Path) -> None:
     try:
         assert fontes.emissores(pasta)["OLDC"] == ("11222333000181", "ANTIGA SA", "COMPANHIA")
     finally:
-        referencias.definir_fonte_b3("pacote")
+        referencias.definir_fonte_b3("local", pasta)
 
 
 def test_tipo_pela_cvm_fica_por_baixo_da_bolsa_e_da_curadoria() -> None:
@@ -165,9 +169,13 @@ def test_tipo_pela_cvm_fica_por_baixo_da_bolsa_e_da_curadoria() -> None:
             assert fiscais.tipos.tipo(t) is TipoAtivo(bolsa[t])
 
 
+@pytest.mark.golden
 def test_regra_do_isin_confere_com_todo_o_cadastro_da_bolsa() -> None:
-    """Classe no ISIN -> final do código: nenhuma diferença no cadastro de instrumentos."""
+    """Classe no ISIN -> final do código: nenhuma diferença no cadastro de instrumentos (o da
+    coleta real em COIR_DADOS, ADR 0006)."""
     pasta = pasta_data()
+    if not composicao.b3.instrumentos(pasta):
+        pytest.skip("sem coleta da bolsa em COIR_DADOS")
     pares = [(i.isin, i.ticker) for i in composicao.b3.instrumentos(pasta)
              if composicao.RE_TICKER_PADRAO.match(i.ticker)]  # fmt: skip
     com_regra = [(t, composicao.ticker_pelo_isin(isin)) for isin, t in pares
@@ -206,6 +214,7 @@ def test_tabelas_da_cvm_no_pacote() -> None:
 
 def test_mapeamento_da_bolsa_vence_a_regra(tmp_path: Path) -> None:
     """O ISIN que o cadastro da bolsa já liga a um ticker não vai pela estrutura do código."""
+    referencias.definir_fonte_b3("local", tmp_path)  # a bolsa do teste
     test_isin_do_evento_pela_regra_so_com_ticker_confirmado(tmp_path)
     (tmp_path / "instrumentos_b3.csv").write_text(
         "ticker,isin,categoria,especificacao,emissor,nome,visto_desde,visto_ate\n"

@@ -1,0 +1,86 @@
+# ADR 0006 — Tabelas da bolsa coletadas em cada computador
+
+- Status: proposto (21/12/2026)
+
+## Contexto
+Até a 3.1.8, as tabelas da B3 iam prontas no repositório, no zip do programa e no pacote de
+referências (`referencias-AAAA.MM.DD`). São nove arquivos: cadastro de instrumentos, nomes de
+pregão, tipos de ativo, emissores, eventos e proventos. Um workflow semanal as coletava das páginas
+públicas da bolsa e publicava o pacote.
+
+Os termos de uso da B3 não permitem redistribuir esses dados. Por isso a coleta pública está
+desligada. Sem ela, as tabelas da bolsa param no último pacote e o COIR deixa de ver eventos,
+proventos e ativos novos.
+
+O usuário típico abre o COIR uma vez por mês. A atualização tem de acontecer sem esforço dele,
+tolerar falhas e se corrigir sozinha. Também tem de avisar o que ficou faltando, sem errar o
+imposto.
+
+## Decisão
+- **Nada da bolsa no que o COIR distribui:**
+  - as nove tabelas saem de `data/`, do zip do programa e do pacote público;
+  - `tools/procedencia.py`, `tools/referencias/pacote.py` e `tools/empacotar.py` recusam qualquer
+    uma delas, e um teste confere o repositório;
+  - `instituicoes_b3.csv` fica: é curadoria e só tem "b3" no nome;
+  - o pacote público passa a ter só CVM, Banco Central e curadoria, e o pipeline
+    (`tools/referencias`) e os workflows geram só esses arquivos;
+  - os testes usam uma pasta sintética (`tests/fixtures/b3_local`), com só as linhas que usam.
+- **Cada computador coleta o que usa (`fontes.b3 = "local"`, o padrão):**
+  - o coletor fica no programa (`coir/coleta/`, só biblioteca padrão) e grava em
+    `<pasta de dados>/b3_local/`;
+  - o provedor da bolsa lê só de lá, então as tabelas da bolsa de um pacote antigo são ignoradas;
+  - o valor antigo `"pacote"` vale como `"local"`, e `"desligada"` continua existindo;
+  - o motor não muda; a assinatura do cache das tabelas inclui a pasta local.
+- **O que vai à B3:**
+  - as listas gerais: cadastro de instrumentos, companhias e fundos de cada tipo;
+  - o código de 4 letras dos emissores que aparecem nas notas e nos relatórios da B3 de todos os
+    titulares, inclusive posições encerradas, porque o evento antigo ainda muda o custo do que
+    foi vendido;
+  - o nome de pregão da companhia, para a aba de proventos;
+  - nenhum CPF, conta, quantidade ou valor;
+  - nome de pregão desconhecido numa nota faz baixar o COTAHIST só do ano dela.
+- **Quando coleta:**
+  - ao importar notas (o gatilho principal): antes de ler, se a última coleta não é de hoje; depois
+    de gravar, para os emissores novos e os nomes desconhecidos;
+  - ao abrir o programa, em segundo plano, se a última coleta tem mais de 7 dias. Dá para desligar
+    com `fontes.b3_coletar_ao_abrir`;
+  - pelo botão em Configurações e por `coir tabelas-b3 coletar`.
+- **Cache, validação e correção:**
+  - as respostas brutas ficam em `bruto/<data>/`, compactadas, com o SHA-256 de cada uma;
+  - outra coleta no mesmo dia reaproveita as listas gerais e só consulta quem ainda não respondeu,
+    então a coleta interrompida continua de onde parou;
+  - as tabelas de histórico só crescem;
+  - a tabela nova é montada em `novo/` e conferida. Tabela de histórico que encolhe, tabela
+    derivada que cai mais de 20% ou linha inválida recusam a coleta;
+  - a troca para `atual/` é feita por renomeação de pastas. A anterior fica em `anterior/`
+    ("voltar à anterior"), e uma troca interrompida é recomposta na abertura seguinte;
+  - a coleta registra, por emissor, a data da última resposta; quem não respondeu é consultado de
+    novo na próxima;
+  - depois de 20 falhas seguidas a coleta para (bolsa fora do ar);
+  - `coir tabelas-b3 refazer` remonta as tabelas sem rede, a partir das respostas guardadas;
+  - a correção automática vale só para a coleta: o COIR nunca inventa evento nem ajusta
+    quantidade.
+- **Primeira coleta:** parte das tabelas da bolsa do pacote que o usuário já tinha baixado
+  (`referencias/atual`), quando existe. Elas trazem o histórico que a B3 já não lista.
+- **Sem internet:** o app abre com a última coleta boa, e a falha fica no registro do programa.
+  As telas de DARF e IRPF mostram de quando são os dados da B3 em uso.
+
+## Situação da coleta pública
+O workflow `referencias.yml` continua desligado nas configurações do GitHub. Religá-lo, já só
+para CVM e Banco Central, depende do mantenedor.
+
+## Consequências
+- Quem atualiza para esta versão sem ter baixado um pacote perde o histórico que só a bolsa tinha:
+  - eventos antigos (a B3 lista só o último evento de cada tipo por ISIN);
+  - proventos de antes dos meses que a B3 ainda mostra;
+  - os nomes de pregão antigos, que voltam ano a ano pelo COTAHIST, quando uma nota precisa deles.
+
+  Os eventos dos documentos da CVM continuam no pacote.
+- Cada computador faz algumas centenas de consultas à B3 por coleta, com pausa entre elas, e
+  guarda as respostas brutas, que ocupam espaço com o tempo.
+- Se as tabelas da bolsa mudarem, notas que antes eram lidas podem deixar de ser renormalizadas na
+  abertura. O app abre mesmo assim e mostra o aviso das tabelas.
+- Ficam fora desta decisão:
+  - conciliação obrigatória entre a coleta e a carteira;
+  - importação manual de um arquivo da B3;
+  - mudança no motor.

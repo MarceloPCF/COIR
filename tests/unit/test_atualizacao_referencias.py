@@ -4,34 +4,30 @@ manifesto, o formato for um dos que esta versão lê e as tabelas carregarem; se
 import json
 import shutil
 import zipfile
-from datetime import date
 from pathlib import Path
 
 import pytest
 
 from coir import fontes, referencias
+from coir.coleta.gerar import COLUNAS_EVENTOS, GeracaoError, ler_eventos_pacote
 from coir.erros import AtualizacaoError
 from coir.recursos import pasta_data
 from coir.servicos import atualizacao, versao
 from tools.referencias import pacote
-from tools.referencias.gerar import COLUNAS_EVENTOS, ler_eventos_pacote
 
 URL_ZIP = "https://github.com/MarceloPCF/COIR/releases/download/referencias-2099.01.01/p.zip"
 
 
 def _pacote(tmp: Path, data: str = "2099-01-01", formato: int = referencias.FORMATO,
-            nomes_pregao: str = "") -> bytes:  # fmt: skip
+            eventos: str = "") -> bytes:  # fmt: skip
     pasta = tmp / "pacote-data"
     shutil.copytree(pasta_data(), pasta)
-    if nomes_pregao:  # linhas a mais em nomes_pregao_b3.csv
-        with (pasta / "nomes_pregao_b3.csv").open("a", encoding="utf-8", newline="") as f:
-            f.write(nomes_pregao)
     (pasta / "pacote.json").write_text(json.dumps({"formato": referencias.FORMATO, "data": data}))
-    if not (pasta / "eventos_b3.csv").is_file():
-        cabecalho = ",".join(COLUNAS_EVENTOS) + "\n"
-        (pasta / "eventos_b3.csv").write_text(cabecalho, encoding="utf-8")
-    with (pasta / "eventos_b3.csv").open("a", encoding="utf-8") as f:
-        f.write("ZZZZ,BRZZZZACNOR0,DESDOBRAMENTO,100,2098-12-01,2098-11-01,BRZZZZACNOR0,,,\n")
+    with (pasta / "eventos_cvm.csv").open("a", encoding="utf-8") as f:
+        f.write(
+            "ZZZZ,BRZZZZACNOR0,DESDOBRAMENTO,100,2098-12-01,2098-11-01,BRZZZZACNOR0,,,,"
+            "cvm_ipe,IPE TESTE,,nao\n" + eventos
+        )
     zip_ = pacote.montar(pasta, tmp / "dist")
     if formato != referencias.FORMATO:  # manifesto de outra versão do esquema
         with zipfile.ZipFile(zip_) as z:
@@ -76,7 +72,7 @@ def test_verifica_baixa_confere_e_aplica(tmp_path: Path) -> None:
     assert remoto is not None and remoto.nome == "referencias-2099.01.01"  # rascunho ignorado
     assert atualizacao.mais_novo(dados, remoto)
     mudancas = atualizacao.preparar(dados, remoto, obter)
-    assert mudancas.eventos_novos == 1 and "eventos_b3.csv" in mudancas.arquivos
+    assert mudancas.eventos_novos == 1 and "eventos_cvm.csv" in mudancas.arquivos
     assert referencias.pasta_efetiva(dados) == pasta_data()  # preparado, ainda não em uso
     atualizacao.aplicar(dados)
     s = atualizacao.situacao(dados)
@@ -94,25 +90,33 @@ def test_verifica_baixa_confere_e_aplica(tmp_path: Path) -> None:
 
 def test_tabelas_lidas_seguem_o_pacote_aplicado_e_o_anterior(tmp_path: Path) -> None:
     """O pacote em uso fica sempre em <dados>/referencias/atual: aplicar outro (ou voltar ao
-    anterior) troca o conteúdo no mesmo caminho, e o que foi lido do pacote antigo (último
-    negócio de cada ticker, ativos que saíram, eventos) não pode valer até reabrir o programa."""
+    anterior) troca o conteúdo no mesmo caminho, e o que foi lido do pacote antigo (eventos,
+    emissores) não pode valer até reabrir o programa."""
     dados = tmp_path / "dados"
     dados.mkdir()
     primeiro = _github(_pacote(tmp_path / "1"))
-    novo_ticker = "ZZZZ TESTE ON,ZZZZ3,2098-01-02,2098-12-30,\n"
-    segundo = _github(_pacote(tmp_path / "2", nomes_pregao=novo_ticker))
+    novo = (
+        "ZZZZ,BRZZZZACNOR0,GRUPAMENTO,0.5,2098-12-20,2098-12-02,BRZZZZACNOR0,,,,cvm_ipe,"
+        "IPE 2,,nao\n"
+    )
+    segundo = _github(_pacote(tmp_path / "2", eventos=novo))
     remoto = atualizacao.verificar(primeiro)
     assert remoto is not None
+
+    def grupamentos(pasta: Path) -> list[str]:
+        return [e.data_com for e in fontes.eventos(pasta) if e.emissor == "ZZZZ"
+                and e.tipo == "GRUPAMENTO"]  # fmt: skip
+
     atualizacao.preparar(dados, remoto, primeiro)
     atualizacao.aplicar(dados)
     atual = referencias.pasta_efetiva(dados)
-    assert "ZZZZ3" not in fontes.ultimos_negocios(atual)
+    assert grupamentos(atual) == []
     atualizacao.preparar(dados, remoto, segundo)
     atualizacao.aplicar(dados)
     assert referencias.pasta_efetiva(dados) == atual  # mesmo caminho, outro conteúdo
-    assert fontes.ultimos_negocios(atual)["ZZZZ3"] == date(2098, 12, 30)
+    assert grupamentos(atual) == ["2098-12-20"]
     atualizacao.voltar(dados)
-    assert "ZZZZ3" not in fontes.ultimos_negocios(atual)
+    assert grupamentos(atual) == []
 
 
 def test_hash_errado_nao_altera_nada(tmp_path: Path) -> None:
@@ -190,9 +194,8 @@ def test_segundo_pacote_preparado_e_conferido_de_novo(tmp_path: Path) -> None:
     ruim_pasta = tmp_path / "b"
     _pacote(ruim_pasta)
     pasta = ruim_pasta / "pacote-data"
-    (pasta / "eventos_b3.csv").write_text(
-        ",".join(COLUNAS_EVENTOS) + "\nXXXX,BRXXXX,DESDOBRAMENTO,0,,,,,,\n", encoding="utf-8"
-    )
+    with (pasta / "eventos_cvm.csv").open("a", encoding="utf-8") as f:
+        f.write("XXXX,BRXXXX,DESDOBRAMENTO,0,,,,,,,cvm_ipe,IPE X,,nao\n")
     ruim = _github(pacote.montar(pasta, ruim_pasta / "dist2").read_bytes())
     with pytest.raises(AtualizacaoError, match="linha"):
         atualizacao.preparar(dados, remoto, ruim)
@@ -205,8 +208,16 @@ def test_tabelas_embutidas_integras() -> None:
     # nenhuma descartada por inválida; só saem os pares grupamento + desdobramento que se anulam
     lidos = fontes.eventos(pasta_data())
     sairam = {(r["isin"], r["data_com"]) for r in linhas} - {(r.isin, r.data_com) for r in lidos}
-    assert ("BRBBDCACNOR1", "2009-06-08") in sairam and len(sairam) == 12
     assert len(lidos) == len(linhas) - 2 * len(sairam)
+
+
+def test_pacote_nao_monta_com_tabela_da_bolsa(tmp_path: Path) -> None:
+    """ADR 0006: nenhuma tabela da bolsa vai no pacote público."""
+    pasta = tmp_path / "data"
+    shutil.copytree(pasta_data(), pasta)
+    (pasta / "eventos_b3.csv").write_text(",".join(COLUNAS_EVENTOS) + "\n", encoding="utf-8")
+    with pytest.raises(GeracaoError, match="tabela da bolsa"):
+        pacote.montar(pasta, tmp_path / "dist")
 
 
 def test_arquivo_que_some_durante_a_troca_do_pacote_nao_derruba_a_leitura(

@@ -8,12 +8,12 @@ maior precedência e fica registrado.
 from dataclasses import replace
 from pathlib import Path
 
-from coir import fontes
+from coir import fontes, referencias
+from coir.coleta.gerar import ler_eventos_pacote
 from coir.fontes.composicao import juntar_eventos
 from coir.fontes.modelo import Evento, evento_valido
 from coir.fontes.provedores import b3, cvm
 from coir.recursos import pasta_data
-from tools.referencias.gerar import ler_eventos_pacote
 
 BASE = Evento(emissor="FICT", isin="BRFICTACNOR0", tipo="DESDOBRAMENTO", fator="100",
               data_com="2024-05-02", aprovado_em="2024-04-10", isin_emitido="", preco="",
@@ -44,7 +44,8 @@ def test_composicao_igual_a_tabela_na_mesma_ordem() -> None:
     originais = [Evento.de_linha(r) for r in _linhas_validas(pasta)]
     assert divergencias == []
     assert lista == [e for e in originais if e in set(lista)]
-    assert len(originais) - len(lista) == 24  # 12 pares grupamento + desdobramento
+    fora = [e for e in originais if e not in set(lista)]  # pares grupamento + desdobramento
+    assert len(fora) % 2 == 0 and {e.tipo for e in fora} <= {"GRUPAMENTO", "DESDOBRAMENTO"}
 
 
 def test_mesmo_evento_em_duas_fontes_soma_origem() -> None:
@@ -91,6 +92,7 @@ def test_pares_que_se_anulam_saem_em_qualquer_fonte() -> None:
 
 def test_fonte_ausente_devolve_vazio(tmp_path: Path) -> None:
     """Sem os arquivos de uma fonte (pacote antigo ou fonte desligada), o conceito fica vazio."""
+    referencias.definir_fonte_b3("local", tmp_path)  # nenhuma coleta da bolsa ainda
     assert fontes.eventos(tmp_path) == []
     assert fontes.proventos(tmp_path) == fontes.proventos_historicos(tmp_path) == []
     assert fontes.instrumentos(tmp_path) == fontes.emissores(tmp_path) == {}

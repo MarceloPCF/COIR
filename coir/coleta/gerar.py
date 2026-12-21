@@ -1,9 +1,14 @@
-"""Gerador das tabelas de referência públicas (F7b): respostas brutas das fontes -> CSV de data/.
+"""Leitura e junção das tabelas de referência: respostas brutas das fontes -> CSV.
 
 Puro e determinístico: mesma entrada, mesmos bytes (linhas ordenadas, sem relógio; a data da coleta
-entra como parâmetro). Só a biblioteca padrão (roda no GitHub Actions sem instalar o COIR).
+entra como parâmetro). Só a biblioteca padrão (o pipeline do pacote roda no GitHub Actions sem
+instalar o COIR).
 
-Arquivos gerados (os curados à mão, como ``ativos.csv``, continuam valendo por cima deles):
+As tabelas da bolsa (``*_b3.csv``, menos ``instituicoes_b3.csv``) são geradas no computador do
+usuário (ADR 0006, ``coir.coleta.local``) e nunca entram no pacote; o pacote público traz as da
+CVM, do BCB e da curadoria (``atualizar_pacote`` e os comandos de ``tools/referencias``).
+
+Arquivos (os curados à mão, como ``ativos.csv``, continuam valendo por cima deles):
 - ``instrumentos_b3.csv``: ações, units, BDR, ETF e fundos da B3 com ISIN (histórico: primeira e
   última coleta em que o ticker apareceu; nunca apaga linha);
 - ``ativos_b3.csv``: nome de pregão (nome da companhia + classe) -> ticker, como as notas imprimem;
@@ -14,13 +19,12 @@ Arquivos gerados (os curados à mão, como ``ativos.csv``, continuam valendo por
   e FIP-IE, só pela lista de fundos da B3, viram FUNDO_INFRA; FIP comum e FIDC, também só pela
   lista, viram FIP e FIDC (fora dela ficam sem tipo: sem palpite, o motor isola o ativo);
 - ``opcoes_raiz_b3.csv``: raiz de 4 letras -> ativo-objeto (só raiz com um objeto só);
-- ``eventos_cvm.csv`` e ``eventos_b3.csv``: desdobramentos, grupamentos, bonificações, cisões e
-  subscrições (nunca apaga), cada arquivo com as linhas da sua fonte (``cvm_fre``, ``cvm_ipe``;
-  ``b3``). O evento que as duas trazem aparece nos dois, cada um com a sua origem; o documento
-  (``referencia``), o custo atribuído e ``conferido_cotahist`` (data com fixada pela cotação: a
-  do FRE sempre; a do aviso, quando ele não a informa) ficam do lado da CVM. A junção
-  (``ler_eventos_pacote``) soma as origens; divergência entre fontes não entra e vai para o
-  resumo do PR (``historico.py``);
+- ``eventos_cvm.csv`` (pacote) e ``eventos_b3.csv`` (coleta local): desdobramentos, grupamentos,
+  bonificações, cisões e subscrições (nunca apaga), cada arquivo com as linhas da sua fonte
+  (``cvm_fre``, ``cvm_ipe``; ``b3``). O documento (``referencia``), o custo atribuído e
+  ``conferido_cotahist`` (data com fixada pela cotação: a do FRE sempre; a do aviso, quando ele
+  não a informa) ficam do lado da CVM. Divergência entre fontes não entra e vai para o resumo do
+  PR (``historico.py``);
 - ``selic_mensal.csv``: série 4390 do BCB, só meses encerrados;
 - ``dolar_quinzena.csv``: PTAX de compra do dólar do último dia útil da primeira quinzena do mês
   anterior, por mês de recebimento (rendimento do exterior: RIR/2018 art. 119; IN SRF 208/2002
@@ -43,6 +47,7 @@ import csv
 import io
 import json
 import re
+import sys
 import unicodedata
 from collections import defaultdict
 from collections.abc import Collection, Iterable, Mapping, Sequence
@@ -880,113 +885,30 @@ def juntar_dolar(anteriores: list[dict[str, str]], novos: Mapping[str, tuple[str
     return [{"mes": m, "data": linhas[m][0], "compra": linhas[m][1]} for m in sorted(linhas)]
 
 
-@dataclass(frozen=True)
-class Coleta:
-    """O que as fontes devolveram numa coleta (bruto, para o gerador ser testável sem rede)."""
-
-    data: date
-    instrumentos: bytes
-    empresas: list[Mapping[str, object]]
-    eventos: dict[str, list[Mapping[str, object]]]  # emissor -> resposta
-    selic: list[Mapping[str, str]]
-    sem_resposta: tuple[str, ...] = ()  # emissores que a B3 não respondeu nesta coleta
-    fundos: list[Mapping[str, object]] = field(default_factory=list[Mapping[str, object]])
-    historico: dict[str, list[Mapping[str, object]]] = field(
-        default_factory=dict[str, list[Mapping[str, object]]]
-    )  # emissor -> linhas da aba "Proventos em dinheiro" (todas as páginas)
-    nomes: Sequence[Mapping[str, str]] = ()  # do COTAHIST
-    dolar: Sequence[Mapping[str, object]] = ()  # PTAX de fechamento (vazio em coleta antiga)
-
-    def salvar(self, pasta: Path) -> None:
-        """Respostas brutas em ``pasta`` (para reprocessar sem rede e depurar)."""
-        pasta.mkdir(parents=True, exist_ok=True)
-        (pasta / "instrumentos.csv").write_bytes(self.instrumentos)
-        for nome, valor in (("empresas", self.empresas), ("eventos", self.eventos),
-                            ("selic", self.selic), ("data", self.data.isoformat()),
-                            ("fundos", self.fundos), ("historico", self.historico),
-                            ("sem_resposta", list(self.sem_resposta)),
-                            ("nomes", list(self.nomes)), ("dolar", list(self.dolar))):  # fmt: skip
-            (pasta / f"{nome}.json").write_text(json.dumps(valor, ensure_ascii=False),
-                                                encoding="utf-8")  # fmt: skip
-
-    @classmethod
-    def carregar(cls, pasta: Path) -> Coleta:
-        def ler(nome: str) -> Any:
-            return json.loads((pasta / f"{nome}.json").read_text(encoding="utf-8"))
-
-        fundos = ler("fundos") if (pasta / "fundos.json").is_file() else []  # coleta antiga
-        historico = ler("historico") if (pasta / "historico.json").is_file() else {}
-        nomes = ler("nomes") if (pasta / "nomes.json").is_file() else []
-        dolar = ler("dolar") if (pasta / "dolar.json").is_file() else []
-        return cls(data=date.fromisoformat(ler("data")),
-                   instrumentos=(pasta / "instrumentos.csv").read_bytes(),
-                   empresas=ler("empresas"), eventos=ler("eventos"), selic=ler("selic"),
-                   sem_resposta=tuple(ler("sem_resposta")), fundos=fundos,
-                   historico=historico, nomes=nomes, dolar=dolar)  # fmt: skip
-
-
 RESPOSTA_RUIM = (KeyError, IndexError, TypeError, ValueError, AttributeError, InvalidOperation)
 
 
-def gerar(pasta: Path, coleta: Coleta) -> tuple[dict[str, str], Resumo]:
-    """Novos conteúdos dos arquivos gerados em ``pasta`` (data/) e o resumo das mudanças. Resposta
-    fora do formato (campo faltando, número ou data ilegível) falha alto como GeracaoError."""
+def atualizar_pacote(pasta: Path, data: date, selic: Sequence[Mapping[str, str]],
+                     dolar: Sequence[Mapping[str, object]],
+                     ) -> tuple[dict[str, str], Resumo]:  # fmt: skip
+    """O pacote público em dia: Selic e dólar do BCB e os eventos transcritos dos avisos da CVM
+    (``eventos_cvm_ipe.csv``). Resposta fora do formato falha alto como GeracaoError."""
     try:
-        return _gerar(pasta, coleta)
+        resumo = Resumo()
+        linhas = juntar_eventos(ler_eventos_pacote(pasta), eventos_curados(), resumo,
+                                eventos_excluidos())  # fmt: skip
+        arquivos = {
+            **arquivos_eventos(linhas),
+            "selic_mensal.csv": texto_csv(("mes", "taxa"), juntar_selic(
+                ler_csv(pasta / "selic_mensal.csv"), ler_selic(selic, data), resumo)),
+            "dolar_quinzena.csv": texto_csv(COLUNAS_DOLAR, juntar_dolar(
+                ler_csv(pasta / "dolar_quinzena.csv"), ler_dolar(dolar, data), resumo)),
+            "pacote.json": pacote_json(pasta, data),
+        }  # fmt: skip
     except GeracaoError:
         raise
     except RESPOSTA_RUIM as erro:
         raise GeracaoError(f"resposta de fonte fora do formato: {erro!r}") from erro
-
-
-def _gerar(pasta: Path, coleta: Coleta) -> tuple[dict[str, str], Resumo]:
-    resumo = Resumo(sem_resposta=list(coleta.sem_resposta))
-    atuais, opcoes = ler_instrumentos(coleta.instrumentos)
-    historico = atualizar_instrumentos(ler_csv(pasta / "instrumentos_b3.csv"), atuais,
-                                       coleta.data, resumo)  # fmt: skip
-    nomes = nomes_de_pregao(coleta.empresas)
-    eventos = [e for emissor, resp in sorted(coleta.eventos.items())
-               for e in ler_eventos(emissor, resp)] + eventos_curados()  # fmt: skip
-    excluidos = eventos_excluidos()
-    arquivos = {
-        "instrumentos_b3.csv": texto_csv(COLUNAS_INSTRUMENTOS, historico),
-        "ativos_b3.csv": texto_csv(("nome_pregao", "ticker"), ativos(historico, nomes, resumo)),
-        "opcoes_raiz_b3.csv": texto_csv(("raiz", "ticker"), opcoes_raiz(opcoes, resumo)),
-        **arquivos_eventos(juntar_eventos(ler_eventos_pacote(pasta), eventos, resumo,
-                                          excluidos)),
-        "selic_mensal.csv": texto_csv(("mes", "taxa"), juntar_selic(
-            ler_csv(pasta / "selic_mensal.csv"), ler_selic(coleta.selic, coleta.data), resumo)),
-        "proventos_b3.csv": texto_csv(COLUNAS_PROVENTOS, juntar_proventos(
-            ler_csv(pasta / "proventos_b3.csv"),
-            [p for emissor, resp in sorted(coleta.eventos.items())
-             for p in ler_proventos(emissor, resp)], resumo)),
-        "proventos_historico_b3.csv": texto_csv(COLUNAS_HISTORICO, juntar_historico(
-            ler_csv(pasta / "proventos_historico_b3.csv"),
-            [p for emissor, resp in sorted(coleta.historico.items())
-             for p in ler_historico(emissor, resp)], resumo)),
-        "emissores_b3.csv": texto_csv(COLUNAS_EMISSORES, juntar_emissores(
-            ler_csv(pasta / "emissores_b3.csv"), ler_emissores(coleta.empresas, coleta.fundos,
-                                                               resumo), coleta.data, resumo)),
-    }  # fmt: skip
-    if coleta.dolar:
-        arquivos["dolar_quinzena.csv"] = texto_csv(
-            COLUNAS_DOLAR,
-            juntar_dolar(
-                ler_csv(pasta / "dolar_quinzena.csv"), ler_dolar(coleta.dolar, coleta.data), resumo
-            ),
-        )
-    nomes = juntar_nomes(ler_csv(pasta / "nomes_pregao_b3.csv"),
-                         [*coleta.nomes, *nomes_renda_fixa(coleta.fundos, coleta.data)],
-                         resumo)  # fmt: skip
-    arquivos["nomes_pregao_b3.csv"] = texto_csv(COLUNAS_NOMES, nomes)
-    arquivos["tipos_ativo_b3.csv"] = texto_csv(
-        ("ticker", "tipo", "observacao"),
-        tipos(historico, nomes, ler_csv(pasta / "emissores_b3.csv")))  # fmt: skip
-    if (pasta / "trocas_ticker.csv").is_file():
-        arquivos["trocas_ticker.csv"] = texto_csv(COLUNAS_TROCAS, juntar_trocas(
-            ler_csv(pasta / "trocas_ticker.csv"), resumo.trocas_candidatas, historico,
-            nomes))  # fmt: skip
-    arquivos["pacote.json"] = pacote_json(pasta, coleta.data)
     return arquivos, resumo
 
 
@@ -1075,16 +997,26 @@ def dividir_eventos(linhas: Iterable[Mapping[str, str]]
 
 
 def arquivos_eventos(linhas: Iterable[Mapping[str, str]]) -> dict[str, str]:
-    cvm, b3 = dividir_eventos(linhas)
-    return {EVENTOS_CVM: texto_csv(COLUNAS_EVENTOS_CVM, cvm),
-            EVENTOS_B3: texto_csv(COLUNAS_EVENTOS, b3)}  # fmt: skip
+    """O arquivo de eventos do pacote: só as linhas da CVM (as da bolsa são coletadas em cada
+    computador, ADR 0006)."""
+    cvm, _ = dividir_eventos(linhas)
+    return {EVENTOS_CVM: texto_csv(COLUNAS_EVENTOS_CVM, cvm)}
 
 
-CURADOS = Path(__file__).with_name("eventos_cvm_ipe.csv")
-EXCLUIDOS = Path(__file__).with_name("eventos_excluidos.csv")
-SEM_EVENTO = Path(__file__).with_name("sem_evento.csv")
+def _raiz() -> Path:
+    """Raiz do repositório (ou a pasta de recursos do executável, ``sys._MEIPASS``)."""
+    empacotado: str | None = getattr(sys, "_MEIPASS", None)
+    return Path(empacotado) if empacotado else Path(__file__).resolve().parents[2]
+
+
+# curadoria do pipeline público (só no repositório; no programa, ausentes = vazias)
+_TOOLS = _raiz() / "tools" / "referencias"
+CURADOS = _TOOLS / "eventos_cvm_ipe.csv"
+SEM_EVENTO = _TOOLS / "sem_evento.csv"
 # CNPJ -> código das companhias que saíram da bolsa antes de 2018 (o FCA não traz o código)
-EMISSORES_ANTIGOS = Path(__file__).with_name("emissores_antigos.csv")
+EMISSORES_ANTIGOS = _TOOLS / "emissores_antigos.csv"
+# eventos retirados (com motivo e fonte): valem no pipeline e na coleta local da bolsa
+EXCLUIDOS = _raiz() / "data" / "eventos_excluidos.csv"
 COLUNAS_CHAVE = ("isin", "tipo", "data_com", "isin_emitido", "fator")  # chave do evento no pacote
 
 
@@ -1140,13 +1072,14 @@ def houve_pregao(dia: date, feriados: Iterable[Mapping[str, str]]) -> bool:
 
 
 def gravar(pasta: Path, arquivos: Mapping[str, str]) -> list[str]:
-    """Grava os arquivos que mudaram (devolve os nomes). ``pacote.json`` só muda com o resto."""
+    """Grava os arquivos que mudaram (devolve os nomes). ``pacote.json`` só muda com o resto (as
+    tabelas da coleta local não têm ``pacote.json``)."""
     mudaram = [
         n
         for n, t in arquivos.items()
         if n != "pacote.json"
         and (not (pasta / n).is_file() or (pasta / n).read_text(encoding="utf-8") != t)
     ]
-    for nome in [*mudaram, *(["pacote.json"] if mudaram else [])]:
+    for nome in [*mudaram, *(["pacote.json"] if mudaram and "pacote.json" in arquivos else [])]:
         (pasta / nome).write_text(arquivos[nome], encoding="utf-8", newline="")
     return mudaram

@@ -18,7 +18,7 @@ from rapidfuzz import process
 from coir.domain.fiscal import TipoAjuste
 from coir.domain.nota import NegocioBMF, NegocioBovespa, NotaExtraida, OperacaoExtraida, Segmento
 from coir.domain.referencias import Referencias
-from coir.erros import NomeAmbiguoError, ReferenciaError
+from coir.erros import NomeAmbiguoError, NomeSemCadastroError, ReferenciaError
 from coir.parsing import futuros
 from coir.parsing.numeros import compactar
 from coir.parsing.observacoes import marca_suspeita
@@ -206,7 +206,7 @@ def _ticker_por_nome(
     if achado is None:
         ambiguo = _dois_codigos(n.especificacao, refs, dia)
         if ambiguo is None:
-            raise ReferenciaError(_sem_cadastro(n.especificacao, refs))
+            raise NomeSemCadastroError(_sem_cadastro(n.especificacao, refs))
         nome, codigos = ambiguo
         achado = escolher(nome, codigos) if escolher else None
         if achado not in codigos:

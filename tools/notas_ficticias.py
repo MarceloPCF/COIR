@@ -21,6 +21,7 @@ import yaml
 
 from coir import referencias
 from coir.engine.calendario import dia_de_pregao, vencimento_opcao
+from coir.fontes.provedores import b3
 from coir.recursos import pasta_data
 from tests.apoio import cpf_de_teste
 
@@ -154,11 +155,17 @@ def _cpf(cpf: str, separador: str = "-") -> str:
 
 
 def _nomes_de_pregao() -> dict[str, str]:
-    """Ticker -> nome de pregão (o primeiro da lista pública), para a linha da nota."""
+    """Ticker -> nome de pregão, para a linha da nota: o da tabela da bolsa coletada neste
+    computador (ADR 0006) e, por baixo, o da tabela manual do pacote."""
     nomes: dict[str, str] = {}
-    with (pasta_data() / "ativos_b3.csv").open(encoding="utf-8") as arquivo:
-        for linha in csv.DictReader(arquivo):
-            nomes.setdefault(linha["ticker"], linha["nome_pregao"])
+    local = b3.pasta()
+    for caminho in ([local / b3.ATIVOS] if local is not None else []) + [
+            pasta_data() / "ativos.csv"]:  # fmt: skip
+        if not caminho.is_file():
+            continue
+        with caminho.open(encoding="utf-8") as arquivo:
+            for linha in csv.DictReader(arquivo):
+                nomes.setdefault(linha["ticker"], linha["nome_pregao"])
     return nomes
 
 

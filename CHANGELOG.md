@@ -10,6 +10,10 @@ O formato deste arquivo segue o [Keep a Changelog](https://keepachangelog.com/pt
 
 ## [Não publicado]
 
+### Alterado
+- **Tabelas da B3 coletadas no seu computador**: o cadastro de ativos, os nomes de pregão, os tipos de ativo, os emissores, os eventos e os proventos da B3 deixam de vir no programa e no pacote público. O próprio COIR consulta as páginas públicas da B3 e grava as tabelas na sua pasta de dados (`b3_local`). A consulta acontece ao importar notas, ao abrir o programa quando a última coleta tem alguns dias (dá para desligar em Configurações) e pelo botão em Configurações. Vão à B3 as listas gerais e o código de 4 letras das empresas e dos fundos das suas notas e relatórios, de todos os titulares, inclusive posições já encerradas. Nenhum CPF, quantidade ou valor sai do computador. Se a nota traz um nome de pregão que o COIR não conhece, ele baixa o arquivo de cotações só do ano dessa nota. A tabela nova só entra depois de conferida e de uma vez: falha no meio, sem internet ou resposta fora do formato deixa a anterior em uso, e **Voltar à anterior** desfaz a última coleta. Uma coleta interrompida continua de onde parou. Na primeira vez, o COIR aproveita as tabelas de um pacote já baixado.
+- **Pacote público**: agora só traz os eventos dos documentos da CVM, os cadastros da CVM, a Selic e o dólar do Banco Central e a curadoria do COIR. As tabelas da B3 de um pacote baixado antes são ignoradas.
+
 ### Atualizado
 - **Tabelas de referência (FIIs e eventos de outubro a dezembro de 2026)**: trocas de código APXM11 → VIML11 e VCRR11 → STAY11; incorporações de LVBI11 (HGLG11) e EMAE3/EMAE4 (SBSP3) no aviso de ativo que parou de negociar; tipo de STAY11, TUDO11 e BDEV11; Selic de novembro de 2026.
 

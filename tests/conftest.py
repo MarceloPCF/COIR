@@ -30,11 +30,39 @@ def _registro_desligado() -> Iterator[None]:
     auditoria.desligar()
 
 
+# tabelas da bolsa sintéticas, escritas à mão para os testes (as reais são coletadas no computador
+# de cada usuário e nunca entram no repositório, ADR 0006)
+B3_SINTETICA = Path(__file__).parent / "fixtures" / "b3_local"
+# já na importação: módulos de teste carregam as tabelas no nível do módulo (REFS = carregar())
+referencias.definir_fonte_b3("local", B3_SINTETICA)
+
+
 @pytest.fixture(autouse=True)
-def _fonte_b3_ligada() -> Iterator[None]:
-    """A fonte da bolsa (chave fontes.b3, estado do processo) que um teste desligou volta ligada."""
+def _fonte_b3_ligada(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch,
+                     ) -> Iterator[None]:  # fmt: skip
+    """A fonte da bolsa (chave fontes.b3, estado do processo) lê as tabelas sintéticas, inclusive
+    pelo Estado (que pede a pasta local da pasta de dados); o golden lê a coleta real de
+    COIR_DADOS. O que um teste desligou volta ligado."""
+    if request.node.get_closest_marker("golden"):
+        local = referencias.pasta_b3_local(dados_dir())
+    else:
+        local = B3_SINTETICA
+        monkeypatch.setattr(referencias, "pasta_b3_local", lambda _dados: B3_SINTETICA)
+    referencias.definir_fonte_b3("local", local)
     yield
-    referencias.definir_fonte_b3("pacote")
+    referencias.definir_fonte_b3("local", local)
+
+
+@pytest.fixture(autouse=True)
+def _sem_rede_da_bolsa(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Nenhum teste consulta a B3 de verdade: o Estado e quem usar o padrão recebem uma consulta
+    que falha (o teste que precisa de resposta passa um ``obter`` simulado)."""
+    from coir.coleta import b3
+
+    def sem_rede(url: str, *_args: object, **_kw: object) -> bytes:
+        raise b3.ColetaError(f"consulta à bolsa nos testes: {url[:60]}")
+
+    monkeypatch.setattr(b3, "baixar", sem_rede)
 
 
 def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:

@@ -1,7 +1,8 @@
 name: Referências públicas (coleta semanal)
 
-# Coleta as fontes públicas (Cadastro de Instrumentos e eventos das companhias da B3, Selic do
-# BCB), regrava as tabelas geradas de data/ e, se algo mudou, abre um PR contra a main com o resumo.
+# Coleta os dados abertos da CVM (eventos transcritos dos avisos) e do BCB (Selic e PTAX),
+# regrava as tabelas geradas de data/ e, se algo mudou, abre um PR contra a main com o resumo.
+# Nenhuma tabela da B3: cada computador coleta as suas (ADR 0006).
 # O mantenedor revisa; o merge publica o pacote (publicar-referencias.yml).
 # Pré-requisito: Settings > Actions > General > "Allow GitHub Actions to create and approve pull
 # requests".

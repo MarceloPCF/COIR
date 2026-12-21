@@ -14,6 +14,7 @@ from collections import defaultdict
 from pathlib import Path
 
 from coir.domain.cpf import cnpj_valido
+from coir.erros import ConfiguracaoError
 from coir.fontes.leitura import opcionais
 from coir.fontes.modelo import (
     CVM_FCA,
@@ -44,6 +45,16 @@ def eventos(pasta: Path) -> list[Evento]:
     return [Evento.de_linha(r) for r in linhas
             if partes_da_origem(r.get("origem", "")) & ORIGENS_CVM
             and evento_valido(r)]  # fmt: skip
+
+
+def validar(pasta: Path) -> None:
+    """Pacote novo: a linha de evento que a leitura pularia calada (ISIN, data ou fator ruim, ou
+    origem que não é da CVM) falha aqui, antes de o pacote entrar em uso."""
+    ruins = [r for r in opcionais(pasta / EVENTOS)
+             if not evento_valido(r)
+             or not partes_da_origem(r.get("origem", "")) <= ORIGENS_CVM]  # fmt: skip
+    if ruins:
+        raise ConfiguracaoError(f"{EVENTOS}: {len(ruins)} linha(s) inválida(s)")
 
 
 def _emissores_por_codigo(pasta: Path) -> dict[str, list[Emissor]]:

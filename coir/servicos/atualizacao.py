@@ -84,8 +84,7 @@ class Situacao:
 class Mudancas:
     """O que um pacote muda em relação ao que está em uso (resumo antes de aplicar)."""
 
-    ativos_novos: int
-    eventos_novos: int
+    eventos_novos: int  # dos documentos da CVM (os da bolsa vêm da coleta local)
     selic_nova: tuple[str, ...]
     arquivos: tuple[str, ...]
 
@@ -181,7 +180,7 @@ def _linhas(pasta: Path, nome: str) -> set[tuple[str, ...]]:
         return {tuple(r) for r in list(csv.reader(f))[1:]}
 
 
-EVENTOS_CVM, EVENTOS_B3 = "eventos_cvm.csv", "eventos_b3.csv"  # o mesmo evento pode estar nos dois
+EVENTOS_CVM = "eventos_cvm.csv"
 
 
 def _chave_evento(r: tuple[str, ...]) -> tuple[str, ...]:
@@ -190,26 +189,20 @@ def _chave_evento(r: tuple[str, ...]) -> tuple[str, ...]:
 
 
 def _mudancas(atual: Path, nova: Path) -> Mudancas:
-    """O resumo antes de aplicar. Com a fonte da bolsa desligada (``fontes.b3``), os arquivos
-    dela não entram no resumo nem são abertos para contar."""
-    ligada = b3.ligada()
+    """O resumo antes de aplicar. As tabelas da bolsa não vêm no pacote (são coletadas neste
+    computador, ADR 0006): as de pacote antigo não entram no resumo nem são abertas."""
 
     def novas(nome: str) -> set[tuple[str, ...]]:
         return _linhas(nova, nome) - _linhas(atual, nome)
 
-    ativos: set[str] = set()
-    if ligada:
-        ativos = {r[0] for r in novas("instrumentos_b3.csv")} - {
-            r[0] for r in _linhas(atual, "instrumentos_b3.csv")}  # fmt: skip
     arquivos = tuple(sorted(
         p.name for p in nova.iterdir()
-        if (ligada or not p.name.endswith("_b3.csv"))
+        if p.name not in b3.ARQUIVOS
         and (not (atual / p.name).is_file() or (atual / p.name).read_bytes() != p.read_bytes())
     ))  # fmt: skip
-    nomes = (EVENTOS_CVM, EVENTOS_B3) if ligada else (EVENTOS_CVM,)
-    eventos = {_chave_evento(r) for nome in nomes for r in novas(nome)} - {
-        _chave_evento(r) for nome in nomes for r in _linhas(atual, nome)}  # fmt: skip
-    return Mudancas(ativos_novos=len(ativos), eventos_novos=len(eventos),
+    eventos = {_chave_evento(r) for r in novas(EVENTOS_CVM)} - {
+        _chave_evento(r) for r in _linhas(atual, EVENTOS_CVM)}  # fmt: skip
+    return Mudancas(eventos_novos=len(eventos),
                     selic_nova=tuple(sorted(r[0] for r in novas("selic_mensal.csv"))),
                     arquivos=arquivos)  # fmt: skip
 

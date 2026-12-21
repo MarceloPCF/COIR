@@ -40,7 +40,9 @@ FORMATO = 3  # esquema de data/ desta versão (igual ao de tools/referencias/ger
 FORMATOS_ACEITOS = frozenset(
     {2, 3}
 )  # o 2 tem os eventos juntos e saidas_b3.csv; os provedores leem
-MODOS_B3 = ("pacote", "local", "desligada")  # chave fontes.b3 da configuração
+# chave fontes.b3 da configuração; "pacote" (versões até a 3.1.8) vale como "local" (ADR 0006)
+MODOS_B3 = ("local", "desligada", "pacote")
+PASTA_B3_LOCAL = Path("b3_local") / "atual"  # dentro da pasta de dados
 PACOTE = "pacote.json"
 PASTA_BAIXADA = Path("referencias") / "atual"
 
@@ -67,19 +69,31 @@ def pasta_efetiva(dados: Path | None) -> Path:
     return embutida
 
 
-def definir_fonte_b3(modo: str) -> bool:
+def pasta_b3_local(dados: Path) -> Path:
+    """Onde ficam as tabelas da bolsa coletadas neste computador (``coir.servicos.coleta_b3``)."""
+    return dados / PASTA_B3_LOCAL
+
+
+def definir_fonte_b3(modo: str, local: Path | None = None) -> bool:
     """Liga ou desliga a fonte da bolsa (chave ``fontes.b3``) e limpa os caches das tabelas;
-    devolve se ela ficou ligada. ``pacote`` (padrão) lê os arquivos da bolsa do pacote em uso;
-    ``desligada`` não abre nenhum. ``local`` é reservado: por ora vale como desligada."""
+    devolve se ela ficou ligada. ``local`` (padrão) lê as tabelas coletadas neste computador, na
+    pasta ``local`` (``pasta_b3_local``; sem pasta, a fonte fica desligada); ``desligada`` não
+    abre nenhuma. ``pacote``, das versões em que as tabelas vinham no pacote, vale como ``local``:
+    arquivo da bolsa em pacote antigo nunca é lido."""
     if modo not in MODOS_B3:
-        raise ConfiguracaoError(f"fontes.b3: {modo!r} inválido (use {', '.join(MODOS_B3)})")
-    ligada = modo == "pacote"
-    if ligada != b3.ligada():
-        b3.ligar(ligada)
-        carregar.cache_clear()
-        carregar_fiscais.cache_clear()
-        fontes.ultimos_negocios.cache_clear()
-    return ligada
+        raise ConfiguracaoError(f"fontes.b3: {modo!r} inválido (use local ou desligada)")
+    pasta = None if modo == "desligada" else local
+    if pasta != b3.pasta():
+        b3.ligar(pasta)
+        limpar_caches()
+    return pasta is not None
+
+
+def limpar_caches() -> None:
+    """Depois de trocar as tabelas da bolsa (coleta nova, voltar à anterior): relê tudo."""
+    carregar.cache_clear()
+    carregar_fiscais.cache_clear()
+    fontes.ultimos_negocios.cache_clear()
 
 
 @cache

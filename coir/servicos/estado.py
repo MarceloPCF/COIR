@@ -7,17 +7,19 @@ DARF, ou a CLI gravando por fora com o app aberto).
 
 import logging
 import os
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from datetime import date, datetime
 from pathlib import Path
-from threading import Lock
+from threading import Lock, Thread
 from typing import TypeVar
 
 from sqlalchemy import func, select
 
 from coir import referencias
+from coir.coleta import b3 as consultas_b3
 from coir.config import (
+    coletar_ao_abrir,
     dados_dir,
     dados_escolhida,
     dentro_do_repositorio,
@@ -43,6 +45,7 @@ from coir.reports.irpf import fichas
 from coir.servicos import (
     atualizacao,
     carteira,
+    coleta_b3,
     conciliacao,
     darf,
     declaracao,
@@ -140,6 +143,7 @@ class Estado:
         self.extrator: Extrator | None = None  # None: lê os PDFs (textos nos testes)
         self.senhas_informadas: list[str] = []  # senhas de PDF desta execução (nunca gravadas)
         self.baixar: atualizacao.Baixar = atualizacao.baixar  # GitHub (falso nos testes)
+        self.baixar_b3: consultas_b3.Baixar = consultas_b3.baixar  # bolsa (falso nos testes)
         self.remoto: atualizacao.PacoteRemoto | None = None  # última verificação do pacote
         self.verificado = False
         self.versao_nova: VersaoRemota | None = None  # última verificação do programa
@@ -252,13 +256,14 @@ class Estado:
 
     def _aplicar_fonte_b3(self) -> bool:
         """Liga ou desliga a fonte da bolsa pela configuração (``fontes.b3``); valor inválido
-        fica no padrão (``pacote``), com aviso."""
+        fica no padrão (``local``), com aviso."""
+        local = referencias.pasta_b3_local(self.dados)
         try:
-            return referencias.definir_fonte_b3(modo_fonte_b3())
+            return referencias.definir_fonte_b3(modo_fonte_b3(), local)
         except ConfiguracaoError as erro:
-            self.aviso_fonte_b3 = f"{erro}; vale o padrão (pacote)"
+            self.aviso_fonte_b3 = f"{erro}; vale o padrão (local)"
             log.warning("%s", self.aviso_fonte_b3)
-            return referencias.definir_fonte_b3("pacote")
+            return referencias.definir_fonte_b3("local", local)
 
     def sem_fonte_b3(self, tela: str) -> str | None:
         """O aviso do que a tela perde com a fonte da bolsa desligada (None com ela ligada)."""
@@ -282,6 +287,8 @@ class Estado:
         """Cria ou migra o banco (com backup antes de migrar um banco existente) e aplica as
         tabelas de data/ que mudaram depois da importação (ex.: troca de ticker nova)."""
         self.banco.parent.mkdir(parents=True, exist_ok=True)
+        if coleta_b3.recuperar(self.dados):  # o programa fechou no meio da troca das pastas
+            self.recarregar_referencias()
         self.migracao = migrar(self.banco, agora) or self.migracao
         self.aviso_tabelas = None
         try:
@@ -290,6 +297,49 @@ class Estado:
             log.warning("tabelas de data/ não aplicadas ao banco: %s", erro)
             self.aviso_tabelas = f"As tabelas de referência não foram aplicadas ao banco: {erro}"
         self.invalidar()
+
+    # ------------------------------------------------------------- coleta da bolsa (ADR 0006)
+    def coletar_b3(
+        self, anos_nomes: Iterable[int] = (), avisar: Callable[[str], None] | None = None
+    ) -> coleta_b3.Resultado | None:
+        """Coleta as tabelas da bolsa dos emissores do banco (None com a fonte desligada) e relê as
+        tabelas se mudaram. Sem internet ou resposta ruim: ColetaB3Error, e nada muda."""
+        if not self.fonte_b3:
+            return None
+        resultado = coleta_b3.coletar(self.dados, self.banco, self.agora(), obter=self.baixar_b3,
+                                      anos_nomes=anos_nomes, avisar=avisar)  # fmt: skip
+        if resultado.mudou:
+            self.recarregar_referencias()
+        return resultado
+
+    def coletar_b3_ao_abrir(self) -> Thread | None:
+        """Ao abrir, em segundo plano: coleta se a última tem mais de alguns dias (desligável em
+        ``fontes.b3_coletar_ao_abrir``). Sem internet, o app segue com a última coleta boa."""
+        if not (self.fonte_b3 and coletar_ao_abrir()
+                and coleta_b3.precisa_coletar(self.dados, self.agora().date())):  # fmt: skip
+            return None
+
+        def rodar() -> None:
+            try:
+                self.coletar_b3()
+            except CoirError as erro:  # sem rede, bolsa fora do ar: tenta na próxima abertura
+                log.info("coleta da bolsa ao abrir não terminou: %s", erro)
+
+        tarefa = Thread(target=rodar, name="coleta-b3", daemon=True)
+        tarefa.start()
+        return tarefa
+
+    def situacao_b3(self) -> str | None:
+        """A frase das telas de DARF e IRPF: de quando são os dados da bolsa em uso (None com a
+        fonte desligada)."""
+        if not self.fonte_b3:
+            return None
+        s = coleta_b3.situacao(self.dados)
+        if s.data is None:
+            return ("Dados da B3 ainda não coletados neste computador: eventos e proventos da "
+                    "bolsa podem faltar (Configurações > Tabelas da B3)")  # fmt: skip
+        faltam = f"; {len(s.falhas)} sem resposta" if s.falhas else ""
+        return f"Dados da B3 de {s.data:%d/%m/%Y}{faltam}"
 
     def _marca(self) -> tuple[int, ...]:
         """Muda sempre que o SQLite grava (arquivo principal ou o journal WAL)."""

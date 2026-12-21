@@ -1,0 +1,320 @@
+"""Coleta das tabelas da bolsa neste computador (ADR 0006), com a B3 simulada: nenhuma rede.
+
+A bolsa falsa responde com as amostras reais (recortadas) de ``tests/fixtures/referencias`` e
+guarda cada URL pedida, para conferir que só os emissores do usuário são consultados."""
+
+import base64
+import io
+import json
+import shutil
+import zipfile
+from datetime import date, datetime
+from pathlib import Path
+
+import pytest
+
+from coir.coleta import b3
+from coir.erros import NomeSemCadastroError, ReferenciaError
+from coir.parsing.extrair import Rejeitada
+from coir.servicos import coleta_b3
+from coir.servicos.coleta_b3 import ColetaB3Error
+
+FIXTURES = Path(__file__).parents[1] / "fixtures" / "referencias"
+SINTETICA = Path(__file__).parents[1] / "fixtures" / "b3_local"
+DIA = datetime(2026, 10, 19, 10, 0)
+USUARIO = {"DIRR3", "ITSA4", "HGLG11"}  # o que as notas do usuário teriam
+HOSTS = ("https://arquivos.b3.com.br/", "https://sistemaswebb3-listados.b3.com.br/",
+         "https://bvmf.bmfbovespa.com.br/")  # fmt: skip
+
+
+def _ler(nome: str) -> object:
+    return json.loads((FIXTURES / nome).read_text(encoding="utf-8"))
+
+
+def _consulta(url: str) -> dict[str, object]:
+    return json.loads(base64.b64decode(url.rsplit("/", 1)[1]))
+
+
+def _pagina(linhas: object) -> bytes:
+    return json.dumps({"page": {"totalPages": 1}, "results": linhas}).encode()
+
+
+def _cotahist(*linhas: tuple[str, str, str, str]) -> bytes:
+    """Zip de COTAHIST com negócios à vista: (dia AAAAMMDD, ticker, nome, especificação)."""
+    texto = b"".join(
+        (b"01" + d.encode() + b"02" + t.ljust(12).encode() + b"010" + n.ljust(12).encode()
+         + e.ljust(10).encode()).ljust(245) + b"\n"
+        for d, t, n, e in linhas
+    )  # fmt: skip
+    saida = io.BytesIO()
+    with zipfile.ZipFile(saida, "w") as z:
+        z.writestr("COTAHIST_A2019.TXT", texto)
+    return saida.getvalue()
+
+
+class BolsaFalsa:
+    def __init__(self) -> None:
+        self.pedidos: list[str] = []
+        self.instrumentos = (FIXTURES / "instrumentos-2026-10-16.csv").read_bytes()
+        self.empresas: object = _ler("empresas.json")
+        self.fundos = [f for f in _ler("fundos.json") if isinstance(f, dict)]  # type: ignore[union-attr]
+        self.parar_em = ""  # trecho de URL que derruba a coleta (programa fechado no meio)
+        self.sem_resposta = ""  # trecho de URL que a bolsa não responde
+
+    def __call__(self, url: str) -> bytes:
+        self.pedidos.append(url)
+        if self.parar_em and self.parar_em in url:
+            raise KeyboardInterrupt
+        if self.sem_resposta and self.sem_resposta in url:
+            raise b3.ColetaError("HTTP Error 503")
+        if "requestname" in url:
+            return b'{"token": "t"}'
+        if "?token=" in url:
+            return self.instrumentos
+        if "GetInitialCompanies" in url:
+            return json.dumps(self.empresas).encode()
+        if "GetListFunds" in url:
+            tipo = _consulta(url)["typeFund"]
+            lista = [{"id": n, "acronym": f["acronym"], "fundName": f["fundName"],
+                      "typeName": f["typeName"]}
+                     for n, f in enumerate(self.fundos) if f["typeName"] == tipo]  # fmt: skip
+            return _pagina(lista)
+        if "GetDetailFund" in url:
+            sigla = _consulta(url)["idCEM"]
+            f = next(f for f in self.fundos if f["acronym"] == sigla)
+            return json.dumps({"cnpj": f["cnpj"], "tradingName": f"{sigla} CI",
+                               "tradingCode": f"{sigla}11"}).encode()  # fmt: skip
+        if "GetListedSupplementCompany" in url:
+            emissor = _consulta(url)["issuingCompany"]
+            arquivo = FIXTURES / f"empresa-{emissor}.json"
+            return arquivo.read_bytes() if arquivo.is_file() else b"[]"
+        if "GetListedCashDividends" in url:
+            nome = _consulta(url)["tradingName"]
+            return _pagina(_ler("historico-ITSA.json") if nome == "ITAUSA" else [])
+        if "COTAHIST" in url:
+            return _cotahist(("20190315", "VELH3", "VELHA SA", "ON"),
+                             ("20190318", "VELH3", "VELHA SA", "ON"))  # fmt: skip
+        raise AssertionError(f"URL inesperada: {url}")
+
+    def emissores_consultados(self) -> set[str]:
+        return {str(_consulta(u)["issuingCompany"]) for u in self.pedidos
+                if "GetListedSupplementCompany" in u}  # fmt: skip
+
+
+def _coletar(dados: Path, bolsa: BolsaFalsa, agora: datetime = DIA,
+             **kw: object) -> coleta_b3.Resultado:  # fmt: skip
+    return coleta_b3.coletar(dados, dados / "coir.db", agora, obter=bolsa, extras=USUARIO,
+                             pausa=0, esperar=lambda _s: None, **kw)  # type: ignore[arg-type]  # fmt: skip
+
+
+def _tabelas(pasta: Path) -> dict[str, bytes]:
+    return {p.name: p.read_bytes() for p in sorted(pasta.iterdir()) if p.is_file()}
+
+
+def test_coleta_grava_as_tabelas_e_consulta_so_os_emissores_do_usuario(tmp_path: Path) -> None:
+    bolsa = BolsaFalsa()
+    r = _coletar(tmp_path, bolsa)
+    atual = tmp_path / "b3_local" / "atual"
+    assert {p.name for p in atual.iterdir()} == {*coleta_b3.ARQUIVOS, coleta_b3.ESTADO}
+    assert r.data == DIA.date() and r.falhas == [] and r.mudou
+    # só as companhias e os fundos das notas; as outras da lista geral (MGLU, TAEE...) não
+    assert bolsa.emissores_consultados() == {"DIRR", "ITSA"}
+    detalhes = {str(_consulta(u)["idCEM"]) for u in bolsa.pedidos if "GetDetailFund" in u}
+    assert detalhes == {"HGLG"}
+    # só os endereços da bolsa, e nada de CPF, conta ou quantidade nas consultas
+    assert all(u.startswith(HOSTS) for u in bolsa.pedidos)
+    chaves = {k for u in bolsa.pedidos if "listados" in u for k in _consulta(u)}
+    assert chaves <= {"language", "pageNumber", "pageSize", "typeFund", "issuingCompany",
+                      "tradingName", "idFNET", "idCEM"}  # fmt: skip
+    eventos = (atual / "eventos_b3.csv").read_text(encoding="utf-8")
+    assert "DIRR,BRDIRRACNOR0,DESDOBRAMENTO,200,2025-08-08" in eventos
+    assert "ITSA,PN,JRS CAP PROPRIO" in (atual / "proventos_historico_b3.csv").read_text("utf-8")
+    s = coleta_b3.situacao(tmp_path)
+    assert (s.data, s.falhas, s.anterior) == (DIA.date(), (), None)
+    # as respostas ficam guardadas com o SHA-256 de cada uma
+    indice = json.loads((tmp_path / "b3_local" / "bruto" / "2026-10-19" / "indice.json")
+                        .read_text(encoding="utf-8"))  # fmt: skip
+    assert {"instrumentos", "empresas", "fundos", "eventos/DIRR", "historico/ITSA",
+            "fundos/HGLG"} <= set(indice)  # fmt: skip
+
+
+def test_falha_no_meio_nao_muda_as_tabelas_em_uso(tmp_path: Path) -> None:
+    _coletar(tmp_path, BolsaFalsa())
+    atual = tmp_path / "b3_local" / "atual"
+    antes = _tabelas(atual)
+    ruim = BolsaFalsa()
+    ruim.instrumentos = b"Status do Arquivo: Final\nTckrSymb;ISIN\nPETR4;BR\n"  # formato mudou
+    with pytest.raises(ColetaB3Error, match="sem as colunas"):
+        _coletar(tmp_path, ruim, datetime(2026, 10, 26, 10, 0))
+    assert _tabelas(atual) == antes
+    assert not (tmp_path / "b3_local" / "novo").exists()
+    assert coleta_b3.situacao(tmp_path).data == DIA.date()
+
+
+def test_resposta_fora_do_formato_e_recusada_sem_criar_tabela(tmp_path: Path) -> None:
+    bolsa = BolsaFalsa()
+    bolsa.empresas = {"pagina": 1}  # sem "page" e "results"
+    with pytest.raises(ColetaB3Error, match="fora do formato"):
+        _coletar(tmp_path, bolsa)
+    assert not (tmp_path / "b3_local" / "atual").exists()
+
+
+def test_tabela_de_historico_que_encolhe_e_recusada(tmp_path: Path) -> None:
+    _coletar(tmp_path, BolsaFalsa())
+    atual = tmp_path / "b3_local" / "atual"
+    antes = (atual / "eventos_b3.csv").read_text(encoding="utf-8")
+    novos = {n: (atual / n).read_text(encoding="utf-8") for n in coleta_b3.ARQUIVOS}
+    novos["eventos_b3.csv"] = antes.splitlines(keepends=True)[0]  # só o cabeçalho
+    anteriores = {n: (atual / n).read_text(encoding="utf-8") for n in coleta_b3.ARQUIVOS}
+    from coir.coleta.local import recusas
+
+    assert any("eventos_b3.csv" in m for m in recusas(anteriores, novos))
+
+
+def test_coleta_repetida_nao_duplica_e_no_mesmo_dia_nao_consulta_de_novo(tmp_path: Path) -> None:
+    _coletar(tmp_path, BolsaFalsa())
+    atual = tmp_path / "b3_local" / "atual"
+    primeira = _tabelas(atual)
+    mesmo_dia = BolsaFalsa()
+    _coletar(tmp_path, mesmo_dia)
+    assert mesmo_dia.pedidos == []  # listas gerais e emissores já respondidos hoje
+    assert _tabelas(atual) == primeira
+    outro_dia = BolsaFalsa()
+    _coletar(tmp_path, outro_dia, datetime(2026, 10, 26, 10, 0))
+    assert outro_dia.emissores_consultados() == {"DIRR", "ITSA"}
+    for nome in ("eventos_b3.csv", "proventos_b3.csv", "proventos_historico_b3.csv"):
+        assert (atual / nome).read_bytes() == primeira[nome], nome  # nada em dobro
+
+
+def test_coleta_interrompida_continua_de_onde_parou(tmp_path: Path) -> None:
+    bolsa = BolsaFalsa()
+    bolsa.parar_em = "GetListedSupplementCompany/" + base64.b64encode(json.dumps(
+        {"issuingCompany": "ITSA", "language": "pt-br"}).encode()).decode()  # fmt: skip
+    with pytest.raises(KeyboardInterrupt):
+        _coletar(tmp_path, bolsa)
+    assert not (tmp_path / "b3_local" / "atual").exists()
+    assert (tmp_path / "b3_local" / coleta_b3.PROGRESSO).is_file()
+    retomada = BolsaFalsa()
+    _coletar(tmp_path, retomada)
+    assert retomada.emissores_consultados() == {"ITSA"}  # DIRR já tinha respondido
+    assert not any("requestname" in u for u in retomada.pedidos)  # lista geral guardada
+    assert not (tmp_path / "b3_local" / coleta_b3.PROGRESSO).exists()
+
+
+def test_emissor_sem_resposta_fica_registrado_e_e_consultado_de_novo(tmp_path: Path) -> None:
+    bolsa = BolsaFalsa()
+    bolsa.sem_resposta = "GetListedCashDividends"
+    r = _coletar(tmp_path, bolsa)
+    assert r.falhas == ["DIRR", "ITSA"]
+    assert coleta_b3.situacao(tmp_path).falhas == ("DIRR", "ITSA")
+    de_novo = BolsaFalsa()
+    r = _coletar(tmp_path, de_novo)
+    assert r.falhas == [] and de_novo.emissores_consultados() == {"DIRR", "ITSA"}
+    assert coleta_b3.situacao(tmp_path).falhas == ()
+
+
+def test_bolsa_fora_do_ar_interrompe_depois_de_falhas_seguidas() -> None:
+    def fora(_url: str) -> bytes:
+        raise b3.ColetaError("HTTP Error 503")
+
+    consulta = b3.Consultas(fora, pausa=0, esperar=lambda _s: None)
+    for n in range(b3.MAX_FALHAS_SEGUIDAS - 1):
+        assert consulta.eventos(f"E{n:03d}") is None
+    with pytest.raises(b3.ColetaError, match="seguidas"):
+        consulta.eventos("ULTI")
+
+
+def test_voltar_a_anterior_e_desfazer(tmp_path: Path) -> None:
+    _coletar(tmp_path, BolsaFalsa())
+    _coletar(tmp_path, BolsaFalsa(), datetime(2026, 10, 26, 10, 0))
+    assert coleta_b3.situacao(tmp_path).anterior == DIA.date()
+    coleta_b3.voltar(tmp_path)
+    s = coleta_b3.situacao(tmp_path)
+    assert (s.data, s.anterior) == (DIA.date(), date(2026, 10, 26))
+    coleta_b3.voltar(tmp_path)
+    assert coleta_b3.situacao(tmp_path).data == date(2026, 10, 26)
+    with pytest.raises(ColetaB3Error, match="não há coleta anterior"):
+        coleta_b3.voltar(tmp_path / "outra")
+
+
+def test_refazer_sem_rede_pelas_respostas_guardadas(tmp_path: Path) -> None:
+    _coletar(tmp_path, BolsaFalsa())
+    atual = tmp_path / "b3_local" / "atual"
+    antes = {n: b for n, b in _tabelas(atual).items() if n != coleta_b3.ESTADO}
+    (atual / "eventos_b3.csv").write_text("estragado\n", encoding="utf-8")
+    coleta_b3.refazer(tmp_path, date(2026, 10, 20))
+    assert {n: b for n, b in _tabelas(atual).items() if n != coleta_b3.ESTADO} == antes
+
+
+def test_troca_interrompida_e_recomposta(tmp_path: Path) -> None:
+    _coletar(tmp_path, BolsaFalsa())
+    base = tmp_path / "b3_local"
+    (base / "atual").rename(base / "novo")  # fechou entre as duas trocas de nome
+    assert coleta_b3.recuperar(tmp_path)
+    assert coleta_b3.situacao(tmp_path).data == DIA.date()
+    assert not coleta_b3.recuperar(tmp_path)  # nada a fazer
+
+
+def test_nome_desconhecido_baixa_so_o_cotahist_daquele_ano(tmp_path: Path) -> None:
+    bolsa = BolsaFalsa()
+    r = _coletar(tmp_path, bolsa, anos_nomes=[2019, 1990])  # 1990: antes das notas, ignorado
+    assert r.anos_nomes == [2019]
+    assert [u for u in bolsa.pedidos if "COTAHIST" in u] == [b3.B3_COTAHIST.format(ano=2019)]
+    nomes = (tmp_path / "b3_local" / "atual" / "nomes_pregao_b3.csv").read_text(encoding="utf-8")
+    assert "VELHA SA ON,VELH3,2019-03-15,2019-03-18" in nomes
+    de_novo = BolsaFalsa()
+    _coletar(tmp_path, de_novo, anos_nomes=[2019])
+    assert not any("COTAHIST" in u for u in de_novo.pedidos)  # já baixado hoje
+
+
+def test_anos_das_notas_recusadas_por_nome_sem_cadastro() -> None:
+    rejeitadas = [
+        Rejeitada("a.pdf", (1,), "nota 1", "1", date(2019, 3, 15), NomeSemCadastroError("x")),
+        Rejeitada("a.pdf", (2,), "nota 2", "2", date(2021, 1, 4), ReferenciaError("opção")),
+        Rejeitada("b.pdf", (1,), "nota 3", "3", None, NomeSemCadastroError("x")),
+        Rejeitada("c.pdf", (1,), "nota 4", "4", date(2019, 7, 1), NomeSemCadastroError("y")),
+    ]
+    assert coleta_b3.anos_sem_nome(rejeitadas) == [2019]
+
+
+def test_primeira_coleta_parte_das_tabelas_do_pacote_baixado(tmp_path: Path) -> None:
+    pacote = tmp_path / "referencias" / "atual"
+    pacote.mkdir(parents=True)
+    shutil.copy2(SINTETICA / "nomes_pregao_b3.csv", pacote)  # o histórico que a bolsa não lista
+    (pacote / "pacote.json").write_text('{"formato": 3, "data": "2026-11-11"}', encoding="utf-8")
+    assert coleta_b3.semear(tmp_path) == "pacote de 11/11/2026"
+    assert (tmp_path / "b3_local" / "semente" / "nomes_pregao_b3.csv").is_file()
+    assert coleta_b3.semear(tmp_path) == ""  # uma vez só
+    _coletar(tmp_path, BolsaFalsa())
+    nomes = (tmp_path / "b3_local" / "atual" / "nomes_pregao_b3.csv").read_text(encoding="utf-8")
+    assert "PETZCOBASI ON,AUAU3" in nomes  # o histórico do pacote continua
+    assert coleta_b3.situacao(tmp_path).semente
+
+
+def test_sem_internet_o_app_abre_com_a_ultima_coleta_boa(tmp_path: Path) -> None:
+    from coir.servicos.estado import Estado
+
+    estado = Estado(tmp_path / "coir.db")
+    estado.preparar(DIA)
+    tarefa = estado.coletar_b3_ao_abrir()  # a consulta falha (conftest: sem rede da bolsa)
+    assert tarefa is not None
+    tarefa.join(timeout=30)
+    assert not tarefa.is_alive()
+    assert estado.refs.ativos  # as tabelas em uso continuam carregadas
+    assert coleta_b3.situacao(tmp_path).data is None
+    assert "ainda não coletados" in (estado.situacao_b3() or "")
+
+
+def test_coleta_ao_abrir_respeita_a_chave_e_a_data(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from coir.servicos import estado as modulo
+
+    e = modulo.Estado(tmp_path / "coir.db")
+    monkeypatch.setattr(modulo, "coletar_ao_abrir", lambda: False)
+    assert e.coletar_b3_ao_abrir() is None
+    monkeypatch.setattr(modulo, "coletar_ao_abrir", lambda: True)
+    _coletar(tmp_path, BolsaFalsa())
+    e.agora = lambda: datetime(2026, 10, 22, 9, 0)  # 3 dias depois: ainda vale
+    assert e.coletar_b3_ao_abrir() is None
+    assert e.situacao_b3() == "Dados da B3 de 19/10/2026"

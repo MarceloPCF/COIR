@@ -13,11 +13,12 @@ from pathlib import Path
 import pytest
 
 from coir import fontes
+from coir.coleta import gerar
 from coir.erros import ConfiguracaoError
 from coir.recursos import pasta_data
 from tools import procedencia
 from tools.referencias import __main__ as comando
-from tools.referencias import cvm, gerar
+from tools.referencias import cvm
 from tools.referencias import fontes as coleta
 
 CABECALHO = "CNPJ_CIA;DENOM_SOCIAL;DT_REG;DT_CANCEL;SIT;CD_CVM;SETOR_ATIV;TP_MERC"

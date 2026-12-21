@@ -473,6 +473,7 @@ def test_ativo_que_parou_de_negociar_avisa_e_diz_o_que_houve(tmp_path: Path) -> 
     from coir.domain.fiscal import PosicaoAtivo, TipoAtivo
     from coir.servicos import saidas
 
+    referencias.definir_fonte_b3("local", tmp_path)  # as tabelas da bolsa do teste
     (tmp_path / "nomes_pregao_b3.csv").write_text(
         "nome_pregao,ticker,desde,ate,tipo\n"
         "AMBEV ON,AMBV3,2008-01-02,2013-11-08,\n"

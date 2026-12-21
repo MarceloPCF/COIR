@@ -37,7 +37,7 @@ from datetime import date, timedelta
 from decimal import ROUND_CEILING, Decimal
 from fractions import Fraction
 
-from tools.referencias.gerar import EventoB3, multiplicador
+from coir.coleta.gerar import EventoB3, multiplicador
 
 DESDE = "2008-01-01"  # início do calendário de data/feriados.csv
 TIPOS_FRE = {"Desd": "DESDOBRAMENTO", "Grup": "GRUPAMENTO", "Boni": "BONIFICACAO"}
