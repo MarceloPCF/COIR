@@ -57,9 +57,19 @@ footer{max-width:980px;margin:0 auto;padding:0 20px 40px;font-size:14px;color:#6
 
 <p>O formato deste arquivo segue o <a href="https://keepachangelog.com/pt-BR/">Keep a Changelog</a>.</p>
 
-<h2 id="318-2026-12-18"><span id="v3.1.8"></span>[3.1.8] - 2026-12-18</h2>
+<h2 id="nao-lancado">[Não lançado]</h2>
 
 <h3 id="adicionado">Adicionado</h3>
+
+<ul>
+<li><strong>Notas que o COIR não leu, campo a campo</strong>: antes, a nota recusada na leitura (corretora sem perfil, layout diferente, rótulo fora do padrão) trazia só uma mensagem geral. Agora a tela Importar mostra uma tabela com um grupo por linha: notas da mesma corretora, do mesmo segmento e do layout mais próximo ficam juntas, com o que faltou ("código 999 na B3, 14 notas: não leu data do pregão"). Clicando no grupo, aparece cada campo da primeira nota como lido, não lido ou "lido, mas não fecha": corretora, número, data do pregão, folha, conta e CPF (sem mostrar os valores), negócios, cada custo e o líquido. Das outras notas do grupo aparece só o que muda. A leitura continua depois do primeiro campo que falha, mas nada muda na gravação: a nota que não fecha continua recusada. A linha de comando mostra os mesmos grupos.</li>
+<li><strong>Esqueleto da nota para o suporte</strong>: no detalhe do grupo, o botão <strong>Preparar esqueleto para o suporte</strong> monta um arquivo pequeno só com as linhas dos campos com problema e algumas vizinhas. Ficam apenas os rótulos das notas; cada dígito vira 9 e qualquer outra palavra vira x. O COIR não procura os dados pessoais para apagar: só deixa passar o que está numa lista fixa de palavras das notas, e confere de novo no fim. Assim, nome, CPF, conta, endereço, e-mail e telefone não saem, nem as palavras dos dados cadastrados do titular. O arquivo aparece inteiro antes de ser gravado; depois o COIR abre a mensagem para o suporte, e você anexa e envia.</li>
+<li><strong>Qual é a corretora?</strong>: quando nenhuma corretora conhecida bate com o nome, o CNPJ e o código impressos, a tela Importar avisa depois de gravar e pergunta qual é (as conhecidas ou "Outra"). A resposta fica guardada pelo código da B3 ou pelo CNPJ e vale a partir da próxima importação, com a mesma conferência dos totais. Se já houver notas gravadas com o nome provisório ("CORRETORA 308"), o COIR não aceita uma corretora conhecida, para essas notas não ficarem em dobro; pelo mesmo motivo, a escolha que já gravou notas não pode ser trocada nem esquecida. As escolhas aparecem em Configurações, com o botão <strong>Esquecer</strong>. Na linha de comando: <code>coir importar --corretora 308=XP</code>. O banco ganha uma tabela nova, criada sozinha na abertura, com backup antes.</li>
+</ul>
+
+<h2 id="318-2026-12-18"><span id="v3.1.8"></span>[3.1.8] - 2026-12-18</h2>
+
+<h3 id="adicionado-2">Adicionado</h3>
 
 <ul>
 <li><strong>Aviso da compra a termo que fecha uma posição já vendida</strong>: quando o ativo já estava vendido antes da compra a termo, a liquidação fecha essa posição, e a data dela decide o mês do ganho e da DARF. Sem a movimentação da B3, o COIR usa o vencimento, e a liquidação antecipada passava sem aviso. Agora a Apuração mostra a posição vendida, o resultado e o mês em que ele ficou, e pede para conferir a data no extrato da corretora. Também avisa quando outra compra fechou a posição antes do vencimento, porque a ordem das duas pode mudar o resultado e a isenção. Não avisa quando a data não mudaria nada. Nenhum cálculo muda.</li>
@@ -95,7 +105,7 @@ footer{max-width:980px;margin:0 auto;padding:0 20px 40px;font-size:14px;color:#6
 
 <h2 id="317-2026-12-16"><span id="v3.1.7"></span>[3.1.7] - 2026-12-16</h2>
 
-<h3 id="adicionado-2">Adicionado</h3>
+<h3 id="adicionado-3">Adicionado</h3>
 
 <ul>
 <li><strong>Carnê-leão do dividendo de BDR</strong>: o dividendo de BDR é rendimento do exterior e não é isento. Até aqui o COIR só avisava. Agora a tela Proventos ganhou a seção <strong>Dividendos de BDR · carnê-leão</strong>, onde você digita, para cada crédito da B3, o bruto e o imposto retido em US$ do informe do banco depositário (a B3 mostra só o líquido em R$). O COIR converte pelo dólar de compra do último dia útil da 1ª quinzena do mês anterior e calcula o carnê-leão do mês pela tabela mensal. Ele aplica o desconto simplificado desde 05/2023 e a redução da Lei 15.270 desde 2026. Compensa o imposto pago nos EUA (ou em outro país com acordo ou reciprocidade) até o imposto do mês, e a sobra passa para os meses seguintes do ano. Cada mês mostra <strong>Como foi calculado</strong>, passo a passo. A DARF 0190 aparece na tela DARF ao lado da 6015, com vencimento, multa e juros de mora e o acúmulo abaixo de R$ 10. O pagamento é registrado separado. Na tela Declaração entra a ficha <strong>Rendimentos de PF/Exterior</strong> (coluna Exterior e coluna Carnê-Leão com a DARF paga) e o imposto pago no exterior na ficha Imposto pago. Os outros rendimentos do carnê-leão do mesmo mês (aluguel, pensão, trabalho sem vínculo) podem ser informados para a DARF sair com o total. Com outras deduções, use o Carnê-Leão Web da Receita. Sem o informe de um crédito, o mês fica sem cálculo e aparece nas Pendências. O pacote de referências ganha duas tabelas: o dólar de compra de cada quinzena (Banco Central) e a tabela mensal do IRPF desde 2008.</li>
@@ -126,7 +136,7 @@ footer{max-width:980px;margin:0 auto;padding:0 20px 40px;font-size:14px;color:#6
 
 <h2 id="316-2026-12-03"><span id="v3.1.6"></span>[3.1.6] - 2026-12-03</h2>
 
-<h3 id="adicionado-3">Adicionado</h3>
+<h3 id="adicionado-4">Adicionado</h3>
 
 <ul>
 <li><strong>Esconder os valores</strong>: o olho no topo da janela troca os valores em R$ de todas as telas por <code>•••••</code> (cartões, tabelas, totais, avisos e os números dos gráficos), para mostrar a tela a alguém ou gravar um vídeo. Quantidades, preço médio, preços e percentuais continuam à mostra. Outro clique mostra de novo, e a escolha fica gravada para as próximas aberturas. Nada muda no cálculo, nos relatórios exportados, no PDF da DARF nem no que os botões de copiar da Declaração copiam. Os campos que já vêm com um valor (valor pago da DARF, outros custos, saldos iniciais) mostram pontos até receberem o clique.</li>
@@ -156,7 +166,7 @@ footer{max-width:980px;margin:0 auto;padding:0 20px 40px;font-size:14px;color:#6
 
 <h2 id="315-2026-11-26"><span id="v3.1.5"></span>[3.1.5] - 2026-11-26</h2>
 
-<h3 id="adicionado-4">Adicionado</h3>
+<h3 id="adicionado-5">Adicionado</h3>
 
 <ul>
 <li><strong>Nota manual</strong>: a tela Notas ganhou <strong>Nova nota manual</strong>, para a nota de corretagem que se perdeu ou de corretora que não dá nota em PDF. A nota é digitada inteira, Bovespa ou BM&amp;F: operações, custos e IRRF. Ela entra no cálculo como as notas lidas do PDF, com as mesmas regras de day trade, rateio dos custos, IRRF e preço médio. <strong>Corrigir</strong> e <strong>Remover</strong> fazem backup antes e guardam a versão anterior. Se o PDF da mesma nota for importado depois, o COIR avisa na importação e no sino, porque as operações contariam duas vezes. Digitada com outro número numa conta e pregão que já têm nota, do PDF ou manual, ela só é gravada depois de o COIR mostrar a nota existente e os negócios iguais e de você confirmar.</li>
@@ -186,7 +196,7 @@ footer{max-width:980px;margin:0 auto;padding:0 20px 40px;font-size:14px;color:#6
 
 <h2 id="314-2026-11-18"><span id="v3.1.4"></span>[3.1.4] - 2026-11-18</h2>
 
-<h3 id="adicionado-5">Adicionado</h3>
+<h3 id="adicionado-6">Adicionado</h3>
 
 <ul>
 <li><strong>Tela Simulação</strong>: digite ordens de venda ou de compra à vista (várias, com preços diferentes) e veja o efeito no imposto antes de operar. O COIR apura as ordens com as mesmas regras da apuração mensal, sobre a carteira das notas importadas, e mostra lado a lado: sem as ordens, cenário A e cenário B. Cada ordem tem uma data em cada cenário; sem data, fica fora dele (execução parcial), e datas em meses diferentes comparam vender de uma vez ou aos poucos. Aparecem o imposto e a DARF de cada mês, o ganho isento e o limite de R$ 20 mil (que, estourado, tira a isenção de todas as vendas de ações do mês), o prejuízo a compensar que sobra, a quantidade e o custo que ficam na carteira e a parte que vira day trade com compra do mesmo dia na mesma corretora. O IRRF que a corretora reteria aparece como estimativa, sem reduzir o imposto. Nada é gravado, e a tela não sugere operações.</li>
@@ -201,7 +211,7 @@ footer{max-width:980px;margin:0 auto;padding:0 20px 40px;font-size:14px;color:#6
 
 <h2 id="313-2026-11-18"><span id="v3.1.3"></span>[3.1.3] - 2026-11-18</h2>
 
-<h3 id="adicionado-6">Adicionado</h3>
+<h3 id="adicionado-7">Adicionado</h3>
 
 <ul>
 <li><strong>Versão no topo da janela</strong>: a versão instalada aparece ao lado de "COIR", no topo e na tela de erro do banco, e no título da janela. Ajuda no suporte: as capturas de tela passam a mostrar a versão.</li>
@@ -224,7 +234,7 @@ footer{max-width:980px;margin:0 auto;padding:0 20px 40px;font-size:14px;color:#6
 
 <h2 id="312-2026-11-17"><span id="v3.1.2"></span>[3.1.2] - 2026-11-17</h2>
 
-<h3 id="adicionado-7">Adicionado</h3>
+<h3 id="adicionado-8">Adicionado</h3>
 
 <ul>
 <li><strong>"Processando dados, aguarde"</strong>: enquanto o COIR importa notas ou planilhas da B3, confere os eventos, atualiza as tabelas ou restaura um backup, um aviso cobre a janela, mostra o que está sendo feito (na importação, quantos arquivos já foram) e some quando termina. Antes dava para trocar de tela no meio do processamento, e a operação terminava numa tela que já não existia.</li>
@@ -257,7 +267,7 @@ footer{max-width:980px;margin:0 auto;padding:0 20px 40px;font-size:14px;color:#6
 
 <h2 id="311-2026-11-12"><span id="v3.1.1"></span>[3.1.1] - 2026-11-12</h2>
 
-<h3 id="adicionado-8">Adicionado</h3>
+<h3 id="adicionado-9">Adicionado</h3>
 
 <ul>
 <li><strong>Rótulos das notas escritos de outro jeito</strong>: o COIR passa a reconhecer os rótulos da nota em outras grafias, o que ajuda a ler notas de corretoras que ele ainda não conhece. Valem, por exemplo, "Data do pregão", "Data pregao", "D. pregão", "Dt pregão" e "Datapregão"; "Nº da nota" e "Número da nota"; "Fl."; "Cód. cliente"; e "Tx. liquidação". Também valem acentos e maiúsculas trocados, palavras coladas ou separadas e o rótulo quebrado em duas linhas. As formas aceitas ficam reunidas num só arquivo (<code>coir/parsing/rotulos.yaml</code>). Nenhuma delas casa com outro campo: "Data liquidação" não vira data do pregão, e "Taxas BM&amp;F (emol+f.gar)" não vira emolumentos. As notas que o COIR já lia saem iguais.</li>
@@ -367,7 +377,7 @@ arquivo rejeitado pode não ter titular conhecido.</li>
 
 <h2 id="310-2026-11-04"><span id="v3.1.0"></span>[3.1.0] - 2026-11-04</h2>
 
-<h3 id="adicionado-9">Adicionado</h3>
+<h3 id="adicionado-10">Adicionado</h3>
 
 <ul>
 <li><p><strong>Tela Suporte</strong>, para mandar uma nota que o COIR não lê ou lê errado (uma corretora nova,
@@ -456,7 +466,7 @@ DLLs ao abrir. Na 3.0.0, o contorno é desbloquear o <code>.zip</code> (Propried
 de extrair.</li>
 </ul>
 
-<h3 id="adicionado-10">Adicionado</h3>
+<h3 id="adicionado-11">Adicionado</h3>
 
 <ul>
 <li>Página do manual <strong>Se o COIR não abrir</strong>: aviso do Windows, antivírus que põe o programa em
@@ -513,7 +523,7 @@ da v2 (todas são correções da v2):
   vencimento.
 - <strong>IRRF até R$ 1,00</strong> (dispensado, não retido) não vira crédito.</p>
 
-<h3 id="adicionado-11">Adicionado</h3>
+<h3 id="adicionado-12">Adicionado</h3>
 
 <ul>
 <li>Licença da v3: AGPL-3.0-or-later (a v2 em <code>legacy/</code> continua MIT).</li>
@@ -582,7 +592,7 @@ da v2 (todas são correções da v2):
 <li><code>requirements.txt</code> convertido para UTF-8 (as versões das bibliotecas não foram alteradas).</li>
 </ul>
 
-<h3 id="adicionado-12">Adicionado</h3>
+<h3 id="adicionado-13">Adicionado</h3>
 
 <ul>
 <li>Leitura da conta do cliente por nota, quando um mesmo PDF reúne notas de contas diferentes.</li>

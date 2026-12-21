@@ -22,7 +22,7 @@ from coir.servicos.importacao import (
 )
 from coir.servicos.repetidas import Repetidas
 from coir.ui import clique, mascara, ocupado, pastas, perguntas_importacao
-from coir.ui.telas import importar_b3
+from coir.ui.telas import importar_b3, importar_recusas
 
 ICONES = {
     "gravado": ("check_circle", "coir-positivo"),
@@ -247,7 +247,7 @@ def area(estado: Estado, ao_mudar: Callable[[], object]) -> None:
             terminar()
         lidos[:] = lido.arquivos
         estado.invalidar()
-        mostrar(rel)
+        mostrar(rel, lido.corretoras)
         if rel.mudou:  # as notas novas podem pôr ativos em carteira na data de um evento
             eventos_lancados = await _eventos_automaticos(estado)
             await run.io_bound(
@@ -312,13 +312,15 @@ def area(estado: Estado, ao_mudar: Callable[[], object]) -> None:
     )
     resultado = ui.column().classes("w-full gap-2")
 
-    def mostrar(rel: RelatorioImportacao) -> None:
+    def mostrar(rel: RelatorioImportacao, corretoras: Sequence[lote.CorretoraAPerguntar]) -> None:
         if resultado.is_deleted:
             return  # o usuário saiu da tela (ou ela foi refeita) durante a importação
         linhas = por_arquivo(rel, divergencias_conhecidas(estado.dados))
         resultado.clear()
         with resultado:
             _resultado(rel, linhas, gravar_escolhas)
+            importar_recusas.corretoras(estado, corretoras)
+            importar_recusas.grupos(estado, rel.rejeitadas)
 
 
 def _resultado(

@@ -61,31 +61,41 @@ ROTULOS_BTG: tuple[tuple[str, str], ...] = (
 )
 
 
+RE_CONTA_XP = re.compile(r"^\s*(?P<conta>\d+)\s*$")
+# BTG: número inteiro no fim da linha do endereço (não o "0,00" de um negócio)
+RE_CONTA_BTG = re.compile(r"(?:^|\s)(\d{3,})\s*$")
+CODIGO_CLIENTE_NO_FIM = re.compile(rotulos.padrao("codigo_cliente", colado=True) + r"\s*$")
 RE_PARECE_NEGOCIO = re.compile(r"^\s*[CV]\s+[A-Z0-9]{3,}\b.*\d,\d")
+
+
+def negocio_da_linha(linha: str) -> NegocioBMF | None:
+    """O negócio BM&F de uma linha, None se ela não for do layout."""
+    m = RE_NEGOCIO.match(linha)
+    if not m:
+        return None
+    venc = m["vencimento"]
+    return NegocioBMF(
+        cv=m["cv"],  # type: ignore[arg-type]
+        mercadoria=m["mercadoria"].replace(" ", ""),
+        vencimento=data_br(venc) if venc and not venc.endswith("/0001") else None,
+        quantidade=decimal_br(m["qtd"]),
+        preco=decimal_br(m["preco"]),
+        tipo=re.sub(r"\s+", " ", m["tipo"]).strip(),
+        valor=decimal_br(m["valor"]),
+        dc=m["dc"],  # type: ignore[arg-type]
+        taxa_operacional=decimal_br(m["taxa"]),
+    )
 
 
 def negocios(texto: str) -> list[NegocioBMF]:
     saida: list[NegocioBMF] = []
     for linha in texto.splitlines():
-        m = RE_NEGOCIO.match(linha)
-        if not m:
+        negocio = negocio_da_linha(linha)
+        if negocio is None:
             if RE_PARECE_NEGOCIO.match(linha):
                 raise ExtracaoError(f"linha de negócio BM&F fora do padrão: {linha.strip()!r}")
             continue
-        venc = m["vencimento"]
-        saida.append(
-            NegocioBMF(
-                cv=m["cv"],  # type: ignore[arg-type]
-                mercadoria=m["mercadoria"].replace(" ", ""),
-                vencimento=data_br(venc) if venc and not venc.endswith("/0001") else None,
-                quantidade=decimal_br(m["qtd"]),
-                preco=decimal_br(m["preco"]),
-                tipo=re.sub(r"\s+", " ", m["tipo"]).strip(),
-                valor=decimal_br(m["valor"]),
-                dc=m["dc"],  # type: ignore[arg-type]
-                taxa_operacional=decimal_br(m["taxa"]),
-            )
-        )
+        saida.append(negocio)
     return saida
 
 
@@ -168,3 +178,30 @@ def resumo(texto: str, variante: Variante, negocios_bmf: list[NegocioBMF]) -> Re
         irrf_day_trade=v["irrf_dt"].valor,
         liquido=liquido,
     )
+
+
+def conta(texto: str, variante: Variante) -> str:
+    """Conta do cliente da nota BM&F, sem zeros à esquerda."""
+    linhas = [linha for linha in texto.splitlines() if linha.strip()]
+    if variante == "xp":
+        # 2022+: a conta vem logo após "Codigo do Cliente"; antes, na última linha
+        for i, linha in enumerate(linhas[:-1]):
+            if rotulos.linha_inteira(linha, "codigo_cliente"):
+                m = RE_CONTA_XP.match(linhas[i + 1])
+                if m:
+                    return str(int(m["conta"]))
+        m = RE_CONTA_XP.match(linhas[-1]) if linhas else None
+        if m:
+            return str(int(m["conta"]))
+        raise ExtracaoError("conta do cliente (BM&F XP) não impressa")
+    # BTG: no fim da linha seguinte a "... Código cliente" (depois do endereço); sem ela, na
+    # última linha. A última linha pode ser o rodapé (telefone da ouvidoria, endereço da BTG)
+    for i, linha in enumerate(linhas[:-1]):
+        if CODIGO_CLIENTE_NO_FIM.search(linha):
+            m = RE_CONTA_BTG.search(linhas[i + 1])
+            if m:
+                return str(int(m.group(1)))
+    m = re.search(r"(\d+)\s*$", linhas[-1]) if linhas else None
+    if m:
+        return str(int(m.group(1)))
+    raise ExtracaoError("conta do cliente (BM&F BTG) não encontrada")

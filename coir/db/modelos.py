@@ -111,6 +111,23 @@ class CodigoEscolhido(Base):
     registrado_em: Mapped[datetime]
 
 
+class CorretoraEscolhida(Base):
+    """A corretora que o usuário disse ser a de notas que nenhum perfil reconhece, pela chave
+    impressa na nota: o código da corretora na B3 (``codigo:308``) ou o CNPJ (``cnpj:<14
+    dígitos>``). ``corretora``: o nome do perfil (como em ``coir/parsing/profiles``) ou ``OUTRA``
+    (nenhuma das conhecidas: a nota segue pelos layouts padrão, sem perguntar de novo).
+    ``usada_em``: quando uma nota lida por ela foi gravada pela primeira vez; daí em diante, trocar
+    ou esquecer a escolha faria a releitura gravar as mesmas notas em dobro."""
+
+    __tablename__ = "corretora_escolhida"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    chave: Mapped[str] = mapped_column(String(40), unique=True)
+    corretora: Mapped[str] = mapped_column(String(40))
+    registrado_em: Mapped[datetime]
+    usada_em: Mapped[datetime | None] = mapped_column(default=None)
+
+
 class ArquivoImportado(Base):
     """PDF lido. ``completo``: todas as notas entraram; só então a reimportação o ignora."""
 

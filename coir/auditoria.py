@@ -91,6 +91,7 @@ CAMPOS: dict[str, object] = {
     "paginas": [int],
     "pilha": [RE_QUADRO],
     "causas": [RE_CODIGO],
+    "campos": [RE_CODIGO],
     **_campos([RE_ATIVO], "incompletos dependentes"),
 }
 EVENTOS = frozenset(
@@ -119,6 +120,9 @@ EVENTOS = frozenset(
         "proventos.informe_bdr",
         "darf.linha",
         "suporte.exportacao",
+        "suporte.esqueleto",
+        "importacao.corretora_escolhida",
+        "importacao.corretora_esquecida",
     ]
 )
 

@@ -6,6 +6,10 @@ O CPF e a conta só são conhecidos depois de ler o PDF. Por isso a importação
 ``ler`` (ou ``ler_enviados``) lê tudo uma vez e diz o que precisa de resposta; ``importar`` grava
 com a mesma leitura, numa transação só, sem as notas que o usuário não quis. Desistir entre os dois
 não deixa nada: nem no banco, nem backup, nem o PDF enviado copiado para a pasta das notas.
+
+Página que nenhum perfil reconhece e cuja corretora o usuário ainda não disse qual é entra em
+``LoteLido.corretoras``. Depois de gravar, a tela e o CLI avisam e perguntam qual é; a resposta
+(``importacao.escolher_corretora``) vale a partir da próxima leitura.
 """
 
 from collections.abc import Collection, Sequence
@@ -26,8 +30,9 @@ from coir.domain.cpf import cpf_valido
 from coir.domain.nota import NotaExtraida
 from coir.domain.referencias import Referencias
 from coir.erros import ExtracaoError, ImportacaoError
-from coir.parsing.extrair import ResultadoExtracao, sem_duplicadas
+from coir.parsing.extrair import PerguntaCorretora, ResultadoExtracao, sem_duplicadas
 from coir.parsing.normalizar import classes_das_series, operacoes
+from coir.parsing.paginas import nome_da_chave
 from coir.parsing.texto_pdf import senhas_do_cpf
 from coir.servicos import extracao, repetidas
 from coir.servicos.cadastros import mascarar_cpf
@@ -99,6 +104,21 @@ class TitularNovo:
     chaves: frozenset[Chave] = field(repr=False)
 
 
+@dataclass(frozen=True)
+class CorretoraAPerguntar:
+    """Corretora que o COIR não identificou, com as páginas e os arquivos do lote em que aparece."""
+
+    chave: str  # codigo:308 ou cnpj:<dígitos>
+    impresso: str  # "código 308 na B3" ou "CNPJ 00.000.000/0000-00"
+    paginas: int
+    arquivos: int
+
+    @property
+    def nome(self) -> str:
+        """O nome com que as notas lidas pelo layout padrão foram gravadas ("CORRETORA 308")."""
+        return nome_da_chave(self.chave)
+
+
 @dataclass(eq=False)
 class LoteLido:
     """Os arquivos do lote já lidos, à espera de ``importar``."""
@@ -114,6 +134,20 @@ class LoteLido:
     avisos: list[str] = field(default_factory=list[str])
     # notas que já estão em outra conta do titular: só entram se o usuário pedir
     repetidas: list[Repetidas] = field(default_factory=list[Repetidas])
+
+    @property
+    def corretoras(self) -> list[CorretoraAPerguntar]:
+        """As corretoras não identificadas do lote, a perguntar depois de gravar."""
+        paginas: dict[str, int] = {}
+        arquivos: dict[str, int] = {}
+        exemplos: dict[str, PerguntaCorretora] = {}
+        for lido in self.lidos.values():
+            for chave, p in lido.perguntar.items():
+                paginas[chave] = paginas.get(chave, 0) + p.paginas
+                arquivos[chave] = arquivos.get(chave, 0) + 1
+                exemplos[chave] = p
+        return [CorretoraAPerguntar(c, exemplos[c].impresso, paginas[c], arquivos[c])
+                for c in sorted(paginas)]  # fmt: skip
 
     @property
     def perguntar(self) -> bool:
@@ -159,7 +193,8 @@ def ler(
                 registro = repo.arquivo_por_sha(s, sha := sha256_do_arquivo(caminho))
                 if registro is None or not registro.completo or reprocessar:
                     a_ler.append((sha, caminho))
-        lidos = _ler_arquivos(a_ler, tentar, extrator, progresso)
+            escolhas = repo.corretoras_escolhidas(s)
+        lidos = _ler_arquivos(a_ler, tentar, extrator, progresso, escolhas)
         with fabrica() as s:
             junto = ResultadoExtracao()
             for lido in lidos.values():
@@ -245,10 +280,13 @@ def _ler_arquivos(
     senhas: Sequence[str],
     extrator: Extrator | None,
     progresso: Progresso | None,
+    escolhas: dict[str, str] | None = None,
 ) -> dict[tuple[str, str], ResultadoExtracao]:
     caminhos = [caminho for _, caminho in a_ler]
     leitura = (
-        map(extrator, caminhos) if extrator is not None else extracao.extrair_lote(caminhos, senhas)
+        map(extrator, caminhos)
+        if extrator is not None
+        else extracao.extrair_lote(caminhos, senhas, escolhas=escolhas)
     )
     lidos: dict[tuple[str, str], ResultadoExtracao] = {}
     try:

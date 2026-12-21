@@ -8,6 +8,13 @@ Este projeto segue o [Versionamento Semântico](https://semver.org/lang/pt-BR/) 
 
 O formato deste arquivo segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/).
 
+## [Não lançado]
+
+### Adicionado
+- **Notas que o COIR não leu, campo a campo**: antes, a nota recusada na leitura (corretora sem perfil, layout diferente, rótulo fora do padrão) trazia só uma mensagem geral. Agora a tela Importar mostra uma tabela com um grupo por linha: notas da mesma corretora, do mesmo segmento e do layout mais próximo ficam juntas, com o que faltou ("código 999 na B3, 14 notas: não leu data do pregão"). Clicando no grupo, aparece cada campo da primeira nota como lido, não lido ou "lido, mas não fecha": corretora, número, data do pregão, folha, conta e CPF (sem mostrar os valores), negócios, cada custo e o líquido. Das outras notas do grupo aparece só o que muda. A leitura continua depois do primeiro campo que falha, mas nada muda na gravação: a nota que não fecha continua recusada. A linha de comando mostra os mesmos grupos.
+- **Esqueleto da nota para o suporte**: no detalhe do grupo, o botão **Preparar esqueleto para o suporte** monta um arquivo pequeno só com as linhas dos campos com problema e algumas vizinhas. Ficam apenas os rótulos das notas; cada dígito vira 9 e qualquer outra palavra vira x. O COIR não procura os dados pessoais para apagar: só deixa passar o que está numa lista fixa de palavras das notas, e confere de novo no fim. Assim, nome, CPF, conta, endereço, e-mail e telefone não saem, nem as palavras dos dados cadastrados do titular. O arquivo aparece inteiro antes de ser gravado; depois o COIR abre a mensagem para o suporte, e você anexa e envia.
+- **Qual é a corretora?**: quando nenhuma corretora conhecida bate com o nome, o CNPJ e o código impressos, a tela Importar avisa depois de gravar e pergunta qual é (as conhecidas ou "Outra"). A resposta fica guardada pelo código da B3 ou pelo CNPJ e vale a partir da próxima importação, com a mesma conferência dos totais. Se já houver notas gravadas com o nome provisório ("CORRETORA 308"), o COIR não aceita uma corretora conhecida, para essas notas não ficarem em dobro; pelo mesmo motivo, a escolha que já gravou notas não pode ser trocada nem esquecida. As escolhas aparecem em Configurações, com o botão **Esquecer**. Na linha de comando: `coir importar --corretora 308=XP`. O banco ganha uma tabela nova, criada sozinha na abertura, com backup antes.
+
 ## [3.1.8] - 2026-12-18
 
 ### Adicionado

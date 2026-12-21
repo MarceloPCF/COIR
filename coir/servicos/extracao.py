@@ -16,9 +16,10 @@ rejeição do arquivo.
 
 import multiprocessing
 import os
-from collections.abc import Callable, Iterator, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from concurrent.futures import ProcessPoolExecutor
 from concurrent.futures.process import BrokenProcessPool
+from functools import partial
 from pathlib import Path
 
 from coir.erros import ImportacaoError
@@ -28,10 +29,12 @@ from coir.servicos import trilha
 MINIMO_PARALELO = 8  # abaixo disso, subir os processos custa mais que ler um a um
 
 
-def _extrair(caminho: Path, senhas: tuple[str, ...]) -> ResultadoExtracao:
+def _extrair(
+    caminho: Path, senhas: tuple[str, ...], escolhas: Mapping[str, str] | None = None
+) -> ResultadoExtracao:
     """Roda no processo de leitura: a rejeição volta com os dados da auditoria já calculados
-    (a exceção, com a pilha, não atravessa processos)."""
-    resultado = extrair_pdf(caminho, senhas)
+    (a exceção, com a pilha, não atravessa processos). O diagnóstico da recusa volta inteiro."""
+    resultado = extrair_pdf(caminho, senhas, escolhas)
     for r in resultado.rejeitadas:
         r.auditoria = trilha.dados_rejeicao(r)
         r.erro = None
@@ -50,16 +53,22 @@ Leitura = Callable[[Path, tuple[str, ...]], ResultadoExtracao]
 
 
 def extrair_lote(
-    caminhos: Sequence[Path], senhas: Sequence[str], ler: Leitura = _extrair
+    caminhos: Sequence[Path],
+    senhas: Sequence[str],
+    ler: Leitura = _extrair,
+    escolhas: Mapping[str, str] | None = None,
 ) -> Iterator[ResultadoExtracao]:
     """Resultados na ordem de ``caminhos`` (o próximo só sai depois do anterior). Fechado o
     gerador (fim do lote, erro na gravação), os processos param e o que não começou é cancelado.
     Um processo de leitura que cai (queda nativa ao ler um PDF) vira ``ImportacaoError``: o lote
-    é desfeito, sem derrubar o programa. ``ler``: a leitura de cada arquivo (testes)."""
+    é desfeito, sem derrubar o programa. ``ler``: a leitura de cada arquivo (testes).
+    ``escolhas``: a corretora escolhida pelo usuário para cada chave (``paginas.classificar``)."""
     n = processos(len(caminhos))
     if n == 1:
-        yield from (extrair_pdf(c, senhas) for c in caminhos)
+        yield from (extrair_pdf(c, senhas, escolhas) for c in caminhos)
         return
+    if ler is _extrair and escolhas:
+        ler = partial(_extrair, escolhas=dict(escolhas))
     executor = ProcessPoolExecutor(max_workers=n, mp_context=multiprocessing.get_context("spawn"))
     try:
         yield from executor.map(ler, caminhos, [tuple(senhas)] * len(caminhos))

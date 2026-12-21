@@ -8,7 +8,7 @@ from nicegui import run, ui
 from coir.config import ARQUIVO_REGISTRO, VERSAO
 from coir.erros import CoirError
 from coir.reports.modelo import Coluna
-from coir.servicos import atualizacao, manutencao, versao
+from coir.servicos import atualizacao, importacao, manutencao, versao
 from coir.servicos.estado import Estado
 from coir.ui import clique, ocupado, pasta_variavel, preferencias, tabela
 from coir.ui.abrir import abrir
@@ -49,6 +49,7 @@ def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
 
     _programa(estado)
     _tabelas(estado, ao_mudar)
+    _corretoras(estado)
 
     with _secao(
         "Backups",
@@ -325,6 +326,61 @@ def _tabelas(estado: Estado, ao_mudar: Callable[[], object]) -> None:
 
     botao.on_click(verificar)
     voltar.on_click(desfazer)
+    mostrar()
+
+
+def _corretoras(estado: Estado) -> None:
+    """As corretoras que o usuário disse quais são (notas que nenhum perfil reconhece); só
+    aparece se houver alguma. Esquecer faz a pergunta voltar na próxima importação."""
+    escolhas = importacao.escolhas_de_corretora(estado.banco)
+    if not escolhas:
+        return
+    with _secao(
+        "Corretoras escolhidas",
+        "Notas de corretora que o COIR não identifica sozinho são lidas pela corretora que você "
+        "escolheu. Esquecer faz a pergunta voltar na próxima importação; as notas já gravadas "
+        "ficam como entraram.",
+    ).mark("corretoras-escolhidas"):
+        lista = ui.column().classes("w-full gap-0")
+
+    def mostrar() -> None:
+        if lista.is_deleted:
+            return
+        lista.clear()
+        atuais = importacao.escolhas_de_corretora(estado.banco)
+        with lista:
+            if not atuais:
+                ui.label("Nenhuma escolha guardada.").classes("coir-subtitulo text-sm")
+            for e in atuais:
+                nome = (
+                    "outra (nenhuma das conhecidas)"
+                    if e.corretora == importacao.OUTRA
+                    else e.corretora
+                )
+                with ui.row().classes("coir-item-lista w-full items-center gap-4 py-1"):
+                    ui.label(e.impresso).classes("coir-numero w-[260px]")
+                    ui.label(nome + (" · já gravou notas" if e.usada else "")).classes("text-sm")
+                    ui.space()
+                    botao = ui.button("Esquecer", icon="delete_outline",
+                                      on_click=_esquecer(e.chave)).props("flat dense")  # fmt: skip
+                    botao.mark(f"esquecer-{e.chave}")
+                    if e.usada:  # relidas por outro nome, as notas gravadas entrariam em dobro
+                        botao.disable()
+                        botao.tooltip("Já gravou notas: para trocar, desfaça antes a importação")
+
+    def _esquecer(chave: str) -> Callable[[], object]:
+        @clique.unico
+        async def esquecer() -> None:
+            try:
+                await run.io_bound(importacao.esquecer_corretora, estado.banco, chave)
+            except CoirError as erro:
+                ui.notify(str(erro), type="negative")
+                return
+            ui.notify("Escolha esquecida: a pergunta volta na próxima importação.")
+            mostrar()
+
+        return esquecer
+
     mostrar()
 
 

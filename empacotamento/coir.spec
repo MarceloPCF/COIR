@@ -26,6 +26,7 @@ dados = [
     (str(RAIZ / "coir" / "db" / "migracoes"), "coir/db/migracoes"),  # o Alembic lê os .py
     (str(RAIZ / "coir" / "parsing" / "profiles"), "coir/parsing/profiles"),
     (str(RAIZ / "coir" / "parsing" / "rotulos.yaml"), "coir/parsing"),  # rótulos das notas
+    (str(RAIZ / "coir" / "parsing" / "esqueleto.yaml"), "coir/parsing"),  # vocabulário do esqueleto
     (str(RAIZ / "coir" / "ui" / "estaticos"), "coir/ui/estaticos"),
     (str(RAIZ / "docs" / "manual" / "telas" / "*.md"), "docs/manual/telas"),  # "Como faço?"
     *collect_data_files("nicegui"),

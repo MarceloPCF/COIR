@@ -294,6 +294,15 @@ def conta(texto: str, variante: Variante) -> str:
 
 
 # ---------------------------------------------------------------------------------- negócios
+def negocio_da_linha(
+    linha: str, variante: Variante, marcas: frozenset[str] = frozenset()
+) -> NegocioBovespa | None:
+    """O negócio de uma linha, None se ela não for do layout (para o diagnóstico ler linha a linha);
+    quantidade x preço que não bate com o valor lança ExtracaoError."""
+    m = RE_NEGOCIO[variante].match(linha)
+    return _negocio(m, marcas) if m else None
+
+
 def negocios(texto: str, variante: Variante) -> list[NegocioBovespa]:
     saida: list[NegocioBovespa] = []
     marcas = observacoes.legenda(texto)

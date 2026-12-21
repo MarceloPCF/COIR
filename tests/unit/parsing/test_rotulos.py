@@ -258,13 +258,13 @@ def test_guardas_veem_o_rotulo_mesmo_colado() -> None:
     faz a nota falhar alto ou ser lida no segmento certo, em vez de sumir calado."""
     from coir.domain.nota import Segmento
     from coir.parsing import bovespa
-    from coir.parsing.extrair import _conta_bmf
+    from coir.parsing.bmf import conta as conta_bmf
     from coir.parsing.paginas import pagina_generica
 
     with pytest.raises(ExtracaoError, match="fora do padrão"):
         bovespa._irrf("XI.R.R.F. s/ operações, base R$ 1,00", "xp")
     texto = "Endereço SPCódigo cliente\nRua Fictícia, 10 4567\nRodapé 0800"
-    assert _conta_bmf(texto, "btg") == "4567"
+    assert conta_bmf(texto, "btg") == "4567"
     pagina = pagina_generica("DescriçãoC/V Mercadoria Vencimento", "xp", "CORRETORA 1")
     assert pagina.segmento is Segmento.BMF
 
