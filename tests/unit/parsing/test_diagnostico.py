@@ -246,3 +246,77 @@ def test_falha_do_diagnostico_mantem_a_recusa(monkeypatch: pytest.MonkeyPatch) -
     assert recusa.diagnostico is None and "líquido: esperado" in recusa.motivo
     assert any("diagnóstico da nota recusada falhou (ValueError)" in a for a in res.avisos)
     assert not any("texto da nota" in a for a in res.avisos)
+
+
+# ------------------------------------------------------------- PDF que não é nota, CNPJ, cabeçalho
+INFORME = (
+    "INFORME DE RENDIMENTOS\n"
+    "CORRETORA NOVA 00.000.000/0001-91\n"
+    "Cliente: FULANO DE TAL\n"
+    "999-9 000000\n"
+    "Dividendos 100,00\n"
+)
+
+
+def test_pdf_que_nao_e_nota_nao_pergunta_a_corretora_nem_ganha_diagnostico() -> None:
+    res = extrair_textos("informe.pdf", [INFORME])
+    assert not res.notas and not res.perguntar
+    [recusa] = res.rejeitadas  # a recusa continua, sem esqueleto para o suporte
+    assert recusa.diagnostico is None
+
+
+def test_corretora_sai_so_das_paginas_de_nota() -> None:
+    """O informe de outra corretora no mesmo PDF não muda a chave nem o nome das notas."""
+    informe = INFORME.replace("00.000.000/0001-91", "11.111.111/0001-91").replace("999-9", "88-8")
+    res = extrair_textos("nova.pdf", [_bovespa(), informe, _bovespa(1)])
+    assert [n.corretora for n in res.notas] == ["CORRETORA 999"] * 2
+    assert res.perguntar == {"codigo:999": PerguntaCorretora("codigo:999", 2)}
+    assert [r.diagnostico for r in res.rejeitadas] == [None]
+
+
+def test_nota_que_nenhum_layout_leu_ainda_pergunta_a_corretora() -> None:
+    texto = _bovespa().replace("Data pregão", "Quando")
+    res = extrair_textos("nova.pdf", [texto])
+    assert not res.notas and "codigo:999" in res.perguntar
+    assert res.rejeitadas[0].diagnostico is not None
+
+
+def test_cnpj_nunca_aparece_no_diagnostico() -> None:
+    d = diagnosticar([_bmf()])
+    assert d.grupo_corretora == "cnpj:00000000000191"  # agrupa pelo CNPJ, sem mostrá-lo
+    detalhes = {c.chave: c.detalhe for c in d.campos}
+    assert detalhes["cnpj"] == "não mostrado"
+    [grupo] = agrupar([(1, d)])
+    visivel = f"{d.corretora} {grupo.titulo()} {' '.join(detalhes.values())}"
+    assert "0001" not in visivel and "00000000000191" not in visivel
+    sem_cnpj = _bovespa().replace("00.000.000/0001-91", "")
+    s = {c.chave: c.detalhe for c in diagnosticar([sem_cnpj]).campos}
+    assert "cnpj" not in s  # identificada pelo código: o CNPJ ausente não é problema
+
+
+def test_cabecalho_fora_da_posicao_nao_acusa_um_campo() -> None:
+    """Os três rótulos estão na nota com o valor ao lado, mas na mesma linha, e nenhum layout o
+    lê assim: o problema é o cabeçalho, não o número da nota."""
+    texto = _bovespa().replace(
+        "Nr. nota\n41001\nFolha\n1\nData pregão\n10/01/2025",
+        "Nr. nota 41001\nFolha 1\nData pregão 10/01/2025",
+    )
+    assert texto != _bovespa()
+    d = diagnosticar([texto])
+    chaves = {c.chave: c for c in d.campos}
+    assert not {"numero_nota", "data_pregao", "folha"} & set(chaves)
+    cabecalho = chaves["cabecalho"]
+    assert cabecalho.situacao is Situacao.NAO_LIDO and "posição" in cabecalho.detalhe
+    assert "41001" not in cabecalho.detalhe and cabecalho.esqueleto
+    assert d.resumo() == "não leu cabeçalho (número, folha e data)"
+    ordem = [c.chave for c in d.campos]  # o CPF continua logo depois do cabeçalho
+    assert ordem.index("cpf") == ordem.index("cabecalho") + 1
+
+
+def test_so_um_rotulo_sem_valor_acusa_o_campo() -> None:
+    texto = _bovespa().replace(
+        "Nr. nota\n41001\nFolha\n1\nData pregão\n10/01/2025",
+        "Nr. nota 41001\nFolha 1\nData pregão",
+    )
+    s = _situacao(texto)
+    assert "cabecalho" not in s and s["data_pregao"] is Situacao.NAO_LIDO

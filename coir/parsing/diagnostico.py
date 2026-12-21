@@ -56,6 +56,8 @@ CANDIDATOS_BMF: tuple[Gramatica, ...] = ("xp", "btg")
 RE_PARECE_NEGOCIO_BOVESPA = re.compile(r"^\s*(?i:(?:\d-)?bovespa|b3\s*rv\s*listado)\s*[CV](?:\s|$)")
 RE_NUMERO = re.compile(r"\d[\d.]*(?:/[\d.]+)?")
 RE_FOLHA = re.compile(r"(?<![\d,./])\d{1,3}(?![\d,./])")
+# rótulos que só uma nota de corretagem traz ("Folha" sozinha aparece em qualquer documento)
+RE_ROTULO_DE_NOTA = rotulos.regex("numero_nota", "data_pregao", "nota_de_corretagem")
 RE_INICIO_RESUMO = re.compile(
     rotulos.padrao("resumo_negocios") + "|" + rotulos.padrao("resumo_financeiro")
     + "|" + rotulos.padrao("venda_disponivel")
@@ -237,7 +239,8 @@ def _corretora(folhas: _Folhas, escolhido: Perfil | None) -> _Corretora:
                folhas.regiao(0, 0, 8)),
         _campo(folhas, "cnpj", "CNPJ da corretora", "corretora",
                Situacao.LIDO if cnpjs else Situacao.NAO_LIDO,
-               ", ".join(cnpjs) if cnpjs else "nenhum CNPJ no formato 00.000.000/0000-00",
+               _cnpjs_lidos(len(cnpjs)) if cnpjs
+               else "nenhum CNPJ no formato 00.000.000/0000-00",
                rotulo_cnpj or folhas.regiao(0, 0, 12)),
         _campo(folhas, "codigo_b3", "código da corretora na B3", "corretora",
                Situacao.LIDO if nos_codigos else Situacao.NAO_LIDO,
@@ -251,12 +254,18 @@ def _corretora(folhas: _Folhas, escolhido: Perfil | None) -> _Corretora:
     elif len(nos_codigos) == 1:
         nome, grupo = f"código {nos_codigos[0]} na B3", f"codigo:{nos_codigos[0]}"
     elif len(cnpjs) == 1:
-        nome, grupo = f"CNPJ {cnpjs[0]}", f"cnpj:{re.sub(r'\D', '', cnpjs[0])}"
+        nome, grupo = "CNPJ impresso (não mostrado)", f"cnpj:{re.sub(r'\D', '', cnpjs[0])}"
     else:
         nome, grupo = "corretora não identificada", "desconhecida"
     if grupo != "desconhecida":  # identificada: o que não serviu para isso não é problema
         campos = [c for c in campos if c.situacao is Situacao.LIDO]
     return _Corretora(perfil, nome, grupo, tuple(campos))
+
+
+def _cnpjs_lidos(quantos: int) -> str:
+    """O CNPJ nunca aparece no detalhe: o de um cliente pessoa jurídica sai no mesmo formato e,
+    se for o único da página, nada o distingue do da corretora (o esqueleto também o oculta)."""
+    return "não mostrado" if quantos == 1 else f"{quantos} CNPJs, não mostrados"
 
 
 # -------------------------------------------------------------------------- cabeçalho e cliente
@@ -278,10 +287,14 @@ def _valor_perto(linhas: list[str], i: int, fim_rotulo: int, padrao: re.Pattern[
 
 
 def _cabecalho(folhas: _Folhas, gramatica: Gramatica) -> list[Campo]:
+    """Os campos do cabeçalho. Se o layout não o leu, cada rótulo é procurado à parte; se todos
+    estão na nota com um valor ao lado, só a posição não é a do layout, e o problema é do
+    cabeçalho inteiro, sem acusar um campo (o erro da leitura não diz qual, e a mensagem dele pode
+    trazer texto da nota)."""
     try:
         cab = bovespa.cabecalho(folhas.primeira, gramatica)
-    except ExtracaoError as erro:
-        falha = str(erro)
+    except ExtracaoError:
+        pass
     else:
         return [
             Campo("numero_nota", "número da nota", "cabeçalho", Situacao.LIDO, cab.numero),
@@ -290,6 +303,7 @@ def _cabecalho(folhas: _Folhas, gramatica: Gramatica) -> list[Campo]:
             Campo("folha", "folha", "cabeçalho", Situacao.LIDO, str(cab.folha)),
         ]  # fmt: skip
     campos: list[Campo] = []
+    com_valor = 0  # rótulos encontrados com um valor da forma esperada ao lado
     linhas = folhas.linhas[0]
     for chave, nome, padrao in CABECALHO:
         alvo = rotulos.regex(chave)
@@ -301,15 +315,21 @@ def _cabecalho(folhas: _Folhas, gramatica: Gramatica) -> list[Campo]:
             continue
         i, m = achado
         if _valor_perto(linhas, i, m.end(), padrao):
+            com_valor += 1
             detalhe = (f"rótulo encontrado e há um valor ao lado, mas não onde o layout "
                        f"{gramatica} o lê")  # fmt: skip
         else:
             detalhe = "rótulo encontrado, sem valor reconhecível ao lado"
         campos.append(_campo(folhas, chave, nome, "cabeçalho", Situacao.NAO_LIDO, detalhe,
                              [(0, i)]))  # fmt: skip
-    if not any(c.problema for c in campos):  # rótulos e valores à vista: vale o erro do layout
-        campos[0] = _campo(folhas, campos[0].chave, campos[0].nome, "cabeçalho",
-                           Situacao.NAO_LIDO, falha, folhas.cabecalho(), 0)  # fmt: skip
+    # rótulos e valores à vista: o problema é a posição; se algum rótulo falta ou está sem
+    # valor, cada campo continua acusado à parte
+    if com_valor == len(CABECALHO):
+        return [_campo(folhas, "cabecalho", "cabeçalho (número, folha e data)", "cabeçalho",
+                       Situacao.NAO_LIDO,
+                       "os rótulos de número da nota, folha e data do pregão estão na nota, cada "
+                       f"um com um valor ao lado, mas não na posição em que o layout {gramatica} "
+                       "os lê", folhas.cabecalho(), 0)]  # fmt: skip
     return campos
 
 
@@ -622,6 +642,19 @@ def _por_layout(folhas: _Folhas, segmento: Segmento, gramatica: Gramatica) -> li
     return campos
 
 
+def parece_nota(textos: Iterable[str]) -> bool:
+    """A página tem cara de nota de corretagem: um rótulo que só nota traz (número da nota, data
+    do pregão, "Nota de corretagem") ou uma linha com cara de negócio. Um informe, um extrato ou
+    outro PDF qualquer não ganha diagnóstico nem faz o COIR perguntar a corretora, mesmo trazendo
+    um CNPJ ou um código."""
+    for texto in textos:
+        for linha in texto.splitlines():
+            if (RE_ROTULO_DE_NOTA.search(linha) or RE_PARECE_NEGOCIO_BOVESPA.match(linha)
+                    or bmf.RE_PARECE_NEGOCIO.match(linha)):  # fmt: skip
+                return True
+    return False
+
+
 def _pontos(campos: Sequence[Campo]) -> tuple[int, int]:
     """Quanto um layout leu: campos lidos e, para desempatar, menos problemas."""
     lidos = sum(c.situacao is Situacao.LIDO for c in campos)
@@ -652,7 +685,9 @@ def diagnosticar(
         candidatos = CANDIDATOS_BMF if segmento is Segmento.BMF else CANDIDATOS_BOVESPA
     tentativas = [(g, _por_layout(folhas, segmento, g)) for g in candidatos]
     layout, campos = max(tentativas, key=lambda t: _pontos(t[1]))  # se empatar, o primeiro
-    todos = (*corretora.campos, *campos[:3], _cpf(folhas), *campos[3:])
+    cabecalho = [c for c in campos if c.grupo == "cabeçalho"]  # um campo ou três
+    resto = [c for c in campos if c.grupo != "cabeçalho"]
+    todos = (*corretora.campos, *cabecalho, _cpf(folhas), *resto)
     if not _pontos(campos)[0]:
         layout = ""
     return Diagnostico(corretora.nome, corretora.grupo, segmento, layout, todos, motivo)
