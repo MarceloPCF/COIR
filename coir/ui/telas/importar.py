@@ -327,6 +327,7 @@ def area(estado: Estado, ao_mudar: Callable[[], object]) -> None:
             importar_recusas.grupos(estado, rel.rejeitadas)
 
 
+@clique.longo
 async def _coletar_b3_antes(estado: Estado) -> None:
     """Antes de ler as notas: as tabelas da B3 do dia (ADR 0006). Sem internet ou com resposta
     ruim, avisa e lê com as de antes."""
@@ -340,6 +341,7 @@ async def _coletar_b3_antes(estado: Estado) -> None:
                   type="warning", multi_line=True)  # fmt: skip
 
 
+@clique.longo
 async def _coletar_b3_depois(estado: Estado, anos: Sequence[int] = ()) -> bool:
     """Depois de gravar: os emissores novos das notas (eventos e proventos deles) e, com
     ``anos``, os nomes de pregão desses anos. Devolve se terminou."""
