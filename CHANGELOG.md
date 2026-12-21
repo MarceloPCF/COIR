@@ -8,6 +8,11 @@ Este projeto segue o [Versionamento Semântico](https://semver.org/lang/pt-BR/) 
 
 O formato deste arquivo segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/).
 
+## [Não publicado]
+
+### Atualizado
+- **Tabelas de referência (FIIs e eventos de outubro a dezembro de 2026)**: trocas de código APXM11 → VIML11 e VCRR11 → STAY11; incorporações de LVBI11 (HGLG11) e EMAE3/EMAE4 (SBSP3) no aviso de ativo que parou de negociar; tipo de STAY11, TUDO11 e BDEV11; Selic de novembro de 2026.
+
 ## [3.1.8] - 2026-12-21
 
 ### Adicionado
