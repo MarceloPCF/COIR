@@ -16,6 +16,7 @@ O formato deste arquivo segue o [Keep a Changelog](https://keepachangelog.com/pt
 
 ### Atualizado
 - **Tabelas de referência (FIIs e eventos de outubro a dezembro de 2026)**: trocas de código APXM11 → VIML11 e VCRR11 → STAY11; incorporações de LVBI11 (HGLG11) e EMAE3/EMAE4 (SBSP3) no aviso de ativo que parou de negociar; tipo de STAY11, TUDO11 e BDEV11; Selic de novembro de 2026.
+- **Grupamentos de janeiro de 2027 e saída da ARND3**: conferidos nos documentos da CVM. Grupamento da Renova (RNEW3 e RNEW4, 4 ações viram 1, negociação agrupada a partir de 12/01/2027) e da Paranapanema (PMAM3, 10 viram 1, a partir de 22/01/2027); até lá, a quantidade e o preço médio não mudam. No aviso de ativo que parou de negociar, entrou a Arandu (ARND3, resgate a R$ 0,78 por ação, fora da bolsa desde 23/11/2026), e o da EMAE3/EMAE4 passou a citar o fato relevante da companhia em vez da imprensa.
 
 ### Corrigido
 - **Nota de compra da Inter DTVM recusada**: em notas de compra, a Inter imprime o valor líquido das operações, o "Total A" e o líquido com sinal de menos além do D ("-1.234,56 D"). O COIR só aceitava esse formato no total da Bolsa e recusava a nota com "resumo Inter: valor líquido não fecha com vendas e compras". Agora o sinal de menos é tratado como débito em todos esses totais, e a conferência dos totais continua a mesma. Um valor negativo com C, nunca visto, continua recusando a nota.
