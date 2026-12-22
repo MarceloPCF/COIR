@@ -56,7 +56,7 @@ def main() -> None:
     rodape = fonte("segoeuib.ttf", 22)
     d.text((MARGEM, ALTURA - 112), "Versão 3 · Windows · Gratuito · AGPL-3.0", font=rodape,
            fill=VERDE)  # fmt: skip
-    d.text((MARGEM, ALTURA - 76), "Seus dados não saem do computador", font=rodape, fill=CLARO)
+    d.text((MARGEM, ALTURA - 76), "CPF e valores não saem do computador", font=rodape, fill=CLARO)
 
     tela = Image.open(TELA).convert("RGB")
     larg = LARGURA - 640 - MARGEM + 24

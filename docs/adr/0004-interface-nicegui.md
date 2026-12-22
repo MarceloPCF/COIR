@@ -6,7 +6,8 @@
 A F6 leva o ciclo do mês para fora do terminal. O stack já previa NiceGUI (plano, seção 3), com
 estes requisitos:
 - só Python: um mantenedor, sem build de Node;
-- uso local e offline: nada da carteira sai do computador;
+- uso local e offline: nada da carteira sai do computador (desde o ADR 0006, com a autorização do
+  usuário, os códigos dos ativos vão à B3);
 - abrir como aplicativo no Windows, sem instalar nada além do .zip (F9);
 - tabelas densas e gráficos;
 - licença compatível com AGPL-3.0;

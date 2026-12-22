@@ -19,6 +19,8 @@ from sqlalchemy import func, select
 from coir import referencias
 from coir.coleta import b3 as consultas_b3
 from coir.config import (
+    AutorizacaoB3,
+    autorizacao_b3,
     coletar_ao_abrir,
     dados_dir,
     dados_escolhida,
@@ -144,6 +146,7 @@ class Estado:
         self.senhas_informadas: list[str] = []  # senhas de PDF desta execução (nunca gravadas)
         self.baixar: atualizacao.Baixar = atualizacao.baixar  # GitHub (falso nos testes)
         self.baixar_b3: consultas_b3.Baixar = consultas_b3.baixar  # bolsa (falso nos testes)
+        self.perguntou_b3 = False  # a autorização da bolsa já foi pedida nesta abertura
         self.remoto: atualizacao.PacoteRemoto | None = None  # última verificação do pacote
         self.verificado = False
         self.versao_nova: VersaoRemota | None = None  # última verificação do programa
@@ -320,9 +323,11 @@ class Estado:
         return resultado
 
     def coletar_b3_ao_abrir(self) -> Thread | None:
-        """Ao abrir, em segundo plano: coleta se a última tem mais de alguns dias (desligável em
-        ``fontes.b3_coletar_ao_abrir``). Sem internet, o app segue com a última coleta boa."""
-        if not (self.fonte_b3 and coletar_ao_abrir()
+        """Ao abrir, em segundo plano e só com a autorização: coleta se a última tem mais de alguns
+        dias (desligável em ``fontes.b3_coletar_ao_abrir``). Sem internet, o app segue com a última
+        coleta boa."""
+        if not (self.fonte_b3 and autorizacao_b3() is AutorizacaoB3.AUTORIZADO
+                and coletar_ao_abrir()
                 and coleta_b3.precisa_coletar(self.dados, self.agora().date())):  # fmt: skip
             return None
 

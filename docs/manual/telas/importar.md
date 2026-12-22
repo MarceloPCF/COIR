@@ -11,6 +11,8 @@ Duas abas:
 
 **Importar a pasta:** o botão não importa na hora. Primeiro o COIR mostra o caminho completo da pasta, quantos arquivos são novos e quantos já foram importados. Confira se a pasta é a certa e clique em **Importar**, em **Trocar a pasta** ou em **Cancelar**. Se não houver nada novo, ele só avisa. Com **Reprocessar notas já importadas** marcado, ele diz quantos arquivos serão lidos de novo. Na aba das planilhas da B3, a pergunta mostra também o titular escolhido no topo da janela, porque a planilha não traz o CPF.
 
+**Consulta à B3:** com a sua autorização, o COIR busca na B3 os eventos e proventos das empresas das notas. Depois da primeira importação de notas ele pergunta se pode; sem autorizar, as notas entram do mesmo jeito. Veja o que é enviado em [Configurações](configuracoes.md).
+
 **Titular novo:** o titular sai do CPF impresso na nota. Se esse CPF não estiver cadastrado, o COIR lê as notas, não grava nada e pergunta, mostrando o nome, parte do CPF e quantas notas são dele:
 
 - **Criar o titular e importar as notas dele**: depois, confira o nome em Cadastros.

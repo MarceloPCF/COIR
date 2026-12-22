@@ -35,12 +35,30 @@ imposto.
   - as listas gerais: companhias e fundos de cada tipo;
   - o código de 4 letras dos emissores que aparecem nas notas e nos relatórios da B3 de todos os
     titulares, inclusive posições encerradas, porque o evento antigo ainda muda o custo do que
-    foi vendido;
+    foi vendido, com o código antigo e o novo de quem trocou. As trocas de código do pacote, que a
+    importação grava no banco para todas as empresas, não entram: só as dos ativos do usuário;
+  - com um nome de pregão desconhecido numa nota, o ano dela e a consulta de todos os ETFs de renda
+    fixa da B3, do usuário ou não;
   - o nome de pregão da companhia, para a aba de proventos;
   - nenhum CPF, conta, quantidade ou valor;
   - nome de pregão desconhecido numa nota faz baixar o COTAHIST só do ano dela, e o detalhe dos
     ETFs de renda fixa, que o COTAHIST não traz.
-- **Quando coleta:**
+- **Autorização do usuário (22/12/2026):**
+  - nenhum caminho consulta a B3 sem o "sim" gravado em `fontes.b3_autorizacao`: abertura,
+    importação, "Baixar nomes", "Coletar agora" e linha de comando. A trava é uma só, em
+    `coleta_b3.coletar`, e é conferida de novo antes de cada pedido: retirar a autorização para a
+    coleta em andamento;
+  - são três estados: não perguntado (sem a chave, ou configuração ilegível), autorizado e
+    recusado. A opção de coletar ao abrir não vale como autorização;
+  - a pergunta (`coleta_b3.EXPLICACAO`) diz o que vai, o que não vai, para que serve e onde mudar.
+    Aparece uma vez por abertura, sem travar: ao abrir, para quem já tem titular, ou depois de
+    gravar a primeira importação de notas. Fechar não é responder; quem recusou só a vê de novo se pedir a
+    consulta;
+  - quem não autoriza segue com as tabelas que tem, com a data delas nas telas, e pode importar o
+    cadastro por arquivo;
+  - na linha de comando, a pergunta aparece no terminal; em uso não interativo nada é consultado, e
+    a saída diz por quê (`coir tabelas-b3 autorizar`, com `--retirar` para desfazer).
+- **Quando coleta** (com a autorização):
   - ao importar notas (o gatilho principal, na tela e na linha de comando): antes de ler, se a
     última coleta não é de hoje; depois de gravar, para os emissores novos. Nota recusada por nome
     desconhecido: a tela oferece baixar os nomes daquele ano e importar de novo;
@@ -63,7 +81,8 @@ imposto.
     cotações (COTAHIST). A que falha fica com os dados anteriores, aparece nas telas, e as outras
     entram. Sem uma das duas listas, a data mostrada continua a da última coleta completa;
   - pedido recusado pela B3 (HTTP 4xx) não é repetido nem contornado: a fonte só é procurada de
-    novo no outro dia. Depois de 5 falhas seguidas (bolsa fora do ar) a fonte também para;
+    novo no outro dia. Depois de 3 falhas seguidas do mesmo tipo de
+    consulta (bolsa fora do ar) a fonte também para;
   - `coir tabelas-b3 refazer` remonta as tabelas sem rede, a partir das respostas guardadas;
   - a correção automática vale só para a coleta: o COIR nunca inventa evento nem ajusta
     quantidade.

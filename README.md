@@ -5,7 +5,8 @@ Investidor da B3**, calcula o **preço médio**, apura o **imposto de renda mens
 mostra a **DARF** a pagar e prepara as **fichas da declaração anual** (IRPF).
 
 **Seus dados ficam com você.** O COIR roda só no seu computador. Notas, planilhas e o banco ficam
-numa pasta sua; nada da sua carteira é enviado para lugar nenhum.
+numa pasta sua. Só com a sua autorização, o COIR consulta a B3 pelos códigos das empresas e dos
+fundos das suas notas; CPF, conta, quantidades e valores nunca são enviados.
 
 ![Painel do COIR com o banco de demonstração](docs/manual/imagens/painel.png)
 

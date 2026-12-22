@@ -206,9 +206,9 @@ def importar(
         True,
         "--coletar/--sem-coletar",
         help="Consulta as tabelas públicas da B3 antes de ler (se a última coleta não é de hoje) e "
-        "depois de gravar (emissores novos e nomes de pregão desconhecidos). Vão à B3 só as "
-        "listas gerais e o código de 4 letras dos emissores; sem internet, segue com as tabelas "
-        "em uso.",
+        "depois de gravar (emissores novos e nomes de pregão desconhecidos). Só com a sua "
+        "autorização: 'coir tabelas-b3 autorizar' diz o que é enviado. Sem internet, segue com as "
+        "tabelas em uso.",
     ),
     nota_repetida: NotaRepetidaOpcao | None = typer.Option(
         None,
@@ -225,6 +225,7 @@ def importar(
     se, num script, ficarem de fora notas de titular não cadastrado sem --titular-novo recusar ou
     notas repetidas em outra conta sem --nota-repetida recusar.
     """
+    from coir.config import AutorizacaoB3, autorizacao_b3
     from coir.gabarito.comparar import carregar_explicacoes
     from coir.servicos import coleta_b3
     from coir.servicos import lote as servico
@@ -232,7 +233,8 @@ def importar(
     dados = dados_dir(exigir=True)
     caminho, agora = _banco(banco), _agora()
     if coletar:  # antes de ler: tabelas da bolsa do dia (ADR 0006)
-        _coletar_b3(dados, caminho, agora, antes=True)
+        _coletar_b3(dados, caminho, agora, antes=True,
+                    perguntar=autorizacao_b3() is AutorizacaoB3.NAO_PERGUNTADO)  # fmt: skip
     refs = _refs()
     _gravar_corretoras(caminho, corretora or (), agora)
     lote = servico.ler_pasta(caminho, pasta or dados / "_notas-corretagens", refs, agora, titular,
@@ -274,6 +276,7 @@ def importar(
     # depois de gravar: emissores novos (eventos e proventos deles) e os nomes de pregão dos anos
     # das notas recusadas por nome desconhecido
     anos = coleta_b3.anos_sem_nome(rel.rejeitadas)
+    coletar = coletar and autorizacao_b3() is AutorizacaoB3.AUTORIZADO  # sem ela, já foi dito
     if coletar and (rel.mudou or anos) and _coletar_b3(dados, caminho, agora, anos=anos) and anos:
         print(f"Nomes de pregão de {', '.join(map(str, anos))} baixados da B3: rode "
               "'coir importar' de novo para ler as notas recusadas por nome")  # fmt: skip
@@ -285,8 +288,56 @@ def importar(
         raise typer.Exit(1)
 
 
+def _autorizada_b3(perguntar: bool) -> bool:
+    """A consulta à bolsa está autorizada? Com ``perguntar``, num terminal, faz a pergunta; Enter
+    deixa para depois. Sem terminal (script, tarefa agendada), só diz por que não consultou. Nada
+    aqui derruba a importação."""
+    from coir.config import AutorizacaoB3, autorizacao_b3
+
+    escolha = autorizacao_b3()
+    if escolha is AutorizacaoB3.AUTORIZADO:
+        return True
+    if perguntar and sys.stdin.isatty():
+        _explicar_b3()
+        try:
+            resposta = input("Autorizar? (s = sim, n = não, Enter = decidir depois): ")
+        except EOFError:  # entrada vazia (NUL no Windows se diz terminal): ninguém respondeu
+            resposta = ""
+            print()
+        resposta = resposta.strip().lower()
+        if resposta in ("s", "sim", "n", "nao", "não") and _gravar_autorizacao(resposta[0] == "s"):
+            return resposta[0] == "s"
+    motivo = ("você não autorizou" if escolha is AutorizacaoB3.RECUSADO
+              else "falta a sua autorização")  # fmt: skip
+    print(f"B3 não consultada: {motivo}. Seguem as tabelas que o COIR já tem (para autorizar: "
+          "coir tabelas-b3 autorizar)")  # fmt: skip
+    return False
+
+
+def _explicar_b3() -> None:
+    from coir.servicos import coleta_b3
+
+    print(coleta_b3.PERGUNTA)
+    for rotulo, texto in coleta_b3.EXPLICACAO:
+        print(f"  {rotulo}: {texto}")
+
+
+def _gravar_autorizacao(sim: bool) -> bool:
+    from coir.config import salvar_autorizacao_b3
+    from coir.erros import CoirError
+
+    try:
+        salvar_autorizacao_b3(sim)
+    except (CoirError, OSError) as erro:
+        print(f"A escolha não foi gravada: {erro}")
+        return False
+    print("Consulta à B3 autorizada (para retirar: coir tabelas-b3 autorizar --retirar)" if sim
+          else "O COIR não consulta a B3 e continua com os dados que já tem")  # fmt: skip
+    return True
+
+
 def _coletar_b3(dados: Path, banco: Path, agora: "datetime", anos: Sequence[int] = (),
-                antes: bool = False) -> bool:  # fmt: skip
+                antes: bool = False, perguntar: bool = False) -> bool:  # fmt: skip
     """Uma coleta da bolsa com o progresso no terminal; sem internet ou com resposta ruim, avisa e
     segue com as tabelas em uso. Devolve se terminou."""
     from coir import referencias
@@ -295,6 +346,8 @@ def _coletar_b3(dados: Path, banco: Path, agora: "datetime", anos: Sequence[int]
 
     if not referencias.definir_fonte_b3(modo_fonte_b3(), referencias.pasta_b3_local(dados)):
         return False  # fonte da bolsa desligada (fontes.b3)
+    if not _autorizada_b3(perguntar):
+        return False
     if antes and coleta_b3.situacao(dados).data == agora.date():
         return True  # já coletou hoje
     try:
@@ -324,7 +377,19 @@ def tabelas_b3_coletar(
     ),
 ) -> None:
     """Consulta a B3 agora: listas gerais e os emissores das notas de todos os titulares."""
-    if not _coletar_b3(dados_dir(exigir=True), _banco(banco), _agora(), anos=ano or ()):
+    if not _coletar_b3(dados_dir(exigir=True), _banco(banco), _agora(), anos=ano or (),
+                       perguntar=True):  # fmt: skip
+        raise typer.Exit(1)
+
+
+@tabelas_b3_app.command("autorizar")
+def tabelas_b3_autorizar(
+    retirar: bool = typer.Option(False, "--retirar", help="Retira a autorização."),
+) -> None:
+    """Autoriza a consulta à B3 (ou retira a autorização) e diz o que é enviado."""
+    if not retirar:
+        _explicar_b3()
+    if not _gravar_autorizacao(not retirar):
         raise typer.Exit(1)
 
 

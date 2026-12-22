@@ -5,11 +5,12 @@ from collections.abc import Callable
 
 from nicegui import events, run, ui
 
-from coir.config import ARQUIVO_REGISTRO, VERSAO
+from coir.config import ARQUIVO_REGISTRO, VERSAO, AutorizacaoB3, autorizacao_b3
 from coir.erros import CoirError
 from coir.reports.modelo import Coluna
 from coir.servicos import atualizacao, coleta_b3, importacao, manutencao, versao
 from coir.servicos.estado import Estado
+from coir.ui import autorizacao_b3 as pergunta_b3
 from coir.ui import clique, ocupado, pasta_variavel, preferencias, tabela
 from coir.ui.abrir import abrir
 
@@ -329,19 +330,31 @@ def _tabelas(estado: Estado, ao_mudar: Callable[[], object]) -> None:
     mostrar()
 
 
+ESCOLHA_B3 = {
+    AutorizacaoB3.AUTORIZADO: "Consulta à B3: autorizada por você",
+    AutorizacaoB3.RECUSADO: "Consulta à B3: não autorizada",
+    AutorizacaoB3.NAO_PERGUNTADO: "Consulta à B3: ainda sem a sua resposta (nada é consultado)",
+}
+
+
 def _tabelas_b3(estado: Estado, ao_mudar: Callable[[], object]) -> None:
     """Tabelas da B3 coletadas neste computador (ADR 0006): de quando são, coletar agora, voltar à
-    coleta anterior, a coleta ao abrir e o cadastro de ativos, que entra por arquivo. Some com a
-    fonte da bolsa desligada (fontes.b3)."""
+    coleta anterior, a autorização, a coleta ao abrir e o cadastro de ativos, que entra por
+    arquivo. Some com a fonte da bolsa desligada (fontes.b3)."""
     if not estado.fonte_b3:
         return
     with _secao(
         "Tabelas da B3 (coletadas neste computador)",
-        "Ativos, nomes de pregão, eventos e proventos, das páginas públicas da B3. Vão à B3 as "
-        "listas gerais e o código de 4 letras das empresas e dos fundos das suas notas (PETR, "
-        "por exemplo). Nenhum CPF, quantidade ou valor sai do computador. Sem internet, valem as "
-        "da última coleta.",
+        "Ativos, nomes de pregão, eventos e proventos, das páginas públicas da B3. Só com a sua "
+        "autorização, vão à B3 os códigos das empresas e dos fundos das suas notas e planilhas "
+        "(PETR, por exemplo). Nenhum CPF, conta, quantidade ou valor sai do computador. Sem "
+        "internet, valem as da última coleta.",
     ):
+        with ui.row().classes("items-center gap-3"):
+            escolha = ui.label("").classes("text-sm").mark("b3-autorizacao")
+            retirar = (ui.button("Retirar a autorização").props("flat dense")
+                       .mark("retirar-b3"))  # fmt: skip
+            autorizar = ui.button("Autorizar…").props("flat dense").mark("autorizar-b3-abrir")
         em_uso = ui.label("").classes("coir-numero").mark("b3-em-uso")
         faltas = ui.label("").classes("coir-subtitulo text-sm").mark("b3-sem-resposta")
         with ui.row().classes("items-center gap-3"):
@@ -368,6 +381,12 @@ def _tabelas_b3(estado: Estado, ao_mudar: Callable[[], object]) -> None:
         )
 
     def mostrar() -> None:
+        if em_uso.is_deleted:
+            return
+        autorizada = autorizacao_b3() is AutorizacaoB3.AUTORIZADO
+        escolha.set_text(ESCOLHA_B3[autorizacao_b3()])
+        retirar.set_visibility(autorizada)
+        autorizar.set_visibility(not autorizada)
         s = coleta_b3.situacao(estado.dados)
         if s.data is None:
             em_uso.set_text("Nenhuma coleta neste computador ainda")
@@ -424,6 +443,20 @@ def _tabelas_b3(estado: Estado, ao_mudar: Callable[[], object]) -> None:
         if not em_uso.is_deleted:
             mostrar()
 
+    async def pedir() -> None:
+        if autorizacao_b3() is AutorizacaoB3.AUTORIZADO:
+            await coletar()
+        else:
+            pergunta_b3.perguntar(estado, coletar, mostrar)
+
+    async def so_autorizar() -> None:
+        ui.notify("Consulta à B3 autorizada.", type="positive")
+
+    def cancelar_autorizacao() -> None:
+        if pergunta_b3.gravar(False):
+            ui.notify("Autorização retirada: o COIR não consulta mais a B3.")
+        mostrar()
+
     @clique.unico
     async def coletar() -> None:
         pagina = ui.context.client
@@ -465,7 +498,9 @@ def _tabelas_b3(estado: Estado, ao_mudar: Callable[[], object]) -> None:
         if not em_uso.is_deleted:
             mostrar()
 
-    botao.on_click(coletar)
+    botao.on_click(pedir)
+    retirar.on_click(cancelar_autorizacao)
+    autorizar.on_click(lambda: pergunta_b3.perguntar(estado, so_autorizar, mostrar))
     voltar.on_click(desfazer)
     envio.on_upload(importar_cadastro)
     mostrar()

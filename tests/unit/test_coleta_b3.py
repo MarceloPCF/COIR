@@ -235,6 +235,21 @@ def test_bolsa_fora_do_ar_interrompe_depois_de_falhas_seguidas() -> None:
         consulta.eventos("ULTI")
 
 
+def test_consulta_que_responde_nao_esconde_a_que_esta_fora() -> None:
+    """Coleta real de 22/12/2026: o histórico respondia e os eventos não."""
+
+    def so_historico(url: str) -> bytes:
+        if "GetListedSupplementCompany" in url:
+            raise b3.ColetaError("timed out")
+        return _pagina([])
+
+    consulta = b3.Consultas(so_historico, pausa=0, esperar=lambda _s: None)
+    with pytest.raises(b3.ColetaError, match="seguidas"):
+        for n in range(b3.MAX_FALHAS_SEGUIDAS):
+            assert consulta.eventos(f"E{n:03d}") is None
+            assert consulta.historico(f"E{n:03d}", "NOME") == []
+
+
 def test_voltar_a_anterior_e_desfazer(tmp_path: Path) -> None:
     _coletar(tmp_path, BolsaFalsa())
     _coletar(tmp_path, BolsaFalsa(), datetime(2026, 10, 26, 10, 0))

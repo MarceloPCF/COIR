@@ -48,7 +48,8 @@ FIP_ALIQUOTA_ZERO = {"FIP IE": "FIP-IE", "FIP PD&I": "FIP-PDI", "FIP PDI": "FIP-
 # ETF de renda fixa não está no COTAHIST: o nome impresso na nota só sai do detalhe do fundo. Nota
 # com nome desconhecido pede o detalhe de todos eles; fora isso, só o dos que o usuário tem
 RENDA_FIXA = "ETF-RF"
-MAX_FALHAS_SEGUIDAS = 5  # a bolsa fora do ar: para em vez de insistir em cada emissor
+# a bolsa fora do ar: para em vez de insistir em cada emissor (cada falha já são três esperas)
+MAX_FALHAS_SEGUIDAS = 3
 SEM_RECUSA = (404, 408)  # dos 4xx, os que não são a bolsa negando o pedido: arquivo ausente, demora
 ESPERA = 30  # segundos sem chegar nada (não o download todo): importar notas espera a coleta
 Baixar = Callable[[str], bytes]
@@ -62,11 +63,15 @@ class BolsaRecusouError(ColetaError):
     """A bolsa negou o pedido (bloqueio, limite, mudança de regra): não se insiste."""
 
 
-def baixar(url: str, tentativas: int = 3, pausa: float = 2.0) -> bytes:
+def baixar(
+    url: str, tentativas: int = 3, pausa: float = 2.0, conferir: Callable[[], None] | None = None
+) -> bytes:
     """GET com timeout e novas tentativas curtas (a bolsa às vezes devolve 5xx). Pedido negado não
-    é repetido."""
+    é repetido. ``conferir`` roda antes de cada tentativa e interrompe com uma exceção."""
     erro: Exception | None = None
     for n in range(tentativas):
+        if conferir is not None:
+            conferir()
         try:
             pedido = urllib.request.Request(url, headers={"User-Agent": AGENTE})
             with urllib.request.urlopen(pedido, timeout=ESPERA) as resposta:
@@ -150,7 +155,8 @@ class Consultas:
                  esperar: Callable[[float], None] | None = None) -> None:  # fmt: skip
         self.obter, self.pausa, self.tentativas = obter, pausa, tentativas
         self.esperar = esperar or time.sleep
-        self.seguidas = 0
+        # por tipo de consulta: a que responde não esconde a outra que está fora
+        self.seguidas: dict[str, int] = {}
 
     def _consultar(self, url: str, origem: str) -> Any:
         """JSON com novas tentativas (resposta vazia acontece); None se não veio. A rede já foi
@@ -173,11 +179,12 @@ class Consultas:
         return None
 
     def _resultado(self, ok: bool, origem: str) -> None:
+        tipo = origem.split()[0]  # "eventos de PETR" -> eventos
         if ok:
-            self.seguidas = 0
+            self.seguidas[tipo] = 0
             return
-        self.seguidas += 1
-        if self.seguidas >= MAX_FALHAS_SEGUIDAS:
+        self.seguidas[tipo] = self.seguidas.get(tipo, 0) + 1
+        if self.seguidas[tipo] >= MAX_FALHAS_SEGUIDAS:
             raise ColetaError(f"a bolsa não respondeu {MAX_FALHAS_SEGUIDAS} consultas seguidas "
                               f"(a última: {origem}): coleta interrompida")  # fmt: skip
 

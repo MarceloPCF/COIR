@@ -1,6 +1,6 @@
 """Abre o COIR numa janela própria (WebView2) ou, sem ele, no navegador padrão.
 
-Só escuta em 127.0.0.1: nada da carteira sai do computador.
+Só escuta em 127.0.0.1: outro computador não alcança a janela.
 """
 
 import logging

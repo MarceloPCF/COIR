@@ -4,6 +4,13 @@
 
 Pasta de dados, aparência (tema do Windows, claro ou escuro), **backups** (fazer agora, restaurar), **tabelas de referência** (versão em uso e o botão Atualizar tabelas), **versão do programa** (Verificar nova versão, com os links para ver o que mudou e [como atualizar](../atualizacao.md); a opção de verificar ao abrir vale para tabelas e programa) e o **registro de atividades** (importações, backups, migrações e erros, com filtro e botão para abrir a pasta).
 
+**Tabelas da B3**: os eventos, os proventos e os nomes de pregão que o COIR consulta nas páginas públicas da B3.
+
+- **Autorização**: o COIR só consulta a B3 se você autorizar. Ele pergunta uma vez, e aqui dá para **Autorizar** ou **Retirar a autorização** quando quiser. Vão para a B3 os códigos das empresas e dos fundos das suas notas e planilhas (de todos os titulares, inclusive os já vendidos, com o código antigo ou novo de quem trocou), o nome de pregão das empresas e, quando uma nota traz um nome desconhecido, o ano dela; nesse caso o COIR também consulta todos os ETFs de renda fixa da B3, seus ou não. Como em qualquer site, a B3 vê o endereço de internet do computador. Não vão CPF, nome, corretora, conta, quantidades, preços nem valores.
+- **Sem autorização**, o COIR usa os dados que já tem e mostra de quando são; eventos mais novos podem faltar.
+- **Coletar agora** faz a consulta na hora, e **Voltar à anterior** desfaz a última. Se a B3 não responde a uma parte, o COIR avisa qual foi e nela valem os dados de antes.
+- **Importar cadastro de ativos (.csv)**: o arquivo que diz de que ativo é cada evento. Você baixa no site da B3 e escolhe aqui; não depende da autorização.
+
 No fim da tela, **Licença e código-fonte**: o COIR é software livre (AGPL-3.0-or-later), oferecido sem garantia; os links abrem o código-fonte da versão instalada e o texto da licença. O `LICENSE.txt` e os avisos das bibliotecas de terceiros (`AVISOS-DE-TERCEIROS.txt`) ficam na pasta do programa.
 
 **Corretoras escolhidas** (só aparece se houver alguma): as corretoras que você disse quais são, na tela [Importar](importar.md), para notas que o COIR não identifica sozinho, com o código ou o CNPJ impresso na nota. **Esquecer** apaga a escolha, e a pergunta volta na próxima importação; as notas já gravadas ficam como entraram. A escolha de uma corretora conhecida que já gravou notas aparece com "já gravou notas" e não pode ser esquecida nem trocada: lidas de novo com outro nome, essas notas entrariam em dobro. Para mudar, desfaça antes a importação que as gravou (ou restaure o backup feito antes dela): apagar as notas na tela Notas não libera a escolha.

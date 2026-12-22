@@ -7,7 +7,13 @@ import pytest
 from hypothesis import settings
 
 from coir import auditoria, referencias
-from coir.config import VAR_CONFIG, dados_dir
+from coir.config import (
+    CHAVE_AUTORIZACAO_B3,
+    VAR_CONFIG,
+    dados_dir,
+    salvar_autorizacao_b3,
+    salvar_preferencia,
+)
 
 # Testes de propriedade determinísticos (mesmos exemplos em toda execução e no CI). Sem prazo por
 # exemplo: o tempo depende da carga da máquina (um SQLite criado por exemplo passava dos 200 ms
@@ -17,10 +23,20 @@ settings.load_profile("coir")
 
 
 @pytest.fixture(autouse=True)
-def _config_isolada(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def _config_isolada(
+    tmp_path_factory: pytest.TempPathFactory, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """A configuração gravada pelo programa no %APPDATA% da máquina (pasta de dados, pasta das
-    notas, tema) não vaza para os testes."""
-    monkeypatch.setenv(VAR_CONFIG, str(tmp_path / "config-teste" / "config.json"))
+    notas, tema) não vaza para os testes. A consulta à bolsa já vem autorizada; os testes da
+    autorização começam de ``sem_resposta_b3``. Numa pasta à parte: ``tmp_path`` começa vazia."""
+    monkeypatch.setenv(VAR_CONFIG, str(tmp_path_factory.mktemp("config") / "config.json"))
+    salvar_autorizacao_b3(True)
+
+
+@pytest.fixture
+def sem_resposta_b3() -> None:
+    """Quem nunca respondeu se o COIR pode consultar a bolsa (primeira vez)."""
+    salvar_preferencia(CHAVE_AUTORIZACAO_B3, "")
 
 
 @pytest.fixture(autouse=True)

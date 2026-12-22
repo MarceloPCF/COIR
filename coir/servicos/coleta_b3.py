@@ -42,11 +42,17 @@ from functools import partial
 from pathlib import Path
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import select, union
 
 from coir import referencias
 from coir.coleta import b3 as consultas
-from coir.coleta.gerar import GeracaoError, data_do_cadastro, ler_csv, nomes_de_pregao
+from coir.coleta.gerar import (
+    RESPOSTA_RUIM,
+    GeracaoError,
+    data_do_cadastro,
+    ler_csv,
+    nomes_de_pregao,
+)
 from coir.coleta.historico import ler_nomes
 from coir.coleta.local import (
     ARQUIVOS,
@@ -57,7 +63,9 @@ from coir.coleta.local import (
     gerar_local,
     recusas,
 )
+from coir.config import AutorizacaoB3, autorizacao_b3
 from coir.db.modelos import (
+    EventoCorporativo,
     MovimentacaoB3,
     NegociacaoB3,
     NotaCorretagem,
@@ -90,6 +98,57 @@ _TRAVA = threading.Lock()  # uma coleta por vez neste processo (abrir o app x im
 
 class ColetaB3Error(CoirError):
     """A coleta não terminou; as tabelas em uso continuam as mesmas."""
+
+
+class SemAutorizacaoError(ColetaB3Error):
+    """O usuário não autorizou a consulta à bolsa (não foi perguntado, recusou ou retirou)."""
+
+
+# a pergunta, igual nas telas e na linha de comando. Mudou o que ``consultas`` envia, muda aqui
+PERGUNTA = "Consultar a B3 para atualizar os dados dos seus ativos?"
+EXPLICACAO = (
+    ("Para que serve",
+     "Buscar desdobramentos, grupamentos, bonificações, proventos e nomes de pregão, que entram no "
+     "preço médio, no imposto e na leitura das notas."),
+    ("O que vai para a B3",
+     "Os códigos das empresas e dos fundos que aparecem nas suas notas e planilhas (PETR, por "
+     "exemplo), de todos os titulares e também dos que você já vendeu, com o código antigo ou novo "
+     "de quem trocou, e o nome de pregão dessas empresas. Se uma nota trouxer um nome "
+     "desconhecido, vai também o ano dela, e o COIR consulta todos os ETFs de renda fixa da B3, "
+     "seus ou não. Como em qualquer site, a B3 vê o endereço de internet deste computador, e o "
+     "pedido diz que vem do COIR."),
+    ("O que não vai",
+     "CPF, seu nome, corretora, conta, quantidades, preços e valores."),
+    ("Se você não autorizar",
+     "O COIR continua com os dados que já tem, e eventos mais novos podem faltar. Dá para mudar a "
+     "escolha quando quiser em Configurações, na seção Tabelas da B3."),
+)  # fmt: skip
+
+
+def _exigir_autorizacao() -> None:
+    """A trava única: nenhum caminho (abertura, importação, botões, linha de comando) consulta a
+    bolsa sem o "sim" gravado."""
+    escolha = autorizacao_b3()
+    if escolha is AutorizacaoB3.AUTORIZADO:
+        return
+    motivo = ("você não autorizou a consulta à B3" if escolha is AutorizacaoB3.RECUSADO
+              else "a consulta à B3 ainda não foi autorizada")  # fmt: skip
+    raise SemAutorizacaoError(f"{motivo}; dá para autorizar em Configurações > Tabelas da B3 ou "
+                              "com 'coir tabelas-b3 autorizar'")  # fmt: skip
+
+
+def _so_autorizado(obter: consultas.Baixar | None) -> consultas.Baixar:
+    """Conferido antes de cada pedido, novas tentativas inclusive: retirar a autorização para a
+    coleta que está em andamento."""
+
+    def pedir(url: str) -> bytes:
+        if obter is None:
+            # lido aqui, não na definição: o bloqueio de rede dos testes vale para ele
+            return consultas.baixar(url, conferir=_exigir_autorizacao)
+        _exigir_autorizacao()
+        return obter(url)
+
+    return pedir
 
 
 @contextmanager
@@ -226,12 +285,24 @@ def anos_sem_nome(rejeitadas: Iterable[Rejeitada]) -> list[int]:
 
 # --------------------------------------------------------------------------- quem consultar
 def tickers_do_banco(banco: Path) -> set[str]:
-    """Todos os códigos que já apareceram nas notas e nos arquivos da B3, de todos os titulares
-    (posição encerrada também: o evento dela ainda muda o custo do que foi vendido)."""
+    """Os códigos dos ativos do usuário: os das notas, dos eventos lançados e dos arquivos da B3,
+    de todos os titulares (posição encerrada também: o evento dela ainda muda o custo do que foi
+    vendido), com o código antigo e o novo de quem trocou. O histórico de códigos inteiro não
+    serve: a importação grava nele as trocas do pacote todo, de empresas que o usuário nunca teve,
+    e a autorização é só para as dele."""
     if not banco.is_file():
         return set()
     with conectar(banco) as fabrica, fabrica() as sessao:
-        codigos: set[str] = set(sessao.scalars(select(TickerHistorico.ticker).distinct()))
+        do_usuario = union(
+            select(Operacao.ativo_id),
+            select(EventoCorporativo.ativo_id),
+            select(EventoCorporativo.ativo_destino_id).where(
+                EventoCorporativo.ativo_destino_id.is_not(None)
+            ),
+        )
+        codigos: set[str] = set(sessao.scalars(
+            select(TickerHistorico.ticker).where(TickerHistorico.ativo_id.in_(do_usuario))
+        ))  # fmt: skip
         for coluna in (MovimentacaoB3.codigo, NegociacaoB3.codigo, PosicaoB3.codigo):
             codigos.update(sessao.scalars(select(coluna).distinct()))
     return {c.strip().upper() for c in codigos if c}
@@ -383,13 +454,14 @@ def coletar(
 ) -> Resultado:  # fmt: skip
     """Uma coleta. As fontes (empresas, fundos, cotações de cada ano) são independentes: a que
     falha fica com os dados anteriores e vai para ``Resultado.fontes``. Nenhuma respondeu:
-    ColetaB3Error, e nada muda (a interrompida continua de onde parou na próxima)."""
+    ColetaB3Error, e nada muda (a interrompida continua de onde parou na próxima). Sem a
+    autorização do usuário: SemAutorizacaoError, sem nenhum pedido."""
+    _exigir_autorizacao()
     if not _TRAVA.acquire(blocking=False):
         raise ColetaB3Error("já há uma coleta da bolsa em andamento")
     try:
-        # o padrão é lido aqui, não na definição: o bloqueio de rede dos testes vale para ele
-        return _coletar(dados, banco, agora, obter or consultas.baixar, set(anos_nomes),
-                        set(extras), pausa, esperar, avisar or (lambda _t: None))  # fmt: skip
+        return _coletar(dados, banco, agora, _so_autorizado(obter), set(anos_nomes), set(extras),
+                        pausa, esperar, avisar or (lambda _t: None))  # fmt: skip
     except GeracaoError as erro:
         raise ColetaB3Error(f"coleta da bolsa não terminou: {erro}") from erro
     finally:
@@ -424,6 +496,8 @@ def _coletar(dados: Path, banco: Path, agora: datetime, obter: consultas.Baixar,
             bruto.gravar_json(RECUSAS, recusas_do_dia)
         except GeracaoError as erro:
             resultado.fontes[fonte] = str(erro)
+        except RESPOSTA_RUIM as erro:  # veio, mas noutro formato
+            resultado.fontes[fonte] = f"resposta fora do formato esperado ({type(erro).__name__})"
         if fonte in resultado.fontes:
             log.warning("fonte da bolsa sem dados novos: %s: %s", fonte, resultado.fontes[fonte])
 

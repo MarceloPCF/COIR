@@ -34,8 +34,8 @@ def _contar_pdfs(pasta: Path) -> str:
 def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
     ui.label("Bem-vindo ao COIR").classes("coir-titulo-pagina")
     ui.label(
-        "Três passos para começar. Tudo fica nesta pasta, neste computador: nada da sua "
-        "carteira sai daqui."
+        "Três passos para começar. Tudo fica nesta pasta, neste computador. Só com a sua "
+        "autorização, o COIR consulta a B3 pelos códigos dos seus ativos."
     ).classes("coir-subtitulo")
 
     with ui.stepper().props("flat animated").classes("coir-folha w-full max-w-[880px]") as passos:

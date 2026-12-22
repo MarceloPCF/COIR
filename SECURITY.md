@@ -1,7 +1,9 @@
 # Política de segurança
 
 O COIR roda só no computador de quem usa: lê notas de corretagem e planilhas da B3, guarda tudo
-numa pasta local e não envia a carteira para lugar nenhum. Uma falha de segurança aqui é, quase
+numa pasta local. A única coisa da carteira que sai do computador, e só com a autorização do
+usuário, são os códigos das empresas e dos fundos, nas consultas às páginas públicas da B3; CPF,
+conta, quantidades e valores nunca saem. Uma falha de segurança aqui é, quase
 sempre, uma falha que expõe esses dados ou que deixa um arquivo malicioso fazer o programa agir
 fora do esperado.
 

@@ -14,7 +14,7 @@ from coir import auditoria
 from coir.config import ARQUIVO_REGISTRO
 from coir.erros import CoirError
 from coir.servicos.estado import Estado, Pendencia
-from coir.ui import ajuda, mascara, ocupado, pasta_dados, preferencias, tema
+from coir.ui import ajuda, autorizacao_b3, mascara, ocupado, pasta_dados, preferencias, tema
 from coir.ui.telas import (
     apuracao,
     assistente,
@@ -202,6 +202,10 @@ def montar(estado: Estado) -> None:
         await run.io_bound(estado.conferir_pasta_escolhida)  # unidade fora do ar demora
         faixa_da_pasta.refresh()
 
+    async def coletar_b3() -> None:
+        if estado.coletar_b3_ao_abrir() is not None:
+            ui.notify("Consultando a B3 em segundo plano. Pode continuar usando o COIR.")
+
     def escolher(atributo: str) -> Callable[[ValueChangeEventArguments], None]:
         def mudar(e: ValueChangeEventArguments) -> None:
             setattr(estado, atributo, e.value)
@@ -323,6 +327,8 @@ def montar(estado: Estado) -> None:
     with ui.column().classes("w-full max-w-[1400px] mx-auto px-6 py-5 gap-4"):
         faixa_da_pasta()
         ui.timer(0.01, conferir_pasta, once=True)
+        if estado.pronto:  # sem titular ainda, a pergunta vem depois da primeira importação
+            autorizacao_b3.perguntar_uma_vez(estado, coletar_b3, recarregar)
         if estado.aviso_tabelas:
             ui.label(estado.aviso_tabelas).classes("coir-carimbo text-sm").mark("aviso-tabelas")
         if estado.aviso_fonte_b3:

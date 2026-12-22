@@ -9,8 +9,10 @@ from pathlib import Path
 
 from nicegui import events, run, ui
 
+from coir.config import AutorizacaoB3
+from coir.config import autorizacao_b3 as escolha_b3
 from coir.erros import CoirError, NomeSemCadastroError
-from coir.servicos import coleta_b3, lote
+from coir.servicos import coleta_b3, lote, manutencao
 from coir.servicos.estado import Estado
 from coir.servicos.importacao import (
     NomeAmbiguo,
@@ -21,7 +23,7 @@ from coir.servicos.importacao import (
     por_arquivo,
 )
 from coir.servicos.repetidas import Repetidas
-from coir.ui import clique, mascara, ocupado, pastas, perguntas_importacao
+from coir.ui import autorizacao_b3, clique, mascara, ocupado, pastas, perguntas_importacao
 from coir.ui.telas import importar_b3, importar_recusas
 
 ICONES = {
@@ -251,6 +253,7 @@ def area(estado: Estado, ao_mudar: Callable[[], object]) -> None:
         mostrar(rel, lido.corretoras)
         if rel.mudou:  # emissores novos: os eventos e proventos deles vêm da B3 antes
             await _coletar_b3_depois(estado)
+        eventos_lancados = 0
         if rel.mudou:  # as notas novas podem pôr ativos em carteira na data de um evento
             eventos_lancados = await _eventos_automaticos(estado)
             await run.io_bound(
@@ -259,6 +262,31 @@ def area(estado: Estado, ao_mudar: Callable[[], object]) -> None:
         mostrar_desfazer()
         if rel.mudou or rel.titulares_criados:
             ao_mudar()
+        if rel.mudou:  # as notas já entraram: a pergunta não segura a importação
+            feita = estado.importacao
+            autorizacao_b3.perguntar_uma_vez(
+                estado, lambda: completar(rel, feita, eventos_lancados)
+            )
+
+    @clique.longo
+    async def completar(
+        rel: RelatorioImportacao, feita: manutencao.ImportacaoFeita | None, eventos_lancados: int
+    ) -> None:
+        """Autorizou depois de importar: o que a coleta teria trazido antes. Os eventos lançados
+        aqui são da mesma importação, e o Desfazer continua valendo para ela."""
+        if not await _coletar_b3_depois(estado):
+            return
+        desfazia = (
+            feita is not None and estado.importacao is feita
+            and await run.io_bound(manutencao.por_que_nao_desfaz, estado.banco, feita) is None
+        )  # fmt: skip
+        novos = await _eventos_automaticos(estado)
+        if feita is not None and desfazia and novos:
+            await run.io_bound(
+                estado.importou, feita.backup, "notas", rel.o_que_entrou(eventos_lancados + novos)
+            )
+        mostrar_desfazer()
+        ao_mudar()
 
     @clique.longo
     async def ao_enviar(e: events.MultiUploadEventArguments) -> None:
@@ -327,11 +355,15 @@ def area(estado: Estado, ao_mudar: Callable[[], object]) -> None:
             importar_recusas.grupos(estado, rel.rejeitadas)
 
 
+def _consulta_b3(estado: Estado) -> bool:
+    return estado.fonte_b3 and escolha_b3() is AutorizacaoB3.AUTORIZADO
+
+
 @clique.longo
 async def _coletar_b3_antes(estado: Estado) -> None:
     """Antes de ler as notas: as tabelas da B3 do dia (ADR 0006). Sem internet ou com resposta
-    ruim, avisa e lê com as de antes."""
-    if not estado.fonte_b3 or coleta_b3.situacao(estado.dados).data == estado.agora().date():
+    ruim, avisa e lê com as de antes; sem a autorização, lê com as que tem."""
+    if not _consulta_b3(estado) or coleta_b3.situacao(estado.dados).data == estado.agora().date():
         return
     try:
         with ocupado.processando("Atualizando as tabelas públicas da B3"):
@@ -349,7 +381,7 @@ async def _coletar_b3_antes(estado: Estado) -> None:
 async def _coletar_b3_depois(estado: Estado, anos: Sequence[int] = ()) -> bool:
     """Depois de gravar: os emissores novos das notas (eventos e proventos deles) e, com
     ``anos``, os nomes de pregão desses anos. Devolve se terminou."""
-    if not estado.fonte_b3:
+    if not _consulta_b3(estado):
         return False
     texto = ("Baixando os nomes de pregão da B3 (arquivo grande, alguns minutos)" if anos
              else "Consultando a B3 pelos eventos das empresas novas")  # fmt: skip
@@ -387,12 +419,18 @@ def _nomes_b3(
         if await _coletar_b3_depois(estado, anos):
             await importar_de_novo(arquivos)
 
+    async def pedir() -> None:
+        if _consulta_b3(estado):
+            await baixar()
+        else:
+            autorizacao_b3.perguntar(estado, baixar)
+
     with ui.row().classes("w-full items-center gap-3").mark("nomes-b3"):
         texto = (f"{len(arquivos)} arquivo(s) com nome de pregão que as tabelas não conhecem. "
                  "A B3 publica os nomes de cada ano num arquivo de cotações.")  # fmt: skip
         ui.label(texto).classes("text-sm")
         ui.button(f"Baixar nomes de {rotulo} e tentar de novo", icon="download",
-                  on_click=baixar).props("unelevated").mark("baixar-nomes-b3")  # fmt: skip
+                  on_click=pedir).props("unelevated").mark("baixar-nomes-b3")  # fmt: skip
 
 
 def _resultado(
