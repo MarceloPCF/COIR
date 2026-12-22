@@ -38,7 +38,8 @@ imposto.
     foi vendido;
   - o nome de pregão da companhia, para a aba de proventos;
   - nenhum CPF, conta, quantidade ou valor;
-  - nome de pregão desconhecido numa nota faz baixar o COTAHIST só do ano dela.
+  - nome de pregão desconhecido numa nota faz baixar o COTAHIST só do ano dela, e o detalhe dos
+    ETFs de renda fixa, que o COTAHIST não traz.
 - **Quando coleta:**
   - ao importar notas (o gatilho principal, na tela e na linha de comando): antes de ler, se a
     última coleta não é de hoje; depois de gravar, para os emissores novos. Nota recusada por nome
@@ -58,7 +59,11 @@ imposto.
     ("voltar à anterior"), e uma troca interrompida é recomposta na abertura seguinte;
   - a coleta registra, por emissor, a data da última resposta; quem não respondeu é consultado de
     novo na próxima;
-  - depois de 20 falhas seguidas a coleta para (bolsa fora do ar);
+  - as fontes automáticas são três e independentes: empresas listadas, fundos listados e
+    cotações (COTAHIST). A que falha fica com os dados anteriores, aparece nas telas, e as outras
+    entram. Sem uma das duas listas, a data mostrada continua a da última coleta completa;
+  - pedido recusado pela B3 (HTTP 4xx) não é repetido nem contornado: a fonte só é procurada de
+    novo no outro dia. Depois de 5 falhas seguidas (bolsa fora do ar) a fonte também para;
   - `coir tabelas-b3 refazer` remonta as tabelas sem rede, a partir das respostas guardadas;
   - a correção automática vale só para a coleta: o COIR nunca inventa evento nem ajusta
     quantidade.
@@ -76,6 +81,10 @@ imposto.
     e `coir tabelas-b3 situacao`, quando há ativo das notas ou das movimentações, posterior ao
     cadastro em uso, que não está nele. Troca de código de um ativo comprado antes não é detectada
     por esse aviso.
+- **Coleta real de 22/12/2026** (cópia do banco, 0,5 s entre consultas): os fundos responderam a
+  tudo; a lista de empresas demorou 67 s e veio vazia, então eventos e proventos não foram
+  consultados. Nem as páginas dessas fontes nem os termos de uso gerais, lidos nesse dia, proíbem a
+  coleta; os termos permitem uso "exclusivamente pessoal".
 - **Primeira coleta:** parte das tabelas da bolsa do pacote que o usuário já tinha baixado
   (`referencias/atual`), quando existe. Elas trazem o histórico que a B3 já não lista.
 - **Sem internet:** o app abre com a última coleta boa, e a falha fica no registro do programa.

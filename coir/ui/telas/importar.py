@@ -335,7 +335,11 @@ async def _coletar_b3_antes(estado: Estado) -> None:
         return
     try:
         with ocupado.processando("Atualizando as tabelas públicas da B3"):
-            await run.io_bound(estado.coletar_b3, (), ocupado.detalhar)
+            r = await run.io_bound(estado.coletar_b3, (), ocupado.detalhar)
+        if r is not None and r.fontes:
+            ui.notify(f"A B3 não respondeu a tudo; no que faltou, valem os dados de antes: "
+                      f"{coleta_b3.aviso_fontes(r.fontes)}",
+                      type="warning", multi_line=True)  # fmt: skip
     except CoirError as erro:
         ui.notify(f"Tabelas da B3 não atualizadas; as notas são lidas com as de antes: {erro}",
                   type="warning", multi_line=True)  # fmt: skip
@@ -351,9 +355,15 @@ async def _coletar_b3_depois(estado: Estado, anos: Sequence[int] = ()) -> bool:
              else "Consultando a B3 pelos eventos das empresas novas")  # fmt: skip
     try:
         with ocupado.processando(texto):
-            await run.io_bound(estado.coletar_b3, anos, ocupado.detalhar)
+            r = await run.io_bound(estado.coletar_b3, anos, ocupado.detalhar)
     except CoirError as erro:
         ui.notify(f"Tabelas da B3 não atualizadas (seguem as de antes): {erro}",
+                  type="warning", multi_line=True)  # fmt: skip
+        return False
+    if r is None or not anos:
+        return r is not None  # fonte que faltou: já avisado antes de ler as notas
+    if not coleta_b3.serviu(r, anos):
+        ui.notify(f"Nomes de pregão não baixados: {coleta_b3.aviso_fontes(r.fontes)}",
                   type="warning", multi_line=True)  # fmt: skip
         return False
     return True

@@ -73,6 +73,7 @@ COLUNAS = {
 ARQUIVOS = tuple(COLUNAS)
 # só crescem: coleta nova com menos linhas que a anterior é recusada
 HISTORICOS = (EMISSORES, EVENTOS, INSTRUMENTOS, NOMES, PROVENTOS, HISTORICO)
+TIPO_DE_FUNDO = "B3: FUNDS"  # observação do tipo que saiu da categoria de fundos do cadastro
 # refeitas do histórico a cada coleta: queda maior que esta fração é recusada (formato mudou?)
 QUEDA_MAXIMA = (1, 5)  # 20%
 
@@ -176,13 +177,22 @@ def _gerar(anterior: Path | None, coleta: ColetaLocal) -> tuple[dict[str, str], 
     for f in coleta.tipos_fundo or ():
         tipo_emissor[str(f.get("acronym") or "")] = str(f.get("typeName") or "")
     if coleta.instrumentos is not None or novos_nomes or coleta.tipos_fundo is not None:
-        arquivos[TIPOS] = texto_csv(
-            COLUNAS[TIPOS],
-            tipos(
-                instrumentos, nomes, [{"emissor": e, "tipo": t} for e, t in tipo_emissor.items()]
-            ),
-        )
+        linhas = tipos(instrumentos, nomes,
+                       [{"emissor": e, "tipo": t} for e, t in tipo_emissor.items()])  # fmt: skip
+        if coleta.tipos_fundo is None:  # sem a lista oficial, o tipo do fundo já sabido fica
+            linhas = _com_tipos_de_fundo(linhas, _ler(anterior, TIPOS))
+        arquivos[TIPOS] = texto_csv(COLUNAS[TIPOS], linhas)
     return arquivos, resumo
+
+
+def _com_tipos_de_fundo(
+    novas: list[dict[str, str]], anteriores: list[dict[str, str]]
+) -> list[dict[str, str]]:
+    """O tipo que a lista oficial deu ao fundo decide a alíquota, e o nome abreviado do cadastro
+    pode dizer outra coisa: vale o anterior até a lista voltar."""
+    fundos = {r["ticker"]: r for r in anteriores if r["observacao"] == TIPO_DE_FUNDO}
+    saida = [fundos.pop(r["ticker"], r) for r in novas]
+    return saida + list(fundos.values())
 
 
 def contar(texto: str) -> int:

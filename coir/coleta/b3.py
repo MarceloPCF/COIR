@@ -11,7 +11,8 @@ arquivo pelo navegador e importa (``coir.servicos.coleta_b3.importar_cadastro``)
 Quem baixa é ``obter`` (injetável: os testes passam respostas gravadas, sem rede). Resposta fora do
 formato falha alto como ``ColetaError``; a consulta por emissor que não vem depois das novas
 tentativas vai para a lista de falhas (fica para a próxima coleta), e ``MAX_FALHAS_SEGUIDAS``
-seguidas abortam a coleta (a bolsa fora do ar).
+seguidas param aquela fonte (a bolsa fora do ar). Recusa (HTTP 4xx) não é repetida nem contornada:
+sai na hora como ``BolsaRecusouError``.
 """
 
 from __future__ import annotations
@@ -25,7 +26,15 @@ import urllib.request
 from collections.abc import Callable, Collection, Iterable, Mapping
 from typing import Any, cast
 
-from coir.coleta.gerar import GeracaoError
+from coir.coleta.gerar import (
+    RESPOSTA_RUIM,
+    GeracaoError,
+    Resumo,
+    ler_emissores,
+    ler_eventos,
+    ler_historico,
+    ler_proventos,
+)
 
 AGENTE = "COIR (tabelas publicas da bolsa; coir.com.br)"
 B3_EMPRESAS = "https://sistemaswebb3-listados.b3.com.br/listedCompaniesProxy/CompanyCall"
@@ -36,10 +45,11 @@ TIPOS_FUNDO = ("FII", "FIAGRO", "ETF", "ETF-RF", "ETF-FII", "FI-INFRA", "FIP", "
 # do FIP, só o de infraestrutura tem alíquota zero (Lei 11.478/2007 art. 2º); o comum paga 15%
 # como ganho líquido (IN RFB 1.585/2015 art. 32 §1º I a) e fica com o tipo FIP
 FIP_ALIQUOTA_ZERO = {"FIP IE": "FIP-IE", "FIP PD&I": "FIP-PDI", "FIP PDI": "FIP-PDI"}
-# ETF de renda fixa não está no COTAHIST: o nome impresso na nota só sai do detalhe do fundo, e o
-# detalhe de todos eles vem em toda coleta (são poucos)
-DETALHE_SEMPRE = ("ETF-RF",)
-MAX_FALHAS_SEGUIDAS = 20  # a bolsa fora do ar: aborta em vez de insistir em cada emissor
+# ETF de renda fixa não está no COTAHIST: o nome impresso na nota só sai do detalhe do fundo. Nota
+# com nome desconhecido pede o detalhe de todos eles; fora isso, só o dos que o usuário tem
+RENDA_FIXA = "ETF-RF"
+MAX_FALHAS_SEGUIDAS = 5  # a bolsa fora do ar: para em vez de insistir em cada emissor
+SEM_RECUSA = (404, 408)  # dos 4xx, os que não são a bolsa negando o pedido: arquivo ausente, demora
 ESPERA = 30  # segundos sem chegar nada (não o download todo): importar notas espera a coleta
 Baixar = Callable[[str], bytes]
 
@@ -48,8 +58,13 @@ class ColetaError(GeracaoError):
     """A coleta não pôde terminar (sem internet, bolsa fora do ar, resposta fora do formato)."""
 
 
+class BolsaRecusouError(ColetaError):
+    """A bolsa negou o pedido (bloqueio, limite, mudança de regra): não se insiste."""
+
+
 def baixar(url: str, tentativas: int = 3, pausa: float = 2.0) -> bytes:
-    """GET com timeout e novas tentativas curtas (a bolsa às vezes devolve 5xx)."""
+    """GET com timeout e novas tentativas curtas (a bolsa às vezes devolve 5xx). Pedido negado não
+    é repetido."""
     erro: Exception | None = None
     for n in range(tentativas):
         try:
@@ -57,6 +72,9 @@ def baixar(url: str, tentativas: int = 3, pausa: float = 2.0) -> bytes:
             with urllib.request.urlopen(pedido, timeout=ESPERA) as resposta:
                 return cast(bytes, resposta.read())
         except (OSError, http.client.HTTPException) as e:  # rede, SSL, download cortado no meio
+            if (isinstance(e, urllib.error.HTTPError) and 400 <= e.code < 500
+                    and e.code not in SEM_RECUSA):  # fmt: skip
+                raise BolsaRecusouError(f"a bolsa recusou o pedido (HTTP {e.code})") from e
             erro = e
             time.sleep(pausa * (n + 1))
     raise ColetaError(f"falha ao baixar {url.split('?')[0]}: {erro}")
@@ -135,11 +153,19 @@ class Consultas:
         self.seguidas = 0
 
     def _consultar(self, url: str, origem: str) -> Any:
-        """JSON com novas tentativas (resposta vazia acontece); None se não veio."""
+        """JSON com novas tentativas (resposta vazia acontece); None se não veio. A rede já foi
+        tentada de novo em ``baixar``: aqui só se repete a resposta ilegível."""
         for n in range(self.tentativas):
             try:
-                resposta = _json(self.obter(url), origem)
-            except GeracaoError:
+                bruto = self.obter(url)
+            except BolsaRecusouError:
+                raise
+            except ColetaError:
+                self.esperar(self.pausa)
+                return None
+            try:
+                resposta = _json(bruto, origem)
+            except ColetaError:
                 self.esperar(self.pausa * 10 * (n + 1))
                 continue
             self.esperar(self.pausa)
@@ -161,7 +187,8 @@ class Consultas:
         url = f"{B3_EMPRESAS}/GetListedSupplementCompany/" + _b64(
             {"issuingCompany": emissor, "language": "pt-br"})  # fmt: skip
         resposta = self._consultar(url, f"eventos de {emissor}")
-        ok = resposta is not None and isinstance(resposta, list)
+        ok = isinstance(resposta, list) and _legivel(
+            lambda: (ler_eventos(emissor, resposta), ler_proventos(emissor, resposta)))  # fmt: skip
         self._resultado(ok, f"eventos de {emissor}")
         return cast(list[Mapping[str, object]], resposta) if ok else None
 
@@ -183,8 +210,9 @@ class Consultas:
                 self._resultado(False, f"proventos de {emissor}")
                 return None
             pagina += 1
-        self._resultado(True, f"proventos de {emissor}")
-        return linhas
+        ok = _legivel(lambda: ler_historico(emissor, linhas))
+        self._resultado(ok, f"proventos de {emissor}")
+        return linhas if ok else None
 
     def fundo(self, lista: Mapping[str, object]) -> Mapping[str, object] | None:
         """Detalhe de um fundo da lista (CNPJ, nome e código de negociação)."""
@@ -192,21 +220,31 @@ class Consultas:
         consulta = {"language": "pt-br", "idFNET": str(lista.get("id")), "idCEM": sigla,
                     "typeFund": lista.get("typeFund")}  # fmt: skip
         detalhe = self._consultar(f"{B3_FUNDOS}/GetDetailFund/{_b64(consulta)}", f"fundo {sigla}")
-        ok = isinstance(detalhe, dict) and bool(detalhe)
+        d = cast(Mapping[str, object], detalhe if isinstance(detalhe, dict) else {})
+        fundo = {"acronym": sigla, "cnpj": d.get("cnpj"), "typeName": lista.get("typeName"),
+                 "fundName": lista.get("fundName"), "tradingName": d.get("tradingName"),
+                 "tradingCode": d.get("tradingCode")}  # fmt: skip
+        ok = bool(d) and _legivel(lambda: ler_emissores((), [fundo], Resumo()))
         self._resultado(ok, f"fundo {sigla}")
-        if not ok:
-            return None
-        d = cast(Mapping[str, object], detalhe)
-        return {"acronym": sigla, "cnpj": d.get("cnpj"), "typeName": lista.get("typeName"),
-                "fundName": lista.get("fundName"), "tradingName": d.get("tradingName"),
-                "tradingCode": d.get("tradingCode")}  # fmt: skip
+        return fundo if ok else None
 
 
-def fundos_a_detalhar(lista: Iterable[Mapping[str, object]],
-                      emissores: Collection[str]) -> list[Mapping[str, object]]:  # fmt: skip
-    """Da lista geral, os fundos que pedem o detalhe: os do usuário e os de renda fixa."""
-    return [f for f in lista
-            if f.get("acronym") in emissores or f.get("typeName") in DETALHE_SEMPRE]  # fmt: skip
+def _legivel(ler: Callable[[], object]) -> bool:
+    """A resposta serve ao gerador? A que não serve conta como não respondida: guardada, ela
+    impediria as tabelas de todos os outros emissores."""
+    try:
+        ler()
+    except (GeracaoError, *RESPOSTA_RUIM):
+        return False
+    return True
+
+
+def fundos_a_detalhar(lista: Iterable[Mapping[str, object]], emissores: Collection[str],
+                      renda_fixa: bool = False) -> list[Mapping[str, object]]:  # fmt: skip
+    """Da lista geral, os fundos que pedem o detalhe: os do usuário e, com ``renda_fixa`` (nome
+    desconhecido numa nota), todos os ETFs de renda fixa."""
+    return [f for f in lista if f.get("acronym") in emissores
+            or (renda_fixa and f.get("typeName") == RENDA_FIXA)]  # fmt: skip
 
 
 def cotahist(ano: int, obter: Baixar = baixar) -> bytes:

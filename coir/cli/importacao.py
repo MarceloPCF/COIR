@@ -306,7 +306,9 @@ def _coletar_b3(dados: Path, banco: Path, agora: "datetime", anos: Sequence[int]
     faltam = f"; sem resposta: {', '.join(r.falhas)}" if r.falhas else ""
     print(f"Tabelas da B3 de {r.data:%d/%m/%Y}: {r.emissores} emissor(es), "
           f"{r.eventos_novos} evento(s) novo(s){faltam}")  # fmt: skip
-    return True
+    if r.fontes:
+        print(f"Não vieram (seguem os dados de antes): {coleta_b3.aviso_fontes(r.fontes)}")
+    return coleta_b3.serviu(r, anos)
 
 
 tabelas_b3_app = typer.Typer(help="Tabelas públicas da B3 coletadas neste computador.",
@@ -339,6 +341,8 @@ def tabelas_b3_situacao(banco: Path | None = OpcaoBanco) -> None:
     print(f"Tabelas da B3 de {s.data:%d/%m/%Y}: {s.emissores} emissor(es) consultado(s)")
     if s.falhas:
         print(f"Sem resposta na última coleta: {', '.join(s.falhas)}")
+    if s.fontes:
+        print(f"Não vieram na última tentativa: {coleta_b3.aviso_fontes(s.fontes)}")
     if s.anterior is not None:
         print(f"Coleta anterior guardada: {s.anterior:%d/%m/%Y} (coir tabelas-b3 voltar)")
     if s.semente:

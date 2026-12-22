@@ -373,9 +373,13 @@ def _tabelas_b3(estado: Estado, ao_mudar: Callable[[], object]) -> None:
             em_uso.set_text("Nenhuma coleta neste computador ainda")
         else:
             em_uso.set_text(f"Em uso: coleta de {_data(s.data)} · {s.emissores} emissor(es)")
-        faltas.set_text(f"Sem resposta na última coleta: {', '.join(s.falhas)} (a próxima "
-                        "tenta de novo)" if s.falhas else "")  # fmt: skip
-        faltas.set_visibility(bool(s.falhas))
+        sem = [f"Sem resposta na última coleta: {', '.join(s.falhas)} (a próxima tenta de "
+               "novo)."] if s.falhas else []  # fmt: skip
+        if s.fontes:
+            sem.append(f"Não vieram na última tentativa: {coleta_b3.aviso_fontes(s.fontes)}. "
+                       "Nelas valem os dados de antes.")  # fmt: skip
+        faltas.set_text(" ".join(sem))
+        faltas.set_visibility(bool(sem))
         voltar.set_visibility(s.anterior is not None)
         c = coleta_b3.cadastro(estado.dados, estado.banco)
         cadastro.set_text(f"Cadastro de ativos: {_data(c.data)}" if c.data
@@ -437,7 +441,12 @@ def _tabelas_b3(estado: Estado, ao_mudar: Callable[[], object]) -> None:
             ao_mudar()
         with pagina:
             novos = f", {r.eventos_novos} evento(s) novo(s)" if r and r.eventos_novos else ""
-            ui.notify(f"Tabelas da B3 atualizadas{novos}.", type="positive")
+            if r is not None and r.fontes:
+                ui.notify(f"Tabelas da B3 atualizadas em parte{novos}. Não vieram: "
+                          f"{coleta_b3.aviso_fontes(r.fontes)}",
+                          type="warning", multi_line=True)  # fmt: skip
+            else:
+                ui.notify(f"Tabelas da B3 atualizadas{novos}.", type="positive")
         if not em_uso.is_deleted:
             mostrar()
 

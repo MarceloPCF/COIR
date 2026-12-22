@@ -38,6 +38,7 @@ from collections.abc import Callable, Collection, Iterable, Iterator, Mapping, S
 from contextlib import contextmanager
 from dataclasses import dataclass, field, replace
 from datetime import date, datetime
+from functools import partial
 from pathlib import Path
 from typing import Any
 
@@ -76,6 +77,8 @@ ESTADO = "coleta.json"
 INDICE = "indice.json"
 PROGRESSO = "progresso.json"
 CADASTRO = "cadastro"  # respostas de um dia só com o cadastro importado, sem coleta
+RECUSAS = "recusas"  # as fontes que a bolsa recusou no dia: só se tenta de novo no outro
+EMPRESAS, FUNDOS = "empresas listadas", "fundos listados"  # as fontes; e as cotações de cada ano
 FORMATO = 1
 DIAS_AO_ABRIR = 7  # ao abrir o app, coleta em segundo plano se a última tem mais dias que isto
 ANO_NOMES_DESDE = 2008  # primeiro ano com nota (o COTAHIST de antes não serve)
@@ -110,6 +113,7 @@ class Situacao:
     falhas: tuple[str, ...]
     anterior: date | None
     semente: str = ""
+    fontes: Mapping[str, str] = field(default_factory=dict[str, str])  # a que falhou -> por quê
 
 
 @dataclass
@@ -122,6 +126,24 @@ class Resultado:
     nomes_novos: int = 0
     anos_nomes: list[int] = field(default_factory=list[int])
     mudou: bool = False
+    fontes: dict[str, str] = field(default_factory=dict[str, str])  # a que falhou -> por quê
+
+
+def fonte_cotacoes(ano: int) -> str:
+    return f"cotações de {ano}"
+
+
+def aviso_fontes(fontes: Mapping[str, str]) -> str:
+    """As fontes que não vieram e por quê ("" se todas vieram)."""
+    return "; ".join(f"{nome}: {motivo}" for nome, motivo in fontes.items())
+
+
+def serviu(r: Resultado, anos: Collection[int]) -> bool:
+    """A coleta trouxe o que se pediu? Com ``anos`` (nomes de pregão que faltam nas notas), vale
+    ter vindo algum deles; sem, vale não ter falhado nenhuma fonte."""
+    if anos:
+        return any(fonte_cotacoes(a) not in r.fontes for a in anos)
+    return not r.fontes
 
 
 class Pastas:
@@ -161,7 +183,8 @@ def situacao(dados: Path) -> Situacao:
     info, antes = _estado(p.atual), _estado(p.anterior)
     return Situacao(data=_data(info), emissores=len(info.get("emissores", {})),
                     falhas=tuple(info.get("falhas", ())), anterior=_data(antes),
-                    semente=str(info.get("semente", "")))  # fmt: skip
+                    semente=str(info.get("semente", "")),
+                    fontes=dict(info.get("fontes", {})))  # fmt: skip
 
 
 def recuperar(dados: Path) -> bool:
@@ -358,8 +381,9 @@ def coletar(
     anos_nomes: Iterable[int] = (), extras: Iterable[str] = (), pausa: float = 0.2,
     esperar: Callable[[float], None] | None = None, avisar: Avisar | None = None,
 ) -> Resultado:  # fmt: skip
-    """Uma coleta. Sem internet, bolsa fora do ar ou resposta fora do formato: ColetaB3Error, e
-    as tabelas em uso continuam as mesmas (a interrompida continua de onde parou na próxima)."""
+    """Uma coleta. As fontes (empresas, fundos, cotações de cada ano) são independentes: a que
+    falha fica com os dados anteriores e vai para ``Resultado.fontes``. Nenhuma respondeu:
+    ColetaB3Error, e nada muda (a interrompida continua de onde parou na próxima)."""
     if not _TRAVA.acquire(blocking=False):
         raise ColetaB3Error("já há uma coleta da bolsa em andamento")
     try:
@@ -383,30 +407,56 @@ def _coletar(dados: Path, banco: Path, agora: datetime, obter: consultas.Baixar,
     if progresso is None or progresso.data != hoje.isoformat():
         progresso = Progresso(pasta=hoje.isoformat(), data=hoje.isoformat())
     bruto = Bruto(p.bruto / progresso.pasta)
-    bruto.gravar_json("coleta", {"data": hoje.isoformat()})
     progresso.gravar(p.progresso)
     resultado = Resultado(data=hoje)
+    recusas_do_dia: dict[str, str] = bruto.ler_json(RECUSAS) or {}
+
+    def tentar(fonte: str, acao: Callable[[], None]) -> None:
+        """Uma fonte de cada vez: a falha de uma não impede as outras, e a que recusou hoje não é
+        procurada de novo hoje."""
+        if fonte in recusas_do_dia:
+            resultado.fontes[fonte] = recusas_do_dia[fonte]
+            return
+        try:
+            acao()
+        except consultas.BolsaRecusouError as erro:
+            resultado.fontes[fonte] = recusas_do_dia[fonte] = f"{erro}; nova tentativa amanhã"
+            bruto.gravar_json(RECUSAS, recusas_do_dia)
+        except GeracaoError as erro:
+            resultado.fontes[fonte] = str(erro)
+        if fonte in resultado.fontes:
+            log.warning("fonte da bolsa sem dados novos: %s: %s", fonte, resultado.fontes[fonte])
+
+    nomes: dict[str, str] = {}
+    lista_fundos: list[Mapping[str, object]] = []
+
+    def baixar_empresas() -> None:
+        lista = bruto.ler_json("empresas")
+        if lista is None:
+            lista = consultas.empresas(obter)
+        nomes.update(nomes_de_pregao(lista))  # antes de guardar: fora do formato falha aqui
+        if "empresas" not in bruto.indice:
+            bruto.gravar_json("empresas", lista)
+
+    def baixar_fundos() -> None:
+        lista = bruto.ler_json("fundos")
+        if lista is None:
+            lista = consultas.tipos_de_fundo(obter)
+            bruto.gravar_json("fundos", lista)
+        lista_fundos.extend(lista)
 
     avisar("Baixando a lista de companhias e de fundos")
-    empresas = bruto.ler_json("empresas")
-    if empresas is None:
-        empresas = consultas.empresas(obter)
-        bruto.gravar_json("empresas", empresas)
-    lista_fundos = bruto.ler_json("fundos")
-    if lista_fundos is None:
-        lista_fundos = consultas.tipos_de_fundo(obter)
-        bruto.gravar_json("fundos", lista_fundos)
+    tentar(EMPRESAS, baixar_empresas)
+    tentar(FUNDOS, baixar_fundos)
 
     refs = referencias.carregar(referencias.pasta_efetiva(dados))
     futuros = {c.raiz for c in refs.contratos}
     alvos = raizes(tickers_do_banco(banco) | extras, futuros)
-    nomes = nomes_de_pregao(empresas)
     companhias = sorted(alvos & set(nomes))
     siglas = {str(f.get("acronym")) for f in lista_fundos}
-    fundos = consultas.fundos_a_detalhar(lista_fundos, alvos & siglas)
+    fundos = consultas.fundos_a_detalhar(lista_fundos, alvos & siglas, renda_fixa=bool(anos))
     resultado.emissores = len(alvos & (set(nomes) | siglas))
 
-    consulta = consultas.Consultas(obter, pausa, esperar=esperar)
     # já respondeu hoje (outra coleta do dia, ou a interrompida): não consulta de novo
     feitos = {e for e in companhias
               if {f"eventos/{e}", f"historico/{e}"} <= bruto.indice.keys()}  # fmt: skip
@@ -414,50 +464,77 @@ def _coletar(dados: Path, banco: Path, agora: datetime, obter: consultas.Baixar,
     falhas = set(progresso.falhas) - feitos
     progresso.feitos = sorted(feitos)
     total = len(companhias) + len(fundos)
-    for n, emissor in enumerate(companhias, 1):
-        if emissor in feitos:
-            continue
-        avisar(f"Consultando a bolsa: {n} de {total} ({emissor})")
-        eventos = consulta.eventos(emissor)
-        historico = consulta.historico(emissor, nomes[emissor])
-        if eventos is not None:
-            bruto.gravar_json(f"eventos/{emissor}", eventos)
-        if historico is not None:
-            bruto.gravar_json(f"historico/{emissor}", historico)
-        _marcar(progresso, feitos, falhas, emissor, eventos is not None and historico is not None)
-        progresso.gravar(p.progresso)
-    for n, fundo in enumerate(fundos, len(companhias) + 1):
-        sigla = str(fundo.get("acronym"))
-        if sigla in feitos:
-            continue
-        avisar(f"Consultando a bolsa: {n} de {total} ({sigla})")
-        detalhe = consulta.fundo(fundo)
-        if detalhe is not None:
-            bruto.gravar_json(f"fundos/{sigla}", detalhe)
-        _marcar(progresso, feitos, falhas, sigla, detalhe is not None)
-        progresso.gravar(p.progresso)
+
+    def consultar_empresas() -> None:
+        consulta = consultas.Consultas(obter, pausa, esperar=esperar)
+        for n, emissor in enumerate(companhias, 1):
+            if emissor in feitos:
+                continue
+            avisar(f"Consultando a bolsa: {n} de {total} ({emissor})")
+            eventos = consulta.eventos(emissor)
+            if eventos is not None:
+                bruto.gravar_json(f"eventos/{emissor}", eventos)
+            historico = consulta.historico(emissor, nomes[emissor])
+            if historico is not None:
+                bruto.gravar_json(f"historico/{emissor}", historico)
+            _marcar(progresso, feitos, falhas, emissor,
+                    eventos is not None and historico is not None)  # fmt: skip
+            progresso.gravar(p.progresso)
+
+    def consultar_fundos() -> None:
+        consulta = consultas.Consultas(obter, pausa, esperar=esperar)
+        for n, fundo in enumerate(fundos, len(companhias) + 1):
+            sigla = str(fundo.get("acronym"))
+            if sigla in feitos:
+                continue
+            avisar(f"Consultando a bolsa: {n} de {total} ({sigla})")
+            detalhe = consulta.fundo(fundo)
+            if detalhe is not None:
+                bruto.gravar_json(f"fundos/{sigla}", detalhe)
+            _marcar(progresso, feitos, falhas, sigla, detalhe is not None)
+            progresso.gravar(p.progresso)
+
+    if EMPRESAS not in resultado.fontes:
+        tentar(EMPRESAS, consultar_empresas)
+    if FUNDOS not in resultado.fontes:
+        tentar(FUNDOS, consultar_fundos)
     resultado.consultados = total
 
     sufixos = {r["sufixo"] for r in ler_csv(
         referencias.pasta_efetiva(dados) / "sufixos_especificacao.csv")}  # fmt: skip
-    for ano in sorted(a for a in anos if ANO_NOMES_DESDE <= a <= hoje.year):
-        if f"nomes/{ano}" in bruto.indice:
-            continue
+
+    def baixar_cotacoes(ano: int) -> None:
         avisar(f"Baixando os nomes de pregão de {ano} (arquivo grande, alguns minutos)")
         zipado = consultas.cotahist(ano, obter)
         try:
             linhas = ler_nomes(zipado, sufixos)
         except (zipfile.BadZipFile, IndexError, UnicodeDecodeError, OSError) as erro:
-            raise ColetaB3Error(f"COTAHIST de {ano} ilegível: {erro}") from erro
+            raise consultas.ColetaError(f"COTAHIST de {ano} ilegível: {erro}") from erro
         bruto.gravar(f"nomes/{ano}", json.dumps(linhas, ensure_ascii=False).encode(),
                      sha=hashlib.sha256(zipado).hexdigest())  # fmt: skip
         resultado.anos_nomes.append(ano)
 
+    for ano in sorted(a for a in anos if ANO_NOMES_DESDE <= a <= hoje.year):
+        if f"nomes/{ano}" not in bruto.indice:
+            tentar(fonte_cotacoes(ano), partial(baixar_cotacoes, ano))
+
+    if resultado.fontes and not set(bruto.indice) - {RECUSAS, CADASTRO, "instrumentos",
+                                                     "companhias"}:  # fmt: skip
+        raise consultas.ColetaError(aviso_fontes(resultado.fontes))
     avisar("Conferindo e gravando as tabelas da bolsa")
+    em_uso = _estado(p.atual)
+    dia = None
+    if {EMPRESAS, FUNDOS} & resultado.fontes.keys():
+        # faltou uma das listas: a data continua a da última coleta completa (as telas não dizem
+        # que está em dia, e a próxima abertura tenta de novo), e quem faltava segue faltando
+        dia = str(em_uso.get("data", ""))
+        falhas |= set(em_uso.get("falhas", ())) - feitos
     resultado.falhas = sorted(falhas)
+    bruto.gravar_json("coleta", {"data": hoje.isoformat(),
+                                 "completa": dia in (None, hoje.isoformat())})  # fmt: skip
     # o cadastro importado hoje já entrou na importação dele
     coleta = replace(ler_bruto(bruto.pasta), instrumentos=None, companhias=None)
-    resumo = _aplicar(p, [coleta], progresso, resultado)
+    resumo = _aplicar(p, [coleta], progresso, resultado, dia=dia)
     resultado.eventos_novos, resultado.nomes_novos = len(resumo[0]), len(resumo[1])
     p.progresso.unlink(missing_ok=True)
     return resultado
@@ -506,7 +583,7 @@ def _aplicar(p: Pastas, coletas: Sequence[ColetaLocal], progresso: Progresso | N
             cobertura[emissor] = resultado.data.isoformat()
     dia = resultado.data.isoformat() if dia is None else dia
     estado = {"formato": FORMATO, "data": dia, "emissores": cobertura,
-              "falhas": resultado.falhas,
+              "falhas": resultado.falhas, "fontes": resultado.fontes,
               "semente": info.get("semente") or _rotulo_semente(p)}  # fmt: skip
     shutil.rmtree(p.novo, ignore_errors=True)
     _gravar_tabelas(p.novo, textos)
@@ -656,7 +733,8 @@ def importar_cadastro(dados: Path, conteudo: bytes, hoje: date) -> CadastroImpor
             if p.atual.is_dir() and depois == antes:
                 return CadastroImportado(data, 0, mudou=False)
             info = _estado(p.atual)
-            resultado = Resultado(data=hoje, falhas=list(info.get("falhas", [])))
+            resultado = Resultado(data=hoje, falhas=list(info.get("falhas", [])),
+                                  fontes=dict(info.get("fontes", {})))  # fmt: skip
             _aplicar(p, [coleta], None, resultado, dia=str(info.get("data", "")))
         except GeracaoError as erro:
             raise ColetaB3Error(f"arquivo recusado (o cadastro em uso continua): {erro}") from erro
@@ -722,17 +800,18 @@ def refazer(dados: Path, hoje: date) -> Resultado:
     p = Pastas(dados)
     pastas = sorted(d for d in p.bruto.iterdir() if d.is_dir()) if p.bruto.is_dir() else []
     coletas: list[ColetaLocal] = []
-    dias: list[date] = []  # das coletas; o cadastro importado não é uma
+    dias: list[date] = []  # das coletas completas; o cadastro importado não é uma
     for d in pastas:
         bruto = Bruto(d)
-        tem_coleta = bruto.ler_json("coleta") is not None
+        info_coleta = bruto.ler_json("coleta")
+        tem_coleta = info_coleta is not None
         if (
             not tem_coleta and bruto.ler_json(CADASTRO) is None
         ):  # coleta interrompida antes de terminar
             log.warning("respostas de %s fora: coleta sem fim registrado", d.name)
             continue
         coletas.append(ler_bruto(d))  # resposta alterada ou ilegível falha alto
-        if tem_coleta:
+        if tem_coleta and info_coleta.get("completa", True):
             dias.append(coletas[-1].data)
     if not coletas:
         raise ColetaB3Error("nenhuma coleta guardada para refazer as tabelas da bolsa")
@@ -743,6 +822,7 @@ def refazer(dados: Path, hoje: date) -> Resultado:
         if p.atual.is_dir():  # parte da semente: a em uso pode estar estragada
             info = _estado(p.atual)
             resultado.falhas = list(info.get("falhas", []))
+            resultado.fontes = dict(info.get("fontes", {}))
             try:  # em uso boa: as refeitas não podem encolher em relação a ela
                 provedor.validar(p.atual)
                 comparar = _textos(p.atual)

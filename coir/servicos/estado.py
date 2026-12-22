@@ -349,6 +349,8 @@ class Estado:
             return ("Dados da B3 ainda não coletados neste computador: eventos e proventos da "
                     "bolsa podem faltar (Configurações > Tabelas da B3)")  # fmt: skip
         faltam = f"; {len(s.falhas)} sem resposta" if s.falhas else ""
+        if s.fontes:
+            faltam += f"; não vieram na última tentativa: {', '.join(s.fontes)}"
         cadastro = coleta_b3.cadastro(self.dados, self.banco)
         if cadastro.faltam:
             faltam += (f"; {len(cadastro.faltam)} ativo(s) fora do cadastro da B3: eventos deles "

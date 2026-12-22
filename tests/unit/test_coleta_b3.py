@@ -10,15 +10,18 @@ import io
 import json
 import shutil
 import ssl
+import urllib.error
 import zipfile
 from datetime import date, datetime
 from decimal import Decimal
+from email.message import Message
 from pathlib import Path
 
 import pytest
 
 from coir.coleta import b3
 from coir.coleta.b3 import baixar as BAIXAR_DE_VERDADE  # antes do conftest trocar por sem rede
+from coir.coleta.local import _com_tipos_de_fundo  # pyright: ignore[reportPrivateUsage]
 from coir.db.modelos import ArquivoB3, MovimentacaoB3, Titular
 from coir.db.sessao import conectar
 from coir.erros import NomeSemCadastroError, ReferenciaError
@@ -67,11 +70,14 @@ class BolsaFalsa:
         self.fundos = [f for f in _ler("fundos.json") if isinstance(f, dict)]  # type: ignore[union-attr]
         self.parar_em = ""  # trecho de URL que derruba a coleta (programa fechado no meio)
         self.sem_resposta = ""  # trecho de URL que a bolsa não responde
+        self.recusa = ""  # trecho de URL que a bolsa recusa (HTTP 403)
 
     def __call__(self, url: str) -> bytes:
         self.pedidos.append(url)
         if self.parar_em and self.parar_em in url:
             raise KeyboardInterrupt
+        if self.recusa and self.recusa in url:
+            raise b3.BolsaRecusouError("a bolsa recusou o pedido (HTTP 403)")
         if self.sem_resposta and self.sem_resposta in url:
             raise b3.ColetaError("HTTP Error 503")
         if "GetInitialCompanies" in url:
@@ -147,6 +153,7 @@ def test_falha_no_meio_nao_muda_as_tabelas_em_uso(tmp_path: Path) -> None:
     antes = _tabelas(atual)
     ruim = BolsaFalsa()
     ruim.empresas = {"pagina": 1}  # formato mudou
+    ruim.sem_resposta = "GetListFunds"
     with pytest.raises(ColetaB3Error, match="fora do formato"):
         _coletar(tmp_path, ruim, datetime(2026, 10, 26, 10, 0))
     assert _tabelas(atual) == antes
@@ -157,6 +164,7 @@ def test_falha_no_meio_nao_muda_as_tabelas_em_uso(tmp_path: Path) -> None:
 def test_resposta_fora_do_formato_e_recusada_sem_criar_tabela(tmp_path: Path) -> None:
     bolsa = BolsaFalsa()
     bolsa.empresas = {"pagina": 1}  # sem "page" e "results"
+    bolsa.sem_resposta = "GetListFunds"
     with pytest.raises(ColetaB3Error, match="fora do formato"):
         _coletar(tmp_path, bolsa)
     assert not (tmp_path / "b3_local" / "atual").exists()
@@ -572,3 +580,129 @@ def test_coleta_sem_obter_usa_a_rede_do_momento(tmp_path: Path) -> None:
         coleta_b3.coletar(tmp_path, tmp_path / "coir.db", DIA)
     with pytest.raises(AssertionError, match="internet de verdade"):
         BAIXAR_DE_VERDADE("https://exemplo.invalid/", tentativas=1, pausa=0)
+
+
+# ------------------------------------------------- fontes independentes, recusa (22/12/2026)
+SEGUINTE = datetime(2026, 10, 27, 10, 0)
+
+
+@pytest.mark.parametrize("codigo, pedidos", [(400, 1), (403, 1), (429, 1), (404, 3), (503, 3)])
+def test_pedido_recusado_nao_e_repetido(
+    codigo: int, pedidos: int, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    feitos: list[object] = []
+
+    def negar(pedido: object, **_k: object) -> bytes:
+        feitos.append(pedido)
+        raise urllib.error.HTTPError("https://b3", codigo, "x", Message(), None)
+
+    monkeypatch.setattr(b3.urllib.request, "urlopen", negar)
+    with pytest.raises(b3.ColetaError) as erro:
+        BAIXAR_DE_VERDADE("https://sistemaswebb3-listados.b3.com.br/x", pausa=0)
+    assert len(feitos) == pedidos
+    assert isinstance(erro.value, b3.BolsaRecusouError) == (pedidos == 1)
+
+
+def test_empresas_fora_nao_impedem_fundos_nem_cotacoes(tmp_path: Path) -> None:
+    _coletar(tmp_path, BolsaFalsa())
+    atual = tmp_path / "b3_local" / "atual"
+    antes = _tabelas(atual)
+    bolsa = BolsaFalsa()
+    bolsa.sem_resposta = "CompanyCall"
+    r = _coletar(tmp_path, bolsa, SEGUINTE, anos_nomes=[2019])
+    assert list(r.fontes) == [coleta_b3.EMPRESAS] and r.anos_nomes == [2019]
+    assert any("GetDetailFund" in u for u in bolsa.pedidos)
+    depois = _tabelas(atual)
+    for nome in ("eventos_b3.csv", "proventos_b3.csv", "proventos_historico_b3.csv",
+                 "ativos_b3.csv"):  # fmt: skip
+        assert depois[nome] == antes[nome], nome  # os dados anteriores
+    assert b"VELH3" in depois["nomes_pregao_b3.csv"]
+    # a data continua a da coleta completa, e a próxima abertura tenta de novo
+    s = coleta_b3.situacao(tmp_path)
+    assert s.data == DIA.date() and list(s.fontes) == [coleta_b3.EMPRESAS]
+    assert coleta_b3.precisa_coletar(tmp_path, SEGUINTE.date())
+    # refazer não toma a parcial por completa
+    coleta_b3.refazer(tmp_path, SEGUINTE.date())
+    assert coleta_b3.situacao(tmp_path).data == DIA.date()
+    assert _coletar(tmp_path, BolsaFalsa(), SEGUINTE).fontes == {}
+    s = coleta_b3.situacao(tmp_path)
+    assert s.data == SEGUINTE.date() and not s.fontes
+
+
+def test_fundos_fora_mantem_o_tipo_que_a_lista_deu(tmp_path: Path) -> None:
+    _coletar(tmp_path, BolsaFalsa())
+    coleta_b3.importar_cadastro(tmp_path, CADASTRO, DIA.date())
+    _coletar(tmp_path, BolsaFalsa())
+    tipos = tmp_path / "b3_local" / "atual" / "tipos_ativo_b3.csv"
+    antes = tipos.read_text(encoding="utf-8")
+    assert "B3: FUNDS" in antes
+    bolsa = BolsaFalsa()
+    bolsa.recusa = "GetListFunds"
+    r = _coletar(tmp_path, bolsa, SEGUINTE, anos_nomes=[2019])
+    assert list(r.fontes) == [coleta_b3.FUNDOS]
+    assert bolsa.emissores_consultados() == {"DIRR", "ITSA"}
+    fundos = {linha for linha in antes.splitlines() if linha.endswith("B3: FUNDS")}
+    assert fundos <= set(tipos.read_text(encoding="utf-8").splitlines())
+
+
+def test_tipo_de_fundo_ja_sabido_vence_o_nome_do_cadastro() -> None:
+    fidc = {"ticker": "ABCD11", "tipo": "FIDC", "observacao": "B3: FUNDS"}
+    novas = [{**fidc, "tipo": "FII"}, {"ticker": "PETR4", "tipo": "ACAO", "observacao": "x"}]
+    assert _com_tipos_de_fundo(novas, [fidc]) == [fidc, novas[1]]
+
+
+def test_fonte_que_recusou_so_e_procurada_no_dia_seguinte(tmp_path: Path) -> None:
+    bolsa = BolsaFalsa()
+    bolsa.recusa = "CompanyCall"
+    r = _coletar(tmp_path, bolsa)
+    assert "HTTP 403" in r.fontes[coleta_b3.EMPRESAS]
+    assert sum("CompanyCall" in u for u in bolsa.pedidos) == 1
+    mesmo_dia = BolsaFalsa()
+    assert list(_coletar(tmp_path, mesmo_dia).fontes) == [coleta_b3.EMPRESAS]
+    assert not any("CompanyCall" in u for u in mesmo_dia.pedidos)
+    assert coleta_b3.situacao(tmp_path).data is None  # nunca houve uma completa
+    assert _coletar(tmp_path, BolsaFalsa(), SEGUINTE).fontes == {}
+
+
+def test_recusa_no_meio_para_a_fonte_e_guarda_o_que_veio(tmp_path: Path) -> None:
+    bolsa = BolsaFalsa()
+    bolsa.recusa = "GetListedCashDividends"
+    r = _coletar(tmp_path, bolsa)
+    assert bolsa.emissores_consultados() == {"DIRR"}  # parou no primeiro recusado
+    assert list(r.fontes) == [coleta_b3.EMPRESAS]
+    eventos = (tmp_path / "b3_local" / "atual" / "eventos_b3.csv").read_text(encoding="utf-8")
+    assert "DIRR,BRDIRRACNOR0" in eventos
+
+
+def test_resposta_ilegivel_de_um_emissor_nao_impede_os_outros(tmp_path: Path) -> None:
+    class ComLixo(BolsaFalsa):
+        def __call__(self, url: str) -> bytes:
+            resposta = super().__call__(url)
+            if "GetListedSupplementCompany" in url and _consulta(url)["issuingCompany"] == "DIRR":
+                return b'[{"stockDividends": [{"label": "x"}]}]'
+            return resposta
+
+    r = _coletar(tmp_path, ComLixo())
+    assert r.falhas == ["DIRR"] and not r.fontes
+    assert "ITSA," in (tmp_path / "b3_local" / "atual" / "proventos_historico_b3.csv").read_text(
+        encoding="utf-8")  # fmt: skip
+
+
+def test_etf_de_renda_fixa_so_e_detalhado_com_nome_desconhecido(tmp_path: Path) -> None:
+    def detalhes(anos: list[int], dia: datetime) -> set[str]:
+        bolsa = BolsaFalsa()
+        bolsa.fundos = [{"acronym": s, "fundName": s, "typeName": t, "cnpj": "0"}
+                        for s, t in (("HGLG", "FII"), ("LFTB", "ETF-RF"))]  # fmt: skip
+        _coletar(tmp_path, bolsa, dia, anos_nomes=anos)
+        return {str(_consulta(u)["idCEM"]) for u in bolsa.pedidos if "GetDetailFund" in u}
+
+    assert detalhes([], DIA) == {"HGLG"}  # o ETF não está nas notas: nada a perguntar dele
+    assert detalhes([2019], SEGUINTE) == {"HGLG", "LFTB"}  # o nome dele não vem no COTAHIST
+
+
+def test_cotacoes_fora_nao_impedem_o_resto(tmp_path: Path) -> None:
+    bolsa = BolsaFalsa()
+    bolsa.sem_resposta = "COTAHIST"
+    r = _coletar(tmp_path, bolsa, anos_nomes=[2019])
+    assert list(r.fontes) == ["cotações de 2019"] and not coleta_b3.serviu(r, [2019])
+    assert coleta_b3.situacao(tmp_path).data == DIA.date()  # as listas vieram todas
