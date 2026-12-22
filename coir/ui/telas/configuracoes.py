@@ -3,7 +3,7 @@ restaurar, com cópia do banco atual antes) e o registro de atividades (sem CPF 
 
 from collections.abc import Callable
 
-from nicegui import run, ui
+from nicegui import events, run, ui
 
 from coir.config import ARQUIVO_REGISTRO, VERSAO
 from coir.erros import CoirError
@@ -331,7 +331,8 @@ def _tabelas(estado: Estado, ao_mudar: Callable[[], object]) -> None:
 
 def _tabelas_b3(estado: Estado, ao_mudar: Callable[[], object]) -> None:
     """Tabelas da B3 coletadas neste computador (ADR 0006): de quando são, coletar agora, voltar à
-    coleta anterior e a coleta ao abrir. Some com a fonte da bolsa desligada (fontes.b3)."""
+    coleta anterior, a coleta ao abrir e o cadastro de ativos, que entra por arquivo. Some com a
+    fonte da bolsa desligada (fontes.b3)."""
     if not estado.fonte_b3:
         return
     with _secao(
@@ -352,6 +353,19 @@ def _tabelas_b3(estado: Estado, ao_mudar: Callable[[], object]) -> None:
             value=preferencias.coletar_b3_ao_abrir(),
             on_change=lambda e: preferencias.escolher_coletar_b3_ao_abrir(bool(e.value)),
         ).mark("coletar-b3-ao-abrir")
+        cadastro = ui.label("").classes("coir-numero").mark("cadastro-b3")
+        ui.label(
+            "O cadastro diz de que ativo é cada evento. A B3 não o entrega ao COIR: quando faltar "
+            "um ativo das suas notas, baixe o CSV Cadastro de Instrumentos (Listado) no Boletim "
+            "Diário do Mercado, no site da B3, e escolha o arquivo aqui, sem abrir no Excel."
+        ).classes("coir-subtitulo text-sm")
+        fora = ui.label("").classes("coir-negativo text-sm").mark("cadastro-b3-faltam")
+        envio = (
+            ui.upload(label="Importar cadastro de ativos (.csv)", auto_upload=True)
+            .props('accept=".csv,text/csv" flat')
+            .classes("coir-envio min-w-[340px]")
+            .mark("enviar-cadastro-b3")
+        )
 
     def mostrar() -> None:
         s = coleta_b3.situacao(estado.dados)
@@ -363,6 +377,48 @@ def _tabelas_b3(estado: Estado, ao_mudar: Callable[[], object]) -> None:
                         "tenta de novo)" if s.falhas else "")  # fmt: skip
         faltas.set_visibility(bool(s.falhas))
         voltar.set_visibility(s.anterior is not None)
+        c = coleta_b3.cadastro(estado.dados, estado.banco)
+        cadastro.set_text(f"Cadastro de ativos: {_data(c.data)}" if c.data
+                          else "Cadastro de ativos: nenhum")  # fmt: skip
+        fora.set_text(f"Ativos das suas notas fora do cadastro: {', '.join(c.faltam)}. Eventos "
+                      "deles podem faltar.")  # fmt: skip
+        fora.set_visibility(bool(c.faltam))
+
+    recusa: list[ui.notification] = []  # a da última tentativa, enquanto não for fechada
+
+    @clique.longo
+    async def importar_cadastro(e: events.UploadEventArguments) -> None:
+        pagina = ui.context.client
+        while recusa:
+            recusa.pop().dismiss()
+        try:
+            conteudo = await e.file.read()
+            with ocupado.processando("Conferindo o cadastro de ativos da B3"):
+                r = await run.io_bound(estado.importar_cadastro_b3, conteudo)
+                if r is not None and r.mudou:
+                    await run.io_bound(estado.preparar, estado.agora())  # renormaliza as notas
+        except CoirError as erro:
+            with pagina:
+                # fica até fechar: a data em uso não muda, e a recusa passaria despercebida
+                recusa.append(ui.notification(
+                    f"Cadastro não importado: {erro}", type="negative", multi_line=True,
+                    timeout=None, close_button="Fechar"))  # fmt: skip
+            return
+        finally:
+            if not envio.is_deleted:
+                envio.reset()  # o mesmo arquivo pode ser escolhido de novo
+        if r is None:
+            return
+        if r.mudou:
+            ao_mudar()
+        with pagina:
+            if r.mudou:
+                ui.notify(f"Cadastro de ativos de {_data(r.data)} em uso: {r.novos} ativo(s) "
+                          "novo(s).", type="positive")  # fmt: skip
+            else:
+                ui.notify(f"O cadastro de {_data(r.data)} já estava em uso.")
+        if not em_uso.is_deleted:
+            mostrar()
 
     @clique.unico
     async def coletar() -> None:
@@ -402,6 +458,7 @@ def _tabelas_b3(estado: Estado, ao_mudar: Callable[[], object]) -> None:
 
     botao.on_click(coletar)
     voltar.on_click(desfazer)
+    envio.on_upload(importar_cadastro)
     mostrar()
 
 

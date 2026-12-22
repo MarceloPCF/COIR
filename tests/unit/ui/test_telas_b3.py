@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 from nicegui import ui
+from nicegui.elements.upload_files import SmallFileUpload
 from nicegui.testing.user_simulation import user_simulation
 
 from coir import referencias
@@ -18,7 +19,7 @@ from coir.servicos.notas import listar
 from coir.ui.app import montar
 from tests.apoio import cpf_de_teste
 from tests.conftest import B3_SINTETICA
-from tests.unit.test_coleta_b3 import BolsaFalsa, _cotahist
+from tests.unit.test_coleta_b3 import CADASTRO, BolsaFalsa, _cotahist, _movimentar
 from tests.unit.ui.test_telas import AGORA, ESPERA, _estado, _importar_a_pasta, notas
 
 
@@ -146,3 +147,31 @@ async def test_importar_sem_internet_le_as_notas_com_as_tabelas_de_antes(tmp_pat
         await user.should_see("Tabelas da B3 não atualizadas", retries=ESPERA)
         await user.should_see("notas gravadas", retries=ESPERA)
     assert len(listar(estado.banco, None, None)) == 1
+
+
+@pytest.mark.asyncio
+async def test_configuracoes_importa_o_cadastro_e_recusa_o_arquivo_ruim(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fechadas: list[str] = []  # quem tira o aviso da tela é o navegador, que a simulação não tem
+    monkeypatch.setattr(ui.notification, "dismiss",
+                        lambda n: fechadas.append(n.message.split(":")[0]))  # fmt: skip
+    estado = _estado(tmp_path / "coir.db")
+    estado.preparar(AGORA)
+    _movimentar(estado.banco, ("DIRR3", AGORA.date()))
+    async with user_simulation(lambda: montar(estado)) as user:
+        await user.open("/configuracoes")
+        await user.should_see("Cadastro de ativos: nenhum")
+        await user.should_see("fora do cadastro: DIRR3")
+        [envio] = user.find(marker="enviar-cadastro-b3").elements
+        assert isinstance(envio, ui.upload)
+        await envio.handle_uploads([SmallFileUpload("x.csv", "text/csv", CADASTRO[:-60])])
+        await user.should_see("Cadastro não importado", retries=ESPERA)
+        await user.should_see("Cadastro de ativos: nenhum")
+        await envio.handle_uploads([SmallFileUpload("x.csv", "text/csv", CADASTRO)])
+        await user.should_see("Cadastro de ativos: 16/10/2026", retries=ESPERA)
+        await user.should_not_see("fora do cadastro: DIRR3")
+        assert fechadas == ["Cadastro não importado"]  # a recusa não fica ao lado do sucesso
+        await envio.handle_uploads([SmallFileUpload("x.csv", "text/csv", CADASTRO)])
+        await user.should_see("já estava em uso", retries=ESPERA)
+    assert coleta_b3.situacao(tmp_path).data is None  # importar não é coletar

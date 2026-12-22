@@ -66,7 +66,8 @@ imposto.
   - na primeira coleta real, a B3 respondeu HTTP 400 ao pedido automático do cadastro em todos os
     dias tentados. Há relatos de que passou a exigir CAPTCHA. O COIR não contorna proteção de site:
     a coleta deixou de pedir esse arquivo;
-  - o usuário baixa o CSV pelo navegador e importa (`coir tabelas-b3 importar-cadastro`);
+  - o usuário baixa o CSV pelo navegador e importa em Configurações, na
+    seção "Tabelas da B3" (ou por `coir tabelas-b3 importar-cadastro`);
   - vale a data que está no arquivo. Arquivo cortado, com data futura, mais antigo que o em uso ou
     salvo de novo por outro programa é recusado;
   - entra pelo mesmo caminho da coleta (conferência, troca de pastas, "voltar à anterior",
