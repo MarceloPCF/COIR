@@ -327,13 +327,14 @@ def tabelas_b3_coletar(
 
 
 @tabelas_b3_app.command("situacao")
-def tabelas_b3_situacao() -> None:
+def tabelas_b3_situacao(banco: Path | None = OpcaoBanco) -> None:
     """De quando são as tabelas da B3 em uso e quem ficou sem resposta."""
     from coir.servicos import coleta_b3
 
     s = coleta_b3.situacao(dados_dir(exigir=True))
     if s.data is None:
         print("Nenhuma coleta da B3 neste computador ainda (coir tabelas-b3 coletar).")
+        _situacao_do_cadastro(_banco(banco))
         return
     print(f"Tabelas da B3 de {s.data:%d/%m/%Y}: {s.emissores} emissor(es) consultado(s)")
     if s.falhas:
@@ -342,6 +343,34 @@ def tabelas_b3_situacao() -> None:
         print(f"Coleta anterior guardada: {s.anterior:%d/%m/%Y} (coir tabelas-b3 voltar)")
     if s.semente:
         print(f"Histórico inicial: {s.semente}")
+    _situacao_do_cadastro(_banco(banco))
+
+
+def _situacao_do_cadastro(banco: Path) -> None:
+    from coir.servicos import coleta_b3
+
+    c = coleta_b3.cadastro(dados_dir(exigir=True), banco)
+    print(f"Cadastro de instrumentos: {f'{c.data:%d/%m/%Y}' if c.data else 'nenhum'}")
+    if c.faltam:
+        print(f"Ativos das notas fora do cadastro: {', '.join(c.faltam)} (eventos deles podem "
+              "faltar; importe um mais novo: coir tabelas-b3 importar-cadastro)")  # fmt: skip
+
+
+@tabelas_b3_app.command("importar-cadastro")
+def tabelas_b3_importar_cadastro(
+    arquivo: Path = typer.Argument(
+        exists=True, dir_okay=False,
+        help="O CSV do Cadastro de Instrumentos (Listado), como a B3 entrega."
+    ),
+) -> None:  # fmt: skip
+    """Importa o Cadastro de Instrumentos que você baixou do site da B3 pelo navegador."""
+    from coir.servicos import coleta_b3
+
+    r = coleta_b3.importar_cadastro(dados_dir(exigir=True), arquivo.read_bytes(), _agora().date())
+    if not r.mudou:
+        print(f"O cadastro de {r.data:%d/%m/%Y} já estava em uso; nada mudou.")
+        return
+    print(f"Cadastro de instrumentos de {r.data:%d/%m/%Y} em uso: {r.novos} ativo(s) novo(s).")
 
 
 @tabelas_b3_app.command("voltar")

@@ -30,6 +30,7 @@ from coir.coleta.gerar import (
     Resumo,
     ativos,
     atualizar_instrumentos,
+    data_do_cadastro,
     eventos_excluidos,
     juntar_emissores,
     juntar_eventos,
@@ -82,8 +83,10 @@ class ColetaLocal:
     refazer as tabelas a partir das respostas guardadas)."""
 
     data: date
-    instrumentos: bytes | None = None  # cadastro do último pregão (None: não baixado agora)
+    instrumentos: bytes | None = None  # cadastro que o usuário importou (None: segue o em uso)
     empresas: Sequence[Mapping[str, object]] | None = None  # lista geral de companhias
+    # a lista da última coleta, só para os nomes do cadastro importado (não conta como vista)
+    companhias: Sequence[Mapping[str, object]] | None = None
     tipos_fundo: Sequence[Mapping[str, object]] | None = None  # listas gerais de fundos
     fundos: Sequence[Mapping[str, object]] = ()  # detalhe dos fundos consultados
     eventos: Mapping[str, Sequence[Mapping[str, object]]] = field(
@@ -122,18 +125,27 @@ def _texto(anterior: Path | None, nome: str) -> str:
     return (anterior / nome).read_text(encoding="utf-8")
 
 
+def data_em_uso(instrumentos: Sequence[Mapping[str, str]]) -> str:
+    """A data do cadastro de instrumentos já na tabela ("" sem nenhum)."""
+    return max((r["visto_ate"] for r in instrumentos), default="")
+
+
 def _gerar(anterior: Path | None, coleta: ColetaLocal) -> tuple[dict[str, str], Resumo]:
     resumo = Resumo()
     arquivos = {nome: _texto(anterior, nome) for nome in ARQUIVOS}
     instrumentos = _ler(anterior, INSTRUMENTOS)
-    if coleta.instrumentos is not None:
+    # vale a data do arquivo, não a da importação; mais antigo que o em uso não volta no tempo
+    if coleta.instrumentos is not None and (
+        dia := data_do_cadastro(coleta.instrumentos)
+    ).isoformat() >= data_em_uso(instrumentos):
         atuais, opcoes = ler_instrumentos(coleta.instrumentos)
-        instrumentos = atualizar_instrumentos(instrumentos, atuais, coleta.data, resumo)
+        instrumentos = atualizar_instrumentos(instrumentos, atuais, dia, resumo)
         arquivos[INSTRUMENTOS] = texto_csv(COLUNAS_INSTRUMENTOS, instrumentos)
         arquivos[OPCOES] = texto_csv(COLUNAS[OPCOES], opcoes_raiz(opcoes, resumo))
-    if coleta.empresas is not None:
+    companhias = coleta.companhias if coleta.empresas is None else coleta.empresas
+    if companhias is not None:
         arquivos[ATIVOS] = texto_csv(COLUNAS[ATIVOS], ativos(
-            instrumentos, nomes_de_pregao(coleta.empresas), resumo))  # fmt: skip
+            instrumentos, nomes_de_pregao(companhias), resumo))  # fmt: skip
     eventos = [e for emissor, resp in sorted(coleta.eventos.items())
                for e in ler_eventos(emissor, resp)]  # fmt: skip
     if eventos:

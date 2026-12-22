@@ -312,6 +312,13 @@ class Estado:
             self.recarregar_referencias()
         return resultado
 
+    def importar_cadastro_b3(self, conteudo: bytes) -> coleta_b3.CadastroImportado:
+        """O Cadastro de Instrumentos que o usuário baixou da bolsa; relê as tabelas se mudaram."""
+        resultado = coleta_b3.importar_cadastro(self.dados, conteudo, self.agora().date())
+        if resultado.mudou:
+            self.recarregar_referencias()
+        return resultado
+
     def coletar_b3_ao_abrir(self) -> Thread | None:
         """Ao abrir, em segundo plano: coleta se a última tem mais de alguns dias (desligável em
         ``fontes.b3_coletar_ao_abrir``). Sem internet, o app segue com a última coleta boa."""
@@ -342,6 +349,10 @@ class Estado:
             return ("Dados da B3 ainda não coletados neste computador: eventos e proventos da "
                     "bolsa podem faltar (Configurações > Tabelas da B3)")  # fmt: skip
         faltam = f"; {len(s.falhas)} sem resposta" if s.falhas else ""
+        cadastro = coleta_b3.cadastro(self.dados, self.banco)
+        if cadastro.faltam:
+            faltam += (f"; {len(cadastro.faltam)} ativo(s) fora do cadastro da B3: eventos deles "
+                       "podem faltar")  # fmt: skip
         return f"Dados da B3 de {s.data:%d/%m/%Y}{faltam}"
 
     def _marca(self) -> tuple[int, ...]:

@@ -12,12 +12,15 @@ import shutil
 import ssl
 import zipfile
 from datetime import date, datetime
+from decimal import Decimal
 from pathlib import Path
 
 import pytest
 
 from coir.coleta import b3
 from coir.coleta.b3 import baixar as BAIXAR_DE_VERDADE  # antes do conftest trocar por sem rede
+from coir.db.modelos import ArquivoB3, MovimentacaoB3, Titular
+from coir.db.sessao import conectar
 from coir.erros import NomeSemCadastroError, ReferenciaError
 from coir.parsing.extrair import Rejeitada
 from coir.servicos import coleta_b3
@@ -27,7 +30,8 @@ FIXTURES = Path(__file__).parents[1] / "fixtures" / "referencias"
 SINTETICA = Path(__file__).parents[1] / "fixtures" / "b3_local"
 DIA = datetime(2026, 10, 19, 10, 0)
 USUARIO = {"DIRR3", "ITSA4", "HGLG11"}  # o que as notas do usuário teriam
-HOSTS = ("https://arquivos.b3.com.br/", "https://sistemaswebb3-listados.b3.com.br/",
+CADASTRO = (FIXTURES / "instrumentos-2026-10-16.csv").read_bytes()
+HOSTS = ("https://sistemaswebb3-listados.b3.com.br/",
          "https://bvmf.bmfbovespa.com.br/")  # fmt: skip
 
 
@@ -59,7 +63,6 @@ def _cotahist(*linhas: tuple[str, str, str, str]) -> bytes:
 class BolsaFalsa:
     def __init__(self) -> None:
         self.pedidos: list[str] = []
-        self.instrumentos = (FIXTURES / "instrumentos-2026-10-16.csv").read_bytes()
         self.empresas: object = _ler("empresas.json")
         self.fundos = [f for f in _ler("fundos.json") if isinstance(f, dict)]  # type: ignore[union-attr]
         self.parar_em = ""  # trecho de URL que derruba a coleta (programa fechado no meio)
@@ -71,10 +74,6 @@ class BolsaFalsa:
             raise KeyboardInterrupt
         if self.sem_resposta and self.sem_resposta in url:
             raise b3.ColetaError("HTTP Error 503")
-        if "requestname" in url:
-            return b'{"token": "t"}'
-        if "?token=" in url:
-            return self.instrumentos
         if "GetInitialCompanies" in url:
             return json.dumps(self.empresas).encode()
         if "GetListFunds" in url:
@@ -138,7 +137,7 @@ def test_coleta_grava_as_tabelas_e_consulta_so_os_emissores_do_usuario(tmp_path:
     # as respostas ficam guardadas com o SHA-256 de cada uma
     indice = json.loads((tmp_path / "b3_local" / "bruto" / "2026-10-19" / "indice.json")
                         .read_text(encoding="utf-8"))  # fmt: skip
-    assert {"instrumentos", "empresas", "fundos", "eventos/DIRR", "historico/ITSA",
+    assert {"empresas", "fundos", "eventos/DIRR", "historico/ITSA",
             "fundos/HGLG"} <= set(indice)  # fmt: skip
 
 
@@ -147,8 +146,8 @@ def test_falha_no_meio_nao_muda_as_tabelas_em_uso(tmp_path: Path) -> None:
     atual = tmp_path / "b3_local" / "atual"
     antes = _tabelas(atual)
     ruim = BolsaFalsa()
-    ruim.instrumentos = b"Status do Arquivo: Final\nTckrSymb;ISIN\nPETR4;BR\n"  # formato mudou
-    with pytest.raises(ColetaB3Error, match="sem as colunas"):
+    ruim.empresas = {"pagina": 1}  # formato mudou
+    with pytest.raises(ColetaB3Error, match="fora do formato"):
         _coletar(tmp_path, ruim, datetime(2026, 10, 26, 10, 0))
     assert _tabelas(atual) == antes
     assert not (tmp_path / "b3_local" / "novo").exists()
@@ -201,7 +200,7 @@ def test_coleta_interrompida_continua_de_onde_parou(tmp_path: Path) -> None:
     retomada = BolsaFalsa()
     _coletar(tmp_path, retomada)
     assert retomada.emissores_consultados() == {"ITSA"}  # DIRR já tinha respondido
-    assert not any("requestname" in u for u in retomada.pedidos)  # lista geral guardada
+    assert not any("GetInitialCompanies" in u for u in retomada.pedidos)  # lista geral guardada
     assert not (tmp_path / "b3_local" / coleta_b3.PROGRESSO).exists()
 
 
@@ -420,3 +419,147 @@ def test_semente_guarda_de_onde_veio(tmp_path: Path) -> None:
     coleta_b3.semear(tmp_path)
     _coletar(tmp_path, BolsaFalsa())
     assert coleta_b3.situacao(tmp_path).semente == "pacote de 11/11/2026"
+
+
+# --------------------------------------------- cadastro de instrumentos importado (22/12/2026)
+HOJE = DIA.date()
+
+
+def _cadastro(dia: str = "2026-10-16", sem: str = "") -> bytes:
+    """O cadastro da amostra com outra data, sem o ticker ``sem``."""
+    linhas = CADASTRO.decode("latin-1").splitlines(keepends=True)
+    return "".join(linha.replace("2026-10-16", dia, 1) for linha in linhas
+                   if not sem or f";{sem};" not in linha).encode("latin-1")  # fmt: skip
+
+
+def _sem_estado(dados: Path) -> dict[str, bytes]:
+    return {n: b for n, b in _tabelas(dados / "b3_local" / "atual").items()
+            if n != coleta_b3.ESTADO}  # fmt: skip
+
+
+def _movimentar(banco: Path, *linhas: tuple[str, date]) -> None:
+    with conectar(banco) as fabrica, fabrica() as s:
+        s.add(Titular(id=1, cpf="0" * 11, nome="TITULAR DE TESTE"))
+        s.flush()
+        arquivo = ArquivoB3(sha256="0" * 64, nome="mov.xlsx", tipo="movimentacao", titular_id=1,
+                            importado_em=DIA, linhas=len(linhas))  # fmt: skip
+        s.add(arquivo)
+        s.flush()
+        for n, (codigo, dia) in enumerate(linhas):
+            s.add(MovimentacaoB3(chave=str(n), arquivo_id=arquivo.id, titular_id=1, data=dia,
+                                 entrada=True, movimentacao="Compra", produto=codigo,
+                                 codigo=codigo, instituicao="TESTE",
+                                 quantidade=Decimal(1)))  # fmt: skip
+        s.commit()
+
+
+def test_coleta_nao_pede_o_cadastro_e_mantem_o_importado(tmp_path: Path) -> None:
+    coleta_b3.importar_cadastro(tmp_path, CADASTRO, HOJE)
+    atual = tmp_path / "b3_local" / "atual"
+    antes = (atual / "instrumentos_b3.csv").read_bytes()
+    assert b"DIRR3,BRDIRRACNOR0" in antes and b",2026-10-16,2026-10-16" in antes  # data do arquivo
+    assert coleta_b3.situacao(tmp_path).data is None  # importar não é coletar
+    bolsa = BolsaFalsa()
+    _coletar(tmp_path, bolsa, datetime(2026, 10, 26, 10, 0))
+    assert not any("arquivos.b3.com.br" in u for u in bolsa.pedidos)
+    assert (atual / "instrumentos_b3.csv").read_bytes() == antes
+    assert "DIRECIONAL ON,DIRR3" in (atual / "ativos_b3.csv").read_text(encoding="utf-8")
+
+
+def test_importar_cadastro_depois_da_coleta_guarda_a_data_e_acha_os_nomes(tmp_path: Path) -> None:
+    bolsa = BolsaFalsa()
+    bolsa.sem_resposta = "GetListedCashDividends"
+    _coletar(tmp_path, bolsa)
+    r = coleta_b3.importar_cadastro(tmp_path, CADASTRO, date(2026, 10, 20))
+    assert r.data == date(2026, 10, 16) and r.novos > 0 and r.mudou
+    s = coleta_b3.situacao(tmp_path)
+    assert (s.data, s.falhas) == (HOJE, ("DIRR", "ITSA"))  # as da coleta, intactas
+    atual = tmp_path / "b3_local" / "atual"
+    assert "DIRECIONAL ON,DIRR3" in (atual / "ativos_b3.csv").read_text(encoding="utf-8")
+    # o emissor não conta como visto no dia da importação: a lista é a da coleta
+    assert "2026-10-20" not in (atual / "emissores_b3.csv").read_text(encoding="utf-8")
+
+
+def test_cadastro_repetido_nao_muda_nada_nem_gasta_a_anterior(tmp_path: Path) -> None:
+    _coletar(tmp_path, BolsaFalsa())
+    coleta_b3.importar_cadastro(tmp_path, CADASTRO, HOJE)
+    anterior = _tabelas(tmp_path / "b3_local" / "anterior")
+    r = coleta_b3.importar_cadastro(tmp_path, CADASTRO, HOJE)
+    assert (r.novos, r.mudou) == (0, False)
+    assert _tabelas(tmp_path / "b3_local" / "anterior") == anterior
+
+
+@pytest.mark.parametrize(
+    ("conteudo", "erro"),
+    [
+        (b"%PDF-1.7 outra coisa", "cabeçalho inesperado"),
+        (b"", "cabeçalho inesperado"),
+        (CADASTRO[: len(CADASTRO) - 60], "última linha está cortada"),
+        (_cadastro("16/10/2026"), "salvo de novo por outro programa"),
+        (CADASTRO.replace(b"2026-10-16;VAMO3", b"2026-10-15;VAMO3"), "2 datas diferentes"),
+        (_cadastro("2026-10-15"), "mais antigo que o em uso"),
+        (_cadastro("2026-12-31"), "data futura"),
+        (b"Status do Arquivo: Final\nRptDt;TckrSymb\n2026-10-17;PETR4\n", "sem as colunas"),
+    ],
+)
+def test_cadastro_ruim_e_recusado_e_o_em_uso_continua(
+    tmp_path: Path, conteudo: bytes, erro: str
+) -> None:
+    coleta_b3.importar_cadastro(tmp_path, CADASTRO, HOJE)
+    antes = _tabelas(tmp_path / "b3_local" / "atual")
+    guardado = _tabelas(tmp_path / "b3_local" / "bruto" / "2026-10-19")
+    with pytest.raises(ColetaB3Error, match=erro):
+        coleta_b3.importar_cadastro(tmp_path, conteudo, HOJE)
+    assert _tabelas(tmp_path / "b3_local" / "atual") == antes
+    assert _tabelas(tmp_path / "b3_local" / "bruto" / "2026-10-19") == guardado
+
+
+def test_ativo_que_sai_do_cadastro_continua_na_tabela(tmp_path: Path) -> None:
+    coleta_b3.importar_cadastro(tmp_path, CADASTRO, HOJE)
+    coleta_b3.importar_cadastro(tmp_path, _cadastro("2026-10-19", sem="MGLU3"), HOJE)
+    texto = (tmp_path / "b3_local" / "atual" / "instrumentos_b3.csv").read_text(encoding="utf-8")
+    linha = next(x for x in texto.splitlines() if x.startswith("MGLU3,"))
+    assert linha.endswith(",2026-10-16,2026-10-16")  # a última data em que foi visto
+
+
+def test_voltar_desfaz_o_cadastro_e_refazer_o_aplica_de_novo(tmp_path: Path) -> None:
+    _coletar(tmp_path, BolsaFalsa())
+    sem_cadastro = _sem_estado(tmp_path)
+    coleta_b3.importar_cadastro(tmp_path, CADASTRO, date(2026, 10, 20))
+    com_cadastro = _sem_estado(tmp_path)
+    assert com_cadastro != sem_cadastro
+    coleta_b3.voltar(tmp_path)
+    assert _sem_estado(tmp_path) == sem_cadastro
+    r = coleta_b3.refazer(tmp_path, date(2026, 10, 21))
+    assert _sem_estado(tmp_path) == com_cadastro
+    assert r.data == HOJE == coleta_b3.situacao(tmp_path).data  # a da coleta, não a do arquivo
+
+
+def test_refazer_so_com_cadastro_nao_inventa_coleta(tmp_path: Path) -> None:
+    coleta_b3.importar_cadastro(tmp_path, CADASTRO, HOJE)
+    antes = _sem_estado(tmp_path)
+    shutil.rmtree(tmp_path / "b3_local" / "atual")
+    coleta_b3.refazer(tmp_path, HOJE)
+    assert _sem_estado(tmp_path) == antes
+    assert coleta_b3.situacao(tmp_path).data is None
+
+
+def test_avisa_o_ativo_das_notas_fora_do_cadastro(tmp_path: Path) -> None:
+    """Sem o cadastro, o evento (que vem por ISIN) não acha o ticker: o usuário precisa saber."""
+    from coir.servicos.estado import Estado
+
+    estado = Estado(tmp_path / "coir.db")
+    estado.agora = lambda: datetime(2026, 10, 22, 9, 0)
+    estado.preparar(estado.agora())
+    _coletar(tmp_path, BolsaFalsa())
+    _movimentar(tmp_path / "coir.db", ("NOVA3", date(2026, 10, 20)), ("VELH3", date(2019, 3, 15)),
+                ("DIRR3", date(2026, 10, 20)), ("PETRK380", date(2026, 10, 20)))  # fmt: skip
+    # nenhum cadastro: vale para todos, menos a opção
+    assert coleta_b3.cadastro(tmp_path, estado.banco) == coleta_b3.Cadastro(
+        None, ("DIRR3", "NOVA3", "VELH3"))  # fmt: skip
+    r = estado.importar_cadastro_b3(CADASTRO)
+    assert r.mudou
+    # VELH3 já não era negociado na data do cadastro: não conta
+    assert coleta_b3.cadastro(tmp_path, estado.banco) == coleta_b3.Cadastro(
+        date(2026, 10, 16), ("NOVA3",))  # fmt: skip
+    assert "1 ativo(s) fora do cadastro da B3" in (estado.situacao_b3() or "")

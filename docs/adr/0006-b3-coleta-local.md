@@ -32,7 +32,7 @@ imposto.
   - o valor antigo `"pacote"` vale como `"local"`, e `"desligada"` continua existindo;
   - o motor não muda; a assinatura do cache das tabelas inclui a pasta local.
 - **O que vai à B3:**
-  - as listas gerais: cadastro de instrumentos, companhias e fundos de cada tipo;
+  - as listas gerais: companhias e fundos de cada tipo;
   - o código de 4 letras dos emissores que aparecem nas notas e nos relatórios da B3 de todos os
     titulares, inclusive posições encerradas, porque o evento antigo ainda muda o custo do que
     foi vendido;
@@ -62,6 +62,19 @@ imposto.
   - `coir tabelas-b3 refazer` remonta as tabelas sem rede, a partir das respostas guardadas;
   - a correção automática vale só para a coleta: o COIR nunca inventa evento nem ajusta
     quantidade.
+- **Cadastro de instrumentos por arquivo (22/12/2026):**
+  - na primeira coleta real, a B3 respondeu HTTP 400 ao pedido automático do cadastro em todos os
+    dias tentados. Há relatos de que passou a exigir CAPTCHA. O COIR não contorna proteção de site:
+    a coleta deixou de pedir esse arquivo;
+  - o usuário baixa o CSV pelo navegador e importa (`coir tabelas-b3 importar-cadastro`);
+  - vale a data que está no arquivo. Arquivo cortado, com data futura, mais antigo que o em uso ou
+    salvo de novo por outro programa é recusado;
+  - entra pelo mesmo caminho da coleta (conferência, troca de pastas, "voltar à anterior",
+    `refazer`), mas não conta como coleta;
+  - o evento vem por ISIN, e é o cadastro que o liga ao ticker. Por isso o COIR avisa, em DARF, IRPF
+    e `coir tabelas-b3 situacao`, quando há ativo das notas ou das movimentações, posterior ao
+    cadastro em uso, que não está nele. Troca de código de um ativo comprado antes não é detectada
+    por esse aviso.
 - **Primeira coleta:** parte das tabelas da bolsa do pacote que o usuário já tinha baixado
   (`referencias/atual`), quando existe. Elas trazem o histórico que a B3 já não lista.
 - **Sem internet:** o app abre com a última coleta boa, e a falha fica no registro do programa.
@@ -78,11 +91,12 @@ para CVM e Banco Central, depende do mantenedor.
   - os nomes de pregão antigos, que voltam ano a ano pelo COTAHIST, quando uma nota precisa deles.
 
   Os eventos dos documentos da CVM continuam no pacote.
+- Quem começa sem pacote baixado não tem cadastro até importar o arquivo: os nomes de pregão vêm do
+  COTAHIST do ano da nota, e os eventos de alguns ativos podem não achar o ticker (o aviso acima).
 - Cada computador faz algumas centenas de consultas à B3 por coleta, com pausa entre elas, e
   guarda as respostas brutas, que ocupam espaço com o tempo.
 - Se as tabelas da bolsa mudarem, notas que antes eram lidas podem deixar de ser renormalizadas na
   abertura. O app abre mesmo assim e mostra o aviso das tabelas.
 - Ficam fora desta decisão:
   - conciliação obrigatória entre a coleta e a carteira;
-  - importação manual de um arquivo da B3;
   - mudança no motor.

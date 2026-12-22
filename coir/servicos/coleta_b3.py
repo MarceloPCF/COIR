@@ -1,9 +1,9 @@
 """Coleta das tabelas da bolsa neste computador (ADR 0006).
 
-Cada computador coleta o que usa: as listas gerais da bolsa (cadastro de instrumentos, companhias,
-fundos de cada tipo) e, só dos emissores que aparecem nas notas e nos arquivos da B3 de todos os
-titulares (inclusive posições encerradas), os eventos, os proventos e o detalhe do fundo. As
-consultas levam só o código do emissor ou o nome de pregão: nada de CPF, conta ou quantidade.
+Cada computador coleta o que usa: as listas gerais da bolsa (companhias, fundos de cada tipo) e, só
+dos emissores que aparecem nas notas e nos arquivos da B3 de todos os titulares (inclusive posições
+encerradas), os eventos, os proventos e o detalhe do fundo. As consultas levam só o código do
+emissor ou o nome de pregão: nada de CPF, conta ou quantidade.
 
 Pastas em ``<dados>/b3_local``:
 
@@ -16,6 +16,9 @@ Pastas em ``<dados>/b3_local``:
   ``indice.json`` (refazer as tabelas sem rede, depurar). Outra coleta no mesmo dia (importar de
   novo, coleta interrompida) reaproveita as listas gerais e só consulta quem ainda não respondeu;
 - ``progresso.json``: quem ficou sem resposta na coleta em andamento.
+
+O cadastro de instrumentos (que ativo é cada ticker e ISIN) entra só por arquivo, que o usuário
+baixa pelo navegador (``importar_cadastro``): a bolsa recusa o pedido automático.
 
 Correção automática só da coleta: nova tentativa, refazer pelas respostas guardadas, voltar à
 anterior. Nunca inventa evento nem ajusta quantidade.
@@ -33,7 +36,7 @@ import threading
 import zipfile
 from collections.abc import Callable, Collection, Iterable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date, datetime
 from pathlib import Path
 from typing import Any
@@ -42,12 +45,28 @@ from sqlalchemy import select
 
 from coir import referencias
 from coir.coleta import b3 as consultas
-from coir.coleta.gerar import GeracaoError, ler_csv, nomes_de_pregao
+from coir.coleta.gerar import GeracaoError, data_do_cadastro, ler_csv, nomes_de_pregao
 from coir.coleta.historico import ler_nomes
-from coir.coleta.local import ARQUIVOS, ColetaLocal, gerar_local, recusas
-from coir.db.modelos import MovimentacaoB3, NegociacaoB3, PosicaoB3, TickerHistorico
+from coir.coleta.local import (
+    ARQUIVOS,
+    INSTRUMENTOS,
+    ColetaLocal,
+    contar,
+    data_em_uso,
+    gerar_local,
+    recusas,
+)
+from coir.db.modelos import (
+    MovimentacaoB3,
+    NegociacaoB3,
+    NotaCorretagem,
+    Operacao,
+    PosicaoB3,
+    TickerHistorico,
+)
 from coir.db.sessao import conectar
 from coir.erros import CoirError, ConfiguracaoError, NomeSemCadastroError
+from coir.fontes.composicao import RE_TICKER_PADRAO
 from coir.fontes.provedores import b3 as provedor
 from coir.parsing.extrair import Rejeitada
 
@@ -56,6 +75,7 @@ BASE = "b3_local"
 ESTADO = "coleta.json"
 INDICE = "indice.json"
 PROGRESSO = "progresso.json"
+CADASTRO = "cadastro"  # respostas de um dia só com o cadastro importado, sem coleta
 FORMATO = 1
 DIAS_AO_ABRIR = 7  # ao abrir o app, coleta em segundo plano se a última tem mais dias que isto
 ANO_NOMES_DESDE = 2008  # primeiro ano com nota (o COTAHIST de antes não serve)
@@ -258,7 +278,7 @@ def _gravar_json(caminho: Path, valor: object) -> None:
 def ler_bruto(pasta: Path) -> ColetaLocal:
     """A coleta guardada numa pasta de respostas (para gerar ou refazer as tabelas)."""
     bruto = Bruto(pasta)
-    info = bruto.ler_json("coleta") or {}
+    info = bruto.ler_json("coleta") or bruto.ler_json(CADASTRO) or {}
     try:
         dia = date.fromisoformat(str(info["data"]))
     except (KeyError, ValueError) as erro:
@@ -270,7 +290,9 @@ def ler_bruto(pasta: Path) -> ColetaLocal:
     fundos = [v for f in bruto.nomes("fundos/") if (v := bruto.ler_json(f"fundos/{f}"))]
     nomes = [linha for a in bruto.nomes("nomes/") for linha in bruto.ler_json(f"nomes/{a}") or []]
     return ColetaLocal(data=dia, instrumentos=bruto.ler("instrumentos"),
-                       empresas=bruto.ler_json("empresas"), tipos_fundo=bruto.ler_json("fundos"),
+                       empresas=bruto.ler_json("empresas"),
+                       companhias=bruto.ler_json("companhias"),
+                       tipos_fundo=bruto.ler_json("fundos"),
                        fundos=fundos, eventos=eventos, historico=historico,
                        nomes=nomes)  # fmt: skip
 
@@ -364,10 +386,6 @@ def _coletar(dados: Path, banco: Path, agora: datetime, obter: consultas.Baixar,
     progresso.gravar(p.progresso)
     resultado = Resultado(data=hoje)
 
-    avisar("Baixando o cadastro de instrumentos da bolsa")
-    if bruto.ler("instrumentos") is None:
-        _, conteudo = consultas.instrumentos(hoje, obter)
-        bruto.gravar("instrumentos", conteudo)
     avisar("Baixando a lista de companhias e de fundos")
     empresas = bruto.ler_json("empresas")
     if empresas is None:
@@ -436,7 +454,9 @@ def _coletar(dados: Path, banco: Path, agora: datetime, obter: consultas.Baixar,
 
     avisar("Conferindo e gravando as tabelas da bolsa")
     resultado.falhas = sorted(falhas)
-    resumo = _aplicar(p, [ler_bruto(bruto.pasta)], progresso, resultado)
+    # o cadastro importado hoje já entrou na importação dele
+    coleta = replace(ler_bruto(bruto.pasta), instrumentos=None, companhias=None)
+    resumo = _aplicar(p, [coleta], progresso, resultado)
     resultado.eventos_novos, resultado.nomes_novos = len(resumo[0]), len(resumo[1])
     p.progresso.unlink(missing_ok=True)
     return resultado
@@ -455,10 +475,12 @@ def _marcar(progresso: Progresso, feitos: set[str], falhas: set[str], emissor: s
 
 def _aplicar(p: Pastas, coletas: Sequence[ColetaLocal], progresso: Progresso | None,
              resultado: Resultado, info: Mapping[str, Any] | None = None,
-             comparar: Mapping[str, str] | None = None) -> tuple[list[str], list[str]]:  # fmt: skip
+             comparar: Mapping[str, str] | None = None,
+             dia: str | None = None) -> tuple[list[str], list[str]]:  # fmt: skip
     """Gera as tabelas sobre as em uso (ou sobre a semente), valida e troca as pastas. ``info`` e
-    ``comparar`` (refazer): o estado e as tabelas da coleta que está sendo substituída."""
-    base = p.atual if p.atual.is_dir() else (p.semente if p.semente.is_dir() else None)
+    ``comparar`` (refazer): o estado e as tabelas da coleta que está sendo substituída. ``dia``: a
+    data de coleta a registrar (None: a do resultado; "": nenhuma coleta ainda)."""
+    base = _base(p)
     anteriores = _textos(base)
     eventos: list[str] = []
     nomes: list[str] = []
@@ -481,7 +503,8 @@ def _aplicar(p: Pastas, coletas: Sequence[ColetaLocal], progresso: Progresso | N
     if progresso is not None:
         for emissor in set(progresso.feitos) - set(progresso.falhas):
             cobertura[emissor] = resultado.data.isoformat()
-    estado = {"formato": FORMATO, "data": resultado.data.isoformat(), "emissores": cobertura,
+    dia = resultado.data.isoformat() if dia is None else dia
+    estado = {"formato": FORMATO, "data": dia, "emissores": cobertura,
               "falhas": resultado.falhas,
               "semente": info.get("semente") or _rotulo_semente(p)}  # fmt: skip
     shutil.rmtree(p.novo, ignore_errors=True)
@@ -559,6 +582,107 @@ def _trocar(p: Pastas) -> None:
     shutil.rmtree(velha, ignore_errors=True)
 
 
+# ------------------------------------------------------------------ cadastro de instrumentos
+@dataclass(frozen=True)
+class Cadastro:
+    """O cadastro de instrumentos em uso: a data do arquivo (None sem nenhum) e os ativos das
+    notas e das movimentações de depois dela que ele não tem (hora de importar um novo)."""
+
+    data: date | None
+    faltam: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class CadastroImportado:
+    data: date
+    novos: int  # ativos que o cadastro em uso não tinha
+    mudou: bool
+
+
+def _base(p: Pastas) -> Path | None:
+    return p.atual if p.atual.is_dir() else (p.semente if p.semente.is_dir() else None)
+
+
+def _instrumentos(pasta: Path | None) -> list[dict[str, str]]:
+    if pasta is None or not (pasta / INSTRUMENTOS).is_file():
+        return []
+    return ler_csv(pasta / INSTRUMENTOS)
+
+
+def cadastro(dados: Path, banco: Path) -> Cadastro:
+    """O evento da bolsa vem por ISIN, e é o cadastro que diz de que ticker ele é: ativo novo fora
+    do cadastro pode ficar sem o desdobramento dele. Só ação, unit e fundo (o código padrão, o
+    mesmo da ligação ISIN -> ticker); não conta quem só aparece antes da data do cadastro (já
+    podia não ser negociado)."""
+    tabela = _instrumentos(Pastas(dados).atual)
+    data = date.fromisoformat(em_uso) if (em_uso := data_em_uso(tabela)) else None
+    if not banco.is_file():
+        return Cadastro(data)
+    notas = select(Operacao.papel).join(NotaCorretagem, Operacao.nota_id == NotaCorretagem.id)
+    movimentos = select(MovimentacaoB3.codigo)
+    if data is not None:
+        notas = notas.where(NotaCorretagem.data_pregao > data)
+        movimentos = movimentos.where(MovimentacaoB3.data > data)
+    with conectar(banco) as fabrica, fabrica() as sessao:
+        codigos = {*sessao.scalars(notas.distinct()), *sessao.scalars(movimentos.distinct())}
+    conhecidos = {r["ticker"] for r in tabela}
+    faltam = {c for c in codigos - conhecidos if RE_TICKER_PADRAO.match(c or "")}
+    return Cadastro(data, tuple(sorted(faltam)))
+
+
+def importar_cadastro(dados: Path, conteudo: bytes, hoje: date) -> CadastroImportado:
+    """O arquivo "Cadastro de Instrumentos" da bolsa, que o usuário baixou pelo navegador. Entra
+    como uma coleta: conferido antes, trocado de uma vez, guardado para ``refazer`` e desfeito por
+    ``voltar``. Não conta como coleta (a data dela e os emissores consultados não mudam)."""
+    p = Pastas(dados)
+    with _travada():
+        recuperar(dados)
+        semear(dados)
+        try:
+            data = data_do_cadastro(conteudo)
+            em_uso = data_em_uso(_instrumentos(_base(p)))
+            if data > hoje:
+                raise ColetaB3Error(f"o cadastro é de {data:%d/%m/%Y}, uma data futura")
+            if data.isoformat() < em_uso:
+                raise ColetaB3Error(
+                    f"o cadastro é de {data:%d/%m/%Y}, mais antigo que o em uso "
+                    f"({date.fromisoformat(em_uso):%d/%m/%Y})")  # fmt: skip
+            companhias = _ultima_lista(p)
+            coleta = ColetaLocal(data=hoje, instrumentos=conteudo, companhias=companhias)
+            antes = _textos(_base(p))
+            depois, _ = gerar_local(_base(p), coleta)
+            novos = contar(depois[INSTRUMENTOS]) - contar(antes.get(INSTRUMENTOS, ""))
+            if p.atual.is_dir() and depois == antes:
+                return CadastroImportado(data, 0, mudou=False)
+            info = _estado(p.atual)
+            resultado = Resultado(data=hoje, falhas=list(info.get("falhas", [])))
+            _aplicar(p, [coleta], None, resultado, dia=str(info.get("data", "")))
+        except GeracaoError as erro:
+            raise ColetaB3Error(f"arquivo recusado (o cadastro em uso continua): {erro}") from erro
+        try:  # só depois de aceito: arquivo recusado não pode voltar no refazer
+            bruto = Bruto(p.bruto / hoje.isoformat())
+            bruto.gravar_json(CADASTRO, {"data": hoje.isoformat()})
+            if companhias is not None and "empresas" not in bruto.indice:
+                bruto.gravar_json("companhias", companhias)
+            bruto.gravar("instrumentos", conteudo)
+        except OSError as erro:
+            log.warning("cadastro importado em uso, mas não guardado para refazer: %s", erro)
+    log.info("cadastro de instrumentos de %s importado: %d ativo(s) novo(s)", data, novos)
+    return CadastroImportado(data, novos, mudou=True)
+
+
+def _ultima_lista(p: Pastas) -> Any:
+    """A lista de companhias da coleta mais recente (o nome de pregão de cada emissor)."""
+    pastas = sorted((d for d in p.bruto.iterdir() if d.is_dir()), reverse=True) \
+        if p.bruto.is_dir() else []  # fmt: skip
+    for d in pastas:
+        bruto = Bruto(d)
+        for nome in ("empresas", "companhias"):
+            if (lista := bruto.ler_json(nome)) is not None:
+                return lista
+    return None
+
+
 def voltar(dados: Path) -> None:
     """Troca as tabelas da bolsa em uso pelas da coleta anterior (e vice-versa)."""
     p = Pastas(dados)
@@ -596,15 +720,22 @@ def refazer(dados: Path, hoje: date) -> Resultado:
     guardadas de todas as coletas, em ordem. Para tabela em uso estragada ou apagada."""
     p = Pastas(dados)
     pastas = sorted(d for d in p.bruto.iterdir() if d.is_dir()) if p.bruto.is_dir() else []
-    coletas = []
+    coletas: list[ColetaLocal] = []
+    dias: list[date] = []  # das coletas; o cadastro importado não é uma
     for d in pastas:
-        if Bruto(d).ler_json("coleta") is None:  # coleta interrompida antes de terminar
+        bruto = Bruto(d)
+        tem_coleta = bruto.ler_json("coleta") is not None
+        if (
+            not tem_coleta and bruto.ler_json(CADASTRO) is None
+        ):  # coleta interrompida antes de terminar
             log.warning("respostas de %s fora: coleta sem fim registrado", d.name)
             continue
         coletas.append(ler_bruto(d))  # resposta alterada ou ilegível falha alto
+        if tem_coleta:
+            dias.append(coletas[-1].data)
     if not coletas:
         raise ColetaB3Error("nenhuma coleta guardada para refazer as tabelas da bolsa")
-    resultado = Resultado(data=max(c.data for c in coletas))
+    resultado = Resultado(data=max(dias or [c.data for c in coletas]))
     with _travada():
         info: dict[str, Any] | None = None
         comparar: dict[str, str] | None = None
@@ -622,7 +753,7 @@ def refazer(dados: Path, hoje: date) -> Resultado:
             except OSError as erro:
                 raise ColetaB3Error(f"não foi possível refazer ({erro}); nada mudou") from erro
         try:
-            _aplicar(p, coletas, None, resultado, info, comparar)
+            _aplicar(p, coletas, None, resultado, info, comparar, None if dias else "")
         except (CoirError, GeracaoError):
             if p.troca.is_dir() and not p.atual.exists():
                 _renomear(p.troca, p.atual)

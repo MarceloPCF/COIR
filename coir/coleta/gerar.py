@@ -174,6 +174,32 @@ class Opcao:
     objeto: str
 
 
+def data_do_cadastro(bruto: bytes) -> date:
+    """A data do Cadastro de Instrumentos (coluna RptDt, igual em todas as linhas). Arquivo com
+    mais de uma data, cortado no meio ou com a data regravada por outro programa falha alto."""
+    linhas = bruto.decode("latin-1").splitlines()
+    if len(linhas) < 3 or not linhas[0].startswith("Status do Arquivo"):
+        raise GeracaoError("cadastro de instrumentos: cabeçalho inesperado")
+    leitor = csv.DictReader(io.StringIO("\n".join(linhas[1:])), delimiter=";")
+    if "RptDt" not in (leitor.fieldnames or ()):
+        raise GeracaoError("cadastro de instrumentos sem as colunas ['RptDt']")
+    datas: set[str] = set()
+    ultima: dict[str, str | None] = {}
+    for ultima in leitor:
+        datas.add(ultima["RptDt"] or "")
+    if any(v is None for v in ultima.values()):
+        raise GeracaoError("cadastro de instrumentos incompleto: a última linha está cortada")
+    if len(datas) != 1:
+        raise GeracaoError(f"cadastro de instrumentos com {len(datas)} datas diferentes")
+    try:
+        return date.fromisoformat(datas.pop())
+    except ValueError as erro:
+        raise GeracaoError(
+            "cadastro de instrumentos com a data fora do formato AAAA-MM-DD "
+            "(o arquivo foi salvo de novo por outro programa?)"
+        ) from erro
+
+
 def ler_instrumentos(bruto: bytes) -> tuple[list[Instrumento], list[Opcao]]:
     """Cadastro de Instrumentos consolidado (CSV ';' em latin-1, 1ª linha de status)."""
     texto = bruto.decode("latin-1")

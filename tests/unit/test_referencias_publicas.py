@@ -153,12 +153,13 @@ def test_reprocessar_e_deterministico_e_nao_apaga_historico(tmp_path: Path) -> N
     gerar.gravar(tmp_path, arquivos)
     # coleta seguinte sem VAMO3 e com o mesmo ISIN em outro ticker: troca candidata
     bruto = (FIXTURES / "instrumentos-2026-10-16.csv").read_bytes().decode("latin-1")
-    seguinte = bruto.replace(";VAMO3;", ";VAMN3;").encode("latin-1")
+    seguinte = bruto.replace(";VAMO3;", ";VAMN3;").replace("2026-10-16;", "2026-10-23;")
+    seguinte = seguinte.encode("latin-1")
     novos, resumo = gerar_local(tmp_path, _coleta(date(2026, 10, 26), seguinte))
     linhas = _linhas(novos["instrumentos_b3.csv"])
-    assert any(x.startswith("VAMO3,BRVAMOACNOR7") and x.endswith("2026-10-19,2026-10-19")
+    assert any(x.startswith("VAMO3,BRVAMOACNOR7") and x.endswith("2026-10-16,2026-10-16")
                for x in linhas)  # fmt: skip
-    assert resumo.trocas_candidatas == [("VAMO3", "VAMN3", "2026-10-19")]
+    assert resumo.trocas_candidatas == [("VAMO3", "VAMN3", "2026-10-16")]
     assert gerar_local(tmp_path, _coleta())[0] == arquivos  # mesma entrada, mesmos bytes
     assert gerar.gravar(tmp_path, arquivos) == []  # nada mudou: nada é regravado
 
@@ -452,31 +453,6 @@ def test_feriado_e_fim_de_semana_nao_tem_pregao() -> None:
     assert not gerar.houve_pregao(date(2026, 11, 2), feriados)  # segunda de Finados
     assert not gerar.houve_pregao(date(2026, 11, 7), feriados)  # sábado
     assert gerar.houve_pregao(date(2026, 11, 3), feriados)
-
-
-def test_erro_http_num_dia_sem_arquivo_volta_para_o_dia_anterior() -> None:
-    """A coleta de 02/11/2026 morreu com HTTP 400 no feriado, sem tentar o dia anterior."""
-    pedidos: list[str] = []
-
-    def obter(url: str) -> bytes:
-        pedidos.append(url)
-        if "date=2026-11-02" in url:
-            raise gerar.GeracaoError("falha ao baixar: HTTP Error 400: Bad Request")
-        if "requestname" in url:
-            return b'{"token": "abc"}'
-        return b"Status do Arquivo: Final\nconteudo"
-
-    dia, bruto = b3.instrumentos(date(2026, 11, 2), obter)
-    assert dia == date(2026, 11, 1) and bruto.startswith(b"Status do Arquivo")
-    assert len(pedidos) == 3
-
-
-def test_sem_nenhum_arquivo_a_falha_cita_o_ultimo_erro() -> None:
-    def obter(_: str) -> bytes:
-        raise gerar.GeracaoError("HTTP Error 400")
-
-    with pytest.raises(gerar.GeracaoError, match="último erro: HTTP Error 400"):
-        b3.instrumentos(date(2026, 11, 2), obter)
 
 
 def test_cotahist_so_do_ano_pedido() -> None:

@@ -1,9 +1,12 @@
 """Consultas às páginas públicas da bolsa, só com a biblioteca padrão (ADR 0006).
 
-Roda no computador do usuário. As listas gerais (cadastro de instrumentos, companhias, fundos de
-cada tipo) são iguais para todo mundo; as consultas por emissor (eventos, proventos, detalhe do
+Roda no computador do usuário. As listas gerais (companhias, fundos de cada tipo) são iguais para
+todo mundo; as consultas por emissor (eventos, proventos, detalhe do
 fundo) levam só o código de 4 letras da companhia ou do fundo, ou o nome de pregão dela. Nenhuma
 consulta leva CPF, conta, quantidade ou valor da carteira.
+
+O cadastro de instrumentos não é pedido daqui: a bolsa recusa o pedido automático. O usuário baixa o
+arquivo pelo navegador e importa (``coir.servicos.coleta_b3.importar_cadastro``).
 
 Quem baixa é ``obter`` (injetável: os testes passam respostas gravadas, sem rede). Resposta fora do
 formato falha alto como ``ColetaError``; a consulta por emissor que não vem depois das novas
@@ -20,13 +23,11 @@ import time
 import urllib.error
 import urllib.request
 from collections.abc import Callable, Collection, Iterable, Mapping
-from datetime import date, timedelta
 from typing import Any, cast
 
 from coir.coleta.gerar import GeracaoError
 
 AGENTE = "COIR (tabelas publicas da bolsa; coir.com.br)"
-B3_ARQUIVOS = "https://arquivos.b3.com.br/api/download"
 B3_EMPRESAS = "https://sistemaswebb3-listados.b3.com.br/listedCompaniesProxy/CompanyCall"
 B3_FUNDOS = "https://sistemaswebb3-listados.b3.com.br/fundsListedProxy/Search"
 B3_COTAHIST = "https://bvmf.bmfbovespa.com.br/InstDados/SerHist/COTAHIST_A{ano}.ZIP"
@@ -69,28 +70,6 @@ def _json(bruto: bytes, origem: str) -> Any:
         return json.loads(bruto)
     except (json.JSONDecodeError, UnicodeDecodeError) as erro:
         raise ColetaError(f"{origem}: resposta não é JSON") from erro
-
-
-def instrumentos(dia: date, obter: Baixar = baixar) -> tuple[date, bytes]:
-    """Cadastro de Instrumentos do último pregão até ``dia`` (volta até 7 dias). Dia sem arquivo
-    (feriado, fim de semana) pode vir como erro: tenta o dia anterior."""
-    falha: GeracaoError | None = None
-    for atras in range(8):
-        quando = dia - timedelta(days=atras)
-        url = f"{B3_ARQUIVOS}/requestname?fileName=InstrumentsConsolidatedFile&date={quando}"
-        try:
-            pedido = _json(obter(url), "cadastro de instrumentos")
-            token = pedido.get("token") if isinstance(pedido, dict) else None
-            if not token:
-                continue
-            bruto = obter(f"{B3_ARQUIVOS}/?token={token}")
-        except GeracaoError as erro:
-            falha = erro
-            continue
-        if bruto.startswith(b"Status do Arquivo"):
-            return quando, bruto
-    raise ColetaError(f"cadastro de instrumentos indisponível nos 7 dias antes de {dia}"
-                      + (f"; último erro: {falha}" if falha else ""))  # fmt: skip
 
 
 def _paginas(url: str, consulta: Mapping[str, object], origem: str, obter: Baixar,
