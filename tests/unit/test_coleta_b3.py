@@ -250,6 +250,41 @@ def test_consulta_que_responde_nao_esconde_a_que_esta_fora() -> None:
             assert consulta.historico(f"E{n:03d}", "NOME") == []
 
 
+def test_quem_nao_respondeu_vai_para_o_fim_da_fila(tmp_path: Path) -> None:
+    """Coletas reais de 22/12/2026: as mesmas três empresas sem resposta, sempre na frente da fila,
+    paravam toda coleta antes de chegar às outras."""
+    mudas = {"AAAA", "BBBB", "CCCC"}
+
+    class TresMudas(BolsaFalsa):
+        def __call__(self, url: str) -> bytes:
+            resposta = super().__call__(url)
+            if "GetListedSupplementCompany" in url and _consulta(url)["issuingCompany"] in mudas:
+                raise b3.ColetaError("timed out")
+            return resposta
+
+    def coletar(agora: datetime) -> TresMudas:
+        bolsa = TresMudas()
+        lista = _ler("empresas.json")
+        assert isinstance(lista, dict)
+        modelo = lista["results"][0]
+        lista["results"] = [{**modelo, "issuingCompany": e, "tradingName": f"NOME {e}"}
+                            for e in (*sorted(mudas), "DDDD", "EEEE")]  # fmt: skip
+        bolsa.empresas = lista
+        coleta_b3.coletar(tmp_path, tmp_path / "coir.db", agora, obter=bolsa, pausa=0,
+                          esperar=lambda _s: None,
+                          extras={f"{e}3" for e in (*mudas, "DDDD", "EEEE")})  # fmt: skip
+        return bolsa
+
+    assert coletar(DIA).emissores_consultados() == mudas
+    assert set(coleta_b3.situacao(tmp_path).falhas) == mudas  # inclusive a que parou a fonte
+    assert {"DDDD", "EEEE"} <= coletar(DIA).emissores_consultados()  # no mesmo dia
+    assert set(coleta_b3.situacao(tmp_path).falhas) == mudas
+    # e em outro dia: as que respondem vêm antes das que ficaram devendo
+    fila = [str(_consulta(u)["issuingCompany"]) for u in coletar(datetime(2026, 10, 26)).pedidos
+            if "GetListedSupplementCompany" in u]  # fmt: skip
+    assert fila[:2] == ["DDDD", "EEEE"]
+
+
 def test_voltar_a_anterior_e_desfazer(tmp_path: Path) -> None:
     _coletar(tmp_path, BolsaFalsa())
     _coletar(tmp_path, BolsaFalsa(), datetime(2026, 10, 26, 10, 0))

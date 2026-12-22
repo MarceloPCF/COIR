@@ -82,7 +82,9 @@ imposto.
     entram. Sem uma das duas listas, a data mostrada continua a da última coleta completa;
   - pedido recusado pela B3 (HTTP 4xx) não é repetido nem contornado: a fonte só é procurada de
     novo no outro dia. Depois de 3 falhas seguidas do mesmo tipo de
-    consulta (bolsa fora do ar) a fonte também para;
+    consulta (bolsa fora do ar) a fonte também para. Quem ficou sem resposta vai para o fim da
+    fila na coleta seguinte: em 22/12/2026, três empresas sem resposta no meio da fila pararam
+    duas coletas no mesmo ponto, antes das 80 seguintes;
   - `coir tabelas-b3 refazer` remonta as tabelas sem rede, a partir das respostas guardadas;
   - a correção automática vale só para a coleta: o COIR nunca inventa evento nem ajusta
     quantidade.

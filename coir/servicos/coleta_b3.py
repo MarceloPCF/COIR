@@ -526,7 +526,10 @@ def _coletar(dados: Path, banco: Path, agora: datetime, obter: consultas.Baixar,
     refs = referencias.carregar(referencias.pasta_efetiva(dados))
     futuros = {c.raiz for c in refs.contratos}
     alvos = raizes(tickers_do_banco(banco) | extras, futuros)
-    companhias = sorted(alvos & set(nomes))
+    # quem ficou sem resposta da última vez vai para o fim: no começo, as mesmas três parariam
+    # toda coleta (limite de falhas seguidas) antes de chegar às outras
+    devendo = {*progresso.falhas, *_estado(p.atual).get("falhas", ())}
+    companhias = sorted(alvos & set(nomes), key=lambda e: (e in devendo, e))
     siglas = {str(f.get("acronym")) for f in lista_fundos}
     fundos = consultas.fundos_a_detalhar(lista_fundos, alvos & siglas, renda_fixa=bool(anos))
     resultado.emissores = len(alvos & (set(nomes) | siglas))
@@ -545,12 +548,16 @@ def _coletar(dados: Path, banco: Path, agora: datetime, obter: consultas.Baixar,
             if emissor in feitos:
                 continue
             avisar(f"Consultando a bolsa: {n} de {total} ({emissor})")
-            eventos = consulta.eventos(emissor)
-            if eventos is not None:
-                bruto.gravar_json(f"eventos/{emissor}", eventos)
-            historico = consulta.historico(emissor, nomes[emissor])
-            if historico is not None:
-                bruto.gravar_json(f"historico/{emissor}", historico)
+            try:
+                eventos = consulta.eventos(emissor)
+                if eventos is not None:
+                    bruto.gravar_json(f"eventos/{emissor}", eventos)
+                historico = consulta.historico(emissor, nomes[emissor])
+                if historico is not None:
+                    bruto.gravar_json(f"historico/{emissor}", historico)
+            except consultas.ColetaError:  # a que para a fonte também ficou sem resposta
+                _marcar(progresso, feitos, falhas, emissor, False)
+                raise
             _marcar(progresso, feitos, falhas, emissor,
                     eventos is not None and historico is not None)  # fmt: skip
             progresso.gravar(p.progresso)
