@@ -56,6 +56,7 @@ from coir.servicos.eventos.lancamento import (
     pendencia_antes,
     salvar,
     salvar_lote,
+    salvar_proposta,
 )
 from coir.servicos.eventos.pacote import (
     AJUSTA_SERIE,
@@ -175,4 +176,5 @@ __all__ = [
     "propostas",
     "salvar",
     "salvar_lote",
+    "salvar_proposta",
 ]

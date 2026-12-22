@@ -32,6 +32,7 @@ from coir.servicos import trilha
 from coir.servicos.apuracao import entradas
 from coir.servicos.eventos.dados import (
     DadosEvento,
+    Proposta,
     _ativos_do_ticker,
     _campos_chave,
     _chaves,
@@ -72,6 +73,21 @@ def salvar_lote(
     for d, evento_id in lote:
         trilha.evento_salvo(titular, d, evento_id is not None)
     return feitos
+
+
+def salvar_proposta(
+    banco: Path, titular: int, proposta: Proposta, lote: list[tuple[DadosEvento, int | None]],
+    refs: Referencias, fiscais: ReferenciasFiscais, hoje: date,
+) -> list[int]:  # fmt: skip
+    """Grava a proposta conferida na tela (``lote``: os campos como o usuário os deixou). Recusa a
+    de evento que ainda não aconteceu, mesmo com a data trocada: a quantidade saiu da posição de
+    hoje, e uma compra ou venda até lá a deixaria errada. A subscrição, com o direito já fixado na
+    data ex, entra com a data do pagamento, que também não pode ser futura."""
+    dia = max([proposta.data_ex or proposta.data, *(d.data for d, _ in lote)])
+    if dia > hoje:
+        raise ImportacaoError(f"{proposta.codigo}: evento anunciado para {dia:%d/%m/%Y}; só pode "
+                              "ser lançado a partir dessa data")  # fmt: skip
+    return salvar_lote(banco, titular, lote, refs, fiscais)
 
 
 # o direito recebido e exercido pode nunca ter passado por uma nota de corretagem
@@ -250,12 +266,13 @@ class ResultadoLote:
 
 def lancar_seguras(
     banco: Path, titular: int, chaves: Sequence[str], refs: Referencias,
-    fiscais: ReferenciasFiscais, pasta: Path,
+    fiscais: ReferenciasFiscais, pasta: Path, hoje: date,
 ) -> ResultadoLote:  # fmt: skip
     """Lança de uma vez as propostas escolhidas que continuam seguras e pendentes (a tela pode estar
     atrás do banco). A que o motor recusa volta com o motivo e não trava as outras."""
     faltam = set(chaves)
-    lista = [p for p in propostas(banco, titular, refs, fiscais, pasta) if p.chave in faltam]
+    lista = [p for p in propostas(banco, titular, refs, fiscais, pasta, hoje=hoje)
+             if p.chave in faltam]  # fmt: skip
     lote = [p for p in lista if p.segura and p.situacao == "pendente"]
     recusadas = [(p.codigo, "agora precisa de conferência: lance na lista") for p in lista
                  if p not in lote]  # fmt: skip
@@ -275,20 +292,22 @@ def lancar_seguras(
 
 
 def lancar_automaticos(
-    banco: Path, titular: int, refs: Referencias, fiscais: ReferenciasFiscais, pasta: Path
-) -> ResultadoLote:
+    banco: Path, titular: int, refs: Referencias, fiscais: ReferenciasFiscais, pasta: Path,
+    hoje: date,
+) -> ResultadoLote:  # fmt: skip
     """Lança sozinho o que não pede nada ao usuário: as propostas seguras de ativos em carteira até
     a última nota dele. Em rodadas, porque só a mais antiga de cada ativo é segura (a seguinte
-    depende da quantidade depois dela). O que o usuário apagou fica ignorado e não volta."""
+    depende da quantidade depois dela). O que o usuário apagou fica ignorado e não volta. O evento
+    com data depois de ``hoje`` espera a data chegar."""
     ids: list[int] = []
     recusadas: list[tuple[str, str]] = []
     tentadas: set[str] = set()
     while True:
-        lista = [p.chave for p in propostas(banco, titular, refs, fiscais, pasta)
+        lista = [p.chave for p in propostas(banco, titular, refs, fiscais, pasta, hoje=hoje)
                  if p.segura and p.situacao == "pendente" and p.chave not in tentadas]  # fmt: skip
         if not lista:
             return ResultadoLote(tuple(ids), tuple(recusadas))
         tentadas.update(lista)
-        rodada = lancar_seguras(banco, titular, lista, refs, fiscais, pasta)
+        rodada = lancar_seguras(banco, titular, lista, refs, fiscais, pasta, hoje)
         ids.extend(rodada.ids)
         recusadas.extend(rodada.recusadas)

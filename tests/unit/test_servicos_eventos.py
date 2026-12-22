@@ -19,6 +19,7 @@ from tests.unit.test_importador_b3 import CAB_MOV, planilha
 from tools.banco_demo import criar
 
 AGORA = datetime(2026, 10, 19, 12, 0, 0)
+HOJE = AGORA.date()
 REFS, FISCAIS = referencias.carregar(), referencias.carregar_fiscais()
 AGORA_B3 = "AGORA CORRETORA DE TITULOS E VALORES MOBILIARIOS S/A"
 AGORA_CONTA = 1  # GGBR4: 300 ações (custo 18.687) de 2022 em diante
@@ -428,7 +429,7 @@ def test_lanca_sozinho_o_que_nao_pede_nada_e_deixa_a_subscricao(demo: Path) -> N
     Só entra o que veio antes de a outra proposta do ativo depender dele; aqui a subscrição, que
     precisa de conferência, trava o grupamento seguinte do mesmo ativo."""
     pasta = _automaticos(demo)
-    r = eventos.lancar_automaticos(demo, 1, REFS, FISCAIS, pasta)
+    r = eventos.lancar_automaticos(demo, 1, REFS, FISCAIS, pasta, HOJE)
     assert len(r.ids) == 1  # o desdobramento de 2023
     lista = eventos.propostas(demo, 1, REFS, FISCAIS, pasta)
     do_ativo = {p.dados.tipo: p for p in lista
@@ -437,14 +438,14 @@ def test_lanca_sozinho_o_que_nao_pede_nada_e_deixa_a_subscricao(demo: Path) -> N
     assert TipoEvento.SUBSCRICAO in do_ativo and not do_ativo[TipoEvento.SUBSCRICAO].segura
     assert not do_ativo[TipoEvento.GRUPAMENTO].segura  # depende da subscrição, ainda sem decisão
     # sem nada novo, rodar de novo não lança nada
-    assert eventos.lancar_automaticos(demo, 1, REFS, FISCAIS, pasta).ids == ()
+    assert eventos.lancar_automaticos(demo, 1, REFS, FISCAIS, pasta, HOJE).ids == ()
 
 
 def test_evento_depois_da_ultima_nota_nao_e_lancado_nem_pendente(demo: Path) -> None:
     """Pedido do usuário: com notas só até certa data, um evento posterior não vale: não se sabe se
     a posição ainda existia. Marcado para a tela deixar de fora, e nunca lançado sozinho."""
     pasta = _automaticos(demo)
-    eventos.lancar_automaticos(demo, 1, REFS, FISCAIS, pasta)
+    eventos.lancar_automaticos(demo, 1, REFS, FISCAIS, pasta, HOJE)
     [depois] = [p for p in eventos.propostas(demo, 1, REFS, FISCAIS, pasta)
                 if p.data > date(2027, 1, 1) and p.codigo == "GGBR4"]  # fmt: skip
     assert depois.depois_da_ultima_nota and not depois.segura
@@ -452,13 +453,141 @@ def test_evento_depois_da_ultima_nota_nao_e_lancado_nem_pendente(demo: Path) -> 
 
 def test_evento_automatico_apagado_nao_volta(demo: Path) -> None:
     pasta = _automaticos(demo)
-    [evento] = eventos.lancar_automaticos(demo, 1, REFS, FISCAIS, pasta).ids
+    [evento] = eventos.lancar_automaticos(demo, 1, REFS, FISCAIS, pasta, HOJE).ids
     eventos.excluir(demo, 1, evento, REFS, FISCAIS, pasta)
-    assert eventos.lancar_automaticos(demo, 1, REFS, FISCAIS, pasta).ids == ()
+    assert eventos.lancar_automaticos(demo, 1, REFS, FISCAIS, pasta, HOJE).ids == ()
     [ignorada] = [p for p in eventos.propostas(demo, 1, REFS, FISCAIS, pasta)
                   if p.dados.tipo is TipoEvento.DESDOBRAMENTO
                   and p.data == date(2023, 3, 1)]  # fmt: skip
     assert ignorada.situacao == "ignorada"
+
+
+# -------------------------------------------------- evento anunciado (data ex que ainda não chegou)
+GRUPAMENTO_JAN = "GGBR,BRGGBRTESTE1,GRUPAMENTO,0.1,2027-01-11,2026-12-01,BRGGBRTESTE1,,,"
+DATA_EX, VESPERA = date(2027, 1, 12), date(2027, 1, 11)  # data com na segunda, 11/01/2027
+
+
+def _sem_notas(demo: Path) -> int:
+    """Titular novo, sem nenhuma nota: 100 GGBR4 pela custódia inicial de 31/12/2025."""
+    from coir.db import repositorio as repo
+    from coir.db.modelos import Conta
+    from coir.db.sessao import conectar
+    from tests.apoio import cpf_de_teste
+
+    with conectar(demo) as fabrica, fabrica.begin() as s:
+        titular = repo.adicionar_titular(s, cpf_de_teste("111444777"), "Titular Sem Notas").id
+        da_agora = s.get(Conta, AGORA_CONTA)
+        assert da_agora is not None
+        conta = Conta(titular_id=titular, corretora_id=da_agora.corretora_id, numero="1")
+        s.add(conta)
+        s.flush()
+        conta_id = conta.id
+    custodia = DadosEvento(tipo=TipoEvento.CUSTODIA_INICIAL, data=date(2025, 12, 31),
+                           conta=conta_id, ticker="GGBR4", cv="C", quantidade=D(100),
+                           valor=D(1000))  # fmt: skip
+    eventos.salvar(demo, titular, custodia, REFS, FISCAIS)
+    return titular
+
+
+def _do_grupamento(demo: Path, titular: int, pasta: Path, hoje: date) -> eventos.Proposta:
+    [p] = [p for p in eventos.propostas(demo, titular, REFS, FISCAIS, pasta, hoje=hoje)
+           if p.data == DATA_EX and p.codigo == "GGBR4"]  # fmt: skip
+    return p
+
+
+def test_anunciado_sem_notas_so_entra_sozinho_no_dia(demo: Path) -> None:
+    """Sem nota nenhuma, a trava da última nota não existe, e o grupamento 10:1 entrava antes da
+    data. Na véspera, nada; no dia, 100 ações viram 10 (saem 90) com o mesmo custo."""
+    titular, pasta = _sem_notas(demo), _pacote_eventos(demo.parent, [GRUPAMENTO_JAN])
+    p = _do_grupamento(demo, titular, pasta, VESPERA)
+    assert (p.anunciada, p.segura, p.a_conferir, p.depois_da_ultima_nota) == (
+        True, False, False, False)  # fmt: skip
+    assert eventos.lancar_automaticos(demo, titular, REFS, FISCAIS, pasta, VESPERA).ids == ()
+    p = _do_grupamento(demo, titular, pasta, DATA_EX)
+    assert (p.anunciada, p.segura, p.a_conferir) == (False, True, True)
+    assert len(eventos.lancar_automaticos(demo, titular, REFS, FISCAIS, pasta, DATA_EX).ids) == 1
+    pos, _ = carteira_banco(demo, REFS, FISCAIS, DATA_EX, Visao.TITULAR)
+    assert [(x.quantidade, x.custo) for x in pos if x.titular == titular] == [(D(10), D(1000))]
+
+
+def test_anunciado_com_notas_nao_e_lancado_a_mao_na_vespera(demo: Path) -> None:
+    """300 GGBR4 com notas até antes da data: na véspera nem o lançamento à mão passa, com a data
+    trocada ou não; no dia, o usuário confere e grava (300 viram 30: saem 270)."""
+    pasta = _pacote_eventos(demo.parent, [GRUPAMENTO_JAN])
+    p = _do_grupamento(demo, 1, pasta, VESPERA)
+    assert p.anunciada and p.depois_da_ultima_nota and not p.a_conferir
+    antes = eventos.listar(demo, 1)
+    for dados in (p.dados, replace(p.dados, data=date(2026, 10, 1))):
+        with pytest.raises(ImportacaoError, match="anunciado para 12/01/2027"):
+            eventos.salvar_proposta(demo, 1, p, [(dados, None)], REFS, FISCAIS, VESPERA)
+    [recusada] = eventos.lancar_seguras(demo, 1, [p.chave], REFS, FISCAIS, pasta, VESPERA).recusadas
+    assert recusada[0] == "GGBR4" and eventos.listar(demo, 1) == antes
+
+    p = _do_grupamento(demo, 1, pasta, DATA_EX)
+    assert not p.anunciada and p.depois_da_ultima_nota and p.dados.quantidade == 270
+    # sem nota depois do evento, continua sem entrar sozinho
+    assert eventos.lancar_automaticos(demo, 1, REFS, FISCAIS, pasta, DATA_EX).ids == ()
+    assert eventos.salvar_proposta(demo, 1, p, [(p.dados, None)], REFS, FISCAIS, DATA_EX)
+
+
+def test_proposta_que_ja_vale_nao_e_gravada_com_data_futura(demo: Path) -> None:
+    pasta = _pacote_eventos(demo.parent, [GRUPAMENTO_JAN])
+    p = _do_grupamento(demo, 1, pasta, DATA_EX)
+    futura = replace(p.dados, data=date(2027, 2, 1))
+    with pytest.raises(ImportacaoError, match="anunciado para 01/02/2027"):
+        eventos.salvar_proposta(demo, 1, p, [(futura, None)], REFS, FISCAIS, DATA_EX)
+
+
+def test_subscricao_com_prazo_aberto_continua_a_conferir(demo: Path) -> None:
+    """Data ex 03/02/2026 e fim do prazo em 30/03/2026: em março o direito já está fixado (10%
+    de 100 = 10 ações) e o usuário decide. Quem já pagou grava com a data do pagamento; com a do
+    fim do prazo, ainda futura, não. Antes da data ex, é anúncio."""
+    titular = _sem_notas(demo)
+    pasta = _pacote_eventos(demo.parent, [
+        "GGBR,BRGGBRTESTE1,SUBSCRICAO,10,2026-02-02,2026-01-05,BRGGBRTESTE1,10,,2026-03-30",
+    ])  # fmt: skip
+
+    def proposta(hoje: date) -> eventos.Proposta:
+        [p] = [p for p in eventos.propostas(demo, titular, REFS, FISCAIS, pasta, hoje=hoje)
+               if p.dados.tipo is TipoEvento.SUBSCRICAO]  # fmt: skip
+        return p
+
+    assert proposta(date(2026, 2, 2)).anunciada
+    hoje = date(2026, 3, 2)
+    p = proposta(hoje)
+    assert (p.data, p.data_ex, p.dados.quantidade) == (date(2026, 3, 30), date(2026, 2, 3), 10)
+    assert p.a_conferir and not p.anunciada
+    with pytest.raises(ImportacaoError, match="anunciado para 30/03/2026"):
+        eventos.salvar_proposta(demo, titular, p, [(p.dados, None)], REFS, FISCAIS, hoje)
+    pago = replace(p.dados, data=date(2026, 2, 27))
+    assert eventos.salvar_proposta(demo, titular, p, [(pago, None)], REFS, FISCAIS, hoje)
+
+
+def test_evento_futuro_ja_gravado_aparece_como_lancado(demo: Path) -> None:
+    pasta = _pacote_eventos(demo.parent, [GRUPAMENTO_JAN])
+    p = _do_grupamento(demo, 1, pasta, VESPERA)
+    eventos.salvar(demo, 1, p.dados, REFS, FISCAIS)
+    p = _do_grupamento(demo, 1, pasta, VESPERA)
+    assert (p.situacao, p.anunciada) == ("lançado", False)
+
+
+def test_anunciado_nao_esconde_o_evento_que_a_b3_ja_mostra(demo: Path) -> None:
+    """O crédito de 08/01/2027 na movimentação fica a menos de 10 dias do desdobramento anunciado,
+    mas é outro evento (o anunciado ainda não aconteceu): os dois aparecem."""
+    arquivo = planilha(demo.parent / "movimentacao-2027.xlsx", {"Movimentação": [
+        CAB_MOV,
+        ["Credito", "08/01/2027", "Desdobro", "GGBR4 - GERDAU S.A.", AGORA_B3, 300, "-", "-"],
+    ]})  # fmt: skip
+    importar_planilhas(demo, [arquivo], 1, datetime(2027, 1, 11, 12))
+    pasta = _pacote_eventos(demo.parent, [
+        "GGBR,BRGGBRTESTE1,DESDOBRAMENTO,100,2027-01-11,2026-12-01,BRGGBRTESTE1,,,"])  # fmt: skip
+
+    def datas(hoje: date) -> dict[date, bool]:
+        lista = eventos.propostas(demo, 1, REFS, FISCAIS, pasta, hoje=hoje)
+        return {p.data: p.anunciada for p in lista if p.codigo == "GGBR4"}
+
+    assert datas(VESPERA) == {DATA_EX: True, date(2027, 1, 8): False}
+    assert datas(DATA_EX) == {DATA_EX: False}  # no dia, vale a janela de sempre
 
 
 # ----------------------------------------------- pendência no livro (teste com notas reais, 3.0.1)
@@ -645,10 +774,10 @@ def test_so_o_evento_mais_antigo_do_ativo_e_seguro_e_o_numero_e_o_que_entra(demo
 
     [primeira] = seguras()
     assert (primeira.data, primeira.dados.quantidade) == (date(2023, 3, 1), 300)
-    r1 = eventos.lancar_seguras(demo, 1, [primeira.chave], REFS, FISCAIS, pasta)
+    r1 = eventos.lancar_seguras(demo, 1, [primeira.chave], REFS, FISCAIS, pasta, HOJE)
     [segunda] = seguras()
     assert (segunda.data, segunda.dados.quantidade) == (date(2023, 6, 1), 600)
-    r2 = eventos.lancar_seguras(demo, 1, [segunda.chave], REFS, FISCAIS, pasta)
+    r2 = eventos.lancar_seguras(demo, 1, [segunda.chave], REFS, FISCAIS, pasta, HOJE)
     assert (len(r1.ids), r1.recusadas, len(r2.ids), r2.recusadas) == (1, (), 1, ())
     lancados = sorted(eventos.listar(demo, 1), key=lambda e: e.dados.data)
     assert [e.dados.quantidade for e in lancados] == [300, 600]
@@ -792,7 +921,7 @@ def test_lote_recusado_volta_com_o_motivo_e_nao_trava_os_outros(
         return original(banco, titular, lote, *resto)  # type: ignore[arg-type]
 
     monkeypatch.setattr(lancamento, "salvar_lote", recusa_ggbr)
-    resultado = eventos.lancar_seguras(demo, 1, chaves, REFS, FISCAIS, pasta)
+    resultado = eventos.lancar_seguras(demo, 1, chaves, REFS, FISCAIS, pasta, HOJE)
     assert len(resultado.ids) == 1
     assert resultado.recusadas == (("GGBR4", "não fecha"),)
     assert _carteira(demo, date(2023, 3, 31))["GOAU4"][0] == 200
@@ -807,14 +936,14 @@ def test_lote_com_proposta_que_deixou_de_ser_segura_avisa(demo: Path) -> None:
     ])  # fmt: skip
     [segundo] = [p for p in eventos.propostas(demo, 1, REFS, FISCAIS, pasta)
                  if p.codigo == "GGBR4" and p.data == date(2023, 6, 1)]  # fmt: skip
-    resultado = eventos.lancar_seguras(demo, 1, [segundo.chave], REFS, FISCAIS, pasta)
+    resultado = eventos.lancar_seguras(demo, 1, [segundo.chave], REFS, FISCAIS, pasta, HOJE)
     assert resultado.ids == ()
     assert resultado.recusadas == (("GGBR4", "agora precisa de conferência: lance na lista"),)
 
 
 def test_desfazer_lote_com_evento_ja_excluido(demo: Path) -> None:
     pasta, chaves = _dois_desdobramentos(demo)
-    resultado = eventos.lancar_seguras(demo, 1, chaves, REFS, FISCAIS, pasta)
+    resultado = eventos.lancar_seguras(demo, 1, chaves, REFS, FISCAIS, pasta, HOJE)
     eventos.excluir(demo, 1, max(resultado.ids), REFS, FISCAIS)
     eventos.excluir_lote(demo, 1, resultado.ids, REFS, FISCAIS, ignorar_ausentes=True)
     assert eventos.listar(demo, 1) == []
@@ -841,7 +970,7 @@ def test_bonificacao_com_custo_da_cvm_e_segura_e_as_outras_nao(demo: Path) -> No
     [p] = [x for x in eventos.propostas(demo, 1, REFS, FISCAIS, pasta) if x.codigo == "GGBR4"]
     assert (p.segura, p.custo_por_acao, p.referencia) == (True, D("2.00"), "IPE RAD 1")
     assert p.dados.valor == D("30.00")
-    resultado = eventos.lancar_seguras(demo, 1, [p.chave], REFS, FISCAIS, pasta)
+    resultado = eventos.lancar_seguras(demo, 1, [p.chave], REFS, FISCAIS, pasta, HOJE)
     assert (len(resultado.ids), resultado.recusadas) == (1, ())
     pasta = _pacote_bonus(demo, "GGBR,BRGGBRTESTE1,BONIFICACAO,5,2024-05-31,2024-05-01,BRGGBRTESTE1"
                                 ",,,,b3,,2.00")  # fmt: skip

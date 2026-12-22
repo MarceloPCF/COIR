@@ -140,12 +140,12 @@ RE_RECIBO = re.compile(r"^(?P<raiz>[A-Z0-9]{4})(?P<classe>9|10)$")  # recibo de 
 @auditoria.operacao("propostas")
 def propostas(
     banco: Path, titular: int, refs: Referencias, fiscais: ReferenciasFiscais | None = None,
-    pasta: Path | None = None, base: Entradas | None = None,
+    pasta: Path | None = None, base: Entradas | None = None, hoje: date | None = None,
 ) -> list[Proposta]:  # fmt: skip
     """Eventos sugeridos, mais recentes primeiro: os do pacote público de referências que atingem
     a posição (com ``fiscais`` e ``pasta``; já com a data ex) e os da movimentação da B3 (data do
     crédito: a tela pede a data ex antes de gravar). O mesmo evento nas duas fontes aparece uma vez
-    (a do pacote)."""
+    (a do pacote). Com ``hoje``, o do pacote com data ex posterior sai anunciado, nunca seguro."""
     with conectar(banco) as fabrica, fabrica() as s:
         ignoradas = set(s.scalars(select(PropostaIgnorada.chave)
                                   .where(PropostaIgnorada.titular_id == titular)))  # fmt: skip
@@ -234,9 +234,15 @@ def propostas(
     if ultima is not None:
         do_pacote = [replace(p, depois_da_ultima_nota=True, segura=False) if p.data > ultima else p
                      for p in do_pacote]  # fmt: skip
+    if hoje is not None:
+        do_pacote = [replace(p, anunciada=True, segura=False)
+                     if p.situacao != "lançado" and p.antes_da_data_ex(hoje) else p
+                     for p in do_pacote]  # fmt: skip
     perto = timedelta(days=JANELA)
 
     def mesma(p: Proposta, m: Proposta) -> bool:
+        if p.anunciada:
+            return False  # ainda não aconteceu: o que a B3 já mostra é outro evento
         janela = (timedelta(days=JANELA_RESGATE) if p.dados.tipo is TipoEvento.REDUCAO_CAPITAL
                   else perto)  # fmt: skip
         return (p.dados.tipo is m.dados.tipo and p.codigo == m.codigo
