@@ -54,15 +54,23 @@ def _fonte_b3_ligada(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyP
 
 
 @pytest.fixture(autouse=True)
-def _sem_rede_da_bolsa(monkeypatch: pytest.MonkeyPatch) -> None:
+def _sem_rede_da_bolsa(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch) -> None:
     """Nenhum teste consulta a B3 de verdade: o Estado e quem usar o padrão recebem uma consulta
-    que falha (o teste que precisa de resposta passa um ``obter`` simulado)."""
+    que falha (o teste que precisa de resposta passa um ``obter`` simulado). Quem escapar disso
+    (função guardada antes da troca) para no ``urlopen``, com um erro que ninguém trata."""
     from coir.coleta import b3
 
     def sem_rede(url: str, *_args: object, **_kw: object) -> bytes:
         raise b3.ColetaError(f"consulta à bolsa nos testes: {url[:60]}")
 
     monkeypatch.setattr(b3, "baixar", sem_rede)
+    if request.node.get_closest_marker("golden"):  # a cobertura do mercado baixa o que falta
+        return
+
+    def rede_aberta(*_args: object, **_kw: object) -> None:
+        raise AssertionError("teste tentou acessar a internet de verdade")
+
+    monkeypatch.setattr("urllib.request.urlopen", rede_aberta)
 
 
 def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:

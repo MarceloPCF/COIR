@@ -40,6 +40,7 @@ FIP_ALIQUOTA_ZERO = {"FIP IE": "FIP-IE", "FIP PD&I": "FIP-PDI", "FIP PDI": "FIP-
 # detalhe de todos eles vem em toda coleta (são poucos)
 DETALHE_SEMPRE = ("ETF-RF",)
 MAX_FALHAS_SEGUIDAS = 20  # a bolsa fora do ar: aborta em vez de insistir em cada emissor
+ESPERA = 30  # segundos sem chegar nada (não o download todo): importar notas espera a coleta
 Baixar = Callable[[str], bytes]
 
 
@@ -53,7 +54,7 @@ def baixar(url: str, tentativas: int = 3, pausa: float = 2.0) -> bytes:
     for n in range(tentativas):
         try:
             pedido = urllib.request.Request(url, headers={"User-Agent": AGENTE})
-            with urllib.request.urlopen(pedido, timeout=120) as resposta:
+            with urllib.request.urlopen(pedido, timeout=ESPERA) as resposta:
                 return cast(bytes, resposta.read())
         except (OSError, http.client.HTTPException) as e:  # rede, SSL, download cortado no meio
             erro = e

@@ -354,7 +354,7 @@ Avisar = Callable[[str], None]
 
 
 def coletar(
-    dados: Path, banco: Path, agora: datetime, *, obter: consultas.Baixar = consultas.baixar,
+    dados: Path, banco: Path, agora: datetime, *, obter: consultas.Baixar | None = None,
     anos_nomes: Iterable[int] = (), extras: Iterable[str] = (), pausa: float = 0.2,
     esperar: Callable[[float], None] | None = None, avisar: Avisar | None = None,
 ) -> Resultado:  # fmt: skip
@@ -363,8 +363,9 @@ def coletar(
     if not _TRAVA.acquire(blocking=False):
         raise ColetaB3Error("já há uma coleta da bolsa em andamento")
     try:
-        return _coletar(dados, banco, agora, obter, set(anos_nomes), set(extras), pausa,
-                        esperar, avisar or (lambda _t: None))  # fmt: skip
+        # o padrão é lido aqui, não na definição: o bloqueio de rede dos testes vale para ele
+        return _coletar(dados, banco, agora, obter or consultas.baixar, set(anos_nomes),
+                        set(extras), pausa, esperar, avisar or (lambda _t: None))  # fmt: skip
     except GeracaoError as erro:
         raise ColetaB3Error(f"coleta da bolsa não terminou: {erro}") from erro
     finally:

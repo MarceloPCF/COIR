@@ -563,3 +563,12 @@ def test_avisa_o_ativo_das_notas_fora_do_cadastro(tmp_path: Path) -> None:
     assert coleta_b3.cadastro(tmp_path, estado.banco) == coleta_b3.Cadastro(
         date(2026, 10, 16), ("NOVA3",))  # fmt: skip
     assert "1 ativo(s) fora do cadastro da B3" in (estado.situacao_b3() or "")
+
+
+def test_coleta_sem_obter_usa_a_rede_do_momento(tmp_path: Path) -> None:
+    """O padrão guardado na definição furava o bloqueio dos testes: a linha de comando consultava a
+    B3 de verdade (22/12/2026)."""
+    with pytest.raises(ColetaB3Error, match="consulta à bolsa nos testes"):
+        coleta_b3.coletar(tmp_path, tmp_path / "coir.db", DIA)
+    with pytest.raises(AssertionError, match="internet de verdade"):
+        BAIXAR_DE_VERDADE("https://exemplo.invalid/", tentativas=1, pausa=0)
