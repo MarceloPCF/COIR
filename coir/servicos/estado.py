@@ -289,6 +289,11 @@ class Estado:
         except CoirError as erro:  # o app abre; a próxima importação mostra o erro de novo
             log.warning("tabelas de data/ não aplicadas ao banco: %s", erro)
             self.aviso_tabelas = f"As tabelas de referência não foram aplicadas ao banco: {erro}"
+        if not self._fixas:
+            try:
+                atualizacao.guardar_tabelas_b3(self.dados, self.pasta_refs)
+            except OSError as erro:  # só uma cópia de segurança: o app abre normalmente
+                log.warning("tabelas da bolsa não copiadas para a pasta de dados: %s", erro)
         self.invalidar()
 
     def _marca(self) -> tuple[int, ...]:

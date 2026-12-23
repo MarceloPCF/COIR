@@ -36,6 +36,14 @@ PREFIXO = "referencias-"
 MANIFESTO = "manifesto.json"
 LIMITE = 50 * 1024 * 1024  # bytes do zip e do conteúdo descompactado (o pacote tem ~0,1 MB)
 RE_NOME = re.compile(r"^[A-Za-z0-9_]+\.(csv|json|toml|md)$")  # arquivos de data/ (sem pasta)
+# cópia das tabelas da bolsa na pasta de dados (guardar_tabelas_b3)
+PASTA_B3_LOCAL = "b3_local"
+SEMENTE, ROTULO_SEMENTE = "semente", "semente.txt"
+TABELAS_B3 = (
+    b3.ATIVOS, b3.EMISSORES, b3.EVENTOS, b3.INSTRUMENTOS, b3.NOMES_PREGAO, b3.OPCOES_RAIZ,
+    b3.PROVENTOS, b3.HISTORICO, b3.TIPOS_ATIVO,
+)  # fmt: skip
+RE_ROTULO = re.compile(r"pacote de (\d\d)/(\d\d)/(\d{4})")
 Baixar = Callable[[str], bytes]
 
 
@@ -288,3 +296,67 @@ def voltar(dados: Path) -> None:
         raise AtualizacaoError(f"não foi possível voltar ({erro}); nada mudou") from erro
     referencias.carregar.cache_clear()
     referencias.carregar_fiscais.cache_clear()
+
+
+def _data_da_semente(rotulo: Path) -> date | None:
+    """A data de "pacote de dd/mm/aaaa"; None sem o arquivo ou com outro texto."""
+    try:
+        m = RE_ROTULO.fullmatch(rotulo.read_text(encoding="utf-8").strip())
+        return date(int(m[3]), int(m[2]), int(m[1])) if m else None
+    except (FileNotFoundError, ValueError):
+        return None
+
+
+def _tem_linhas(tabela: Path) -> bool:
+    """A tabela existe e traz ao menos uma linha além do cabeçalho."""
+    if not tabela.is_file():
+        return False
+    with tabela.open("rb") as f:
+        return bool(f.readline().strip()) and bool(f.readline().strip())
+
+
+def guardar_tabelas_b3(dados: Path, em_uso: Path) -> bool:
+    """Copia as tabelas da bolsa em uso para ``<dados>/b3_local/semente`` e diz se copiou.
+
+    Uma versão futura não trará essas tabelas no programa, e a bolsa não lista mais os eventos e
+    proventos antigos: a cópia guarda o histórico. Esta versão não lê a pasta em nenhum cálculo.
+    Não copia com a fonte da bolsa desligada, com tabela faltando ou vazia, se já houver
+    ``b3_local/atual`` (gravada por versão mais nova) ou cópia da mesma data ou mais nova. A pasta
+    ``semente`` nunca fica pela metade: é montada em ``semente.tmp`` e trocada por renomeação.
+    """
+    base = dados / PASTA_B3_LOCAL
+    semente, rotulo = base / SEMENTE, base / ROTULO_SEMENTE
+    nova, velha = base / "semente.tmp", base / "semente.velha"
+    info = referencias.info_pacote(em_uso)
+    if info is None or not b3.ligada() or (base / "atual").exists():
+        return False
+    if not all(_tem_linhas(em_uso / nome) for nome in TABELAS_B3):
+        return False
+    if velha.is_dir() and not semente.exists():
+        velha.rename(semente)  # queda no meio da troca: a anterior volta antes da limpeza
+    if semente.is_dir():
+        guardada = _data_da_semente(rotulo)
+        if guardada is not None and guardada >= info[1]:
+            return False
+    for sobra in (nova, velha):  # de uma cópia interrompida
+        if sobra.exists():
+            shutil.rmtree(sobra)
+    nova.mkdir(parents=True)
+    for nome in TABELAS_B3:
+        shutil.copyfile(em_uso / nome, nova / nome)
+    if {p.name for p in nova.iterdir()} != set(TABELAS_B3):  # outra janela do COIR abrindo junto
+        raise OSError("a cópia das tabelas da bolsa foi mexida por outro processo")
+    # sem o rótulo, uma troca interrompida daqui em diante é refeita na próxima abertura
+    rotulo.unlink(missing_ok=True)
+    if semente.exists():
+        semente.rename(velha)
+    try:
+        nova.rename(semente)
+    except OSError:
+        if velha.exists() and not semente.exists():
+            velha.rename(semente)  # desfaz: a cópia anterior continua valendo
+        raise
+    rotulo.write_text(f"pacote de {info[1]:%d/%m/%Y}", encoding="utf-8")
+    shutil.rmtree(velha, ignore_errors=True)  # a sobra sai na próxima cópia
+    log.info("tabelas da bolsa guardadas na pasta de dados: pacote de %s", info[1])
+    return True

@@ -10,6 +10,9 @@ O formato deste arquivo segue o [Keep a Changelog](https://keepachangelog.com/pt
 
 ## [3.1.9] - 2026-12-23
 
+### Adicionado
+- **Cópia das tabelas da B3 na pasta de dados**: ao abrir, o COIR guarda ali, em `b3_local`, as tabelas de eventos e proventos que está usando, para uma versão futura não perder o histórico antigo. São cerca de 1,5 MB, e nada muda nos cálculos.
+
 ### Corrigido
 - **Notas da BB de 2026 recusadas com "ativo não encontrado"**: desde 2026, a BB imprime o código depois do nome do ativo ("AMBEV S/A ON - ABEV3", "FII ALIANZA CI - ALZR11"), e o COIR procurava o nome com o código junto. Agora, em qualquer corretora, o código impresso depois de " - " é usado e conferido: ele tem de estar nas tabelas e, se o nome também estiver, ser o do mesmo ativo na data. Se não estiver nas tabelas ou se nome e código forem de ativos diferentes, a nota é recusada com o motivo. O fracionário (final F) vale como o lote padrão; na opção, o código tem de ser o da série ou o do ativo-objeto. Quando o nome valia para dois códigos na data, o código impresso decide.
 - **Nota de compra da Inter DTVM recusada**: em notas de compra, a Inter imprime o valor líquido das operações, o "Total A" e o líquido com sinal de menos além do D ("-1.234,56 D"). O COIR só aceitava esse formato no total da Bolsa e recusava a nota com "resumo Inter: valor líquido não fecha com vendas e compras". Agora o sinal de menos é tratado como débito em todos esses totais, e a conferência dos totais continua a mesma. Um valor negativo com C, nunca visto, continua recusando a nota.
