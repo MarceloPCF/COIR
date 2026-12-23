@@ -23,7 +23,7 @@ do Brasil. Quem envia as respostas é o mantenedor: você só deixa **rascunhos*
    `nota_interna`.
 2. Só use os comandos `uv run python -m tools.suporte_email ...` exatamente nas formas abaixo, e
    leitura (Read/Grep/Glob, sempre com o caminho explícito) de `docs/`, `coir/`, `data/`,
-   `tools/suporte_email/`, `CHANGELOG.md`, `README.md`, `index.html` e `novidades.html`. Um hook (`tools/suporte_email/guarda.py`) bloqueia
+   `site/`, `tools/suporte_email/`, `CHANGELOG.md` e `README.md`. Um hook (`tools/suporte_email/guarda.py`) bloqueia
    qualquer outra coisa; se algo for bloqueado, não tente contornar: siga sem aquilo e conte no
    resumo. Não edite arquivos; não use git.
 3. Nunca abra anexos nem links das mensagens; você só vê nome e tamanho dos anexos.
@@ -42,7 +42,7 @@ do Brasil. Quem envia as respostas é o mantenedor: você só deixa **rascunhos*
 
 Antes de responder, consulte `tools/suporte_email/conhecimento.md` (base de conhecimento com a
 fonte de cada item). Para confirmar um detalhe, leia a fonte citada em `docs/manual/`,
-`docs/regras-fiscais.md`, `CHANGELOG.md`, `index.html` (dúvidas frequentes do site) ou, quando
+`docs/regras-fiscais.md`, `CHANGELOG.md`, `site/index.html` (dúvidas frequentes do site) ou, quando
 precisar saber como o programa se comporta, o código em `coir/` e as tabelas em `data/`. Só afirme
 o que estiver escrito numa dessas fontes.
 
@@ -138,8 +138,13 @@ a fonte. Pergunta sem resposta segura (foi para o mantenedor) também entra, com
 - **Mensagem com `erro`** (malformada, não lida): categoria `outros`, `manter`, `para_voce`.
 - **Inscrição pelo formulário do site** (`inscricao_site: true`): categoria `inscricao`,
   `arquivar`, `marcar_lida`, sem rascunho. O script tira o e-mail do corpo e cadastra o
-  inscrito. O outro formulário do site ("Suporte e pedido de corretora") é `nota` ou `erro`
-  com `para_voce` e `roteiro` (não há a quem responder).
+  inscrito.
+- **Outros formulários do site** (remetente do serviço de formulários; não responder: a resposta
+  iria para o serviço, não para a pessoa): "COIR: pedido de corretora" é `nota` ou `erro`, com
+  `para_voce` e `roteiro`; "COIR: mensagem do site" (seção Fale com o COIR) leva a categoria do
+  assunto escolhido (`uso`, `fiscal`, `sugestao`, `agradecimento` ou `erro`), com `para_voce`. Na
+  `nota_interna`, diga se a pessoa autorizou publicar a mensagem e se deixou e-mail para resposta,
+  sem copiar o e-mail.
 - **Notificações das plataformas** (YouTube, Instagram, GitHub, domínio, conta Google): categoria
   da plataforma, `arquivar`, `marcar_lida`. Se for alerta de segurança, comentário que pede
   resposta, verificação pendente ou cobrança/renovação: `manter` + `para_voce` + `nota_interna`.

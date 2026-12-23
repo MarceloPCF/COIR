@@ -595,3 +595,28 @@ def test_importar_inscritos_respeita_quem_saiu(ambiente: FakeImap, tmp_path: Pat
     cadastro = Cadastro.carregar(tmp_path)
     assert [u.email for u in cadastro.inscritos()] == ["novo@exemplo.com"]
     assert motivo_bash(f"uv run python -m tools.suporte_email importar-inscritos {csv}") is not None
+
+
+def test_guarda_le_o_site_na_pasta_atual() -> None:
+    for arquivo in ("site/index.html", "site/novidades.html"):
+        assert (RAIZ / arquivo).is_file()
+        assert decidir({"tool_name": "Read", "tool_input": {"file_path": arquivo}}) is None
+    fora = {"tool_name": "Read", "tool_input": {"file_path": "site/../.claude/settings.json"}}
+    assert decidir(fora) is not None
+
+
+def test_perguntas_do_site_na_pagina_publicada() -> None:
+    from tools.suporte_email.duvidas import perguntas_do_site
+
+    publicadas = perguntas_do_site((RAIZ / "site" / "index.html").read_text(encoding="utf-8"))
+    assert "O COIR é gratuito?" in publicadas
+
+
+def test_fontes_da_base_de_conhecimento_existem() -> None:
+    """O agente só afirma o que tem fonte: arquivo citado que mudou de lugar tem de aparecer."""
+    base = RAIZ / "tools" / "suporte_email" / "conhecimento.md"
+    citados = set(
+        re.findall(r"(?<![\w/])(?:docs|coir|data|site)/[\w./-]+\.\w+", base.read_text("utf-8"))
+    )
+    assert len(citados) > 20
+    assert sorted(c for c in citados if not (RAIZ / c).is_file()) == []

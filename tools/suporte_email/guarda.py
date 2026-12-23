@@ -11,8 +11,8 @@ Bash permitido (opcionalmente precedido de ``cd <raiz do repositório> &&``):
 - ``... aplicar - [--simular] <<'EOF'`` + JSON + ``EOF`` (heredoc citado: o corpo não é
   interpretado pelo shell; ainda assim precisa ser JSON válido).
 
-Read/Grep/Glob: só em ``docs/``, ``coir/``, ``data/``, ``tools/suporte_email/``, ``CHANGELOG.md``,
-``README.md``, ``index.html`` e ``novidades.html`` (nada de ``.claude/``, testes ou dados).
+Read/Grep/Glob: só em ``docs/``, ``coir/``, ``data/``, ``site/``, ``tools/suporte_email/``,
+``CHANGELOG.md`` e ``README.md`` (nada de ``.claude/``, testes ou dados).
 
 Só biblioteca padrão: roda antes de qualquer outra coisa, sem importar o projeto.
 """
@@ -29,13 +29,12 @@ PERMITIDOS_LEITURA = (
     RAIZ / "docs",
     RAIZ / "coir",
     RAIZ / "data",
+    RAIZ / "site",
     RAIZ / "tools" / "suporte_email",
     RAIZ / "CHANGELOG.md",
     RAIZ / "README.md",
-    RAIZ / "index.html",
-    RAIZ / "novidades.html",
 )
-_LISTA_LEITURA = "docs/, coir/, data/, tools/suporte_email/, CHANGELOG.md, README.md e o site"
+_LISTA_LEITURA = "docs/, coir/, data/, site/, tools/suporte_email/, CHANGELOG.md e README.md"
 
 _BASE = r"uv run python -m tools\.suporte_email"
 _SIMPLES = re.compile(

@@ -11,8 +11,9 @@ que mantém as respostas coerentes e sugere perguntas para as "Dúvidas frequent
 responder certo, consulta a base `conhecimento.md` e pode ler o manual, o site e o código.
 
 Uma tarefa agendada no app Claude roda o agente às 8h e às 18h e avisa quando há rascunho ou
-algo para você. Se a rodada falhar (sem internet, limite de uso, Gmail fora), tenta de novo a
-cada 5 minutos até 9h55 / 19h55. Com o computador desligado não há como tentar; o app roda a
+algo para você. Só se a rodada falhar (sem internet, limite de uso, Gmail fora) ela arma uma
+segunda tarefa, de disparo único, para tentar de novo em 5 minutos, até 9h55 / 19h55; rodada que
+deu certo não repete. Com o computador desligado não há como tentar; o app roda a
 rodada perdida assim que for aberto (deixe o Claude abrir com o Windows). Também dá para pedir a
 qualquer hora: "veja o e-mail do suporte".
 
@@ -94,7 +95,7 @@ horarios_rodada = [8, 18]   # se mudar, ajuste também o horário da tarefa agen
 Cada pergunta respondida entra em `duvidas.json` por tema (pergunta em forma geral, última
 resposta, telas, fontes e quantas vezes). O agente consulta antes de responder. `duvidas-site`
 gera `relatorios/duvidas-para-o-site.md` com os temas que apareceram 2 ou mais vezes, marcando os
-que o site já cobre; a atualização das "Dúvidas frequentes" (`index.html`/`tools/site`) você pede
+que o site já cobre; a atualização das "Dúvidas frequentes" (`site/index.html`/`tools/site`) você pede
 numa sessão normal e publica pelo fluxo de sempre.
 
 ## Rótulos no Gmail
@@ -122,15 +123,15 @@ numa sessão normal e publica pelo fluxo de sempre.
 | `duvidas [--tema x]` | memória de dúvidas |
 | `duvidas-site` | sugestões para as "Dúvidas frequentes" do site |
 | `anunciar-versao` | rascunho do aviso se houver versão nova |
-| `precisa-rodar` / `rodada-concluida` | controle das tentativas a cada 5 minutos |
+| `precisa-rodar` / `rodada-concluida` | diz se a rodada do horário já foi feita / marca como feita (decide a nova tentativa) |
 
 ## Travas
 
 - **Hook do agente** (`guarda.py`, ligado no frontmatter de `.claude/agents/suporte-email.md`):
   o agente só consegue rodar `novos`, `pendencias`, `testar`, `fio <id>`, `aplicar -` (com o
   plano JSON num heredoc citado), `usuarios`, `duvidas`, `duvidas-site`, `anunciar-versao` e
-  `rodada-concluida`, e só lê `docs/`, `coir/`, `data/`, `tools/suporte_email/`, `CHANGELOG.md`,
-  `README.md`, `index.html` e `novidades.html`. Qualquer outro comando, encadeamento (`;`, `|`, `&&`) ou leitura é bloqueado, e um
+  `rodada-concluida`, e só lê `docs/`, `coir/`, `data/`, `site/`, `tools/suporte_email/`,
+  `CHANGELOG.md` e `README.md`. Qualquer outro comando, encadeamento (`;`, `|`, `&&`) ou leitura é bloqueado, e um
   erro no próprio hook também bloqueia. É a trava real contra instrução escondida num e-mail: a
   senha de app serviria também para enviar, e um processo do mesmo usuário consegue lê-la do
   Gerenciador de Credenciais. Por isso `configurar`, `concluir`, `restaurar`, `usuario-aviso` e

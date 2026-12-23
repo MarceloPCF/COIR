@@ -671,8 +671,10 @@ def duvidas_site(minimo: int = typer.Option(2, help="Ocorrências mínimas do te
     """Gera <pasta>/relatorios/duvidas-para-o-site.md com os temas recorrentes."""
     pasta = cfg.pasta_suporte()
     raiz = Path(__file__).resolve().parents[2]
-    index = raiz / "index.html"
-    publicadas = perguntas_do_site(index.read_text(encoding="utf-8")) if index.exists() else []
+    index = raiz / "site" / "index.html"
+    if not index.exists():
+        raise cfg.ErroSuporteEmail(f"Página do site não encontrada: {index}")
+    publicadas = perguntas_do_site(index.read_text(encoding="utf-8"))
     texto = sugestoes_para_o_site(Memoria.carregar(pasta), publicadas, minimo)
     destino = pasta / "relatorios" / "duvidas-para-o-site.md"
     destino.write_text(texto + "\n", encoding="utf-8")
