@@ -44,12 +44,12 @@ rendimentos isentos, exclusivos e de imposto pago), com a fonte de cada seção.
 programa ainda não saiu fica com `provisorio: true` (o relatório avisa). Acompanha a versão do
 COIR, não o pacote público: exercício novo pede revisão das fichas no código.
 
-Os arquivos **gerados** saem do pipeline público `uv run python -m tools.referencias atualizar`
-(GitHub Actions, uma vez por semana no primeiro dia com pregão; se falhar, abre uma issue e tenta no
-dia seguinte; `.github/workflows/referencias.yml`): só fontes públicas, sem login
-(Cadastro de Instrumentos, empresas, proventos e fundos listados da B3, série 4390 do BCB). A coleta abre um PR com o
-resumo (ativos que saíram do cadastro, ativos novos, trocas de ticker pelo ISIN, eventos novos, Selic); o merge publica o
-release `referencias-AAAA.MM.DD`, que o app oferece em Configurações. Não edite os gerados à mão:
+Os arquivos **gerados** saem das ferramentas públicas de `tools/referencias`, sem login. A coleta semanal
+(GitHub Actions, no primeiro dia com pregão; se falhar, abre uma issue e tenta no dia seguinte;
+`.github/workflows/referencias.yml`) busca só os dados abertos da CVM (`valores_mobiliarios_cvm.csv`,
+`fundos_cvm.csv`, `setores_cvm.csv`) e do Banco Central (`selic_mensal.csv`, `dolar_quinzena.csv`). Ela não
+consulta a B3 e falha se uma tabela `*_b3.csv` mudar. Se algo mudou, abre um PR com o resumo; as tabelas
+seguem na próxima versão do programa. Não edite os gerados à mão:
 corrija na tabela curada correspondente, que vale por cima.
 
 `ativos.csv` e `opcoes_raiz.csv` vieram de `legacy/dados/` (v2.1.1). Na migração, nomes repetidos com dois
