@@ -17,6 +17,8 @@ import socket
 import subprocess
 import sys
 import time
+from collections.abc import Iterator
+from contextlib import contextmanager
 from datetime import datetime
 from pathlib import Path
 
@@ -173,7 +175,6 @@ def montar_passeio() -> Path:
 
 def main(pedidas: list[str]) -> None:
     from coir.ui.app import INICIO, TELAS
-    from tools import banco_demo, notas_ficticias
 
     rotas = [t.rota for t in (*TELAS, INICIO)]
     if pedidas == ["passeio"]:  # só refaz a animação com as PNG que já existem
@@ -181,6 +182,21 @@ def main(pedidas: list[str]) -> None:
         return
     if pedidas:
         rotas = [r for r in rotas if nome(r) in pedidas]
+    with app_demonstracao() as porta:
+        fotografar(porta, rotas)
+        if not pedidas:
+            montar_passeio()
+
+
+@contextmanager
+def app_demonstracao() -> Iterator[int]:
+    """Cria o banco de demonstração em PASTA, abre o COIR em modo navegador e devolve a porta.
+
+    Ao sair, encerra o servidor e apaga a pasta (só a que ele mesmo criou). Usado também pelo
+    estúdio de vídeos (tools/videos).
+    """
+    from tools import banco_demo, notas_ficticias
+
     if PASTA.exists():
         if not (PASTA / MARCA).exists():
             raise SystemExit(
@@ -201,9 +217,7 @@ def main(pedidas: list[str]) -> None:
         )  # fmt: skip
         try:
             _esperar(porta)
-            fotografar(porta, rotas)
-            if not pedidas:
-                montar_passeio()
+            yield porta
         finally:  # a árvore inteira: o servidor pode ter filhos que seguram o banco
             subprocess.run(["taskkill", "/T", "/F", "/PID", str(processo.pid)], capture_output=True)
             try:

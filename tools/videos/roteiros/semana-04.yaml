@@ -1,0 +1,190 @@
+# Semana 4 — isenção de R$ 20 mil e apuração mensal.
+# Números do banco de demonstração (2025), conferidos à mão e revisados pelo especialista fiscal:
+#   fev: vendas de ações 11.060,00 (<= 20 mil) -> ganho 633,55 isento (Lei 11.033/2004 art. 3º I)
+#   ago: vendas 23.600,00 (ITSA4, > 20 mil) -> ganho 2.586,62 tributado; menos o prejuízo de maio
+#        1.557,69 = 1.028,93 x 15% = 154,3395 -> 154,33 (imposto com centavos truncados)
+#   mar: venda por exercício de opção -> ganho nunca isento (IN RFB 1.585/2015 art. 59 §2º IV):
+#        2.627,49 x 15% = 394,12. Se o exercício entra na soma é critério do COIR: fora do vídeo.
+#   abr: day trade nunca é isento (IN 1.585 art. 59 §2º I e art. 65 §15): 583,62 x 20% = 116,72.
+#        Se a venda em day trade entra na soma do limite é critério do COIR (sem norma expressa):
+#        fica fora do vídeo, como tudo o que for polêmico ou sem norma (decisão de 12/11/2026).
+#   mai: -1.557,69 = 1.157,57 da venda de BBAS3 (mês isento) + 400,12 da put VALEQ550 que virou pó;
+#        prejuízo comum compensa só ganho comum (Lei 8.981/1995 art. 72 §4º; IN 1.585 art. 59 §1º)
+#   jul: FII 690,49 x 20% = 138,098 -> 138,09 (Lei 8.668/1993 art. 18 II; sem a isenção)
+# Units ficam fora no COIR por critério próprio (R4a, sem norma): o vídeo não fala delas.
+titulo: Isenção de R$ 20 mil e apuração mensal
+
+capturas:
+  apuracao: {rota: /apuracao}
+  apuracao_fev: {rota: /apuracao, altura: 1560, acoes: [{linha: Fevereiro}]}
+  apuracao_mar: {rota: /apuracao, altura: 1560, acoes: [{linha: Março}]}
+  apuracao_mai: {rota: /apuracao, altura: 1560, acoes: [{linha: Maio}]}
+  apuracao_ago: {rota: /apuracao, altura: 1560, acoes: [{linha: Agosto}]}
+
+reel:
+  - tipo: abertura
+    titulo: "Isenção de\n*R$ 20 mil*"
+    sub: "O limite é sobre as vendas, não sobre o lucro"
+  - tipo: tela
+    captura: apuracao_fev
+    legenda: "Vendeu até *R$ 20 mil* em ações no mês: ganho isento"
+    sub: "Fevereiro: vendas de R$ 11.060 → R$ 633,55 isentos"
+    foco: ["1. Limite de isenção", "dentro do limite", "20.000,00"]
+    destaque: "dentro do limite"
+  - tipo: tela
+    captura: apuracao_ago
+    legenda: "Passou de R$ 20 mil: o ganho *todo* é tributado"
+    sub: "Agosto: vendas de R$ 23.600 → ganho tributado"
+    foco: ["1. Limite de isenção", "acima do limite", "20.000,00"]
+    destaque: "acima do limite"
+  - tipo: tela
+    captura: apuracao
+    legenda: "Day trade *nunca* é isento"
+    sub: "Qualquer que seja o valor do mês"
+    foco: ["=Abril", "=583,62"]
+    destaque: "=Abril"
+  - tipo: texto
+    titulo: "Também ficam\n*fora da isenção*"
+    itens: ["FII, ETF e BDR", "Opções e futuros", "Venda por exercício de opção"]
+    nota: "Isenção só para ações à vista (Lei 11.033/2004 art. 3º I; IN RFB 1.585/2015 art. 59 §2º; SC Cosit 39/2022)."
+  - tipo: tela
+    captura: apuracao_ago
+    legenda: "Prejuízo de mês isento *continua valendo*"
+    sub: "O de maio abate o ganho comum de agosto"
+    foco: ["2. Operações comuns", "Base de cálculo", "15,00%"]
+    destaque: "Prejuízo de meses anteriores"
+  - tipo: final
+    texto: "Baixe *grátis*"
+    aviso: "Telas com dados fictícios. Não é recomendação de investimento nem consultoria tributária."
+
+tutorial:
+  - tipo: abertura
+    capitulo: Abertura
+    titulo: "Apuração mensal\n*e memória de cálculo*"
+    sub: "De onde vem cada valor do imposto da bolsa"
+  - tipo: texto
+    capitulo: As categorias
+    titulo: "Três categorias de apuração"
+    itens:
+      - "Operações comuns (swing trade): *15%*"
+      - "Day trade: *20%*"
+      - "FII e Fiagro: *20%*"
+    nota: "Lei 11.033/2004 art. 2º; Lei 8.668/1993 arts. 18 e 20-D."
+  - tipo: tela
+    capitulo: O ano mês a mês
+    captura: apuracao
+    legenda: "O ano mês a mês, por categoria"
+    foco: ["=Mês", "=FII", "Dezembro"]
+  - tipo: tela
+    captura: apuracao
+    legenda: "Vendas de ações no mês e o *ganho isento*"
+    foco: ["Vendas de", "=Isento", "Dezembro"]
+  - tipo: tela
+    captura: apuracao
+    legenda: "Imposto, IRRF deduzido e o valor da DARF"
+    foco: ["IRRF deduzi", "892,82"]
+  - tipo: texto
+    capitulo: A regra dos R$ 20 mil
+    titulo: "A regra dos *R$ 20 mil*"
+    itens:
+      - "Soma das *vendas* de ações à vista no mês"
+      - "Todas as corretoras juntas"
+      - "Até R$ 20 mil: ganho isento"
+      - "Acima: o ganho *todo* é tributado"
+    nota: "Lei 11.033/2004 art. 3º I; IN RFB 1.585/2015 art. 59."
+  - tipo: tela
+    captura: apuracao_fev
+    legenda: "Clique num mês para ver a *memória de cálculo*"
+    foco: ["=Mês", "=Março"]
+    cursor: "=Fevereiro"
+  - tipo: tela
+    captura: apuracao_fev
+    legenda: "Fevereiro: R$ 11.060 em vendas, *dentro do limite*"
+    sub: "Ganho de R$ 633,55, isento"
+    foco: ["1. Limite de isenção", "dentro do limite", "20.000,00"]
+    destaque: "dentro do limite"
+  - tipo: tela
+    captura: apuracao_ago
+    legenda: "Agosto: R$ 23.600 em vendas, *acima do limite*"
+    sub: "O ganho todo é tributado"
+    foco: ["1. Limite de isenção", "acima do limite", "20.000,00"]
+    destaque: "acima do limite"
+  - tipo: tela
+    capitulo: O que nunca é isento
+    captura: apuracao_mar
+    legenda: "Março: venda por *exercício de opção*, ganho nunca isento"
+    sub: "R$ 2.627,49 × 15% = R$ 394,12 (IN RFB 1.585/2015 art. 59 §2º IV)"
+    foco: ["2. Operações comuns", "Base de cálculo", "15,00%"]
+  - tipo: tela
+    captura: apuracao
+    legenda: "Day trade: 20% sobre o ganho, *nunca* isento"
+    sub: "Abril: R$ 583,62 × 20% = R$ 116,72"
+    foco: ["=Abril", "116,72"]
+  - tipo: tela
+    captura: apuracao
+    legenda: "FII: 20%, *sem* a isenção dos R$ 20 mil"
+    sub: "Julho: lucro de R$ 690,49, a 20%"
+    foco: ["=Julho", "138,09"]
+  - tipo: tela
+    capitulo: Prejuízo a compensar
+    captura: apuracao_mai
+    legenda: "Maio: prejuízo de *R$ 1.557,69* em operações comuns"
+    sub: "R$ 1.157,57 da venda de ações (mês isento) + R$ 400,12 da put que virou pó"
+    foco: ["2. Operações comuns", "Resultado do mês", "15,00%"]
+  - tipo: tela
+    captura: apuracao_ago
+    legenda: "O prejuízo de mês isento *continua compensável*"
+    sub: "Agosto: R$ 2.586,62 − R$ 1.557,69 = base de R$ 1.028,93, a 15%"
+    foco: ["2. Operações comuns", "Base de cálculo", "15,00%"]
+    destaque: "Prejuízo de meses anteriores"
+  - tipo: texto
+    capitulo: Resumo
+    titulo: "Para não errar"
+    itens:
+      - "O limite é sobre as *vendas*, não sobre o lucro"
+      - "Day trade, exercício, FII, ETF, BDR, opções e futuros: fora da isenção"
+      - "Prejuízo comum compensa ganho comum, mesmo de mês isento"
+    nota: "Lei 11.033/2004 arts. 2º e 3º; Lei 8.981/1995 art. 72 §4º; IN RFB 1.585/2015 arts. 59 e 64; P&R IRPF 2026 pergunta 729."
+  - tipo: final
+    texto: "Baixe *grátis*"
+    aviso: "Telas com dados fictícios. Não é recomendação de investimento nem consultoria tributária."
+
+post:
+  instagram: |
+    Isenção de R$ 20 mil em ações: o que entra e o que não entra 💡
+
+    O limite é sobre as VENDAS de ações no mercado à vista no mês (todas as corretoras juntas),
+    não sobre o lucro. Até R$ 20 mil, o ganho é isento; acima, o ganho todo é tributado.
+    Day trade, venda por exercício de opção, FII, ETF, BDR, opções e futuros ficam fora da isenção.
+    E o prejuízo de um mês isento continua valendo para abater ganhos de operações comuns depois.
+
+    No COIR, a apuração mensal mostra a memória de cálculo de cada mês.
+
+    ✅ Grátis e código aberto
+    ✅ Roda no seu computador
+
+    Baixe pelo link na bio.
+    Telas com dados fictícios. Não é recomendação de investimento nem consultoria tributária.
+  hashtags: ["#impostoderenda", "#isencao", "#acoes", "#bolsadevalores", "#investimentos",
+             "#daytrade", "#irpf", "#darf", "#b3", "#codigoaberto"]
+  shorts: "Isenção de R$ 20 mil em ações: o limite é das vendas, não do lucro #shorts"
+  youtube:
+    titulo: "Isenção de R$ 20 mil em ações e apuração mensal do IR, com memória de cálculo"
+    descricao: |
+      Como funciona a apuração mensal do imposto de renda em bolsa no COIR: as três categorias
+      (comum 15%, day trade 20%, FII e Fiagro 20%), a regra da isenção de R$ 20 mil (soma das
+      vendas de ações à vista no mês, todas as corretoras), o que nunca é isento (day trade, venda
+      por exercício de opção, FII, ETF, BDR, opções e futuros) e o prejuízo de mês isento, que
+      continua compensável com ganhos de operações comuns, com exemplos conferidos à mão na
+      memória de cálculo.
+
+      Base: Lei 11.033/2004 arts. 2º e 3º I; Lei 8.668/1993 arts. 18 e 20-D; Lei 8.981/1995
+      art. 72 §4º; IN RFB 1.585/2015 arts. 59 e 64; P&R IRPF 2026 pergunta 729.
+
+      O COIR é gratuito, de código aberto (AGPL) e roda no seu computador: nenhum dado da sua
+      carteira sai dele.
+
+      Baixe: https://coir.com.br
+      Suporte: suporte.coir@gmail.com
+
+      As telas usam dados fictícios. Este vídeo não é recomendação de investimento nem consultoria tributária.

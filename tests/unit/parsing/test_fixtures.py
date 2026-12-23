@@ -1,4 +1,4 @@
-"""As 12 notas anonimizadas de tests/fixtures/notas extraídas e conciliadas = o esperado.json."""
+"""As 13 notas anonimizadas de tests/fixtures/notas extraídas e conciliadas = o esperado.json."""
 
 import json
 import re
@@ -11,6 +11,7 @@ import pytest
 from coir.domain.nota import Segmento
 from coir.erros import ExtracaoError
 from coir.parsing.cliente import cliente
+from coir.parsing.diagnostico import parece_nota
 from coir.parsing.extrair import extrair_textos
 from coir.parsing.paginas import carregar_perfis, classificar, nome_generico
 
@@ -24,8 +25,8 @@ def _ler(nome: str) -> tuple[list[str], dict]:
     return texto.split("\f"), esperado
 
 
-def test_ha_doze_fixtures() -> None:
-    assert len(FIXTURES) == 12
+def test_ha_treze_fixtures() -> None:
+    assert len(FIXTURES) == 13
 
 
 @pytest.mark.parametrize("nome", FIXTURES)
@@ -198,10 +199,14 @@ def _ancora_nova(ancora: str) -> str:
 
 @pytest.mark.parametrize(
     ("fixture", "segmento"),
-    [("agora_2008_04_bovespa", Segmento.BOVESPA), ("btg_2023_11_bmf", Segmento.BMF)],
+    [
+        ("agora_2008_04_bovespa", Segmento.BOVESPA),
+        ("btg_2023_11_bmf", Segmento.BMF),
+    ],
 )
 def test_corretora_sem_perfil_nos_outros_layouts(fixture: str, segmento: Segmento) -> None:
-    """Vale o layout que fechar a nota, não só o da XP, em Bovespa e em BM&F."""
+    """Vale o layout que fechar a nota, não só o da XP, em Bovespa e em BM&F; a nota lida faz a
+    tela perguntar a corretora."""
     paginas, esperado = _ler(fixture)
     perfil = next(p for p in carregar_perfis() if classificar(paginas[0]).perfil == p)
     for ancora in perfil.ancoras:
@@ -212,6 +217,16 @@ def test_corretora_sem_perfil_nos_outros_layouts(fixture: str, segmento: Segment
     [nota] = res.notas
     assert nota.numero == esperado["numero_nota"] and nota.segmento is segmento
     assert nota.corretora.startswith("CORRETORA ") and "layout padrão" in res.avisos[0]
+    [pergunta] = res.perguntar.values()
+    assert pergunta.paginas == len([p for p in paginas if p.strip()])
+
+
+@pytest.mark.parametrize("nome", FIXTURES)
+def test_toda_folha_de_nota_tem_cara_de_nota(nome: str) -> None:
+    """Cada folha de cada layout (até a segunda de uma nota de várias folhas) é reconhecida como
+    nota: senão, a de uma corretora sem perfil perderia o diagnóstico e a pergunta da corretora."""
+    paginas, _ = _ler(nome)
+    assert all(parece_nota([p]) for p in paginas if p.strip())
 
 
 def test_corretora_sem_perfil_que_nao_fecha_e_recusada_dizendo_o_problema() -> None:
@@ -364,3 +379,53 @@ def test_inter_nota_com_valor_de_bolsa_a_credito_e_recusada() -> None:
     paginas[0] = paginas[0].replace("Total Bolsa B -0,01 D", "Total Bolsa B 0,01 C", 1)
     res = extrair_textos("x.pdf", paginas)
     assert res.notas == [] and res.rejeitadas
+
+
+def _inter_de_compra() -> list[str]:
+    """A nota Inter da fixture virada em nota de compra (cada C/V e D/C trocado), com os débitos
+    impressos com sinal de menos, como na nota de compra de 2019 de um usuário."""
+    paginas, _ = _ler("inter_2020_02_bovespa")
+    texto = re.sub(
+        r"^( 1-Bovespa )([CV])( .* )([CD])$",
+        lambda m: m[1] + ("C" if m[2] == "V" else "V") + m[3] + ("D" if m[4] == "C" else "C"),
+        paginas[0],
+        flags=re.MULTILINE,
+    )
+    trocas = {
+        "Vendas à Vista 200,23\nCompras à Vista 172,40": (
+            "Vendas à Vista 172,40\nCompras à Vista 200,23"
+        ),
+        "Valor Líquido das Operações(1) 27,83 C": "Valor Líquido das Operações(1) -27,83 D",
+        "Total(1+2+3) A 27,73 C": "Total(1+2+3) A -27,93 D",
+        "base 200,23 0,01 D": "base 172,40 0,00 D",
+        "para 05/02/2020 27,72 C": "para 05/02/2020 -27,94 D",
+    }
+    for velho, novo in trocas.items():
+        assert velho in texto
+        texto = texto.replace(velho, novo)
+    return [texto, *paginas[1:]]
+
+
+def test_inter_nota_de_compra_com_debitos_negativos() -> None:
+    """Inter (2019): numa nota de compra, o valor líquido, o "Total A" e o líquido saem com sinal
+    de menos e D ("-27,83 D"), como o total da Bolsa: o menos repete o D, e o valor é gravado
+    positivo com D."""
+    [nota] = extrair_textos("x.pdf", _inter_de_compra()).notas
+    assert {n.cv for n in nota.negocios_bovespa} == {"C", "V"}
+    r = nota.resumo_bovespa
+    assert r is not None
+    assert (r.compras, r.vendas) == (Decimal("200.23"), Decimal("172.40"))
+    assert (r.valor_liquido_operacoes.valor, r.valor_liquido_operacoes.dc) == (
+        Decimal("27.83"),
+        "D",
+    )
+    assert (r.total_cblc.valor, r.total_cblc.dc) == (Decimal("27.93"), "D")
+    assert (r.liquido.valor, r.liquido.dc) == (Decimal("27.94"), "D")
+
+
+def test_inter_valor_negativo_a_credito_e_recusado() -> None:
+    """Menos com C não foi visto: a nota não entra (falhar alto)."""
+    paginas = _inter_de_compra()
+    paginas[0] = paginas[0].replace("-27,83 D", "-27,83 C", 1)
+    res = extrair_textos("x.pdf", paginas)
+    assert res.notas == [] and "negativo sem D" in res.rejeitadas[0].motivo

@@ -8,7 +8,7 @@ O que muda a sua posição sem passar por uma nota de corretagem. Cada evento é
 
 O que a B3 mostra e ainda não está no seu histórico, vindo das tabelas públicas da B3 e da movimentação importada.
 
-Desdobramentos, grupamentos e bonificações com custo publicado pela companhia na CVM **entram sozinhos** para as ações que estavam em carteira na data, ao importar notas e ao abrir esta tela. A tela mostra quantos entraram, com **Desfazer**; o que você apagar não volta. Eventos depois da sua última nota ficam de fora até você importar as notas seguintes, porque o COIR não sabe se você ainda tinha o ativo.
+Desdobramentos, grupamentos e bonificações com custo publicado pela companhia na CVM **entram sozinhos** para as ações que estavam em carteira na data, ao importar notas e ao abrir esta tela. A tela mostra quantos entraram, com **Desfazer**; o que você apagar não volta. Eventos depois da sua última nota ficam de fora até você importar as notas seguintes, porque o COIR não sabe se você ainda tinha o ativo. Evento já anunciado para uma data que ainda não chegou aparece só como aviso, com o ativo e a data: a proposta não pode ser lançada antes, porque uma compra ou venda até lá mudaria a quantidade.
 
 No alto da aba podem aparecer avisos:
 

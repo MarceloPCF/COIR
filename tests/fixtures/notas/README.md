@@ -1,6 +1,6 @@
 # Fixtures de notas de corretagem (texto anonimizado)
 
-Doze notas em **texto extraído** (pypdfium2, `get_textpage().get_text_range()`), uma nota por arquivo, para
+Treze notas em **texto extraído** (pypdfium2, `get_textpage().get_text_range()`), uma nota por arquivo, para
 testar o extrator SINACOR (F2). Quando a nota tem mais de uma folha (página), o `.txt` traz o texto de todas
 as folhas, separadas por uma linha com `` (form feed). Cada `<id>.txt` tem um `<id>.esperado.json` com o
 resultado esperado (operações, resumo financeiro, IRRF, líquido). Valores monetários são strings decimais com
@@ -9,6 +9,7 @@ ponto (`"18660.00"`); datas em ISO.
 | id | Corretora / layout | Segmento | O que cobre |
 |---|---|---|---|
 | `agora_2008_04_bovespa` | Ágora, layout antigo (2008) | Bovespa | 1 compra à vista (obs. `H`), corretagem + ISS, sem IRRF, D/C antes do valor |
+| `bb_2026_12_bovespa_codigo` | BB Investimentos (2026), **sintética** | Bovespa | a de 2020 com o código de negociação no fim da especificação, depois de " - " (`FII VINCI SC CI ER - VISC11`, `LOJAS RENNER ON EJ NM - LREN3`), como nas notas da BB de 2026; datas e número trocados |
 | `inter_2020_02_bovespa` | Inter DTVM (2020) | Bovespa | 8 negócios à vista (mercado abreviado `VIS`), notas de rodapé `(1)`, `(2)`, `(A+B)` e `/Futuro` nos rótulos, "Total Bolsa B" negativo (`-0,01 D`), subtotal "Total(1+2+3) A" do CBLC, cabeçalho com rótulo e valor na mesma linha, IRRF de R$ 0,01 não debitado (<= R$ 1) |
 | `bb_2020_07_bovespa_fii` | BB Investimentos (2020) | Bovespa | 2 compras de FII (obs. `H`); número `DDMMAAAA/número` com a data do pregão; conta com pontos e dígito (`638-7 123.456-7`); totais do CBLC, Bolsa e despesas sem D/C impresso; resumo em bloco depois dos rótulos; taxas do CBLC só como total |
 | `xp_2026_08_bovespa` | XP, layout novo (2026) | Bovespa | 13 vendas à vista (obs. `@` e `@#`), 2 ativos, IRRF de R$ 4,20 incluído em "Total Custos / Despesas", rótulos e valores do resumo separados |

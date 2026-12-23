@@ -1,6 +1,6 @@
 [project]
 name = "coir"
-version = "3.1.8"
+version = "3.1.9"
 description = "Controle de Operações e Imposto de Renda (B3) — local e offline"
 readme = "README.md"
 license = "AGPL-3.0-or-later"
@@ -39,6 +39,10 @@ dev = [
     "pytest-xdist>=3.8.0",
     "ruff>=0.8",
     "types-pyyaml>=6.0.12.20260906",
+]
+videos = [
+    "imageio-ffmpeg>=0.8.1",
+    "numpy>=2.5.4",
 ]
 
 [build-system]

@@ -224,7 +224,7 @@ def _do_pacote(
                 custo_por_acao=(Decimal(ev.custo_atribuido) if serie is None
                                 and dados.tipo is TipoEvento.BONIFICACAO
                                 and ev.custo_atribuido else None),
-                referencia=ev.referencia))  # fmt: skip
+                referencia=ev.referencia, data_ex=data_ex))  # fmt: skip
     saida += _propor_restituicoes(s, refs, fiscais, pasta, por_isin, historico, nome_conta,
                                   tickers_serie, parou_em, inicio, limite, ignoradas,
                                   lancados, historico_tickers)  # fmt: skip

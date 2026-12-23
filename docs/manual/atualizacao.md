@@ -11,6 +11,7 @@ programa; os dados continuam onde estão.
 | Banco de dados (`coir.db`) | a sua pasta de dados (`COIR_DADOS`), escolhida no primeiro uso |
 | Backups automáticos | `COIR_DADOS\backups\` (os 10 mais recentes) |
 | Tabelas públicas baixadas pelo "Atualizar tabelas" | `COIR_DADOS\referencias\atual\` |
+| Tabelas da B3 em uso neste computador, com a coleta anterior e o histórico | `COIR_DADOS\b3_local\` |
 | Relatórios exportados | `COIR_DADOS\relatorios\<ano>\` |
 | Notas em PDF e planilhas da B3 | as pastas que você escolheu (por padrão, dentro de `COIR_DADOS`) |
 | Qual é a pasta de dados e o tema escolhido | `%APPDATA%\COIR\config.json` |

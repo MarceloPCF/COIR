@@ -31,6 +31,7 @@ ICONES = {
     "repetido": ("drag_handle", ""),
     "rejeitado": ("cancel", "coir-negativo"),
     "aviso": ("warning", "coir-carimbo"),
+    "nao_se_aplica": ("do_not_disturb_on", ""),
     "fora": ("person_off", "coir-carimbo"),
     "outra_conta": ("content_copy", "coir-carimbo"),
 }
@@ -39,6 +40,7 @@ ROTULOS = {
     "repetido": "já importado",
     "rejeitado": "rejeitado",
     "aviso": "gravado com aviso",
+    "nao_se_aplica": "não se aplica",
     "fora": "deixado de fora",
     "outra_conta": "já está em outra conta",
 }

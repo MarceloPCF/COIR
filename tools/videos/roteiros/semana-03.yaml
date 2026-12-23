@@ -1,0 +1,180 @@
+# Semana 3 — carteira e preço médio.
+# Números da trilha do PETR4 no banco de demonstração, conferidos à mão:
+#   10/01 compra 1.000 a 36,20 + 10,86 de custos = 36.210,86 -> PM 36,21086 (IN 1.585 art. 56 §§3º-4º)
+#   21/03 venda por exercício: 38.000 - 11,40 + prêmio 850 - 0,25 = 38.838,35; resultado 2.627,49
+#   15/07 compra 500: 16.004,80 -> PM 32,0096 (posição zerada: PM novo)
+#   05/12 venda 300: 10.046,99 - 300 x 32,0096 (9.602,88) = 444,11; PM continua 32,0096 (art. 58)
+# Eventos (R8 de docs/regras-fiscais.md): desdobramento custo zero (art. 58 §7º II), bonificação pelo
+# valor capitalizado (art. 58 §1º); transferência entre corretoras não muda o PM.
+titulo: Carteira e preço médio
+
+capturas:
+  carteira: {rota: /carteira, acoes: [{linha: PETR4}]}
+  carteira_mxrf: {rota: /carteira, acoes: [{linha: MXRF11}]}
+  eventos: {rota: /eventos}
+
+reel:
+  - tipo: abertura
+    titulo: "Preço médio\n*sem conta errada*"
+    sub: "Custos da nota, vendas e eventos no lugar certo"
+  - tipo: tela
+    captura: carteira
+    legenda: "A carteira com o *preço médio* de cada ativo"
+    foco: ["=Ativo", "3 posições"]
+  - tipo: tela
+    captura: carteira
+    legenda: "Na compra, os *custos da nota* entram no preço médio"
+    sub: "1.000 × 36,20 + R$ 10,86 de custos = PM 36,21086"
+    foco: ["36.210,86", "36,21086000"]
+    destaque: "36,21086000"
+  - tipo: tela
+    captura: carteira
+    legenda: "Na venda, *o preço médio não muda*"
+    sub: "Resultado = R$ 10.046,99 − 300 × 32,0096 = R$ 444,11"
+    foco: ["10.046,99", "=PM após"]
+    destaque: "444,11"
+  - tipo: tela
+    captura: eventos
+    legenda: "Desdobramentos e bonificações *entram sozinhos*"
+    sub: "Com o custo publicado pela companhia"
+    foco: ["css:.q-tab", "Desdobramentos, grupamentos e bonificações"]
+  - tipo: texto
+    titulo: "Um preço médio\n*por ativo*"
+    itens: ["Somando corretoras e contas", "A parte em day trade não mexe nele", "O mesmo na apuração e na declaração"]
+  - tipo: final
+    texto: "Baixe *grátis*"
+
+tutorial:
+  - tipo: abertura
+    capitulo: Abertura
+    titulo: "Carteira e\n*preço médio*"
+    sub: "Como o COIR calcula e como conferir cada passo"
+  - tipo: texto
+    capitulo: A regra
+    titulo: "A regra do preço médio"
+    itens:
+      - "Preço médio = custo total ÷ quantidade"
+      - "Os *custos da nota* entram no custo da compra"
+      - "A venda *não muda* o preço médio"
+      - "Um só por ativo, somando corretoras e contas"
+    nota: "IN RFB 1.585/2015 arts. 56 e 58; P&R IRPF 2026 perguntas 708 e 720."
+  - tipo: tela
+    capitulo: A carteira
+    captura: carteira
+    legenda: "Escolha a data: a posição de *qualquer dia*"
+    foco: ["Posição em", "3 posições em"]
+    destaque: "Posição em"
+  - tipo: tela
+    captura: carteira
+    legenda: "Visão *Titular (fiscal)*: a que vale para o IR"
+    sub: "As visões por corretora e conta servem para conferir a custódia"
+    foco: ["Posição em", "3 posições em"]
+    destaque: "Titular (fiscal)"
+  - tipo: tela
+    captura: carteira
+    legenda: "Quantidade, preço médio e custo de cada ativo"
+    foco: ["=Ativo", "3 posições"]
+    cursor: "=PETR4"
+  - tipo: tela
+    capitulo: A trilha do preço médio
+    captura: carteira
+    legenda: "A *trilha* mostra cada compra, venda e evento"
+    foco: ["Trilha do PM", "05/12/2025"]
+  - tipo: tela
+    captura: carteira
+    legenda: "Compra: os *custos da nota* entram no preço médio"
+    sub: "1.000 × 36,20 + R$ 10,86 de custos = R$ 36.210,86 → PM 36,21086"
+    foco: ["=PM após", "10/01/2025"]
+    destaque: "36,21086000"
+  - tipo: tela
+    captura: carteira
+    legenda: "Venda por exercício: o *prêmio* da opção lançada entra na venda"
+    sub: "R$ 38.000 do exercício + R$ 850 do prêmio, menos os custos = R$ 38.838,35"
+    foco: ["=PM após", "21/03/2025"]
+    destaque: "38.838,35"
+  - tipo: tela
+    captura: carteira
+    legenda: "Posição zerada: a compra seguinte começa um *preço médio novo*"
+    foco: ["=PM após", "15/07/2025"]
+    destaque: "15/07/2025"
+  - tipo: tela
+    captura: carteira
+    legenda: "Venda: o preço médio *continua o mesmo*"
+    sub: "Resultado = R$ 10.046,99 − 300 × 32,0096 = R$ 444,11"
+    foco: ["=PM após", "05/12/2025"]
+    destaque: "444,11"
+  - tipo: tela
+    captura: carteira
+    legenda: "Clique num passo para abrir a *nota de origem*"
+    foco: ["Clique num passo", "05/12/2025"]
+  - tipo: tela
+    captura: carteira
+    legenda: "E exporte a posição para planilha"
+    foco: ["3 posições em", "Exportar esta posição"]
+    cursor: "Exportar esta posição"
+  - tipo: tela
+    captura: carteira_mxrf
+    legenda: "FII também: cada ativo com a sua trilha"
+    foco: ["Trilha do PM", "Clique num passo"]
+  - tipo: tela
+    capitulo: Eventos
+    captura: eventos
+    legenda: "Eventos: o que muda a posição *sem nota de corretagem*"
+    foco: ["css:.q-tab", "Ofertas (IPO)"]
+  - tipo: tela
+    captura: eventos
+    legenda: "Desdobramentos, grupamentos e bonificações *entram sozinhos*"
+    sub: "Com o custo publicado pela companhia, para as ações em carteira"
+    foco: "Desdobramentos, grupamentos e bonificações"
+  - tipo: texto
+    titulo: "Como cada evento mexe no preço médio"
+    itens:
+      - "Desdobramento: mais ações, *mesmo custo total*"
+      - "Bonificação: soma ações com o *custo atribuído*"
+    nota: "IN RFB 1.585/2015 art. 58 §§1º e 7º II; P&R IRPF 2026 perguntas 721 e 722."
+  - tipo: texto
+    capitulo: Resumo
+    titulo: "Um preço médio\n*por ativo*"
+    itens:
+      - "Somando todas as corretoras e contas"
+      - "Day trade apurado à parte, sem mexer nele"
+      - "O mesmo na apuração mensal e na declaração"
+  - tipo: final
+    texto: "Baixe *grátis*"
+
+post:
+  instagram: |
+    Preço médio sem conta errada 📈
+
+    No COIR, os custos da nota entram no preço médio da compra, a venda não mexe nele e cada
+    passo fica numa trilha que você confere (e abre a nota de origem com um clique).
+    Desdobramentos e bonificações com custo publicado entram sozinhos.
+    Um preço médio por ativo, somando todas as corretoras: o mesmo da apuração e da declaração.
+
+    ✅ Grátis e código aberto
+    ✅ Roda no seu computador
+
+    Baixe pelo link na bio.
+    Telas com dados fictícios. Não é recomendação de investimento.
+  hashtags: ["#precomedio", "#impostoderenda", "#bolsadevalores", "#investimentos", "#acoes",
+             "#irpf", "#b3", "#fii", "#codigoaberto", "#financaspessoais"]
+  shorts: "Preço médio de ações sem conta errada: custos, vendas e eventos no COIR #shorts"
+  youtube:
+    titulo: "Preço médio de ações: como o COIR calcula (custos da nota, vendas, exercício e eventos)"
+    descricao: |
+      Como o COIR calcula o preço médio e como conferir cada passo: a regra (custo total dividido
+      pela quantidade, com os custos da nota; a venda não muda o preço médio), a carteira numa data,
+      a visão fiscal por titular, a trilha do preço médio com exemplos conferidos à mão (compra,
+      venda por exercício de opção, posição zerada, venda), a exportação e os eventos corporativos
+      (desdobramento e bonificação).
+
+      Base: IN RFB 1.585/2015, arts. 56, 58 e 60 II b; P&R IRPF 2026 perguntas 708, 720, 721,
+      722 e 725.
+
+      O COIR é gratuito, de código aberto (AGPL) e roda no seu computador: nenhum dado da sua
+      carteira sai dele.
+
+      Baixe: https://coir.com.br
+      Suporte: suporte.coir@gmail.com
+
+      As telas usam dados fictícios. Este vídeo não é recomendação de investimento nem consultoria tributária.

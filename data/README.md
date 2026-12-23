@@ -38,10 +38,12 @@ rendimentos isentos, exclusivos e de imposto pago), com a fonte de cada seção.
 programa ainda não saiu fica com `provisorio: true` (o relatório avisa). Acompanha a versão do
 COIR, não o pacote público: exercício novo pede revisão das fichas no código.
 
-Os arquivos **gerados** desta pasta saem de `uv run python -m tools.referencias` (comandos `atualizar`,
-`selic`, `dolar`, `cvm`, `setores`, `historico`): só dados abertos da CVM e do Banco Central, sem login.
-O workflow `.github/workflows/referencias.yml` roda o mesmo pipeline e abre um PR com o resumo; o merge publica o
-release `referencias-AAAA.MM.DD`, que o app oferece em Configurações. Não edite os gerados à mão:
+Os arquivos **gerados** saem das ferramentas públicas de `tools/referencias`, sem login. A coleta semanal
+(GitHub Actions, no primeiro dia com pregão; se falhar, abre uma issue e tenta no dia seguinte;
+`.github/workflows/referencias.yml`) busca só os dados abertos da CVM (`valores_mobiliarios_cvm.csv`,
+`fundos_cvm.csv`, `setores_cvm.csv`) e do Banco Central (`selic_mensal.csv`, `dolar_quinzena.csv`). Ela não
+consulta a B3 e falha se uma tabela `*_b3.csv` aparecer. Se algo mudou, abre um PR com o resumo; as tabelas
+seguem na próxima versão do programa. Não edite os gerados à mão:
 corrija na tabela curada correspondente, que vale por cima.
 
 `ativos.csv` e `opcoes_raiz.csv` vieram de `legacy/dados/` (v2.1.1). Na migração, nomes repetidos com dois
@@ -64,8 +66,8 @@ período sem a faixa isenta ou com mais de uma faixa aberta.
 
 O app consulta as páginas e os arquivos públicos da B3, sem login, e grava as tabelas em
 `<pasta de dados>/b3_local/atual/` (ADR 0006). A consulta acontece ao importar notas, ao abrir o
-programa quando a última coleta tem mais de alguns dias (pode ser desligada) e pelo botão em
-Configurações. Vão à B3 as listas gerais (cadastro de instrumentos, companhias e fundos listados) e
+programa quando a última coleta tem mais de alguns dias (pode ser desligada) e pelo botão da
+tela Atualizações. Vão à B3 as listas gerais (cadastro de instrumentos, companhias e fundos listados) e
 o código de 4 letras dos emissores que aparecem nas notas e nos relatórios de todos os titulares,
 inclusive posições já encerradas. Nenhum CPF, quantidade ou valor sai do computador. Nome de pregão
 desconhecido baixa o arquivo anual de cotações (COTAHIST) só do ano da nota.

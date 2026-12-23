@@ -3,7 +3,9 @@ os eventos já validados do usuário (banco real, cópia): todo desdobramento, g
 bonificação lançado, de companhia ainda listada, tem no pacote o evento com a data ex até uma
 semana antes da data lançada (o gabarito costuma lançar no dia do crédito) e o mesmo fator: a
 quantidade lançada é a que o fator do pacote dá sobre a posição na data com sem o próprio
-evento. Ajuste de série de opção conta pelo evento do ativo-objeto.
+evento, só com as ações inteiras (lançamentos antigos e do gabarito) ou com a fração, que fica na
+posição até o leilão (docs/regras-fiscais.md, decisão de 10/11/2026). Ajuste de série de opção
+conta pelo evento do ativo-objeto.
 
 Falha lista o que falta (o pacote não traz, ou traz com outra data ou fator).
 """
@@ -31,13 +33,15 @@ def _piso(x: Decimal) -> Decimal:
     return x.to_integral_value(ROUND_FLOOR)
 
 
-def _quantidade(tipo: TipoEvento, base: Decimal, fator: str, serie: bool) -> Decimal:
-    """O que o evento dá sobre a posição ``base`` (como as propostas da tela 7)."""
+def _quantidades(tipo: TipoEvento, base: Decimal, fator: str, serie: bool) -> set[Decimal]:
+    """O que o evento dá sobre a posição ``base``: só as ações inteiras ou, fora das séries de
+    opção, também com a fração (como as propostas da tela 7)."""
     grupamento = tipo is TipoEvento.GRUPAMENTO
     f = Decimal(fator) / (1 if grupamento else 100)
     if serie:
-        return abs(_piso(abs(base) * (f if grupamento else 1 + f)) - abs(base))
-    return base - _piso(base * f) if grupamento else _piso(base * f)
+        return {abs(_piso(abs(base) * (f if grupamento else 1 + f)) - abs(base))}
+    total = base * f
+    return {base - x if grupamento else x for x in (_piso(total), total)}
 
 
 def test_todo_evento_validado_esta_no_pacote(copia: Path) -> None:
@@ -69,7 +73,7 @@ def test_todo_evento_validado_esta_no_pacote(copia: Path) -> None:
         fatores = {r.fator for r in linhas
                    if r.tipo == v.tipo.value and date.fromisoformat(r.data_com) == data_com
                    and por_isin.get(r.isin, "")[:4] == v.ticker[:4]}  # fmt: skip
-        return any(_quantidade(v.tipo, base, f, serie) == Decimal(v.quantidade or 0)
+        return any(Decimal(v.quantidade or 0) in _quantidades(v.tipo, base, f, serie)
                    for f in fatores)  # fmt: skip
 
     faltam = []

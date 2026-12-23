@@ -739,8 +739,7 @@ class Estado:
                       "nota(s) manual(is) com nota do PDF no mesmo dia", "/notas"),
             Pendencia(len({i.ativo for i in apuracao.isolados if i.titular == titular}),
                       "ativo(s) fora do cálculo (falta evento)", "/eventos"),
-            Pendencia(sum(p.situacao == "pendente" and not p.depois_da_ultima_nota
-                          for p in self.propostas()),
+            Pendencia(sum(p.a_conferir for p in self.propostas()),
                       "proposta(s) de evento para conferir", "/eventos"),
             Pendencia(len(eventos.bonificacoes_sem_custo(self.banco, titular)),
                       "bonificação(ões) sem custo atribuído", "/eventos"),
@@ -768,7 +767,7 @@ class Estado:
         for titular in alvos:
             if titular is not None:
                 r = eventos.lancar_automaticos(self.banco, titular, self.refs, self.fiscais,
-                                               self.pasta_refs)  # fmt: skip
+                                               self.pasta_refs, self.agora().date())  # fmt: skip
                 ids.extend(r.ids)
                 recusadas.extend(r.recusadas)
         if ids:
@@ -806,16 +805,16 @@ class Estado:
 
     def propostas(self) -> list[eventos.Proposta]:
         """Eventos sugeridos pela movimentação da B3 e pelo pacote público (tela 7); recalcula
-        quando o banco muda (lançar ou ignorar grava no banco)."""
+        quando o banco muda (lançar ou ignorar grava no banco) ou vira o dia (o evento anunciado
+        passa a valer)."""
         if not self.existe or self.titular is None:
             return []
-        titular, pasta = self.titular, self.pasta_refs
+        titular, pasta, hoje = self.titular, self.pasta_refs, self.agora().date()
         return self._guardado(
-            ("propostas", titular, pasta),
-            lambda: eventos.propostas(
-                self.banco, titular, self.refs, self.fiscais, pasta, base=self.entradas()
-            ),
-        )
+            ("propostas", titular, pasta, hoje),
+            lambda: eventos.propostas(self.banco, titular, self.refs, self.fiscais, pasta,
+                                      base=self.entradas(), hoje=hoje),
+        )  # fmt: skip
 
     def conciliacoes(self) -> list[conciliacao.Conciliacao]:
         """B3 x COIR em cada data com posição da B3 importada (titular escolhido)."""

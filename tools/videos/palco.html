@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>COIR · palco dos vídeos</title>
+<!--
+  Palco do estúdio de vídeos (tools/videos/estudio.py). Não usa animação CSS: quadro(t) desenha o
+  instante t de forma determinística e o Playwright fotografa quadro a quadro.
+  Cores da identidade visual do COIR (coir/ui/tema.py): marinho #102A43, verde #2EA043.
+-->
+<style>
+  :root {
+    --marinho: #102A43; --marinho-escuro: #081525; --verde: #2EA043; --verde-claro: #4AC26B;
+    --azul-claro: #8FBBEA; --tinta-clara: #BCCCDC; --cinza: #829AB1; --fundo-app: #F4F7FA;
+    --titulo: Bahnschrift, 'DIN Alternate', 'Segoe UI Variable Display', 'Segoe UI', sans-serif;
+    --texto: 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: var(--marinho-escuro); }
+  body { font-family: var(--titulo); color: #fff; -webkit-font-smoothing: antialiased; }
+  #palco { position: relative; width: 100vw; height: 100vh; overflow: hidden; }
+  #fundo { position: absolute; inset: 0;
+    background: linear-gradient(165deg, #12304D 0%, var(--marinho) 38%, var(--marinho-escuro) 100%); }
+  #grade { position: absolute; inset: -80px; opacity: .07;
+    background-image: linear-gradient(#fff 1px, transparent 1px), linear-gradient(90deg, #fff 1px, transparent 1px);
+    background-size: 80px 80px; }
+  #brilho { position: absolute; width: 1100px; height: 1100px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(46,160,67,.22) 0%, rgba(46,160,67,0) 65%); }
+  #progresso { position: absolute; left: 0; top: 0; height: 8px; background: var(--verde); z-index: 50; }
+  .cena { position: absolute; inset: 0; display: none; }
+  .enf { color: var(--verde-claro); }
+
+  /* tela do app */
+  .card { position: absolute; overflow: hidden; background: var(--fundo-app); border-radius: 28px;
+    box-shadow: 0 30px 80px rgba(0,0,0,.45), 0 0 0 2px rgba(255,255,255,.08); }
+  .mundo { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+  .mundo img { display: block; }
+  .destaque { position: absolute; border-style: solid; border-color: var(--verde); transform-origin: center; }
+  .cursor { position: absolute; left: 0; top: 0; width: 52px; height: 52px; transform-origin: 0 0;
+    filter: drop-shadow(0 4px 6px rgba(0,0,0,.35)); }
+  .onda { position: absolute; border-radius: 50%; border: 5px solid var(--verde); }
+  .legenda { position: absolute; font-weight: 700; line-height: 1.1; }
+  .legenda .sub { font-family: var(--texto); font-weight: 400; color: var(--tinta-clara); line-height: 1.3; }
+  .marca { position: absolute; left: 0; right: 0; display: flex; align-items: center; justify-content: center;
+    gap: 18px; color: var(--tinta-clara); }
+  .marca b { font-size: 44px; color: #fff; letter-spacing: 1px; }
+  .marca span { font-family: var(--texto); font-size: 30px; }
+
+  /* abertura, texto e final */
+  .centro { position: absolute; left: 0; right: 0; text-align: center; }
+  .linha { font-weight: 700; line-height: 1.08; }
+  .barra { height: 10px; background: var(--verde); border-radius: 5px; margin: 0 auto; }
+  .sub-aber { font-family: var(--texto); color: var(--tinta-clara); }
+  .titulo-texto { position: absolute; font-weight: 700; line-height: 1.1; }
+  .item { position: absolute; display: flex; align-items: center; gap: 28px; font-weight: 600; }
+  .check { flex: none; border-radius: 50%; background: var(--verde); display: flex; align-items: center;
+    justify-content: center; }
+  .url { display: inline-block; background: var(--verde); color: var(--marinho-escuro); font-weight: 700;
+    border-radius: 999px; }
+  .aviso { font-family: var(--texto); color: var(--cinza); }
+  .nota { position: absolute; }
+</style>
+</head>
+<body>
+<div id="palco"><div id="fundo"></div><div id="grade"></div><div id="brilho"></div><div id="progresso"></div></div>
+<script>
+"use strict";
+const CURSOR = '<svg viewBox="0 0 24 24" width="100%" height="100%"><path d="M3 2 L3 19.5 L7.6 15.4 L10.6 22 L13.6 20.7 L10.7 14.2 L17 14.2 Z" fill="#fff" stroke="#081525" stroke-width="1.4" stroke-linejoin="round"/></svg>';
+const CHECK = '<svg viewBox="0 0 24 24" width="62%" height="62%"><path d="M5 12.5 L10 17.5 L19 7.5" fill="none" stroke="#081525" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+const facil = {
+  io: x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2,
+  saida: x => 1 - Math.pow(1 - x, 3),
+  volta: x => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); },
+};
+const lim = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const prog = (t, ini, dur) => dur <= 0 ? (t >= ini ? 1 : 0) : lim((t - ini) / dur);
+const mix = (a, b, k) => a + (b - a) * k;
+
+function div(classe, html) {
+  const e = document.createElement("div");
+  if (classe) e.className = classe;
+  if (html !== undefined) e.innerHTML = html;
+  return e;
+}
+function enfase(texto) {
+  const seguro = String(texto || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  return seguro.replace(/\*(.+?)\*/g, '<span class="enf">$1</span>').replace(/\n/g, "<br>");
+}
+function pos(e, x, y, l, a) {
+  e.style.left = x + "px"; e.style.top = y + "px";
+  if (l !== undefined) e.style.width = l + "px";
+  if (a !== undefined) e.style.height = a + "px";
+}
+function surge(e, k, dy = 34) {  // entra subindo e aparecendo
+  e.style.opacity = k;
+  e.style.transform = `translateY(${(1 - k) * dy}px)`;
+}
+
+let D, V, L, A, cenas = [];
+const palco = document.getElementById("palco");
+
+// medidas de cada formato
+function medidas() {
+  return V ? {
+    card: { x: 48, y: 700, l: 984, a: 900 }, escalaMax: 2.4,
+    legenda: { x: 72, y: 250, l: 936, fonte: 70, sub: 38 },
+    cursor: 56, abertura: { simbolo: 230, y: 470, fonte: 104, sub: 40 },
+  } : {
+    card: { x: 160, y: 40, l: 1600, a: 1000 }, escalaMax: 2.0,
+    legenda: { y: 1040, l: 1500, fonte: 48, sub: 30 },
+    cursor: 44, abertura: { simbolo: 190, y: 190, fonte: 96, sub: 36 },
+  };
+}
+
+// ------------------------------------------------------------------ cena: tela do app
+function cenaTela(c, anterior) {
+  const M = medidas(), C = M.card, asp = C.l / C.a;
+  const el = div("cena");
+  const card = div("card"); pos(card, C.x, C.y, C.l, C.a);
+  const mundo = div("mundo");
+  const img = new Image(); img.src = c.img; img.style.width = c.img_l + "px"; img.style.height = c.img_a + "px";
+  mundo.append(img); card.append(mundo); el.append(card);
+
+  const lista = v => v ? (Array.isArray(v) ? v : [v]) : [];
+  const caixa = alvos => {  // união das caixas dos alvos (coordenadas da captura)
+    const cs = lista(alvos).map(a => c.caixas[a]);
+    const x0 = Math.min(...cs.map(b => b.x)), y0 = Math.min(...cs.map(b => b.y));
+    const x1 = Math.max(...cs.map(b => b.x + b.width)), y1 = Math.max(...cs.map(b => b.y + b.height));
+    return { x: x0, y: y0, width: x1 - x0, height: y1 - y0 };
+  };
+  const ajusta = r => {  // altura pela proporção do cartão; não sai da imagem (sobra só embaixo)
+    let { cx, cy, w } = r; const h = w / asp;
+    cx = w >= c.img_l ? c.img_l / 2 : lim(cx, w / 2, c.img_l - w / 2);
+    cy = h >= c.img_a ? h / 2 : lim(cy, h / 2, c.img_a - h / 2);
+    return { cx, cy, w, h };
+  };
+  const regiao = (alvo, zoom) => {
+    if (alvo === "inteira") return ajusta({ cx: c.img_l / 2, cy: 0, w: Math.max(c.img_l, c.img_a * asp) });
+    if (alvo === "conteudo") return ajusta({ cx: (232 + c.img_l) / 2, cy: 0, w: c.img_l - 232 });
+    const b = caixa(alvo);
+    let w = zoom ? C.l / zoom : Math.max(b.width * 1.12 + 60, (b.height * 1.12 + 60) * asp, C.l / M.escalaMax);
+    return ajusta({ cx: b.x + b.width / 2, cy: b.y + b.height / 2, w });
+  };
+  const continua = anterior && anterior.captura === c.captura && anterior.camFinal;
+  const cam0 = c.de ? regiao(c.de) : continua ? anterior.camFinal : regiao(V ? "conteudo" : "inteira");
+  const cam1 = c.foco ? regiao(c.foco, c.zoom) : null;
+  const tMov0 = continua ? 0.25 : 0.55, tMov = 1.3;
+  const tChega = cam1 ? tMov0 + tMov : 0;
+  const empurra = r => ajusta({ cx: r.cx, cy: r.cy, w: r.w * 0.95 });
+  const camEm = tl => {
+    const a = cam1 || cam0, b = cam1 ? null : empurra(cam0);
+    if (cam1) {
+      const k = facil.io(prog(tl, tMov0, tMov));
+      return { cx: mix(cam0.cx, a.cx, k), cy: mix(cam0.cy, a.cy, k), w: mix(cam0.w, a.w, k) };
+    }
+    const k = facil.io(prog(tl, 0, c.dur));
+    return { cx: mix(cam0.cx, b.cx, k), cy: mix(cam0.cy, b.cy, k), w: mix(cam0.w, b.w, k) };
+  };
+  c.camFinal = ajusta(camEm(c.dur));
+
+  let destaque = null, bDest = null, tDest = 0;
+  if (c.destaque) {
+    bDest = caixa(c.destaque); destaque = div("destaque"); mundo.append(destaque);
+    tDest = (cam1 ? tChega : 0.4) + 0.15;
+  }
+  let cursor = null, onda = null, bCur = null, tCur = 0;
+  if (c.cursor) {
+    bCur = caixa(c.cursor); cursor = div("cursor", CURSOR); onda = div("onda"); card.append(onda, cursor);
+    tCur = (cam1 ? tChega : 0.4) + (destaque ? 0.7 : 0.2);
+  }
+
+  const leg = div("legenda", enfase(c.legenda));
+  const Lg = M.legenda;
+  leg.style.fontSize = Lg.fonte + "px";
+  if (V) { pos(leg, Lg.x, Lg.y, Lg.l); leg.style.textAlign = "left"; }
+  else {
+    leg.style.left = "50%"; leg.style.bottom = (A - Lg.y) + "px"; leg.style.maxWidth = Lg.l + "px";
+    leg.style.width = "max-content"; leg.style.marginLeft = "0";
+    Object.assign(leg.style, { background: "rgba(8,21,37,.93)", padding: "22px 40px 24px",
+      borderRadius: "18px", borderLeft: "8px solid var(--verde)", textAlign: "left" });
+  }
+  if (c.sub) {
+    const s = div("sub", enfase(c.sub)); s.style.fontSize = Lg.sub + "px"; s.style.marginTop = (V ? 22 : 10) + "px";
+    leg.append(s);
+  }
+  if (!c.legenda && !c.sub) leg.style.display = "none";
+  el.append(leg);
+  if (V) el.append(marca(1650));
+
+  return { el, c, leg, aplica(tl) {
+    const cam = ajusta(camEm(tl)), s = C.l / cam.w;
+    const tx = C.l / 2 - cam.cx * s, ty = C.a / 2 - cam.cy * s;
+    mundo.style.transform = `translate(${tx}px, ${ty}px) scale(${s})`;
+    const k = facil.saida(prog(tl, 0.3, 0.5));
+    if (V) surge(leg, k);
+    else { leg.style.opacity = k; leg.style.transform = `translateX(-50%) translateY(${(1 - k) * 30}px)`; }
+    if (destaque) {
+      const kd = facil.saida(prog(tl, tDest, 0.5)), m = 8;
+      pos(destaque, bDest.x - m, bDest.y - m, bDest.width + 2 * m, bDest.height + 2 * m);
+      destaque.style.borderWidth = (5 / s) + "px"; destaque.style.borderRadius = (12 / s) + "px";
+      destaque.style.opacity = kd; destaque.style.transform = `scale(${mix(1.15, 1, kd)})`;
+      destaque.style.boxShadow = `0 0 0 ${4000 / s}px rgba(8,21,37,${0.3 * kd})`;
+    }
+    if (cursor) {
+      const alvoX = tx + (bCur.x + bCur.width / 2) * s, alvoY = ty + (bCur.y + bCur.height / 2) * s;
+      const x0 = C.l * 0.84, y0 = C.a * 0.94, km = facil.io(prog(tl, tCur, 1.0));
+      const x = mix(x0, alvoX, km), y = mix(y0, alvoY, km);
+      const tClique = tCur + 1.1, kc = prog(tl, tClique, 0.25);
+      const aperta = kc > 0 && kc < 1 ? 1 - 0.16 * Math.sin(kc * Math.PI) : 1;
+      cursor.style.width = cursor.style.height = M.cursor + "px";
+      cursor.style.opacity = prog(tl, tCur, 0.25);
+      cursor.style.transform = `translate(${x - M.cursor * 0.12}px, ${y - M.cursor * 0.08}px) scale(${aperta})`;
+      const ko = prog(tl, tClique, 0.65), r = mix(8, 70, facil.saida(ko));
+      onda.style.display = ko > 0 && ko < 1 ? "block" : "none";
+      pos(onda, alvoX - r, alvoY - r, 2 * r, 2 * r); onda.style.opacity = 1 - ko;
+    }
+  } };
+}
+
+function marca(y) {
+  const m = div("marca");
+  m.style.top = y + "px";
+  m.innerHTML = `<div style="width:60px;height:60px">${D.simbolo}</div><b>COIR</b><span>${enfase(D.marca || "imposto de renda da bolsa")}</span>`;
+  m.querySelector("svg").setAttribute("width", "100%"); m.querySelector("svg").setAttribute("height", "100%");
+  return m;
+}
+function simbolo(tamanho) {
+  const s = div("", D.simbolo); s.style.width = s.style.height = tamanho + "px"; s.style.margin = "0 auto";
+  const svg = s.querySelector("svg"); svg.setAttribute("width", "100%"); svg.setAttribute("height", "100%");
+  return s;
+}
+
+// ------------------------------------------------------------------ cena: abertura
+function cenaAbertura(c) {
+  const M = medidas().abertura, el = div("cena");
+  const bloco = div("centro"); bloco.style.top = M.y + "px";
+  const simb = simbolo(M.simbolo); bloco.append(simb);
+  const linhas = String(c.titulo || "").split("\n").map(t => {
+    const l = div("linha", enfase(t)); l.style.fontSize = M.fonte + "px"; bloco.append(l); return l;
+  });
+  linhas[0].style.marginTop = (V ? 80 : 50) + "px";
+  const barra = div("barra"); barra.style.marginTop = "44px"; bloco.append(barra);
+  const sub = div("sub-aber", enfase(c.sub)); sub.style.fontSize = M.sub + "px"; sub.style.marginTop = "40px";
+  sub.style.padding = "0 80px"; bloco.append(sub);
+  el.append(bloco);
+  return { el, c, aplica(tl) {
+    const ks = prog(tl, 0.05, 0.7);
+    simb.style.opacity = lim(ks * 2); simb.style.transform = `scale(${mix(0.6, 1, facil.volta(ks))})`;
+    linhas.forEach((l, i) => surge(l, facil.saida(prog(tl, 0.4 + i * 0.14, 0.55)), 50));
+    barra.style.width = mix(0, 240, facil.io(prog(tl, 0.9, 0.6))) + "px";
+    surge(sub, facil.saida(prog(tl, 1.2, 0.6)), 20);
+  } };
+}
+
+// ------------------------------------------------------------------ cena: texto com itens
+function cenaTexto(c) {
+  const el = div("cena");
+  const x = V ? 90 : 260, larg = V ? 900 : 1400;
+  const tit = div("titulo-texto", enfase(c.titulo)); pos(tit, x, V ? 330 : 230, larg);
+  tit.style.fontSize = (V ? 80 : 68) + "px"; el.append(tit);
+  const itens = (c.itens || []).map((t, i) => {
+    const it = div("item"); const tam = V ? 64 : 54;
+    const ck = div("check", CHECK); ck.style.width = ck.style.height = tam + "px";
+    const tx = div("", enfase(t)); tx.style.fontSize = (V ? 52 : 44) + "px";
+    it.append(ck, tx); pos(it, x, (V ? 720 : 450) + i * (V ? 150 : 120), larg); el.append(it); return it;
+  });
+  let nota = null;
+  if (c.nota) {
+    nota = div("aviso nota", enfase(c.nota)); nota.style.fontSize = (V ? 32 : 28) + "px";
+    pos(nota, x, V ? 720 + itens.length * 150 + 40 : 450 + itens.length * 120 + 30, larg); el.append(nota);
+  }
+  if (V) el.append(marca(1650));
+  return { el, c, aplica(tl) {
+    surge(tit, facil.saida(prog(tl, 0.1, 0.55)), 40);
+    itens.forEach((it, i) => {
+      const k = facil.saida(prog(tl, 0.8 + i * 0.9, 0.5));
+      it.style.opacity = k; it.style.transform = `translateX(${(1 - k) * -40}px)`;
+    });
+    if (nota) nota.style.opacity = prog(tl, 0.8 + itens.length * 0.9, 0.5);
+  } };
+}
+
+// ------------------------------------------------------------------ cena: final (chamada)
+function cenaFinal(c) {
+  const el = div("cena"), bloco = div("centro"); bloco.style.top = (V ? 430 : 120) + "px";
+  const simb = simbolo(V ? 200 : 150);
+  const nome = div("linha", "COIR"); nome.style.fontSize = (V ? 130 : 104) + "px"; nome.style.marginTop = "24px";
+  nome.style.letterSpacing = "4px";
+  const desc = div("sub-aber", "Controle de Operações e Imposto de Renda"); desc.style.fontSize = (V ? 36 : 32) + "px";
+  const cta = div("linha", enfase(c.texto || "Baixe grátis")); cta.style.fontSize = (V ? 66 : 56) + "px";
+  cta.style.marginTop = (V ? 110 : 60) + "px";
+  const url = div("url", D.site); url.style.fontSize = (V ? 46 : 40) + "px"; url.style.padding = V ? "20px 44px" : "16px 38px";
+  const urlCx = div(""); urlCx.style.marginTop = "34px"; urlCx.append(url);
+  const sub = div("sub-aber", enfase(c.sub || "Windows · sem instalar · código aberto")); sub.style.fontSize = (V ? 36 : 32) + "px";
+  sub.style.marginTop = "34px";
+  bloco.append(simb, nome, desc, cta, urlCx, sub); el.append(bloco);
+  const aviso = div("aviso centro", enfase(c.aviso || "Telas com dados fictícios. Não é recomendação de investimento."));
+  aviso.style.fontSize = (V ? 26 : 24) + "px"; aviso.style.top = (V ? 1560 : 1010) + "px"; el.append(aviso);
+  return { el, c, aplica(tl) {
+    const ks = prog(tl, 0.05, 0.7);
+    simb.style.opacity = lim(ks * 2); simb.style.transform = `scale(${mix(0.6, 1, facil.volta(ks))})`;
+    surge(nome, facil.saida(prog(tl, 0.3, 0.5)), 40);
+    surge(desc, facil.saida(prog(tl, 0.5, 0.5)), 20);
+    surge(cta, facil.saida(prog(tl, 0.9, 0.5)), 40);
+    const ku = facil.volta(prog(tl, 1.2, 0.6));
+    urlCx.style.opacity = prog(tl, 1.2, 0.3); url.style.transform = `scale(${mix(0.7, 1, ku)})`;
+    surge(sub, facil.saida(prog(tl, 1.6, 0.5)), 20);
+    aviso.style.opacity = prog(tl, 2.0, 0.6);
+  } };
+}
+
+// ------------------------------------------------------------------ montagem
+const FADE = 0.4;
+window.iniciar = async (dados) => {
+  D = dados; L = D.largura; A = D.altura; V = A > L;
+  document.getElementById("progresso").style.height = (V ? 8 : 6) + "px";
+  let anterior = null;
+  for (const c of D.cenas) {
+    const f = { tela: cenaTela, abertura: cenaAbertura, texto: cenaTexto, final: cenaFinal }[c.tipo];
+    if (!f) throw new Error("tipo de cena desconhecido: " + c.tipo);
+    const cena = f(c, anterior);
+    cena.fade = !(anterior && c.tipo === "tela" && anterior.tipo === "tela" && anterior.captura === c.captura);
+    palco.append(cena.el); cenas.push(cena); anterior = c;
+  }
+  await document.fonts.ready;
+  await Promise.all([...document.images].map(i => i.decode()));
+  window.pronto = true;
+};
+
+window.quadro = (t) => {
+  const grade = document.getElementById("grade"), brilho = document.getElementById("brilho");
+  grade.style.transform = `translate(${(t * 6) % 80}px, ${(t * 4) % 80}px)`;
+  pos(brilho, L * (0.5 + 0.35 * Math.sin(t * 0.25)) - 550, A * (0.45 + 0.3 * Math.cos(t * 0.19)) - 550);
+  document.getElementById("progresso").style.width = (L * lim(t / D.total)) + "px";
+  cenas.forEach((cena, i) => {
+    const c = cena.c, prox = cenas[i + 1];
+    const fim = prox ? prox.c.ini + (prox.fade ? FADE : 0) : Infinity;
+    const vis = t >= c.ini && t < fim;
+    cena.el.style.display = vis ? "block" : "none";
+    if (!vis) return;
+    // tela seguida de tela: o cartão novo cobre o antigo (que fica opaco por baixo) e a legenda
+    // antiga some depressa; nos outros casos, as cenas se cruzam
+    const entra = cena.fade && i > 0 ? facil.saida(prog(t, c.ini, FADE)) : 1;
+    const kSai = prox && prox.fade ? prog(t, prox.c.ini, FADE) : 0;
+    const telaTela = c.tipo === "tela" && prox && prox.c.tipo === "tela";
+    cena.el.style.opacity = entra * (telaTela ? 1 : 1 - kSai);
+    cena.aplica(t - c.ini);
+    if (telaTela && kSai > 0) cena.leg.style.opacity = Math.max(0, 1 - kSai * 3);
+  });
+};
+</script>
+</body>
+</html>
