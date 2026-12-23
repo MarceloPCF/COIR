@@ -1,4 +1,4 @@
-"""As 13 notas anonimizadas de tests/fixtures/notas extraídas e conciliadas = o esperado.json."""
+"""As 14 notas de tests/fixtures/notas extraídas e conciliadas = o esperado.json."""
 
 import json
 import re
@@ -25,8 +25,8 @@ def _ler(nome: str) -> tuple[list[str], dict]:
     return texto.split("\f"), esperado
 
 
-def test_ha_treze_fixtures() -> None:
-    assert len(FIXTURES) == 13
+def test_ha_catorze_fixtures() -> None:
+    assert len(FIXTURES) == 14
 
 
 @pytest.mark.parametrize("nome", FIXTURES)

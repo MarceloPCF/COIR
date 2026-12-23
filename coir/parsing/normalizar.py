@@ -10,6 +10,9 @@ data/opcoes_raiz.csv.
 Código impresso: a especificação pode trazer o código de negociação no fim, depois de " - " (BB
 desde 2026: "AMBEV S/A ON - ABEV3"). Vale para qualquer corretora: o código tem de estar nas tabelas
 e, quando o nome antes do " - " é conhecido, ser o desse nome na data; senão a nota é recusada.
+O código também pode vir no meio, entre o nome e a classe (Clear 2020: "FII BCFFII BCFF11 CI ER"):
+conferido do mesmo jeito, contra o nome sem ele, quando a especificação inteira não é um nome de
+pregão conhecido.
 """
 
 import re
@@ -157,13 +160,42 @@ def _papel(
                 f"ativo {n.especificacao!r}: o código impresso {codigo} é de opção, mas o tipo "
                 f"de mercado é {n.mercado!r}. Mande a nota pela tela Suporte"
             )
-        return _pelo_codigo(n.especificacao, nome, codigo, refs, dia), None
+        return _pelo_codigo(n, nome, codigo, refs, dia), None
     if RE_TICKER.match(primeiro):  # BTG imprime o código (às vezes o fracionário "LREN3F" na VISTA)
         suspeita = next((t for t in tokens[1:] if marca_suspeita(t)), None)
         if suspeita is not None:
             raise ReferenciaError(_marca_de_day_trade(n.especificacao, suspeita))
         return _sem_fracionario(primeiro), None
+    no_meio = _codigo_no_meio(n, tokens, refs, dia)
+    if no_meio is not None:
+        return _pelo_codigo(n, *no_meio, refs, dia), None
     return _ticker_por_nome(n, refs, dia, escolher), None
+
+
+def _codigo_no_meio(
+    n: NegocioBovespa, tokens: list[str], refs: Referencias, dia: date
+) -> tuple[str, str] | None:
+    """Código impresso no meio da especificação (Clear 2020: "FII BCFFII BCFF11 CI ER") -> (nome
+    sem ele, código). Só quando a especificação inteira não é um nome de pregão conhecido na data:
+    há nomes com pedaço em forma de código ("ISHARE SP500 CI", "BB FIXA11 CI"). Com mais de um
+    pedaço desses, vale o único que está nas tabelas; senão a nota é recusada."""
+    posicoes = [i for i, t in enumerate(tokens) if i > 0 and RE_TICKER.match(t)]
+    if not posicoes or _candidatos_do_nome(n.especificacao, n.observacao, refs, dia):
+        return None
+    if len(posicoes) > 1:
+        conhecidos = _tickers_conhecidos(refs)
+        posicoes = [i for i in posicoes if _sem_fracionario(tokens[i]) in conhecidos]
+        if len(posicoes) != 1:
+            raise ReferenciaError(
+                f"ativo {n.especificacao!r}: mais de um pedaço com forma de código de negociação, "
+                "e o COIR não escolhe entre eles. Atualize as tabelas em Configurações e importe "
+                "de novo; se continuar, mande a nota pela tela Suporte."
+            )
+    i = posicoes[0]
+    suspeita = next((t for t in tokens[i + 1 :] if marca_suspeita(t)), None)
+    if suspeita is not None:
+        raise ReferenciaError(_marca_de_day_trade(n.especificacao, suspeita))
+    return " ".join(tokens[:i] + tokens[i + 1 :]), tokens[i]
 
 
 def codigo_impresso(especificacao: str) -> tuple[str, str | None]:
@@ -196,10 +228,12 @@ def _tickers_conhecidos(refs: Referencias) -> frozenset[str]:
     return conhecidos
 
 
-def _pelo_codigo(especificacao: str, nome: str, codigo: str, refs: Referencias, dia: date) -> str:
-    """O código impresso, conferido: tem de estar nas tabelas e, quando o nome antes do " - " é
-    conhecido na data (ou o primeiro token já é um código), ser o mesmo ativo. Fracionário (final
-    F) é o mesmo ativo do lote padrão."""
+def _pelo_codigo(n: NegocioBovespa, nome: str, codigo: str, refs: Referencias, dia: date) -> str:
+    """O código impresso, conferido: tem de estar nas tabelas e, quando o nome (o que sobra sem o
+    código) é conhecido na data (ou o primeiro token já é um código), ser o mesmo ativo.
+    Fracionário (final F) é o mesmo ativo do lote padrão. O nome é procurado com as mesmas
+    tentativas da leitura pelo nome (``_candidatos_do_nome``)."""
+    especificacao = n.especificacao
     ticker = _sem_fracionario(codigo)
     if ticker not in _tickers_conhecidos(refs):
         raise ReferenciaError(
@@ -210,11 +244,8 @@ def _pelo_codigo(especificacao: str, nome: str, codigo: str, refs: Referencias, 
     tokens = nome.split()
     if tokens and RE_TICKER.match(tokens[0]):
         candidatos: tuple[str, ...] = (_sem_fracionario(tokens[0]),)
-    elif (pelo_nome := _procurar(nome, refs, dia)) is not None:
-        candidatos = (pelo_nome,)
-    else:
-        ambiguo = _dois_codigos(nome, refs, dia)
-        candidatos = ambiguo[1] if ambiguo else ()  # nome desconhecido: vale o código
+    else:  # nome desconhecido: vale o código
+        candidatos = _candidatos_do_nome(nome, n.observacao, refs, dia)
     atual = refs.ticker_na_data(ticker, dia)
     if candidatos and atual not in {refs.ticker_na_data(c, dia) for c in candidatos}:
         raise ReferenciaError(
@@ -279,35 +310,52 @@ def _marca_de_day_trade(especificacao: str, marca: str) -> str:
 def _ticker_por_nome(
     n: NegocioBovespa, refs: Referencias, dia: date, escolher: _Escolher | None
 ) -> str:
-    achado = _procurar(n.especificacao, refs, dia)
-    # o começo das marcas pode ser o fim do nome: "RAIZEN PNA P", "GOOGLE DRN A" + D
-    for k in range(len(n.observacao), 0, -1):
-        if achado is None and n.observacao[:k].isalnum():
-            achado = _procurar(f"{n.especificacao} {n.observacao[:k]}", refs, dia)
+    candidatos = _candidatos_do_nome(n.especificacao, n.observacao, refs, dia)
+    if len(candidatos) == 1:
+        return candidatos[0]
     tokens = n.especificacao.split()
+    if not candidatos and len(tokens) > 1 and marca_suspeita(tokens[-1]):
+        raise ReferenciaError(_marca_de_day_trade(n.especificacao, tokens[-1]))
+    ambiguo = _dois_codigos(n.especificacao, refs, dia) if candidatos else None
+    if ambiguo is None:
+        raise ReferenciaError(_sem_cadastro(n.especificacao, refs))
+    nome, codigos = ambiguo
+    achado = escolher(nome, codigos) if escolher else None
+    if achado not in codigos:
+        raise NomeAmbiguoError(
+            f"ativo {n.especificacao!r}: em {dia:%d/%m/%Y} este nome de pregão valia para "
+            f"mais de um código ({', '.join(codigos)}), e a nota não diz qual. O COIR não "
+            "escolhe no palpite: importe a planilha de negociação da B3 desse período (o "
+            "código sai do negócio) ou escolha o código na tela Importar, e importe a nota "
+            "de novo",
+            n.especificacao, nome, codigos,
+        )  # fmt: skip
+    return achado
+
+
+def _candidatos_do_nome(
+    especificacao: str, observacao: str, refs: Referencias, dia: date
+) -> tuple[str, ...]:
+    """Nome de pregão -> (ticker,), os códigos de um nome que valia para mais de um na data, ou ()
+    se nenhuma tabela o conhece. Tenta o nome, o nome com o começo das marcas (que pode ser o fim
+    do nome: "RAIZEN PNA P", "GOOGLE DRN A" + D), o nome sem um último pedaço curto que não pareça
+    marca de day trade (marca nova, fora da legenda) e o direito de subscrição com o preço."""
+    achado = _procurar(especificacao, refs, dia)
+    for k in range(len(observacao), 0, -1):
+        if achado is None and observacao[:k].isalnum():
+            achado = _procurar(f"{especificacao} {observacao[:k]}", refs, dia)
+    tokens = especificacao.split()
     if achado is None and len(tokens) > 1 and len(tokens[-1]) <= 3:
         if marca_suspeita(tokens[-1]):
-            raise ReferenciaError(_marca_de_day_trade(n.especificacao, tokens[-1]))
-        achado = _procurar(" ".join(tokens[:-1]), refs, dia)  # marca nova, fora da legenda
-    direito = RE_DIREITO.match(n.especificacao.strip()) if achado is None else None
+            return ()
+        achado = _procurar(" ".join(tokens[:-1]), refs, dia)
+    direito = RE_DIREITO.match(especificacao.strip()) if achado is None else None
     if direito is not None:
         achado = refs.direito_na_data(compactar(direito["base"]), direito["letra"], dia)
-    if achado is None:
-        ambiguo = _dois_codigos(n.especificacao, refs, dia)
-        if ambiguo is None:
-            raise ReferenciaError(_sem_cadastro(n.especificacao, refs))
-        nome, codigos = ambiguo
-        achado = escolher(nome, codigos) if escolher else None
-        if achado not in codigos:
-            raise NomeAmbiguoError(
-                f"ativo {n.especificacao!r}: em {dia:%d/%m/%Y} este nome de pregão valia para "
-                f"mais de um código ({', '.join(codigos)}), e a nota não diz qual. O COIR não "
-                "escolhe no palpite: importe a planilha de negociação da B3 desse período (o "
-                "código sai do negócio) ou escolha o código na tela Importar, e importe a nota "
-                "de novo",
-                n.especificacao, nome, codigos,
-            )  # fmt: skip
-    return achado
+    if achado is not None:
+        return (achado,)
+    ambiguo = _dois_codigos(especificacao, refs, dia)
+    return ambiguo[1] if ambiguo else ()
 
 
 def _dois_codigos(
