@@ -445,6 +445,61 @@ def test_codigo_impresso_desconhecido_ou_divergente_falha_alto(
         operacoes(_com_especificacao(especificacao, mercado), REFS, {})
 
 
+def test_clear_2020_codigo_do_fii_no_meio_da_especificacao() -> None:
+    """Clear 2020 (layout b3rv): "FII BCFFII BCFF11 CI [ER]". O código vale, conferido pelo nome
+    sem ele ("FII BC FFII CI" no histórico da B3); "ER" (ex-rendimento) fica na especificação."""
+    nota = _nota("clear_2020_01_bovespa_fii_codigo")
+    assert [n.especificacao for n in nota.negocios_bovespa][1] == "FII HEDGEBS HGBS11 CI ER"
+    ops = operacoes(nota, REFS, {})
+    assert [o.papel for o in ops] == ["BCFF11", "HGBS11", "BRCR11"]
+
+
+@pytest.mark.parametrize(
+    ("especificacao", "dia", "ticker"),
+    [  # as 8 linhas que o testador mandou da 3.1.9 (notas da Clear de 2020)
+        ("FII BCFFII BCFF11 CI", date(2020, 1, 24), "BCFF11"),
+        ("FII KINEA KNRI11 CI ER", date(2020, 2, 5), "KNRI11"),
+        ("FII HEDGEBS HGBS11 CI ER", date(2020, 3, 4), "HGBS11"),
+        ("FII BCFUND BRCR11 CI", date(2020, 4, 1), "BRCR11"),
+        ("FII BCFUND BRCR11 CI ER", date(2020, 4, 9), "BRCR11"),
+        ("FII BCFFII BCFF11 CI", date(2020, 5, 5), "BCFF11"),
+        ("FII BCFFII BCFF11 CI", date(2020, 6, 3), "BCFF11"),
+        ("FII BCFFII BCFF11 CI ER", date(2020, 7, 15), "BCFF11"),
+        ("FII NOME FORA DAS TABELAS KNRI11 CI", date(2020, 2, 5), "KNRI11"),  # nome novo: o código
+        ("LOJAS RENNER LREN3F ON NM", date(2020, 2, 5), "LREN3"),  # fracionário: o mesmo ativo
+        # nomes de pregão com pedaço em forma de código: valem pelo nome, como antes
+        ("ISHARE SP500 CI", date(2020, 7, 15), "IVVB11"),
+        ("BB FIXA11 CI", date(2021, 7, 15), "FIXA11"),
+        ("ISHARE SP500 CI XY", date(2020, 2, 5), "IVVB11"),  # e marca nova no fim
+        # dois pedaços com forma de código: vale o único que está nas tabelas
+        ("FII KINEA KNRI11 ZZZZ11 CI", date(2020, 2, 5), "KNRI11"),
+    ],
+)
+def test_codigo_impresso_no_meio_da_especificacao(
+    especificacao: str, dia: date, ticker: str
+) -> None:
+    """Regra geral, para qualquer corretora: pedaço com forma de código entre o nome e a classe."""
+    assert operacoes(_com_especificacao(especificacao, dia=dia), REFS, {})[0].papel == ticker
+
+
+@pytest.mark.parametrize(
+    ("especificacao", "motivo"),
+    [
+        ("FII KINEA ZZZZ11 CI", "ZZZZ11 não está nas tabelas"),
+        ("FII KINEA BCFF11 CI", r"BCFF11 não é o do nome 'FII KINEA CI'.*\(KNRI11\)"),
+        ("FII KINEA BCFF11 CI XY", r"BCFF11 não é o do nome 'FII KINEA CI XY'.*\(KNRI11\)"),
+        ("FII KINEA KNRI11 BCFF11 CI", "mais de um pedaço com forma de código"),
+        ("FII KINEA ZZZZ11 YYYY11 CI", "mais de um pedaço com forma de código"),
+        ("FII KINEA KNRI11 CI DX", "'DX' parece marca de day trade"),
+    ],
+)
+def test_codigo_no_meio_desconhecido_ou_divergente_falha_alto(
+    especificacao: str, motivo: str
+) -> None:
+    with pytest.raises(ReferenciaError, match=motivo):
+        operacoes(_com_especificacao(especificacao, dia=date(2020, 2, 5)), REFS, {})
+
+
 def test_codigo_impresso_desfaz_nome_de_dois_codigos() -> None:
     """Nome de pregão que valia para dois códigos na data: o código impresso decide, se for um
     deles; se não for, a nota é recusada."""

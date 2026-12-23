@@ -47,7 +47,8 @@ def test_servico_compara_cenarios_sem_gravar(demo: Path) -> None:
     novembro (B). O banco não muda; os dois cenários vão até novembro."""
     estado = _estado(demo)
     antes = demo.read_bytes()
-    pm = next(p.pm for p in simulacao.contexto(demo, estado.refs, estado.fiscais, 1, DIA).posicoes)
+    posicoes = simulacao.contexto(demo, estado.refs, estado.fiscais, 1, DIA).posicoes
+    pm = next(p.pm for p in posicoes if p.ticker == "GGBR4")
 
     def ordem(numero: int, quantidade: int, dia: date) -> OrdemDigitada:
         return OrdemDigitada(numero=numero, ticker="GGBR4", conta=1, cv="V",
@@ -82,8 +83,7 @@ async def test_clique_na_posicao_cria_a_venda_e_simular_mostra_o_quadro(demo: Pa
         await user.should_see("Simulação informativa", retries=ESPERA)
         await user.should_see("Notas importadas até 14/08/2026", retries=ESPERA)
         posicoes = _grade(user, "sim-posicoes")
-        linha = posicoes.options["rowData"][0]
-        assert linha["c0"] == "GGBR4"
+        linha = next(x for x in posicoes.options["rowData"] if x["c0"] == "GGBR4")
         user.find(marker="sim-posicoes").trigger("rowClicked", {"data": linha})
         await user.should_see(marker="sim-preco-1")
         user.find(marker="sim-preco-1").type("70")

@@ -1,0 +1,128 @@
+1000014
+Nr. Nota Data pregão
+24/01/2020
+Folha
+CLEAR CORRETORA - GRUPO XP
+Av. Fictícia, 100 - 2º ANDAR - VILA FALSA - SAO PAULO - SP
+Tel. (11) 4000-0000
+04500-000 SAO PAULO - SP
+Internet: www.clear.com.br SAC: 0800.000.0000
+C.N.P.J.: 02.332.886/0011-78
+Ouvidoria: Tel. 0800-000--0000
+e-mail: www.clear.com.br/site/faq/clear-atendimento
+Carta Patente:
+e-mail ouvidoria: www.clear.com.br/site/ouvidoria
+1
+ NOTA DE CORRETAGEM
+Cliente
+000000 - 0 FULANO DE TAL
+C.P.F./C.N.P.J./C.V.M./C.O.B.
+000.000.000-00
+Rua Exemplo, 0 - BAIRRO
+00000-000 CIDADE - UF
+Código cliente Assessor
+308 - 9 000000 - 0 0000
+Participante destino do repasse Cliente Valor Custodiante C.I.
+0,00 C N
+000
+Banco Agência
+00000
+Conta corrente
+0000000
+Acionista Administrador Qualificado Inv. Qual.
+S
+Negócios realizados
+Q Negociação C/V Tipo mercado Prazo Especificação do título Obs. (*) Quantidade Preço / Ajuste Valor Operação / Ajuste D/C
+(00) 00000-0000
+B3 RV LISTADOC VISTA FII BCFFII BCFF11 CI 10 90,000000 900,00 D
+B3 RV LISTADOC VISTA FII HEDGEBS HGBS11 CI ER 4 250,000000 1.000,00 D
+B3 RV LISTADOC VISTA FII BCFUND BRCR11 CI ER 3 100,000000 300,00 D
+Resumo Financeiro D/C
+Clearing
+Valor líquido das operações 2.200,00
+Taxa de liquidação/CCP
+Taxa de Registro
+Total
+0,61
+0,00
+2.200,61
+D
+D
+D
+D
+Bolsa
+Taxa de termo/opções
+Taxa A.N.A.
+Emolumentos
+Total
+0,00
+0,00
+0,11
+0,11
+D
+D
+D
+D
+Corretagem / Despesas
+Clearing
+Execução
+Execução casa
+ISS ( SÃO PAULO )
+I.R.R.F. s/ operações, base 0,00 0,00
+Outros
+Total
+0,00
+0,00
+0,00
+0,00
+0,00
+0,00
+D
+D
+D
+D
+D
+D
+Resumo dos Negócios
+Especificações diversas
+Vendas à vista
+Compras à vista
+Opções - vendas
+Operações à termo
+Valor das oper. c/ títulos públ. (v. nom.)
+Valor das operações
+0,00
+0,00
+2.200,00
+0,00
+0,00
+0,00
+0,00
+2.200,00
+A coluna Q indica liquidação no Agente do Qualificado.
+(*) - Observações:
+ 2 - Corretora ou pessoa vinculada atuou na contraparte.
+ # - Negócio direto
+ 8 - Liquidação Institucional.
+ D - Day-Trade
+ F - Cobertura
+ B - Debêntures
+A - Posição futuro T - Liquidação pelo Bruto
+C - Clubes e fundos de Ações
+P - Carteira Própria
+H - Home Broker
+X - Box
+Y - Desmanche de Box
+L - Precatório
+I - POP
+* O valor dos impostos pode variar conforme o município
+Líquido para 2.200,72 D
+Observação: (1) As operações a termo não são computadas no líquido da fatura
+CLEAR CORRETORA - GRUPO XP
+Debêntures
+Opções - compras
+ 28/01/2020
+Depositária
+Taxa de Transferência de Ativos 0,00 D
+@ - Taxa de Transferência de Ativo
+Emitido eletronicamente: 10/05/2021 10:11:12
