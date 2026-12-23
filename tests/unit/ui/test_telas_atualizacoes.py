@@ -9,6 +9,7 @@ import pytest
 from nicegui import ui
 from nicegui.element import Element
 from nicegui.testing import User
+from nicegui.testing.user_interaction import UserInteraction
 from nicegui.testing.user_simulation import user_simulation
 
 from coir.servicos import coleta_b3
@@ -125,23 +126,30 @@ async def test_quem_nao_tem_versao_anterior_dispensa_o_aviso(tmp_path: Path) -> 
 
 
 @pytest.mark.asyncio
-async def test_os_avisos_vao_ao_sino_e_ao_painel_e_levam_a_tela(tmp_path: Path) -> None:
+@pytest.mark.parametrize("lugar", ["painel", "sino"])
+async def test_os_avisos_vao_ao_sino_e_ao_painel_e_levam_a_tela(tmp_path: Path, lugar: str) -> None:
     estado = _pronto(tmp_path)
     async with user_simulation(lambda: montar(estado)) as user:
         await user.open("/")
         await user.should_see("Pendências", retries=ESPERA)
         achados: set[Element] = set()
-        no_painel: list[ui.label] = []
-        for _ in range(ESPERA):  # o sino e o Painel contam cada um na sua vez
+        no_painel: list[Element] = []
+        for _ in range(ESPERA):  # o sino e o Painel contam cada um na sua vez, em qualquer ordem
             achados = user.find(FALTA).elements if await _ve(user, FALTA) else set()
             no_painel = [e for e in achados if isinstance(e, ui.label)]
             if no_painel and len(achados) > len(no_painel):
                 break
             await asyncio.sleep(0.1)
         assert no_painel and len(achados) > len(no_painel)
-        assert all(e.text == FALTA for e in no_painel)  # sem o "1" na frente
+        assert all(e.text == FALTA for e in no_painel if isinstance(e, ui.label))  # sem o "1"
         await user.should_see("Tabelas da B3 ainda não coletadas neste computador")
-        user.find(FALTA).click()
+        alvo = no_painel[0]
+        if lugar == "sino":  # o texto fica dentro do item, e a simulação não sobe o clique até ele
+            [texto] = achados - set(no_painel)
+            assert texto.parent_slot is not None
+            alvo = texto.parent_slot.parent
+            assert isinstance(alvo, ui.item)
+        UserInteraction(user, {alvo}, None).click()
         await user.should_see("Histórico antigo da B3", retries=ESPERA)
 
 

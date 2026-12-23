@@ -1,0 +1,103 @@
+{
+  "id": "clear_2020_01_bovespa_fii_codigo",
+  "corretora": "CLEAR",
+  "segmento": "bovespa",
+  "layout": "Clear (2020), layout b3rv ('B3 RV LISTADO'), Bovespa: o código de negociação do FII no meio da especificação, entre o nome e a classe ('FII BCFFII BCFF11 CI ER'); nota inteiramente fictícia",
+  "data_pregao": "2020-01-24",
+  "numero_nota": "1000014",
+  "folha": "1",
+  "conta": "000000 - 0",
+  "operacoes": [
+    {
+      "negociacao": "B3 RV LISTADO",
+      "cv": "C",
+      "mercado": "VISTA",
+      "prazo": "",
+      "papel": "FII BCFFII BCFF11 CI",
+      "observacao": "",
+      "quantidade": "10",
+      "preco": "90.00",
+      "valor": "900.00",
+      "dc": "D"
+    },
+    {
+      "negociacao": "B3 RV LISTADO",
+      "cv": "C",
+      "mercado": "VISTA",
+      "prazo": "",
+      "papel": "FII HEDGEBS HGBS11 CI ER",
+      "observacao": "",
+      "quantidade": "4",
+      "preco": "250.00",
+      "valor": "1000.00",
+      "dc": "D"
+    },
+    {
+      "negociacao": "B3 RV LISTADO",
+      "cv": "C",
+      "mercado": "VISTA",
+      "prazo": "",
+      "papel": "FII BCFUND BRCR11 CI ER",
+      "observacao": "",
+      "quantidade": "3",
+      "preco": "100.00",
+      "valor": "300.00",
+      "dc": "D"
+    }
+  ],
+  "tickers": [
+    "BCFF11",
+    "HGBS11",
+    "BRCR11"
+  ],
+  "resumo_financeiro": {
+    "valor_das_operacoes": "2200.00",
+    "resumo_dos_negocios": {
+      "Especificações diversas": "0.00",
+      "Vendas à vista": "0.00",
+      "Compras à vista": "2200.00",
+      "Opções - compras": "0.00",
+      "Opções - vendas": "0.00",
+      "Operações à termo": "0.00",
+      "Valor das oper. c/ títulos públ. (v. nom.)": "0.00"
+    },
+    "valor_liquido_das_operacoes": {
+      "valor": "2200.00",
+      "dc": "D"
+    },
+    "custos": {
+      "Taxa de liquidação/CCP": {
+        "valor": "0.61",
+        "dc": "D"
+      },
+      "Taxa de Registro": {
+        "valor": "0.00",
+        "dc": "D"
+      },
+      "Emolumentos": {
+        "valor": "0.11",
+        "dc": "D"
+      }
+    },
+    "subtotais": {
+      "Total Clearing": {
+        "valor": "2200.61",
+        "dc": "D"
+      },
+      "Total Bolsa": {
+        "valor": "0.11",
+        "dc": "D"
+      },
+      "Total Corretagem / Despesas": {
+        "valor": "0.00",
+        "dc": "D"
+      }
+    },
+    "irrf": null,
+    "liquido": {
+      "data": "2020-01-28",
+      "valor": "2200.72",
+      "dc": "D"
+    }
+  }
+}

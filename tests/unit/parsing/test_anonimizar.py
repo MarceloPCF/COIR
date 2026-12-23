@@ -95,6 +95,9 @@ def _pessoal(texto: str) -> str:
         (r"(?m)^(\s*\d{1,4}-\d) 0+(\s*)$", rf"\g<1> 0{CONTA}\g<2>"),
         (r"(?m)^0000000-0 ", f"0{CONTA}-4 "),
         (r"(?m)^000000 (?=" + NOME + ")", f"{CONTA} "),
+        # b3rv (Clear): código do cliente com dígito, na linha do nome e na do assessor
+        (r"(?m)^000000 - 0 (?=" + NOME + ")", f"{CONTA} - 4 "),
+        (r"(?m)^(308 - 9) 000000 - 0 0000$", rf"\g<1> {CONTA} - 4 {ASSESSOR}"),
         (r"(?m)^000000$", CONTA),  # sob "Codigo do Cliente" ou na última linha (XP BM&F)
         (r"(?m)^(CIDADE - UF|GOIANIA - GO) 000000$", rf"\g<1> {CONTA}"),
         (r"(?m)(Assessor\r?\n)0000$", rf"\g<1>{ASSESSOR}"),

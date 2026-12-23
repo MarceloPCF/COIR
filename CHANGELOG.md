@@ -21,6 +21,9 @@ O formato deste arquivo segue o [Keep a Changelog](https://keepachangelog.com/pt
 - **Cadastro de ativos da B3 por arquivo**: a B3 recusa o pedido automático do Cadastro de Instrumentos, então você o baixa pelo navegador e importa na tela Atualizações (ou com `coir tabelas-b3 importar-cadastro`). Só é preciso quando o COIR avisar, em DARF e Declaração anual, que há ativos das suas notas fora do cadastro: sem ele, um desdobramento ou grupamento desses ativos pode não aparecer. Arquivo cortado, mais antigo que o em uso ou salvo de novo por outro programa é recusado, e o cadastro anterior continua valendo.
 - **Pacote público**: agora só traz os eventos dos documentos da CVM, os cadastros da CVM, a Selic e o dólar do Banco Central e a curadoria do COIR. As tabelas da B3 de um pacote baixado antes são ignoradas.
 
+### Corrigido
+- **Notas da Clear de 2020 com FII recusadas com "ativo não encontrado"**: nessas notas o código do fundo vem no meio da especificação, entre o nome e a classe ("FII BCFFII BCFF11 CI", "FII KINEA KNRI11 CI ER"), e o COIR procurava o nome com o código junto. Agora, em qualquer corretora, um código no meio da especificação é usado e conferido como o código impresso depois de " - ": ele tem de estar nas tabelas e, se o nome sem ele também estiver, ser o do mesmo ativo na data. Se não estiver nas tabelas, se nome e código forem de ativos diferentes ou se houver mais de um pedaço com forma de código sem que exatamente um deles esteja nas tabelas, a nota é recusada com o motivo. Nomes de pregão que já trazem um pedaço parecido com código ("ISHARE SP500 CI", "BB FIXA11 CI") continuam lidos pelo nome.
+
 ## [3.1.9] - 2026-12-23
 
 ### Adicionado
