@@ -14,6 +14,14 @@ from coir.ui.telas.eventos.painel import _Painel
 from coir.ui.telas.eventos.textos import COLUNAS_PROPOSTAS, COLUNAS_SEGURAS, TIPOS
 
 
+def _situacao(p: Proposta) -> str:
+    if p.situacao == "pendente" and p.anunciada:
+        return "anunciado"
+    if p.situacao == "pendente" and p.depois_da_ultima_nota:
+        return "depois da última nota"
+    return p.situacao
+
+
 class _Conferir:
     """Aba "A conferir": os avisos de ativos que saíram da bolsa, as propostas da B3, o botão das
     seguras e o desfazer do último lote."""
@@ -47,8 +55,7 @@ class _Conferir:
 
     @property
     def pendentes(self) -> list[Proposta]:
-        return [p for p in self.propostas
-                if p.situacao == "pendente" and not p.depois_da_ultima_nota]  # fmt: skip
+        return [p for p in self.propostas if p.a_conferir]
 
     def mostrar(self, propostas: list[Proposta], lacuna: str | None = None) -> None:
         self.lacuna.set_text(lacuna or "")
@@ -113,8 +120,9 @@ class _Conferir:
         propostas, pendentes = self.propostas, self.pendentes
         mostradas = propostas if self.ver_todas else pendentes
         seguras = [p for p in pendentes if p.segura]
-        posteriores = [p for p in propostas
-                       if p.situacao == "pendente" and p.depois_da_ultima_nota]  # fmt: skip
+        anunciadas = [p for p in propostas if p.situacao == "pendente" and p.anunciada]
+        posteriores = [p for p in propostas if p.situacao == "pendente"
+                       and p.depois_da_ultima_nota and not p.anunciada]  # fmt: skip
         self.lista.clear()
         with self.lista:
             with ui.row().classes("w-full items-center gap-3"):
@@ -128,6 +136,13 @@ class _Conferir:
                 ui.checkbox("mostrar lançadas, ignoradas e posteriores", value=self.ver_todas,
                             on_change=lambda e: self._ver_todas(bool(e.value))
                             ).mark("ver-propostas")  # fmt: skip
+            # a mesma ação em várias contas é um anúncio só
+            for dia, tipo, codigo in sorted({(p.data, TIPOS[p.dados.tipo], p.codigo)
+                                             for p in anunciadas}):  # fmt: skip
+                ui.label(f"Anunciado para {dia:%d/%m/%Y}: {tipo} de {codigo}. Nada a fazer agora: "
+                         "o COIR só aceita o evento a partir dessa data, com a quantidade que "
+                         "você tiver até lá.").classes(
+                    "coir-subtitulo text-sm w-full").mark("evento-anunciado")  # fmt: skip
             if posteriores and not self.ver_todas:
                 ui.label(f"{len(posteriores)} evento(s) depois da sua última nota ficaram de fora: "
                          "o COIR não sabe se você ainda tinha o ativo. Importe as notas seguintes, "
@@ -138,6 +153,8 @@ class _Conferir:
                          "movimentação da B3 (Importar > Planilhas da B3) pode trazer mais "
                          "sugestões.").classes(
                     "coir-vazio w-full")  # fmt: skip
+            elif not mostradas and anunciadas:
+                ui.label("Nada a conferir agora.").classes("coir-vazio w-full")
             elif not mostradas:
                 ui.label("Tudo conferido: os eventos sugeridos já estão lançados ou "
                          "ignorados.").classes("coir-vazio w-full")  # fmt: skip
@@ -145,8 +162,7 @@ class _Conferir:
                 tabela.grade(
                     COLUNAS_PROPOSTAS,
                     [(p.data, TIPOS[p.dados.tipo], p.codigo, p.corretora or "", p.quantidade,
-                      p.valor, "depois da última nota" if p.situacao == "pendente"
-                      and p.depois_da_ultima_nota else p.situacao) for p in mostradas],
+                      p.valor, _situacao(p)) for p in mostradas],
                     chaves=list(range(len(mostradas))), altura="h-[420px]",
                     ao_clicar=lambda i: self.painel.abrir_proposta(mostradas[int(str(i))]),
                 ).mark("grade-propostas")  # fmt: skip
@@ -192,7 +208,7 @@ class _Conferir:
             with ocupado.processando("Lançando os eventos"):
                 resultado = await run.io_bound(
                     eventos.lancar_seguras, estado.banco, t.titular, [p.chave for p in seguras],
-                    estado.refs, estado.fiscais, estado.pasta_refs,
+                    estado.refs, estado.fiscais, estado.pasta_refs, estado.agora().date(),
                 )  # fmt: skip
         except CoirError as erro:
             ui.notify(str(erro), type="negative", multi_line=True, timeout=12000)

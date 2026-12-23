@@ -2,7 +2,7 @@
 de cada tela. Sem navegador e sem dados reais."""
 
 import asyncio
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
@@ -123,6 +123,47 @@ async def test_evento_seguro_entra_sozinho_e_da_para_desfazer(demo: Path, tmp_pa
     assert eventos.listar(demo, 1) == []
     assert estado.lancar_eventos_automaticos().ids == ()
     assert eventos.listar(demo, 1) == []
+
+
+@pytest.mark.asyncio
+async def test_evento_anunciado_aparece_sem_dar_para_gravar(demo: Path, tmp_path: Path) -> None:
+    """Na véspera, a linha acima da lista diz a data e o painel não tem campos nem Gravar; no dia,
+    a tela aberta de novo recalcula (o cache das propostas vira com o dia) e mostra os campos."""
+    estado = _estado(demo)
+    estado.titular, estado.ano = 1, 2026
+    estado.agora = lambda: datetime(2027, 1, 11, 12)
+    estado.pasta_refs = _pacote_eventos(tmp_path, [
+        "GGBR,BRGGBRTESTE1,GRUPAMENTO,0.1,2027-01-11,2026-12-01,BRGGBRTESTE1,,,"])  # fmt: skip
+    async with user_simulation(lambda: montar(estado)) as user:
+        await user.open("/eventos")
+        await user.should_see("Anunciado para 12/01/2027: Grupamento de GGBR4", retries=ESPERA)
+        await user.should_see("A conferir (0)")
+        await user.should_see("Nada a conferir agora.")
+        await user.should_not_see(marker="eventos-posteriores")
+        assert not [p for p in estado.pendencias() if "proposta" in p.texto]
+        user.find(marker="ver-propostas").click()
+        await user.should_see(marker="grade-propostas")
+        linha = _linha(user, "grade-propostas")
+        assert "anunciado" in linha.values()
+        user.find(marker="grade-propostas").trigger("rowClicked", {"data": linha})
+        await user.should_see(marker="conferir-proposta-anunciada")
+        await user.should_see(marker="conferir-ignorar-proposta")
+        await user.should_not_see(marker="conferir-gravar-evento")
+        await user.should_not_see(marker="conferir-quantidade-evento")
+
+        estado.agora = lambda: datetime(2027, 1, 12, 9)
+        await user.open("/eventos")
+        await user.should_see(marker="eventos-posteriores", retries=ESPERA)
+        await user.should_not_see(marker="evento-anunciado")
+        user.find(marker="ver-propostas").click()
+        await user.should_see(marker="grade-propostas")
+        linha = _linha(user, "grade-propostas")
+        user.find(marker="grade-propostas").trigger("rowClicked", {"data": linha})
+        await user.should_see(marker="conferir-gravar-evento")
+        user.find(marker="conferir-gravar-evento").click()
+        await user.should_see("Eventos lançados (1)", retries=ESPERA)
+    [evento] = eventos.listar(demo, 1)
+    assert (evento.dados.data, evento.dados.quantidade) == (date(2027, 1, 12), D(270))
 
 
 @pytest.mark.asyncio

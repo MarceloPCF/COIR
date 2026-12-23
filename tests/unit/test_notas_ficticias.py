@@ -107,7 +107,7 @@ def test_pendencias_do_painel_e_do_sino(estado: Estado, monkeypatch: pytest.Monk
     assert estado.pendencias()[0] == darf
     assert not [p for p in estado.pendencias() if "proposta" in p.texto]
     propostas = [
-        SimpleNamespace(situacao=s, depois_da_ultima_nota=False)
+        SimpleNamespace(situacao=s, a_conferir=s == "pendente")
         for s in ("pendente", "ignorada", "pendente")
     ]
     monkeypatch.setattr(estado, "propostas", lambda: propostas)

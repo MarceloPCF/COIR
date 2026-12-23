@@ -148,8 +148,21 @@ class Proposta:
     segura: bool = False  # lançada sozinha, sem pedir nada ao usuário (ver _segura)
     # depois da última nota: sem saber se o titular ainda tinha o ativo, fica fora da conferência
     depois_da_ultima_nota: bool = False
+    # a data ex ainda não chegou: a quantidade pode mudar até lá, e a proposta não é lançada (nem à
+    # mão). Na subscrição, ``data`` é a do fim do prazo, e a data ex, que fixa o direito, vem antes
+    anunciada: bool = False
+    data_ex: date | None = None  # do evento do pacote (None: a própria ``data``)
     custo_por_acao: Decimal | None = None  # bonificação: como veio do aviso aos acionistas
     referencia: str = ""  # de onde veio o custo (documento na CVM)
+
+    def antes_da_data_ex(self, hoje: date) -> bool:
+        return (self.data_ex or self.data) > hoje
+
+    @property
+    def a_conferir(self) -> bool:
+        """Espera uma decisão do usuário agora (contagem da aba A conferir e do sino)."""
+        return (self.situacao == "pendente" and not self.depois_da_ultima_nota
+                and not self.anunciada)  # fmt: skip
 
 
 def _nome_conta(conta: Conta) -> str:

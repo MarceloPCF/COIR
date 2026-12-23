@@ -155,11 +155,16 @@ class _Painel:
         pedidos = None if d is None else self._lote(d)
         if pedidos is None:
             return
-        t = self.tela
+        t, proposta = self.tela, self.form.proposta
         try:
             with ocupado.processando("Gravando o evento"):
-                await run.io_bound(eventos.salvar_lote, t.estado.banco, t.titular, pedidos,
-                                   t.estado.refs, t.estado.fiscais)  # fmt: skip
+                if proposta is None:
+                    await run.io_bound(eventos.salvar_lote, t.estado.banco, t.titular, pedidos,
+                                       t.estado.refs, t.estado.fiscais)  # fmt: skip
+                else:
+                    await run.io_bound(eventos.salvar_proposta, t.estado.banco, t.titular,
+                                       proposta, pedidos, t.estado.refs, t.estado.fiscais,
+                                       t.estado.agora().date())  # fmt: skip
         except eventos.EventoJaGravado:
             pass  # outra gravação do mesmo evento terminou antes: ele está no banco
         except CoirError as erro:
@@ -235,6 +240,14 @@ class _Painel:
                     "coir-subtitulo").mark(m("sem-proposta"))  # fmt: skip
                 return
             ui.label(self._titulo(d)).classes("coir-titulo text-lg").mark(m("titulo-painel"))
+            if form.proposta is not None and form.proposta.anunciada:
+                # sem os campos: a quantidade calculada hoje ainda pode mudar
+                ui.label(f"Anunciado para {form.proposta.data:%d/%m/%Y}. Ainda não dá para lançar: "
+                         "a quantidade depende da posição que você tiver até lá. A partir dessa "
+                         "data, volte aqui para conferir.").classes("coir-carimbo text-sm").mark(
+                    m("proposta-anunciada"))  # fmt: skip
+                self._botao_ignorar(form.proposta)
+                return
             if form.proposta is not None:
                 ui.label(form.proposta.nota).classes("coir-carimbo text-sm")
             opcoes = self._opcoes_de_tipo(d)
@@ -355,14 +368,17 @@ class _Painel:
                         "flat color=negative"
                     ).mark(m("excluir-evento"))
                 if form.proposta is not None:
-                    ignorada = form.proposta.situacao == "ignorada"
-                    ui.button("Voltar a propor" if ignorada else "Ignorar proposta",
-                              icon="undo" if ignorada else "block",
-                              on_click=lambda: self._ignorar(not ignorada)).props("flat").mark(
-                        m("ignorar-proposta"))  # fmt: skip
+                    self._botao_ignorar(form.proposta)
                 if form.evento_id is not None and self.aba is not None:
                     ui.button("Novo", icon="add", on_click=self.novo).props("flat").mark(
                         m("novo-evento"))  # fmt: skip
+
+    def _botao_ignorar(self, p: Proposta) -> None:
+        ignorada = p.situacao == "ignorada"
+        ui.button("Voltar a propor" if ignorada else "Ignorar proposta",
+                  icon="undo" if ignorada else "block",
+                  on_click=lambda: self._ignorar(not ignorada)).props("flat").mark(
+            self.m("ignorar-proposta"))  # fmt: skip
 
     def _campos_cisao(self, d: DadosEvento) -> None:
         c, m, form, contas = self.form.campos, self.m, self.form, self.tela.contas
