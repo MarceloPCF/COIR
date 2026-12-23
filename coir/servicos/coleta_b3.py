@@ -395,8 +395,15 @@ def ler_bruto(pasta: Path) -> ColetaLocal:
 def semear(dados: Path) -> str:
     """Primeira vez: as tabelas da bolsa do pacote baixado antes desta versão viram o ponto de
     partida (o histórico que a bolsa não lista mais: evento antigo, nome de pregão antigo). Sem
-    pacote baixado, começa vazio. Devolve de onde veio ("" sem semente)."""
+    pacote baixado, começa vazio. Devolve de onde veio ("" sem semente).
+
+    A versão 3.1.9 já deixa a semente pronta ao abrir. Se o programa caiu no meio da troca dela,
+    sobra só a cópia anterior, inteira, em ``semente.velha``: ela volta a valer."""
     p = Pastas(dados)
+    velha = p.base / "semente.velha"
+    if velha.is_dir() and not p.semente.exists() and not p.atual.exists():
+        velha.rename(p.semente)
+        log.info("semente das tabelas da bolsa recuperada de uma troca interrompida")
     if p.atual.is_dir() or p.semente.is_dir():
         return ""
     origem = dados / referencias.PASTA_BAIXADA

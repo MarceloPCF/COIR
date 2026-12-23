@@ -495,6 +495,29 @@ def test_semente_guarda_de_onde_veio(tmp_path: Path) -> None:
     assert coleta_b3.situacao(tmp_path).semente == "pacote de 11/11/2026"
 
 
+def test_semente_da_3_1_9_vale_e_volta_de_troca_interrompida(tmp_path: Path) -> None:
+    """A 3.1.9 grava ``semente`` ao abrir; uma queda na troca deixa só ``semente.velha``."""
+    base = tmp_path / "b3_local"
+    shutil.copytree(SINTETICA, base / "semente.velha")
+    antes = _tabelas(base / "semente.velha")
+    assert coleta_b3.semear(tmp_path) == ""
+    assert _tabelas(base / "semente") == antes
+    assert not (base / "semente.velha").exists()
+    assert coleta_b3.semear(tmp_path) == ""  # a semente pronta fica como está
+    assert _tabelas(base / "semente") == antes
+
+
+def test_sobra_da_troca_nao_substitui_a_semente_nem_a_coleta(tmp_path: Path) -> None:
+    base = tmp_path / "b3_local"
+    for pasta in ("semente.velha", "atual"):
+        shutil.copytree(SINTETICA, base / pasta)
+    coleta_b3.semear(tmp_path)
+    assert not (base / "semente").exists()
+    (base / "atual").rename(base / "semente")
+    coleta_b3.semear(tmp_path)
+    assert (base / "semente.velha").is_dir()
+
+
 # --------------------------------------------- cadastro de instrumentos importado (22/12/2026)
 HOJE = DIA.date()
 

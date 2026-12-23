@@ -108,7 +108,9 @@ imposto.
   consultados. Nem as páginas dessas fontes nem os termos de uso gerais, lidos nesse dia, proíbem a
   coleta; os termos permitem uso "exclusivamente pessoal".
 - **Primeira coleta:** parte das tabelas da bolsa do pacote que o usuário já tinha baixado
-  (`referencias/atual`), quando existe. Elas trazem o histórico que a B3 já não lista.
+  (`referencias/atual`), quando existe. Elas trazem o histórico que a B3 já não lista. A versão
+  3.1.9 já deixa essa cópia pronta em `b3_local/semente` ao abrir, a partir das tabelas em uso,
+  baixadas ou da instalação.
 - **Sem internet:** o app abre com a última coleta boa, e a falha fica no registro do programa.
   As telas de DARF e IRPF mostram de quando são os dados da B3 em uso.
 
@@ -117,7 +119,8 @@ O workflow `referencias.yml` continua desligado nas configurações do GitHub. R
 para CVM e Banco Central, depende do mantenedor.
 
 ## Consequências
-- Quem atualiza para esta versão sem ter baixado um pacote perde o histórico que só a bolsa tinha:
+- Quem atualiza para esta versão sem ter aberto a 3.1.9 nem baixado um pacote perde o histórico que
+  só a bolsa tinha:
   - eventos antigos (a B3 lista só o último evento de cada tipo por ISIN);
   - proventos de antes dos meses que a B3 ainda mostra;
   - os nomes de pregão antigos, que voltam ano a ano pelo COTAHIST, quando uma nota precisa deles.
