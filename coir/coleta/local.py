@@ -26,6 +26,7 @@ from coir.coleta.gerar import (
     COLUNAS_NOMES,
     COLUNAS_PROVENTOS,
     RESPOSTA_RUIM,
+    EventoB3,
     GeracaoError,
     Resumo,
     ativos,
@@ -46,6 +47,7 @@ from coir.coleta.gerar import (
     nomes_de_pregao,
     nomes_renda_fixa,
     opcoes_raiz,
+    sem_corrigidos,
     texto_csv,
     tipos,
 )
@@ -193,6 +195,68 @@ def _com_tipos_de_fundo(
     fundos = {r["ticker"]: r for r in anteriores if r["observacao"] == TIPO_DE_FUNDO}
     saida = [fundos.pop(r["ticker"], r) for r in novas]
     return saida + list(fundos.values())
+
+
+def juntar_tabelas(
+    atuais: Mapping[str, str], antigas: Mapping[str, str]
+) -> tuple[dict[str, str], Resumo]:
+    """As tabelas em uso com o que só as antigas têm (as de uma versão anterior do programa: evento,
+    provento e nome de pregão que a bolsa não lista mais). Nada do que está em uso sai nem muda de
+    valor; evento antigo que contradiz um em uso fica de fora (``Resumo.divergencias``). Tabela fora
+    do formato falha alto como GeracaoError."""
+    try:
+        return _juntar_tabelas(atuais, antigas)
+    except GeracaoError:
+        raise
+    except RESPOSTA_RUIM as erro:
+        raise GeracaoError(f"tabela fora do formato: {erro!r}") from erro
+
+
+def _juntar_tabelas(
+    atuais: Mapping[str, str], antigas: Mapping[str, str]
+) -> tuple[dict[str, str], Resumo]:
+    resumo = Resumo()
+
+    def ler(tabelas: Mapping[str, str], nome: str) -> list[dict[str, str]]:
+        return [dict(r) for r in linhas_de(tabelas.get(nome, ""))]
+
+    def dos_dois(nome: str, chave: Sequence[str]) -> list[dict[str, str]]:
+        """Uma linha por chave: vale a vista por último (empate: a em uso), desde a primeira vez."""
+        todas = {tuple(r[c] for c in chave): r for r in ler(atuais, nome)}
+        for r in ler(antigas, nome):
+            k = tuple(r[c] for c in chave)
+            em_uso = todas.setdefault(k, r)
+            nova = r if r["visto_ate"] > em_uso["visto_ate"] else em_uso
+            todas[k] = {**nova, "visto_desde": min(r["visto_desde"], em_uso["visto_desde"])}
+        return [todas[k] for k in sorted(todas)]
+
+    instrumentos = dos_dois(INSTRUMENTOS, ("ticker",))
+    emissores = dos_dois(EMISSORES, ("emissor", "cnpj"))
+    nomes = juntar_nomes(ler(atuais, NOMES), ler(antigas, NOMES), resumo)
+    eventos = ler(atuais, EVENTOS)
+    antigos = sem_corrigidos(eventos, ler(antigas, EVENTOS), resumo)
+    eventos = juntar_eventos(eventos, [EventoB3(**r) for r in antigos], resumo,
+                             eventos_excluidos())  # fmt: skip
+    linhas = tipos(instrumentos, nomes, emissores)
+    for tabelas in (antigas, atuais):  # o tipo que a lista oficial deu; por último o em uso
+        linhas = _com_tipos_de_fundo(linhas, ler(tabelas, TIPOS))
+    # a lista de nomes vigentes e a de raízes de opção são do cadastro mais novo dos dois
+    em_uso = data_em_uso(ler(atuais, INSTRUMENTOS))
+    vigente = atuais if em_uso and em_uso >= data_em_uso(ler(antigas, INSTRUMENTOS)) else antigas
+    textos = {
+        ATIVOS: vigente.get(ATIVOS) or _sem_tabela(COLUNAS[ATIVOS]),
+        OPCOES: vigente.get(OPCOES) or _sem_tabela(COLUNAS[OPCOES]),
+        INSTRUMENTOS: texto_csv(COLUNAS_INSTRUMENTOS, instrumentos),
+        EMISSORES: texto_csv(COLUNAS_EMISSORES, emissores),
+        NOMES: texto_csv(COLUNAS_NOMES, nomes),
+        EVENTOS: texto_csv(COLUNAS_EVENTOS, eventos),
+        PROVENTOS: texto_csv(COLUNAS_PROVENTOS, juntar_proventos(
+            ler(atuais, PROVENTOS), ler(antigas, PROVENTOS), resumo)),
+        HISTORICO: texto_csv(COLUNAS_HISTORICO, juntar_historico(
+            ler(atuais, HISTORICO), ler(antigas, HISTORICO), resumo)),
+        TIPOS: texto_csv(COLUNAS[TIPOS], linhas),
+    }  # fmt: skip
+    return textos, resumo
 
 
 def contar(texto: str) -> int:

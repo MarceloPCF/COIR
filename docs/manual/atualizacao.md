@@ -20,8 +20,8 @@ programa; os dados continuam onde estão.
 1. Feche o COIR.
 2. Baixe o `.zip` da versão nova pelo botão **Baixar para Windows** do
    [site do COIR](https://coir.com.br/). O COIR avisa quando há uma versão nova: no Painel, se a
-   opção estiver ligada em Configurações, e em **Configurações › Versão do programa**, no botão
-   **Verificar nova versão**. O aviso traz dois links: **Ver o que mudou** abre as
+   opção **Verificar ao abrir** estiver ligada, e na tela [Atualizações](telas/atualizacoes.md), no
+   botão **Verificar agora**. O aviso traz dois links: **Ver o que mudou** abre as
    [novidades](https://coir.com.br/novidades.html) na versão nova, e **Como atualizar sem perder os
    dados** abre esta página.
 3. Extraia numa pasta nova (ex.: `Documentos\COIR-3.1.0`) ou apague o conteúdo da pasta antiga e
@@ -31,7 +31,9 @@ programa; os dados continuam onde estão.
 5. Se o banco for de uma versão anterior, o COIR faz um **backup** em `COIR_DADOS\backups\` e
    **migra** o banco sozinho antes de abrir as telas.
 
-Depois de conferir que tudo abriu bem, a pasta do programa antigo pode ser apagada.
+Depois de conferir que tudo abriu bem, a pasta do programa antigo pode ser apagada. Antes, veja se a
+tela [Atualizações](telas/atualizacoes.md) não mostra **Falta** em **Histórico antigo da B3**: a
+pasta antiga é uma das fontes desse histórico.
 
 ## Voltar um backup
 

@@ -18,6 +18,7 @@ from coir.ui import ajuda, autorizacao_b3, mascara, ocupado, pasta_dados, prefer
 from coir.ui.telas import (
     apuracao,
     assistente,
+    atualizacoes,
     cadastros,
     carteira,
     conciliacao,
@@ -76,6 +77,7 @@ GRUPOS: tuple[tuple[str, tuple[Tela, ...]], ...] = (
     )),
     ("Sistema", (
         Tela("/cadastros", "Cadastros", "badge", cadastros.montar, exige_dados=False),
+        Tela("/atualizacoes", "Atualizações", "update", atualizacoes.montar, exige_dados=False),
         Tela("/configuracoes", "Configurações", "settings", configuracoes.montar,
              exige_dados=False),
         Tela("/suporte", "Suporte", "support_agent", suporte.montar, exige_dados=False),
@@ -273,7 +275,7 @@ def montar(estado: Estado) -> None:
                 elif not itens:
                     ui.label("Nenhuma pendência.").classes("coir-positivo text-sm")
                 for p in itens or []:
-                    ui.item(f"{p.quantidade} {p.texto}", on_click=ir_para(p, menu)).props(
+                    ui.item(p.rotulo, on_click=ir_para(p, menu)).props(
                         "clickable dense").classes("text-sm")  # fmt: skip
             if itens:
                 botao.props("icon=notifications")

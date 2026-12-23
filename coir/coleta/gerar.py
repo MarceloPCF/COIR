@@ -856,6 +856,40 @@ def juntar_eventos(anteriores: list[dict[str, str]], novos: Iterable[EventoB3], 
     return [todos[k] for k in sorted(todos, key=lambda k: (k[2], k[0], k[1], k[3], k[4]))]
 
 
+def sem_corrigidos(em_uso: list[dict[str, str]], antigos: list[dict[str, str]],
+                   resumo: Resumo) -> list[dict[str, str]]:  # fmt: skip
+    """Os eventos de uma tabela antiga sem os que a bolsa corrigiu depois: o evento em uso que a
+    antiga não tem, da mesma ação e família, na mesma data com ou com o mesmo fator em data próxima.
+    Os dois juntos dobrariam a posição; vale o em uso, e o antigo vai para as divergências."""
+
+    def chave(r: Mapping[str, str]) -> tuple[str, ...]:
+        return tuple(r[c] for c in COLUNAS_CHAVE)
+
+    def alvo(r: Mapping[str, str]) -> tuple[str, ...]:
+        return (r["isin"], _familia(r["tipo"]), r["isin_emitido"])
+
+    tem, conhecidos = {chave(r) for r in em_uso}, {chave(r) for r in antigos}
+    so_em_uso: dict[tuple[str, ...], list[dict[str, str]]] = defaultdict(list)
+    for r in em_uso:
+        if r["tipo"] in TIPOS_COM_FATOR and chave(r) not in conhecidos:
+            so_em_uso[alvo(r)].append(r)
+    saida: list[dict[str, str]] = []
+    for r in antigos:
+        rivais: list[dict[str, str]] = []
+        if r["tipo"] in TIPOS_COM_FATOR and chave(r) not in tem:
+            dia = date.fromisoformat(r["data_com"])
+            rivais = [x for x in so_em_uso.get(alvo(r), ()) if x["data_com"] == r["data_com"]
+                      or (_equivalentes(x, r)
+                          and abs(date.fromisoformat(x["data_com"]) - dia) <= MESMO_EVENTO)
+                      ]  # fmt: skip
+        if rivais:
+            outros = ", ".join(_texto_evento(x) for x in rivais)
+            resumo.divergencias.append(f"{_texto_evento(r)} x {outros}")
+        else:
+            saida.append(r)
+    return saida
+
+
 def juntar_emissores(anteriores: list[dict[str, str]], atuais: Iterable[Emissor], data: date,
                      resumo: Resumo) -> list[dict[str, str]]:  # fmt: skip
     """Histórico por (emissor, CNPJ): atualiza ``visto_ate`` e nunca apaga (o CNPJ de um fundo

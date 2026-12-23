@@ -1,7 +1,7 @@
-"""Janela do Windows para escolher uma pasta (o "Procurar..." do Explorer).
+"""Janelas do Windows para escolher uma pasta ou um arquivo (o "Procurar..." do Explorer).
 
-Na janela própria do COIR (WebView2) usa o diálogo do pywebview; no modo navegador, o diálogo de
-pastas do Windows por um PowerShell local (o servidor roda no mesmo computador). Sem nenhum dos
+Na janela própria do COIR (WebView2) usa o diálogo do pywebview; no modo navegador, o diálogo
+do Windows por um PowerShell local (o servidor roda no mesmo computador). Sem nenhum dos
 dois, devolve None e a tela continua aceitando o caminho digitado.
 """
 
@@ -39,18 +39,45 @@ async def escolher_pasta(inicial: Path | None = None) -> Path | None:
     return await run.io_bound(_powershell, inicial)
 
 
-def _powershell(inicial: Path | None) -> Path | None:
+_POWERSHELL_ZIP = (
+    "Add-Type -AssemblyName System.Windows.Forms;"
+    "$d = New-Object System.Windows.Forms.OpenFileDialog;"
+    "$d.Title = 'Escolha o arquivo zip';"
+    "$d.Filter = 'Arquivos zip (*.zip)|*.zip';"
+    "$d.InitialDirectory = $env:COIR_PASTA_INICIAL;"
+    "$janela = New-Object System.Windows.Forms.Form -Property @{TopMost = $true};"
+    "if ($d.ShowDialog($janela) -eq 'OK') { [Console]::Out.Write($d.FileName) }"
+)
+
+
+async def escolher_zip(inicial: Path | None = None) -> Path | None:
+    """O arquivo zip escolhido, ou None (cancelado ou sem diálogo disponível)."""
+    janela = getattr(app.native, "main_window", None)
+    if janela is not None:
+        import webview
+
+        escolhidos = await janela.create_file_dialog(
+            webview.FileDialog.OPEN, directory=str(inicial or ""),
+            file_types=("Arquivos zip (*.zip)",),
+        )  # fmt: skip
+        return Path(escolhidos[0]) if escolhidos else None
+    if sys.platform != "win32":
+        return None
+    return await run.io_bound(_powershell, inicial, _POWERSHELL_ZIP)
+
+
+def _powershell(inicial: Path | None, comando: str = _POWERSHELL) -> Path | None:
     import os
 
     ambiente = {**os.environ, "COIR_PASTA_INICIAL": str(inicial or "")}
     try:
         saida = subprocess.run(
-            ["powershell", "-NoProfile", "-STA", "-Command", _POWERSHELL], env=ambiente,
+            ["powershell", "-NoProfile", "-STA", "-Command", comando], env=ambiente,
             capture_output=True, text=True, timeout=600,
             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         )  # fmt: skip
     except (OSError, subprocess.TimeoutExpired) as erro:
-        log.warning("diálogo de pasta indisponível: %s", erro)
+        log.warning("diálogo de escolha indisponível: %s", erro)
         return None
     escolhida = saida.stdout.strip()
     return Path(escolhida) if escolhida else None

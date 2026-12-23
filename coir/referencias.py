@@ -50,9 +50,17 @@ PASTA_BAIXADA = Path("referencias") / "atual"
 def info_pacote(pasta: Path) -> tuple[int, date] | None:
     """(formato, data) de ``pacote.json``; None se a pasta não tem pacote legível."""
     try:
-        info = json.loads((pasta / PACOTE).read_text(encoding="utf-8"))
+        return ler_info((pasta / PACOTE).read_bytes())
+    except OSError:
+        return None
+
+
+def ler_info(conteudo: bytes) -> tuple[int, date] | None:
+    """(formato, data) do conteúdo de um ``pacote.json``; None se ilegível."""
+    try:
+        info = json.loads(conteudo)
         return int(info["formato"]), date.fromisoformat(str(info["data"]))
-    except (OSError, ValueError, KeyError, TypeError):
+    except (ValueError, KeyError, TypeError):
         return None
 
 

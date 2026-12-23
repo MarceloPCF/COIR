@@ -321,10 +321,10 @@ def _links_da_versao(user: User) -> tuple[str, ...]:
 
 
 @pytest.mark.asyncio
-async def test_configuracoes_atualiza_as_tabelas_e_o_painel_avisa(
+async def test_atualizacoes_troca_as_tabelas_e_o_painel_avisa(
     tmp_path: Path, configuracao_temporaria: Path
 ) -> None:
-    """F7b: com a opção "verificar ao abrir", o Painel avisa do pacote novo; em Configurações,
+    """F7b: com a opção "verificar ao abrir", o Painel avisa do pacote novo; em Atualizações,
     verificar mostra o resumo e aplicar passa o pacote (conferido) a ser o em uso."""
     from coir.ui import preferencias
     from tests.unit.test_atualizacao_referencias import _github, _pacote
@@ -339,7 +339,7 @@ async def test_configuracoes_atualiza_as_tabelas_e_o_painel_avisa(
         await user.should_see("Há tabelas de referência novas (01/01/2099).", retries=ESPERA)
         await user.should_see("Há uma versão nova do COIR: 99.0.0.")
         assert _links_da_versao(user) == AVISO_NO_SITE
-        await user.open("/configuracoes")
+        await user.open("/atualizacoes")
         user.find(marker="verificar-versao").click()
         await user.should_see("Versão nova: 99.0.0.", retries=ESPERA)
         assert _links_da_versao(user) == AVISO_NO_SITE

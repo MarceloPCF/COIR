@@ -58,7 +58,7 @@ def _porta_livre() -> int:
 
 def _servidor(dados: Path, porta: int) -> None:
     """Processo do app: titular 1, ano do roteiro, relógio fixo, tema claro."""
-    from coir.config import salvar_dados_dir, salvar_preferencia
+    from coir.config import salvar_autorizacao_b3, salvar_dados_dir, salvar_preferencia
     from coir.servicos.estado import Estado
     from coir.ui.janela import iniciar
 
@@ -66,6 +66,7 @@ def _servidor(dados: Path, porta: int) -> None:
         raise SystemExit("defina COIR_CONFIG: sem ela, a configuração do usuário seria alterada")
     salvar_dados_dir(dados)
     salvar_preferencia("tema", "claro")
+    salvar_autorizacao_b3(False)  # sem consulta à B3, e a pergunta não cobre as telas
     estado = Estado(dados / "coir.db")
     estado.agora = lambda: AGORA
     estado.titular, estado.ano = 1, ANO

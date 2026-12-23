@@ -63,8 +63,8 @@ imposto.
     última coleta não é de hoje; depois de gravar, para os emissores novos. Nota recusada por nome
     desconhecido: a tela oferece baixar os nomes daquele ano e importar de novo;
   - ao abrir o programa, em segundo plano, se a última coleta tem mais de 7 dias. Dá para desligar
-    em Configurações (`fontes.b3_coletar_ao_abrir`);
-  - pelo botão **Coletar agora** na seção "Tabelas da B3" de Configurações (com **Voltar à
+    na tela Atualizações (`fontes.b3_coletar_ao_abrir`);
+  - pelo botão **Coletar agora** na tela Atualizações (com **Voltar à
     anterior**) e por `coir tabelas-b3 coletar`.
 - **Cache, validação e correção:**
   - as respostas brutas ficam em `bruto/<data>/`, compactadas, com o SHA-256 de cada uma;
@@ -93,8 +93,8 @@ imposto.
   - na primeira coleta real, a B3 respondeu HTTP 400 ao pedido automático do cadastro em todos os
     dias tentados. Há relatos de que passou a exigir CAPTCHA. O COIR não contorna proteção de site:
     a coleta deixou de pedir esse arquivo;
-  - o usuário baixa o CSV pelo navegador e importa em Configurações, na
-    seção "Tabelas da B3" (ou por `coir tabelas-b3 importar-cadastro`);
+  - o usuário baixa o CSV pelo navegador e importa na tela Atualizações
+    (ou por `coir tabelas-b3 importar-cadastro`);
   - vale a data que está no arquivo. Arquivo cortado, com data futura, mais antigo que o em uso ou
     salvo de novo por outro programa é recusado;
   - entra pelo mesmo caminho da coleta (conferência, troca de pastas, "voltar à anterior",
@@ -110,7 +110,18 @@ imposto.
 - **Primeira coleta:** parte das tabelas da bolsa do pacote que o usuário já tinha baixado
   (`referencias/atual`), quando existe. Elas trazem o histórico que a B3 já não lista. A versão
   3.1.9 já deixa essa cópia pronta em `b3_local/semente` ao abrir, a partir das tabelas em uso,
-  baixadas ou da instalação.
+  baixadas ou da instalação. Ela entra em uso na primeira abertura desta versão, sem consulta à B3.
+- **Histórico de uma versão anterior (23/12/2026):**
+  - quem ainda tem a pasta ou o zip de uma versão da 3.1.1 à 3.1.9 traz as tabelas da bolsa dela pela
+    tela Atualizações. É cópia de arquivo que já está no computador do usuário: o COIR não baixa
+    nem indica onde baixar versão antiga, o que seria redistribuir esses dados;
+  - só acrescenta. Nada do que está em uso sai; evento antigo que a B3 corrigiu depois (mesma ação e
+    data com, ou mesmo fator em data próxima) fica de fora, para não dobrar a posição;
+  - as tabelas juntadas viram também a semente, para `refazer` partir delas; "voltar à anterior"
+    desfaz; não conta como coleta.
+- **Avisos de desatualização (23/12/2026):** no sino e no Painel, com a data: tabelas da B3 com mais de
+  30 dias, Selic de mês encerrado que falta, versão nova ou não verificada há mais de 30 dias, e
+  histórico antigo que falta (o usuário pode dispensar este último).
 - **Sem internet:** o app abre com a última coleta boa, e a falha fica no registro do programa.
   As telas de DARF e IRPF mostram de quando são os dados da B3 em uso.
 

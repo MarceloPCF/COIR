@@ -1,4 +1,4 @@
-"""Telas da coleta local da B3 (ADR 0006): seção em Configurações, coleta na importação com o
+"""Telas da coleta local da B3 (ADR 0006): seção em Atualizações, coleta na importação com o
 botão dos nomes de pregão e a frase "Dados da B3 de dd/mm" em DARF e IRPF. B3 simulada."""
 
 import json
@@ -34,15 +34,15 @@ class BolsaComNome(BolsaFalsa):
 
 
 @pytest.mark.asyncio
-async def test_configuracoes_coleta_mostra_a_data_e_guarda_a_opcao_ao_abrir(
+async def test_atualizacoes_coleta_mostra_a_data_e_guarda_a_opcao_ao_abrir(
     tmp_path: Path,
 ) -> None:
     estado = _estado(tmp_path / "coir.db")
     estado.preparar(AGORA)
     estado.baixar_b3 = BolsaFalsa()
     async with user_simulation(lambda: montar(estado)) as user:
-        await user.open("/configuracoes")
-        await user.should_see("Tabelas da B3 (coletadas neste computador)")
+        await user.open("/atualizacoes")
+        await user.should_see("B3, coletada neste computador")
         await user.should_see("Nenhuma coleta neste computador ainda")
         await user.should_not_see(marker="voltar-b3")
         user.find(marker="coletar-b3").click()
@@ -56,11 +56,11 @@ async def test_configuracoes_coleta_mostra_a_data_e_guarda_a_opcao_ao_abrir(
 
 
 @pytest.mark.asyncio
-async def test_configuracoes_sem_internet_avisa_e_mantem_as_tabelas(tmp_path: Path) -> None:
+async def test_atualizacoes_sem_internet_avisa_e_mantem_as_tabelas(tmp_path: Path) -> None:
     estado = _estado(tmp_path / "coir.db")
     estado.preparar(AGORA)  # conftest: a bolsa não responde
     async with user_simulation(lambda: montar(estado)) as user:
-        await user.open("/configuracoes")
+        await user.open("/atualizacoes")
         user.find(marker="coletar-b3").click()
         await user.should_see("Tabelas da B3 não atualizadas (seguem as de antes)", retries=ESPERA)
         await user.should_see("Nenhuma coleta neste computador ainda")
@@ -150,7 +150,7 @@ async def test_importar_sem_internet_le_as_notas_com_as_tabelas_de_antes(tmp_pat
 
 
 @pytest.mark.asyncio
-async def test_configuracoes_importa_o_cadastro_e_recusa_o_arquivo_ruim(
+async def test_atualizacoes_importa_o_cadastro_e_recusa_o_arquivo_ruim(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     fechadas: list[str] = []  # quem tira o aviso da tela é o navegador, que a simulação não tem
@@ -160,7 +160,7 @@ async def test_configuracoes_importa_o_cadastro_e_recusa_o_arquivo_ruim(
     estado.preparar(AGORA)
     _movimentar(estado.banco, ("DIRR3", AGORA.date()))
     async with user_simulation(lambda: montar(estado)) as user:
-        await user.open("/configuracoes")
+        await user.open("/atualizacoes")
         await user.should_see("Cadastro de ativos: nenhum")
         await user.should_see("fora do cadastro: DIRR3")
         [envio] = user.find(marker="enviar-cadastro-b3").elements

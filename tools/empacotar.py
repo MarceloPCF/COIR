@@ -78,11 +78,12 @@ Código-fonte desta versão (licença AGPL-3.0-or-later): {REPOSITORIO}/tree/v{n
 
 Privacidade: o COIR roda só no seu computador. Nenhum CPF, quantidade ou valor da sua carteira
 é enviado a lugar nenhum. As consultas à internet são estas:
-- tabelas públicas da B3: ao importar notas, pelo botão em Configurações e ao abrir o programa
-  (desligável em Configurações). A B3 recebe as listas gerais pedidas e o código de 4 letras das
-  empresas e fundos das suas notas (PETR, por exemplo), para buscar eventos e proventos delas;
+- tabelas públicas da B3, só com a sua autorização: ao importar notas, pelo botão da tela
+  Atualizações e ao abrir o programa (desligável na mesma tela). A B3 recebe as listas gerais
+  pedidas e o código de 4 letras das empresas e fundos das suas notas (PETR, por exemplo), para
+  buscar eventos e proventos delas;
 - pacote público do COIR (CVM e Selic) e versão nova do programa: quando você pede, ou ao abrir,
-  se você ligar essa opção em Configurações.
+  se você ligar essa opção na tela Atualizações.
 """
 
 

@@ -19,6 +19,8 @@ from sqlalchemy import func, select
 from coir import referencias
 from coir.coleta import b3 as consultas_b3
 from coir.config import (
+    CHAVE_SEM_VERSAO_ANTERIOR,
+    CHAVE_VERSAO_VERIFICADA,
     AutorizacaoB3,
     autorizacao_b3,
     coletar_ao_abrir,
@@ -52,7 +54,9 @@ from coir.servicos import (
     darf,
     declaracao,
     derivativos,
+    em_dia,
     eventos,
+    historico_b3,
     manutencao,
     nota_manual,
     notas,
@@ -74,6 +78,7 @@ from coir.servicos.importacao import Extrator, aplicar_tabelas
 from coir.servicos.proventos import informar_creditos, proventos_banco
 from coir.servicos.relatorios import dados_banco, info_ativos
 from coir.servicos.versao import VersaoRemota
+from coir.servicos.versao import nova as versao_nova
 
 log = logging.getLogger(__name__)
 # o que fica sem cobertura com a fonte da bolsa desligada (configuração fontes.b3)
@@ -91,8 +96,8 @@ SEM_FONTE_B3 = {
 }  # fmt: skip
 SEM_FONTE_B3_FORMATO_2 = (
     "Fonte da bolsa desligada (configuração fontes.b3) com tabelas de referência antigas: sem "
-    "propostas de eventos. Atualize as tabelas (Configurações) para ter os eventos dos documentos "
-    "da CVM, ou lance os eventos pelos avisos aos acionistas das suas empresas."
+    "propostas de eventos. Atualize as tabelas (tela Atualizações) para ter os eventos dos "
+    "documentos da CVM, ou lance os eventos pelos avisos aos acionistas das suas empresas."
 )
 T = TypeVar("T")
 
@@ -106,6 +111,11 @@ class Pendencia:
     rota: str
     ano: int | None = None  # ano a escolher ao abrir a tela (o item pode ser de outro ano)
     darf: tuple[int, int] | None = None  # (ano, mês) da DARF em atraso mais antiga
+    contar: bool = True  # False: o texto já diz tudo ("Falta a Selic de 12/2026")
+
+    @property
+    def rotulo(self) -> str:
+        return f"{self.quantidade} {self.texto}" if self.contar else self.texto
 
 
 @dataclass(frozen=True)
@@ -290,7 +300,11 @@ class Estado:
         """Cria ou migra o banco (com backup antes de migrar um banco existente) e aplica as
         tabelas de data/ que mudaram depois da importação (ex.: troca de ticker nova)."""
         self.banco.parent.mkdir(parents=True, exist_ok=True)
-        if coleta_b3.recuperar(self.dados):  # o programa fechou no meio da troca das pastas
+        # o programa fechou no meio da troca das pastas; ou é a primeira vez nesta versão, e as
+        # tabelas da bolsa da anterior passam a valer antes de qualquer coleta
+        if coleta_b3.recuperar(self.dados) or (
+            self.fonte_b3 and coleta_b3.usar_semente(self.dados)
+        ):
             self.recarregar_referencias()
         self.migracao = migrar(self.banco, agora) or self.migracao
         self.aviso_tabelas = None
@@ -322,6 +336,58 @@ class Estado:
             self.recarregar_referencias()
         return resultado
 
+    def trazer_historico_b3(self, achado: historico_b3.Achado) -> coleta_b3.Trazidas:
+        """Junta às tabelas em uso as da versão anterior que o usuário mostrou, e as relê."""
+        trazidas = coleta_b3.trazer(self.dados, achado.tabelas, achado.rotulo)
+        self.recarregar_referencias()
+        return trazidas
+
+    def dispensar_historico_b3(self, sim: bool) -> None:
+        """O usuário não tem versão anterior: o aviso do histórico antigo não volta."""
+        salvar_preferencia(CHAVE_SEM_VERSAO_ANTERIOR, "sim" if sim else "")
+
+    def sem_versao_anterior(self) -> bool:
+        try:
+            return ler_preferencia(CHAVE_SEM_VERSAO_ANTERIOR) == "sim"
+        except ConfiguracaoError:
+            return False
+
+    # ------------------------------------------------------------------------- atualizações
+    def verificar_versao(self) -> VersaoRemota | None:
+        """Consulta se há versão nova do programa e guarda o dia. Sem resposta: AtualizacaoError, e
+        o dia da última que respondeu continua."""
+        try:
+            self.versao_nova = versao_nova(obter=self.baixar)
+        finally:
+            self.versao_verificada = True
+        try:
+            salvar_preferencia(CHAVE_VERSAO_VERIFICADA, self.agora().date().isoformat())
+        except (ConfiguracaoError, OSError) as erro:
+            log.warning("dia da verificação da versão não gravado: %s", erro)
+        return self.versao_nova
+
+    def versao_verificada_em(self) -> date | None:
+        """O dia em que o COIR soube pela última vez se havia versão nova (None: nunca)."""
+        try:
+            return date.fromisoformat(ler_preferencia(CHAVE_VERSAO_VERIFICADA) or "")
+        except (ConfiguracaoError, ValueError):
+            return None
+
+    def atualizacoes(self) -> em_dia.Atualizacoes:
+        """O que está em dia e o que está velho (tela Atualizações, sino e Painel)."""
+        hoje = self.agora().date()
+        remoto = self.remoto if atualizacao.mais_novo(self.dados, self.remoto) else None
+        programa = em_dia.programa(
+            hoje, atualizacao.situacao(self.dados).instalacao, self.versao_verificada_em(),
+            self.versao_nova.versao if self.versao_nova else None,
+        )  # fmt: skip
+        publicas = em_dia.publicas(hoje, self.fiscais.selic, remoto.data if remoto else None)
+        if not self.fonte_b3:
+            return em_dia.Atualizacoes(programa, publicas)
+        s = coleta_b3.situacao(self.dados)
+        historico = em_dia.historico(s.semente, self.sem_versao_anterior())
+        return em_dia.Atualizacoes(programa, publicas, em_dia.bolsa(hoje, s), historico)
+
     def coletar_b3_ao_abrir(self) -> Thread | None:
         """Ao abrir, em segundo plano e só com a autorização: coleta se a última tem mais de alguns
         dias (desligável em ``fontes.b3_coletar_ao_abrir``). Sem internet, o app segue com a última
@@ -350,9 +416,14 @@ class Estado:
         if not self.fonte_b3:
             return None
         s = coleta_b3.situacao(self.dados)
+        if s.data is None and s.data_semente is not None:
+            return (
+                f"Dados da B3 de {s.data_semente:%d/%m/%Y}, da versão anterior do COIR: eventos e "
+                "proventos mais novos podem faltar (veja a tela Atualizações)"
+            )
         if s.data is None:
             return ("Dados da B3 ainda não coletados neste computador: eventos e proventos da "
-                    "bolsa podem faltar (Configurações > Tabelas da B3)")  # fmt: skip
+                    "bolsa podem faltar (veja a tela Atualizações)")  # fmt: skip
         faltam = f"; {len(s.falhas)} sem resposta" if s.falhas else ""
         if s.fontes:
             faltam += f"; não vieram na última tentativa: {', '.join(s.fontes)}"
@@ -645,8 +716,9 @@ class Estado:
     def pendencias(self) -> list[Pendencia]:
         """O que o titular escolhido tem de resolver, em todos os anos (não depende do ano
         escolhido; só os itens com quantidade): DARF em atraso, arquivo com nota rejeitada, ativo
-        fora do cálculo até hoje, proposta de evento a conferir e avisos da apuração. Os arquivos
-        rejeitados contam para todos: um arquivo rejeitado pode não ter titular conhecido."""
+        fora do cálculo até hoje, proposta de evento a conferir e avisos da apuração; e, por
+        último, programa ou tabelas desatualizados (tela Atualizações). Os arquivos rejeitados
+        contam para todos: um arquivo rejeitado pode não ter titular conhecido."""
         if not self.existe or self.titular is None:
             return []
         titular = self.titular
@@ -680,6 +752,8 @@ class Estado:
             Pendencia(len(avisos), "aviso(s) da apuração para conferir"
                       + (f" ({', '.join(map(str, anos_avisos))})" if anos_avisos else ""),
                       "/apuracao", anos_avisos[-1] if anos_avisos else None),
+            *(Pendencia(1, texto, "/atualizacoes", contar=False)
+              for texto in self.atualizacoes().avisos),
         ]  # fmt: skip
         return [p for p in itens if p.quantidade]
 

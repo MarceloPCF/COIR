@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atualizações · COIR</title>
+<meta name="description" content="Mostra se o programa e as tabelas usadas nos cálculos estão em dia. Cada parte tem um selo: Em dia ou o que falta. O que precisa de atenção também aparece…">
+<link rel="canonical" href="https://coir.com.br/docs/manual/telas/atualizacoes.html">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta property="og:title" content="Atualizações">
+<meta property="og:description" content="Mostra se o programa e as tabelas usadas nos cálculos estão em dia. Cada parte tem um selo: Em dia ou o que falta. O que precisa de atenção também aparece…">
+<meta property="og:url" content="https://coir.com.br/docs/manual/telas/atualizacoes.html">
+<meta property="og:site_name" content="COIR">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:type" content="article">
+<meta property="og:image" content="https://coir.com.br/docs/social-preview-v3.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#102a43">
+<link rel="icon" href="../../../favicon.svg" type="image/svg+xml">
+<style>
+:root{--marinho:#102a43;--verde:#2ea043;--azul-claro:#a8d4ff;--fundo:#f4f7fa;--tinta:#243b53;--linha:#d9e2ec}
+*{box-sizing:border-box}
+body{margin:0;font:17px/1.6 "Segoe UI",system-ui,sans-serif;color:var(--tinta);background:var(--fundo)}
+.topo{background:var(--marinho);border-left:16px solid var(--verde)}
+.topo div{max-width:980px;margin:0 auto;padding:14px 20px;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.topo a{color:var(--azul-claro);text-decoration:none}
+.topo .marca{color:#fff;font-weight:800;font-size:22px}
+main{max-width:980px;margin:0 auto;padding:24px 20px 64px}
+h1{color:var(--marinho);line-height:1.2}
+h2{color:var(--marinho);margin-top:2em}
+a{color:#0b5cad}
+img{max-width:100%;height:auto;border:1px solid var(--linha);border-radius:6px}
+table{border-collapse:collapse;width:100%;margin:1em 0;background:#fff;font-size:15px;display:block;overflow-x:auto}
+th,td{border:1px solid var(--linha);padding:6px 10px;text-align:left;vertical-align:top}
+th{background:#e9eff5}
+code{background:#e9eff5;padding:1px 5px;border-radius:4px;font-size:.92em}
+pre{background:#fff;border:1px solid var(--linha);padding:12px;overflow-x:auto;border-radius:6px}
+pre code{background:none;padding:0}
+blockquote{margin:1em 0;padding:8px 16px;border-left:5px solid var(--verde);background:#e8f5ec}
+footer{max-width:980px;margin:0 auto;padding:0 20px 40px;font-size:14px;color:#627d98}
+</style>
+</head>
+<body>
+<header class="topo"><div><a class="marca" href="../../../">COIR</a>
+<nav><a href="../../../">Início</a> · <a href="../../../docs/manual/">Manual</a> · <a href="../../../novidades.html">Novidades</a> · <a href="../../../fontes.html">Fontes fiscais</a></nav></div></header>
+<main>
+<h1 id="atualizacoes">Atualizações</h1>
+
+<p><img src="../imagens/atualizacoes.png" alt="Atualizações (banco de demonstração)" /></p>
+
+<p>Mostra se o programa e as tabelas usadas nos cálculos estão em dia. Cada parte tem um selo: <strong>Em dia</strong> ou o que falta. O que precisa de atenção também aparece no <strong>sino</strong> no topo da janela e nas <strong>pendências</strong> do <a href="painel.html">Painel</a>; clicar no aviso abre esta tela.</p>
+
+<table>
+<thead>
+<tr>
+  <th>Aviso</th>
+  <th>Quando aparece</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>Versão nova do COIR</td>
+  <td>há uma versão mais nova, ou faz mais de 30 dias que o COIR não consegue verificar</td>
+</tr>
+<tr>
+  <td>Falta a Selic</td>
+  <td>falta a Selic de um mês já encerrado (ela entra nos juros da DARF em atraso)</td>
+</tr>
+<tr>
+  <td>Tabelas da B3</td>
+  <td>não há coleta, ou os dados em uso têm mais de 30 dias</td>
+</tr>
+<tr>
+  <td>Histórico antigo da B3</td>
+  <td>as tabelas de uma versão anterior ainda não foram trazidas</td>
+</tr>
+</tbody>
+</table>
+
+<h2 id="programa">Programa</h2>
+
+<p><strong>Verificar agora</strong> consulta se há versão nova e guarda o dia da consulta. Nada é baixado nem instalado sozinho: o aviso traz os links para ver o que mudou e <a href="../atualizacao.html">como atualizar</a>. Com <strong>Verificar ao abrir</strong> ligado, o COIR consulta sozinho, uma vez a cada abertura, a versão do programa e as tabelas públicas.</p>
+
+<h2 id="cvm-e-banco-central">CVM e Banco Central</h2>
+
+<p>Eventos dos documentos da CVM, CNPJ das companhias e dos fundos, setores, Selic e dólar, do pacote público do COIR. <strong>Atualizar tabelas</strong> mostra o que há de novo antes de aplicar, e <strong>Voltar à anterior</strong> desfaz.</p>
+
+<h2 id="b3-coletada-neste-computador">B3, coletada neste computador</h2>
+
+<p>Os eventos, os proventos e os nomes de pregão que o COIR consulta nas páginas públicas da B3.</p>
+
+<ul>
+<li><strong>Autorização</strong>: o COIR só consulta a B3 se você autorizar. Ele pergunta uma vez, e aqui dá para <strong>Autorizar</strong> ou <strong>Retirar a autorização</strong> quando quiser. Vão para a B3 os códigos das empresas e dos fundos das suas notas e planilhas (de todos os titulares, inclusive os já vendidos, com o código antigo ou novo de quem trocou), o nome de pregão das empresas e, quando uma nota traz um nome desconhecido, o ano dela; nesse caso o COIR também consulta todos os ETFs de renda fixa da B3, seus ou não. Como em qualquer site, a B3 vê o endereço de internet do computador. Não vão CPF, nome, corretora, conta, quantidades, preços nem valores.</li>
+<li><strong>Sem autorização</strong>, o COIR usa os dados que já tem e mostra de quando são; eventos mais novos podem faltar.</li>
+<li><strong>Coletar agora</strong> faz a consulta na hora, e <strong>Voltar à anterior</strong> desfaz a última mudança. Se a B3 não responde a uma parte, o COIR avisa qual foi e nela valem os dados de antes.</li>
+<li><strong>Importar cadastro de ativos (.csv)</strong>: o arquivo que diz de que ativo é cada evento. Você baixa no site da B3 e escolhe aqui; não depende da autorização.</li>
+</ul>
+
+<h2 id="historico-antigo-da-b3">Histórico antigo da B3</h2>
+
+<p>A B3 só lista o último evento de cada tipo e os proventos mais recentes. Os antigos vinham nas tabelas do COIR até a versão 3.1.9. Sem eles, um desdobramento ou grupamento antigo pode faltar no preço médio.</p>
+
+<p>Se você ainda tem uma versão anterior (da 3.1.1 à 3.1.9) neste computador:</p>
+
+<ol>
+<li>Clique em <strong>Escolher a pasta ou o zip</strong>.</li>
+<li>Escolha a pasta do programa antigo (a que tem o <code>COIR.exe</code>) ou o <code>.zip</code> que você baixou dela. Também dá para colar o caminho e apertar Enter.</li>
+<li>Confira a data e a quantidade de eventos e proventos encontrados e clique em <strong>Trazer</strong>.</li>
+</ol>
+
+<p>Só as tabelas da B3 são lidas. As notas e o que você lançou não mudam, e nada do que está em uso é apagado: entra só o que falta. Se um evento antigo contradiz um mais novo da B3, vale o mais novo. <strong>Voltar à anterior</strong>, na parte da B3, desfaz.</p>
+
+<p>Quem já abriu a versão 3.1.9 neste computador não precisa fazer nada: ela deixou uma cópia dessas tabelas na pasta de dados, e o COIR a usa sozinho.</p>
+
+<p>Se você não tem versão anterior, marque <strong>Não tenho versão anterior</strong> e o aviso não volta. Nesse caso, confira os desdobramentos, grupamentos e bonificações antigos das suas ações pelos avisos aos acionistas e lance os que faltarem na tela <a href="eventos.html">Eventos</a>.</p>
+
+<p><a href="../">Voltar ao índice do manual</a></p>
+
+</main>
+<footer>COIR é gratuito e software livre (AGPL-3.0). Não substitui a orientação de um contador.</footer>
+</body>
+</html>

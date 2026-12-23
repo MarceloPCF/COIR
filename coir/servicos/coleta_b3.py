@@ -10,8 +10,9 @@ Pastas em ``<dados>/b3_local``:
 - ``atual/``: as 9 tabelas em uso e ``coleta.json`` (data, cobertura por emissor, falhas);
 - ``anterior/``: as da coleta anterior (botão "voltar à anterior");
 - ``novo/``: o preparo; só vira ``atual`` depois de validado, numa troca de nomes de pasta;
-- ``semente/``: as tabelas da bolsa do pacote baixado antes desta versão (o histórico que a bolsa
-  já não lista), copiadas uma vez;
+- ``semente/``: as tabelas da bolsa de uma versão anterior (o histórico que a bolsa já não lista):
+  a cópia que a 3.1.9 deixa ao abrir, a do pacote baixado antes ou a que o usuário trouxe da pasta
+  ou do zip que ainda tem (``trazer``);
 - ``bruto/<data>/``: as respostas do dia, compactadas, com o SHA-256 de cada uma em
   ``indice.json`` (refazer as tabelas sem rede, depurar). Outra coleta no mesmo dia (importar de
   novo, coleta interrompida) reaproveita as listas gerais e só consulta quem ainda não respondeu;
@@ -56,11 +57,15 @@ from coir.coleta.gerar import (
 from coir.coleta.historico import ler_nomes
 from coir.coleta.local import (
     ARQUIVOS,
+    EVENTOS,
+    HISTORICO,
     INSTRUMENTOS,
+    PROVENTOS,
     ColetaLocal,
     contar,
     data_em_uso,
     gerar_local,
+    juntar_tabelas,
     recusas,
 )
 from coir.config import AutorizacaoB3, autorizacao_b3
@@ -121,7 +126,7 @@ EXPLICACAO = (
      "CPF, seu nome, corretora, conta, quantidades, preços e valores."),
     ("Se você não autorizar",
      "O COIR continua com os dados que já tem, e eventos mais novos podem faltar. Dá para mudar a "
-     "escolha quando quiser em Configurações, na seção Tabelas da B3."),
+     "escolha quando quiser na tela Atualizações."),
 )  # fmt: skip
 
 
@@ -133,7 +138,7 @@ def _exigir_autorizacao() -> None:
         return
     motivo = ("você não autorizou a consulta à B3" if escolha is AutorizacaoB3.RECUSADO
               else "a consulta à B3 ainda não foi autorizada")  # fmt: skip
-    raise SemAutorizacaoError(f"{motivo}; dá para autorizar em Configurações > Tabelas da B3 ou "
+    raise SemAutorizacaoError(f"{motivo}; dá para autorizar na tela Atualizações ou "
                               "com 'coir tabelas-b3 autorizar'")  # fmt: skip
 
 
@@ -174,6 +179,15 @@ class Situacao:
     semente: str = ""
     fontes: Mapping[str, str] = field(default_factory=dict[str, str])  # a que falhou -> por quê
 
+    @property
+    def data_semente(self) -> date | None:
+        """A de "pacote de dd/mm/aaaa" (None sem semente ou de data desconhecida)."""
+        try:
+            d, m, a = self.semente.removeprefix("pacote de ").split("/")
+            return date(int(a), int(m), int(d))
+        except ValueError:
+            return None
+
 
 @dataclass
 class Resultado:
@@ -186,6 +200,15 @@ class Resultado:
     anos_nomes: list[int] = field(default_factory=list[int])
     mudou: bool = False
     fontes: dict[str, str] = field(default_factory=dict[str, str])  # a que falhou -> por quê
+
+
+@dataclass(frozen=True)
+class Trazidas:
+    """O que o histórico da versão anterior acrescentou às tabelas em uso."""
+
+    eventos: int
+    proventos: int
+    divergentes: int = 0  # eventos antigos que contradizem um em uso: ficaram de fora
 
 
 def fonte_cotacoes(ano: int) -> str:
@@ -429,6 +452,86 @@ def semear(dados: Path) -> str:
     return rotulo
 
 
+def usar_semente(dados: Path) -> bool:
+    """Sem nenhuma tabela da bolsa em uso, passa a usar as da semente, sem consultar nada: quem não
+    autoriza a consulta continua com os dados que já tinha. Não conta como coleta."""
+    p = Pastas(dados)
+    if p.atual.is_dir() or not _TRAVA.acquire(blocking=False):
+        return False  # com uma coleta em andamento, é ela que parte da semente
+    try:
+        semear(dados)
+        if p.atual.is_dir() or not p.semente.is_dir():
+            return False
+        _aplicar(p, [ColetaLocal(data=date.min)], None, Resultado(data=date.min), dia="")
+    except (CoirError, OSError) as erro:  # o app abre; a coleta tenta de novo
+        log.warning("tabelas da bolsa guardadas não entraram em uso: %s", erro)
+        return False
+    finally:
+        _TRAVA.release()
+    log.info("tabelas da bolsa em uso: as guardadas da versão anterior")
+    return True
+
+
+def trazer(dados: Path, antigas: Mapping[str, str], rotulo: str) -> Trazidas:
+    """Junta às tabelas em uso o histórico de uma versão anterior que o usuário ainda tem
+    (``historico_b3.procurar``). Nada do que está em uso sai; ``voltar`` desfaz. Não consulta a
+    bolsa nem conta como coleta."""
+    p = Pastas(dados)
+    with _travada():
+        recuperar(dados)
+        semear(dados)
+        antes = _textos(_base(p))
+        try:
+            depois, resumo = juntar_tabelas(antes, antigas)
+            semente, _ = juntar_tabelas(_textos(p.semente), antigas)
+        except GeracaoError as erro:
+            raise ColetaB3Error(f"as tabelas dessa versão não servem: {erro}") from erro
+        info = _estado(p.atual)
+        resultado = Resultado(data=date.min, falhas=list(info.get("falhas", [])),
+                              fontes=dict(info.get("fontes", {})))  # fmt: skip
+        try:
+            # antes da troca: ``refazer`` parte da semente, e sem ela perderia o histórico
+            _guardar_semente(p, semente, rotulo)
+            _instalar(p, depois, antes, {**info, "semente": rotulo}, resultado,
+                      dia=str(info.get("data", "")))  # fmt: skip
+        except OSError as erro:
+            raise ColetaB3Error(f"não foi possível gravar o histórico ({erro}); as tabelas em uso "
+                                "continuam") from erro  # fmt: skip
+    for divergencia in resumo.divergencias:
+        log.warning("evento da versão anterior fora, diverge do em uso: %s", divergencia)
+    trazidas = Trazidas(
+        eventos=contar(depois[EVENTOS]) - contar(antes.get(EVENTOS, "")),
+        proventos=sum(contar(depois[n]) - contar(antes.get(n, "")) for n in (PROVENTOS, HISTORICO)),
+        divergentes=len(resumo.divergencias),
+    )  # fmt: skip
+    log.info("histórico da bolsa trazido de %s: %d evento(s) e %d provento(s)", rotulo,
+             trazidas.eventos, trazidas.proventos)  # fmt: skip
+    return trazidas
+
+
+def _guardar_semente(p: Pastas, textos: Mapping[str, str], rotulo: str) -> None:
+    """Troca a semente de uma vez; queda no meio deixa ``semente.velha``, que ``semear`` retoma."""
+    nova, velha = p.base / "semente.tmp", p.base / "semente.velha"
+    for sobra in (nova, velha):
+        shutil.rmtree(sobra, ignore_errors=True)
+    _gravar_tabelas(nova, textos)
+    try:
+        provedor.validar(nova)
+    except CoirError as erro:
+        shutil.rmtree(nova, ignore_errors=True)
+        raise ColetaB3Error(f"as tabelas dessa versão não servem: {erro}") from erro
+    if p.semente.exists():
+        _renomear(p.semente, velha)
+    try:
+        _renomear(nova, p.semente)
+    except OSError:
+        if velha.exists() and not p.semente.exists():
+            _renomear(velha, p.semente)
+        raise
+    (p.base / ROTULO_SEMENTE).write_text(rotulo, encoding="utf-8")
+    shutil.rmtree(velha, ignore_errors=True)
+
+
 # ------------------------------------------------------------------------------------ coleta
 @dataclass
 class Progresso:
@@ -664,11 +767,22 @@ def _aplicar(p: Pastas, coletas: Sequence[ColetaLocal], progresso: Progresso | N
         shutil.rmtree(preparo, ignore_errors=True)
         _gravar_tabelas(preparo, textos)
         pasta = preparo
+    info = dict(_estado(p.atual) if info is None else info)
+    if base == p.semente:  # em uso, só diz que tem o histórico a que partiu dele
+        info["semente"] = _rotulo_semente(p)
+    _instalar(p, textos, anteriores, info, resultado, comparar, progresso, dia)
+    return eventos, nomes
+
+
+def _instalar(p: Pastas, textos: Mapping[str, str], anteriores: Mapping[str, str],
+              info: Mapping[str, Any], resultado: Resultado,
+              comparar: Mapping[str, str] | None = None, progresso: Progresso | None = None,
+              dia: str | None = None) -> None:  # fmt: skip
+    """Confere os textos novos e troca as pastas (``anteriores``: os em uso)."""
     motivos = recusas(anteriores if comparar is None else comparar, textos)
+    shutil.rmtree(p.base / "preparo", ignore_errors=True)
     if motivos:
-        shutil.rmtree(preparo, ignore_errors=True)
         raise ColetaB3Error("coleta recusada (as tabelas em uso continuam): " + "; ".join(motivos))
-    info = _estado(p.atual) if info is None else info
     cobertura: dict[str, str] = dict(info.get("emissores", {}))
     if progresso is not None:
         for emissor in set(progresso.feitos) - set(progresso.falhas):
@@ -676,10 +790,9 @@ def _aplicar(p: Pastas, coletas: Sequence[ColetaLocal], progresso: Progresso | N
     dia = resultado.data.isoformat() if dia is None else dia
     estado = {"formato": FORMATO, "data": dia, "emissores": cobertura,
               "falhas": resultado.falhas, "fontes": resultado.fontes,
-              "semente": info.get("semente") or _rotulo_semente(p)}  # fmt: skip
+              "semente": str(info.get("semente", ""))}  # fmt: skip
     shutil.rmtree(p.novo, ignore_errors=True)
     _gravar_tabelas(p.novo, textos)
-    shutil.rmtree(preparo, ignore_errors=True)
     _gravar_json(p.novo / ESTADO, estado)
     try:
         provedor.validar(p.novo)
@@ -688,7 +801,6 @@ def _aplicar(p: Pastas, coletas: Sequence[ColetaLocal], progresso: Progresso | N
         raise ColetaB3Error(f"coleta recusada (as tabelas em uso continuam): {erro}") from erro
     resultado.mudou = textos != anteriores
     _trocar(p)
-    return eventos, nomes
 
 
 def _textos(pasta: Path | None) -> dict[str, str]:

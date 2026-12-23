@@ -198,6 +198,8 @@ h1, h2, h3, .coir-titulo {{ font-family: {FONTE_TITULO}; font-weight: 600; lette
 .coir-positivo {{ color: var(--coir-positivo); }}
 .coir-negativo {{ color: var(--coir-negativo); }}
 .coir-carimbo {{ color: var(--coir-carimbo); }}
+.coir-selo {{ font-family: {FONTE_TITULO}; font-size: 12px; font-weight: 600; white-space: nowrap;
+  border: 1px solid currentColor; border-radius: 4px; padding: 1px 8px; }}
 /* olho do topo fechado: campo com valor em R$ mostra pontos até receber o foco (mascara.campo) */
 .coir-campo-oculto input:not(:focus) {{ -webkit-text-security: disc; }}
 @supports not (-webkit-text-security: disc) {{

@@ -148,6 +148,12 @@ CHAVE_COLETA_AO_ABRIR = "fontes.b3_coletar_ao_abrir"
 CHAVE_AUTORIZACAO_B3 = "fontes.b3_autorizacao"
 
 
+# dia da última consulta que respondeu se há versão nova do programa (AAAA-MM-DD)
+CHAVE_VERSAO_VERIFICADA = "versao_verificada_em"
+# "sim": o usuário disse que não tem versão anterior com o histórico antigo da bolsa
+CHAVE_SEM_VERSAO_ANTERIOR = "b3_sem_versao_anterior"
+
+
 class AutorizacaoB3(StrEnum):
     NAO_PERGUNTADO = ""
     AUTORIZADO = "sim"

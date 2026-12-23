@@ -244,7 +244,7 @@ def _sem_cadastro(especificacao: str, refs: Referencias) -> str:
     nomes = ", ".join(refs.ativos[s] + "=" + s for s, _, _ in parecidos)
     dica = f" Parecidos, não usados: {nomes}."
     return (
-        f"ativo {especificacao!r} não encontrado nas tabelas do COIR. Atualize as tabelas em "
-        "Configurações e importe de novo; se continuar, mande a nota pela tela Suporte."
+        f"ativo {especificacao!r} não encontrado nas tabelas do COIR. Atualize as tabelas na "
+        "tela Atualizações e importe de novo; se continuar, mande a nota pela tela Suporte."
         + (dica if parecidos else "")
     )

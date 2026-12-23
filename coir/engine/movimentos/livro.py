@@ -225,8 +225,8 @@ class Livro:
             if tipo is TipoAtivo.SEM_TIPO:
                 raise MotorError(
                     f"{self.tickers.get(ativo, ativo)} não tem tipo de ativo nas tabelas do COIR, "
-                    "e sem o tipo não se sabe como ele é tributado. Atualize as tabelas em "
-                    "Configurações; se continuar, mande a nota pela tela Suporte"
+                    "e sem o tipo não se sabe como ele é tributado. Atualize as tabelas na "
+                    "tela Atualizações; se continuar, mande a nota pela tela Suporte"
                 )
 
     def _grupo(self, de: Origem) -> int | str | None:

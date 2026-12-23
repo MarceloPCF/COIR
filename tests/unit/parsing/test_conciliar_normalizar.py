@@ -188,7 +188,7 @@ def test_ativo_sem_cadastro_diz_o_que_fazer() -> None:
     nota = _nota("agora_2008_04_bovespa")
     neg = nota.negocios_bovespa[0].model_copy(update={"especificacao": "NOME QUE NAO EXISTE ON"})
     estranha = nota.model_copy(update={"negocios_bovespa": (neg,)})
-    with pytest.raises(ReferenciaError, match="Atualize as tabelas em Configurações") as erro:
+    with pytest.raises(ReferenciaError, match="Atualize as tabelas na tela Atualizações") as erro:
         operacoes(estranha, REFS, {})
     assert "Parecidos" not in str(erro.value)  # sugestão fraca já levou ao ativo errado
 

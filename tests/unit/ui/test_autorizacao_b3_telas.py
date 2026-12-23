@@ -1,5 +1,5 @@
 """A pergunta antes da primeira consulta à bolsa (ADR 0006), em cada caminho das telas: abertura,
-importação, "Baixar nomes", "Coletar agora" e a retirada em Configurações. A bolsa simulada conta
+importação, "Baixar nomes", "Coletar agora" e a retirada em Atualizações. A bolsa simulada conta
 os pedidos."""
 
 import asyncio
@@ -63,8 +63,8 @@ async def test_abertura_pergunta_e_fechar_nao_autoriza(
 ) -> None:
     estado, bolsa = _pronto(tmp_path)
     async with user_simulation(lambda: montar(estado)) as user:
-        await _abrir(user, "/configuracoes")
-        await _abrir(user, "/configuracoes")  # página recarregada antes de responder: continua
+        await _abrir(user, "/atualizacoes")
+        await _abrir(user, "/atualizacoes")  # página recarregada antes de responder: continua
         await user.should_see(coleta_b3.PERGUNTA)
         for rotulo, texto in coleta_b3.EXPLICACAO:
             await user.should_see(rotulo)
@@ -83,7 +83,7 @@ async def test_abertura_autorizada_na_pergunta_coleta_em_segundo_plano(
 ) -> None:
     estado, bolsa = _pronto(tmp_path)
     async with user_simulation(lambda: montar(estado)) as user:
-        await _abrir(user, "/configuracoes")
+        await _abrir(user, "/atualizacoes")
         user.find(marker="b3-sim").click()
         await user.should_see("em segundo plano", retries=ESPERA)
         await _ate_coletar(bolsa, tmp_path)
@@ -96,7 +96,7 @@ async def test_recusado_nao_e_perguntado_de_novo_ao_reabrir(
 ) -> None:
     estado, bolsa = _pronto(tmp_path)
     async with user_simulation(lambda: montar(estado)) as user:
-        await _abrir(user, "/configuracoes")
+        await _abrir(user, "/atualizacoes")
         user.find(marker="b3-nao").click()
         await user.should_see("continua com os dados que já tem")
         await user.should_see("Consulta à B3: não autorizada")  # a tela aberta se redesenha
@@ -105,7 +105,7 @@ async def test_recusado_nao_e_perguntado_de_novo_ao_reabrir(
     reaberto.baixar_b3 = outra_bolsa
     assert reaberto.coletar_b3_ao_abrir() is None
     async with user_simulation(lambda: montar(reaberto)) as user:
-        await _abrir(user, "/configuracoes")
+        await _abrir(user, "/atualizacoes")
         await user.should_not_see(marker="b3-sim")
         await user.should_see("Consulta à B3: não autorizada")
         await user.should_see(marker="enviar-cadastro-b3")  # o cadastro por arquivo continua
@@ -223,7 +223,7 @@ async def test_coletar_agora_pergunta_e_a_retirada_volta_a_bloquear(
     salvar_autorizacao_b3(False)
     estado, bolsa = _pronto(tmp_path)
     async with user_simulation(lambda: montar(estado)) as user:
-        await _abrir(user, "/configuracoes")
+        await _abrir(user, "/atualizacoes")
         user.find(marker="coletar-b3").click()
         await user.should_see(marker="b3-sim")
         assert bolsa.pedidos == []
@@ -257,7 +257,7 @@ async def test_escolha_que_nao_grava_nao_autoriza(
     monkeypatch.setattr(pergunta, "salvar_autorizacao_b3", presa)
     estado, bolsa = _pronto(tmp_path)
     async with user_simulation(lambda: montar(estado)) as user:
-        await _abrir(user, "/configuracoes")
+        await _abrir(user, "/atualizacoes")
         user.find(marker="b3-sim").click()
         await user.should_see("A escolha não foi gravada")
         await asyncio.sleep(0.3)

@@ -202,7 +202,7 @@ def _limite_pelo_sem_tipo(
                 f"{mes.mes:02d}/{mes.ano}: a venda de {nomes}, sem tipo de ativo nas tabelas, foi "
                 f"somada às vendas de ações e fez o mês passar do limite de isenção de "
                 f"{reais(limite)}. Se não for ação, o ganho com ações deste mês seria isento: "
-                "atualize as tabelas em Configurações ou mande a nota pela tela Suporte"
+                "atualize as tabelas na tela Atualizações ou mande a nota pela tela Suporte"
             )))  # fmt: skip
     return saida
 
