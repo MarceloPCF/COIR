@@ -8,22 +8,21 @@ Este projeto segue o [Versionamento Semântico](https://semver.org/lang/pt-BR/) 
 
 O formato deste arquivo segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/).
 
-## [Não publicado]
+## [3.1.9] - 2026-12-23
 
 ### Corrigido
-- **Evento anunciado para uma data futura**: um grupamento ou desdobramento já publicado, mas com a data ex ainda por vir, podia ser lançado antes da hora com a quantidade de hoje; se você comprasse ou vendesse até lá, ela ficava errada. Para o titular sem nenhuma nota, só com a custódia inicial, ele podia até entrar sozinho. Agora essa proposta não é lançada antes da data ex, nem sozinha nem pelo botão Gravar: a tela Eventos mostra o ativo e a data anunciada, e a quantidade é calculada quando ela chegar. O aviso não conta nas pendências.
 - **Notas da BB de 2026 recusadas com "ativo não encontrado"**: desde 2026, a BB imprime o código depois do nome do ativo ("AMBEV S/A ON - ABEV3", "FII ALIANZA CI - ALZR11"), e o COIR procurava o nome com o código junto. Agora, em qualquer corretora, o código impresso depois de " - " é usado e conferido: ele tem de estar nas tabelas e, se o nome também estiver, ser o do mesmo ativo na data. Se não estiver nas tabelas ou se nome e código forem de ativos diferentes, a nota é recusada com o motivo. O fracionário (final F) vale como o lote padrão; na opção, o código tem de ser o da série ou o do ativo-objeto. Quando o nome valia para dois códigos na data, o código impresso decide.
+- **Nota de compra da Inter DTVM recusada**: em notas de compra, a Inter imprime o valor líquido das operações, o "Total A" e o líquido com sinal de menos além do D ("-1.234,56 D"). O COIR só aceitava esse formato no total da Bolsa e recusava a nota com "resumo Inter: valor líquido não fecha com vendas e compras". Agora o sinal de menos é tratado como débito em todos esses totais, e a conferência dos totais continua a mesma. Um valor negativo com C, nunca visto, continua recusando a nota.
 - **Nota de Tesouro Direto**: a "Nota de Negociação de Títulos Públicos" era recusada com "EASYNVEST: perfil sem gramática para bovespa", como se faltasse algo no COIR. Agora ela é reconhecida, de qualquer corretora, e aparece na tela Importar como **não se aplica**, com o aviso "nota de Tesouro Direto (títulos públicos): fora do escopo do COIR; não é preciso importar". Ela não é recusada nem entra nas notas não lidas, e as notas de ações do mesmo PDF são lidas normalmente.
+- **Evento anunciado para uma data futura**: um grupamento ou desdobramento já publicado, mas com a data ex ainda por vir, podia ser lançado antes da hora com a quantidade de hoje; se você comprasse ou vendesse até lá, ela ficava errada. Para o titular sem nenhuma nota, só com a custódia inicial, ele podia até entrar sozinho. Agora essa proposta não é lançada antes da data ex, nem sozinha nem pelo botão Gravar: a tela Eventos mostra o ativo e a data anunciada, e a quantidade é calculada quando ela chegar. O aviso não conta nas pendências.
+- **PDF que não é nota não pergunta mais a corretora**: um informe de rendimentos ou um extrato junto com as notas trazia o CNPJ da corretora, e a tela Importar perguntava "Qual é a corretora?" por causa dele, além de oferecer o esqueleto para o suporte de um arquivo que nem era nota. Agora só as páginas com cara de nota (número da nota, data do pregão ou linhas de negócio) fazem o COIR perguntar a corretora e ganham o detalhe campo a campo. O PDF que não é nota continua aparecendo como não lido, com o motivo.
+- **CNPJ oculto no detalhe das notas não lidas**: o detalhe na tela Importar e na linha de comando mostrava o CNPJ impresso na nota, que pode ser o de um cliente pessoa jurídica. Agora ele aparece só como "não mostrado", como no esqueleto. A pergunta da corretora continua mostrando o CNPJ, para você saber de qual corretora se trata.
+- **Cabeçalho fora do lugar não acusa mais os três campos**: quando o número da nota, a folha e a data do pregão estavam todos na nota, com o valor ao lado, mas fora da posição que o layout lê, o detalhe dizia que nenhum dos três tinha sido lido. Agora aparece um item só, "cabeçalho (número, folha e data)", explicando que o problema é a posição.
 
 ### Atualizado
 - **Tabelas de referência (FIIs e eventos de outubro a dezembro de 2026)**: trocas de código APXM11 → VIML11 e VCRR11 → STAY11; incorporações de LVBI11 (HGLG11) e EMAE3/EMAE4 (SBSP3) no aviso de ativo que parou de negociar; tipo de STAY11, TUDO11 e BDEV11; Selic de novembro de 2026.
 - **Grupamentos de janeiro de 2027 e saída da ARND3**: conferidos nos documentos da CVM. Grupamento da Renova (RNEW3 e RNEW4, 4 ações viram 1, negociação agrupada a partir de 12/01/2027) e da Paranapanema (PMAM3, 10 viram 1, a partir de 22/01/2027); até lá, a quantidade e o preço médio não mudam. No aviso de ativo que parou de negociar, entrou a Arandu (ARND3, resgate a R$ 0,78 por ação, fora da bolsa desde 23/11/2026), e o da EMAE3/EMAE4 passou a citar o fato relevante da companhia em vez da imprensa.
-
-### Corrigido
-- **Nota de compra da Inter DTVM recusada**: em notas de compra, a Inter imprime o valor líquido das operações, o "Total A" e o líquido com sinal de menos além do D ("-1.234,56 D"). O COIR só aceitava esse formato no total da Bolsa e recusava a nota com "resumo Inter: valor líquido não fecha com vendas e compras". Agora o sinal de menos é tratado como débito em todos esses totais, e a conferência dos totais continua a mesma. Um valor negativo com C, nunca visto, continua recusando a nota.
-- **PDF que não é nota não pergunta mais a corretora**: um informe de rendimentos ou um extrato junto com as notas trazia o CNPJ da corretora, e a tela Importar perguntava "Qual é a corretora?" por causa dele, além de oferecer o esqueleto para o suporte de um arquivo que nem era nota. Agora só as páginas com cara de nota (número da nota, data do pregão ou linhas de negócio) fazem o COIR perguntar a corretora e ganham o detalhe campo a campo. O PDF que não é nota continua aparecendo como não lido, com o motivo.
-- **CNPJ oculto no detalhe das notas não lidas**: o detalhe na tela Importar e na linha de comando mostrava o CNPJ impresso na nota, que pode ser o de um cliente pessoa jurídica. Agora ele aparece só como "não mostrado", como no esqueleto. A pergunta da corretora continua mostrando o CNPJ, para você saber de qual corretora se trata.
-- **Cabeçalho fora do lugar não acusa mais os três campos**: quando o número da nota, a folha e a data do pregão estavam todos na nota, com o valor ao lado, mas fora da posição que o layout lê, o detalhe dizia que nenhum dos três tinha sido lido. Agora aparece um item só, "cabeçalho (número, folha e data)", explicando que o problema é a posição.
+- **Biblioteca docutils**: versão 0.23.1, de manutenção; nada muda no uso do programa.
 
 ## [3.1.8] - 2026-12-21
 
@@ -478,6 +477,7 @@ Até 2.0.4 o repositório usava tags fora do padrão e sem Releases. Elas foram 
 
 Entre abril de 2025 e junho de 2026 houve atualizações sem tag (`xp_rico_clear.py`, `acoes.csv`, `opcoes.csv` e a planilha-modelo); elas estão incorporadas à 2.1.0.
 
+[3.1.9]: https://github.com/MarceloPCF/COIR/releases/tag/v3.1.9
 [3.1.8]: https://github.com/MarceloPCF/COIR/releases/tag/v3.1.8
 [3.1.7]: https://github.com/MarceloPCF/COIR/releases/tag/v3.1.7
 [3.1.6]: https://github.com/MarceloPCF/COIR/releases/tag/v3.1.6
