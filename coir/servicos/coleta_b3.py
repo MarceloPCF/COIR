@@ -527,9 +527,13 @@ def _coletar(dados: Path, banco: Path, agora: datetime, obter: consultas.Baixar,
     futuros = {c.raiz for c in refs.contratos}
     alvos = raizes(tickers_do_banco(banco) | extras, futuros)
     # quem ficou sem resposta da última vez vai para o fim: no começo, as mesmas três parariam
-    # toda coleta (limite de falhas seguidas) antes de chegar às outras
-    devendo = {*progresso.falhas, *_estado(p.atual).get("falhas", ())}
-    companhias = sorted(alvos & set(nomes), key=lambda e: (e in devendo, e))
+    # toda coleta (limite de falhas seguidas) antes de chegar às outras. Das demais, primeiro a
+    # nunca consultada e a de consulta mais antiga: se a bolsa parar no meio, a próxima completa
+    antes = _estado(p.atual)
+    devendo = {*progresso.falhas, *antes.get("falhas", ())}
+    consulta_em: Mapping[str, str] = antes.get("emissores", {})
+    companhias = sorted(alvos & set(nomes),
+                        key=lambda e: (e in devendo, consulta_em.get(e, ""), e))  # fmt: skip
     siglas = {str(f.get("acronym")) for f in lista_fundos}
     fundos = consultas.fundos_a_detalhar(lista_fundos, alvos & siglas, renda_fixa=bool(anos))
     resultado.emissores = len(alvos & (set(nomes) | siglas))

@@ -250,6 +250,22 @@ def test_consulta_que_responde_nao_esconde_a_que_esta_fora() -> None:
             assert consulta.historico(f"E{n:03d}", "NOME") == []
 
 
+def test_nunca_consultada_vem_antes_na_coleta_seguinte(tmp_path: Path) -> None:
+    """A bolsa parou no meio: noutro dia, a fila começa por quem ficou sem consulta."""
+    _coletar(tmp_path, BolsaFalsa())
+    lista = _ler("empresas.json")
+    assert isinstance(lista, dict)
+    lista["results"].append({**lista["results"][0], "issuingCompany": "ZZZZ",
+                             "tradingName": "NOVA"})  # fmt: skip
+    bolsa = BolsaFalsa()
+    bolsa.empresas = lista
+    coleta_b3.coletar(tmp_path, tmp_path / "coir.db", datetime(2026, 10, 26), obter=bolsa, pausa=0,
+                      esperar=lambda _s: None, extras=USUARIO | {"ZZZZ3"})  # fmt: skip
+    fila = [_consulta(u)["issuingCompany"] for u in bolsa.pedidos
+            if "GetListedSupplementCompany" in u]  # fmt: skip
+    assert fila == ["ZZZZ", "DIRR", "ITSA"]
+
+
 def test_quem_nao_respondeu_vai_para_o_fim_da_fila(tmp_path: Path) -> None:
     """Coletas reais de 22/12/2026: as mesmas três empresas sem resposta, sempre na frente da fila,
     paravam toda coleta antes de chegar às outras."""

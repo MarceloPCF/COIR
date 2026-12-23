@@ -84,7 +84,8 @@ imposto.
     novo no outro dia. Depois de 3 falhas seguidas do mesmo tipo de
     consulta (bolsa fora do ar) a fonte também para. Quem ficou sem resposta vai para o fim da
     fila na coleta seguinte: em 22/12/2026, três empresas sem resposta no meio da fila pararam
-    duas coletas no mesmo ponto, antes das 80 seguintes;
+    duas coletas no mesmo ponto, antes das 80 seguintes. Das demais, vem primeiro a nunca
+    consultada e a de consulta mais antiga, para a coleta seguinte completar a que parou;
   - `coir tabelas-b3 refazer` remonta as tabelas sem rede, a partir das respostas guardadas;
   - a correção automática vale só para a coleta: o COIR nunca inventa evento nem ajusta
     quantidade.
