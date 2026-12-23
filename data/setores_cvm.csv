@@ -42,6 +42,7 @@ cnpj,setor
 00313162000180,Emp. Adm. Participações
 00322818000120,Outras Atividades Industriais
 00336701000104,Telecomunicações
+00350763000162,Alimentos
 00354053000100,Comércio (Atacado e Varejo)
 00357038000116,Energia Elétrica
 00359742000108,Emp. Adm. Part. - Alimentos
@@ -1866,7 +1867,7 @@ cnpj,setor
 58128927000191,Bancos
 58143967000102,Serviços Transporte e Logística
 58160789000128,Bancos
-58239603000120,"Construção Civil, Mat. Constr. e Decoração"
+58239603000120,Emp. Adm. Part. - Serviços Transporte e Logística
 58371261000106,"Construção Civil, Mat. Constr. e Decoração"
 58430828000160,Farmacêutico e Higiene
 58507286000186,"Construção Civil, Mat. Constr. e Decoração"
