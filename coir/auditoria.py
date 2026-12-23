@@ -91,6 +91,7 @@ CAMPOS: dict[str, object] = {
     "paginas": [int],
     "pilha": [RE_QUADRO],
     "causas": [RE_CODIGO],
+    "campos": [RE_CODIGO],
     **_campos([RE_ATIVO], "incompletos dependentes"),
 }
 EVENTOS = frozenset(
@@ -115,8 +116,13 @@ EVENTOS = frozenset(
         "eventos.proposta",
         "eventos.salvo",
         "eventos.excluido",
+        "proventos.fundo_nao_isento",
+        "proventos.informe_bdr",
         "darf.linha",
         "suporte.exportacao",
+        "suporte.esqueleto",
+        "importacao.corretora_escolhida",
+        "importacao.corretora_esquecida",
     ]
 )
 
@@ -276,7 +282,7 @@ def configurar(dados: Path, versao: str) -> None:
     """Liga o registro em ``<dados>/logs``. Outra pasta (do primeiro uso) troca o destino."""
     global _alvo
     with _trava:
-        if _alvo is not None and _alvo.dados == dados:
+        if _alvo is not None and _alvo.dados.resolve() == dados.resolve():  # como mesma_pasta
             return
         _desligar()
         _alvo = _Alvo(dados)

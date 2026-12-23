@@ -1,0 +1,4 @@
+{
+  "como_usar": "Depoimentos publicados na página inicial do site (gerados por tools/site/gerar_sites.py). Só entra depoimento com autorização expressa de quem escreveu: a caixa 'Autorizo publicar' marcada no formulário do site, ou um 'sim' por e-mail a um pedido explícito. A prova fica na caixa do suporte (rótulo 'Depoimento autorizado'), nunca aqui. Campos: texto (como a pessoa escreveu; só corrigir digitação), autor (nome curto ou iniciais, como a pessoa pediu; nunca e-mail), contexto (opcional, ex.: 'usa desde a 3.0'), data (AAAA-MM-DD do texto) e autorizacao {data (AAAA-MM-DD), meio ('formulário' ou 'e-mail')}. Retirada a pedido: apagar a entrada e publicar. Lista vazia: a seção e o link do menu ficam de fora.",
+  "depoimentos": []
+}

@@ -2,36 +2,45 @@
 arquivo a arquivo. Os PDFs escolhidos são guardados na pasta das notas (para a conferência).
 """
 
-from collections.abc import Callable, Sequence
+from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass, field
+from datetime import date
 from pathlib import Path
 
 from nicegui import events, run, ui
 
 from coir.erros import CoirError
+from coir.servicos import lote
 from coir.servicos.estado import Estado
 from coir.servicos.importacao import (
+    NomeAmbiguo,
     RelatorioImportacao,
     ResultadoArquivo,
-    copiar_para_pasta,
     divergencias_conhecidas,
-    importar_lista,
+    escolher_codigo,
     por_arquivo,
 )
-from coir.ui import pastas
-from coir.ui.telas import importar_b3
+from coir.servicos.repetidas import Repetidas
+from coir.ui import clique, mascara, ocupado, pastas, perguntas_importacao
+from coir.ui.telas import importar_b3, importar_recusas
 
 ICONES = {
     "gravado": ("check_circle", "coir-positivo"),
     "repetido": ("drag_handle", ""),
     "rejeitado": ("cancel", "coir-negativo"),
     "aviso": ("warning", "coir-carimbo"),
+    "nao_se_aplica": ("do_not_disturb_on", ""),
+    "fora": ("person_off", "coir-carimbo"),
+    "outra_conta": ("content_copy", "coir-carimbo"),
 }
 ROTULOS = {
     "gravado": "gravado",
     "repetido": "já importado",
     "rejeitado": "rejeitado",
     "aviso": "gravado com aviso",
+    "nao_se_aplica": "não se aplica",
+    "fora": "deixado de fora",
+    "outra_conta": "já está em outra conta",
 }
 
 
@@ -45,6 +54,7 @@ class _Andamento:
 
     def __call__(self, feitos: int, total: int, arquivo: str) -> None:  # chamado na thread
         self.feitos, self.total, self.arquivo = feitos, total, arquivo
+        ocupado.detalhar(f"{feitos} de {total} arquivos" + ("" if arquivo else ": gravando"))
 
 
 def _pdfs(pasta: Path) -> list[Path]:
@@ -53,78 +63,23 @@ def _pdfs(pasta: Path) -> list[Path]:
     return sorted(p for p in pasta.iterdir() if p.is_file() and p.suffix.lower() == ".pdf")
 
 
-def area(estado: Estado, ao_mudar: Callable[[], object]) -> None:
-    """Escolha dos arquivos, andamento e resultado (também usada no assistente)."""
-    andamento = _Andamento()
+@dataclass
+class _Controles:
+    envio: ui.upload
+    pasta: ui.button
+    senha: ui.input
+    reprocessar: ui.checkbox
+    barra: ui.linear_progress
+    texto: ui.label
+    trocar_pasta: Callable[[], Awaitable[None]]
 
-    async def importar(arquivos: Sequence[Path]) -> None:
-        if andamento.ativo:
-            return
-        if not arquivos:
-            ui.notify("Nenhum PDF para importar.", type="warning")
-            return
-        digitada = str(senha.value or "").strip()
-        if digitada and digitada not in estado.senhas_informadas:
-            estado.senhas_informadas.append(digitada)  # vale até fechar o COIR; nunca gravada
-        andamento.ativo, andamento.erros = True, []
-        andamento(0, len(arquivos), arquivos[0].name)
-        travar(True)
-        try:
-            rel = await run.io_bound(
-                importar_lista,
-                estado.banco,
-                arquivos,
-                estado.refs,
-                estado.agora(),
-                None,
-                estado.extrator,
-                andamento,
-                list(estado.senhas_informadas),
-                bool(reprocessar.value),
-            )
-        except CoirError as erro:  # lote desfeito: nada gravado
-            ui.notify(
-                f"Importação cancelada, nada foi gravado: {erro}",
-                type="negative",
-                multi_line=True,
-                timeout=0,
-                close_button="OK",
-            )
-            return
-        finally:
-            andamento.ativo = False
-            travar(False)
-            mostrar_andamento()
-        if rel is None:
-            return
-        estado.invalidar()
-        mostrar(rel)
-        if rel.mudou:  # as notas novas podem pôr ativos em carteira na data de um evento
-            try:
-                automaticos = await run.io_bound(estado.lancar_eventos_automaticos, True)
-            except CoirError as erro:
-                ui.notify(f"Eventos não lançados: {erro}", type="warning", multi_line=True)
-            else:
-                if automaticos and automaticos.ids:
-                    ui.notify(f"{len(automaticos.ids)} evento(s) lançado(s) automaticamente. Veja "
-                              "na tela Eventos.", type="positive", multi_line=True)  # fmt: skip
-        if rel.mudou or rel.titulares_criados:
-            ao_mudar()
 
-    async def ao_enviar(e: events.MultiUploadEventArguments) -> None:
-        recebidos = [(f.name, await f.read()) for f in e.files]
-        if not envio.is_deleted:  # a tela pode ter sido refeita durante o envio
-            envio.reset()
-        try:
-            copias = await run.io_bound(copiar_para_pasta, recebidos, estado.pasta_notas)
-        except CoirError as erro:
-            ui.notify(str(erro), type="negative")
-            return
-        await importar(copias or [])
-
-    async def importar_pasta() -> None:
-        await importar(_pdfs(estado.pasta_notas))
-
+def _controles(
+    estado: Estado,
+    ao_enviar: Callable[[events.MultiUploadEventArguments], Awaitable[None]],
+    importar_pasta: Callable[[], Awaitable[None]],
+) -> _Controles:
+    """Envio dos PDFs, pasta das notas, senha, reprocessar e a barra de andamento."""
     with ui.column().classes("coir-folha w-full gap-3"):
         with ui.row().classes("w-full items-center gap-3"):
             envio = (
@@ -171,54 +126,228 @@ def area(estado: Estado, ao_mudar: Callable[[], object]) -> None:
             )
             .mark("reprocessar")
         )
-        pastas.seletor(estado, "pasta_notas", "Pasta das notas", estado.pasta_notas,
-                       ui.navigate.reload)  # fmt: skip
+        trocar = pastas.seletor(estado, "pasta_notas", "Pasta das notas", estado.pasta_notas,
+                                ui.navigate.reload)  # fmt: skip
         barra = ui.linear_progress(value=0, show_value=False).props("rounded size=8px")
         texto = ui.label("").classes("coir-subtitulo text-sm")
+    return _Controles(envio, pasta, senha, reprocessar, barra, texto, trocar)
+
+
+@clique.longo
+async def _eventos_automaticos(estado: Estado) -> int:
+    """Depois de importar: lança os eventos seguros que as notas novas tornaram aplicáveis.
+    Devolve quantos."""
+    try:
+        with ocupado.processando("Conferindo os eventos das notas importadas"):
+            automaticos = await run.io_bound(estado.lancar_eventos_automaticos, True)
+    except CoirError as erro:
+        ui.notify(f"Eventos não lançados: {erro}", type="warning", multi_line=True)
+        return 0
+    quantos = len(automaticos.ids) if automaticos else 0
+    if quantos:
+        ui.notify(f"{quantos} evento(s) lançado(s) automaticamente. Veja na tela "
+                  "Eventos.", type="positive", multi_line=True)  # fmt: skip
+    return quantos
+
+
+def area(estado: Estado, ao_mudar: Callable[[], object]) -> None:
+    """Escolha dos arquivos, andamento e resultado (também usada no assistente)."""
+    andamento = _Andamento()
+    lidos: list[Path] = []  # os arquivos da última importação (para importar de novo os recusados)
+
+    @clique.unico
+    async def gravar_escolhas(escolhas: dict[NomeAmbiguo, str], arquivos: set[str]) -> None:
+        try:
+            for a, ticker in escolhas.items():
+                await run.io_bound(escolher_codigo, estado.banco, a.corretora, a.conta, a.nome,
+                                   a.data, ticker, estado.agora())  # fmt: skip
+        except CoirError as erro:
+            ui.notify(f"Escolha não gravada: {erro}", type="negative", multi_line=True)
+            return
+        await importar([p for p in lidos if p.name in arquivos])
+
+    def desfeito(erro: CoirError) -> None:  # lote desfeito: nada gravado
+        ui.notify(
+            f"Importação cancelada, nada foi gravado: {erro}",
+            type="negative",
+            multi_line=True,
+            timeout=0,
+            close_button="OK",
+        )
+
+    def comecar(total: int, primeiro: str) -> None:
+        andamento.ativo, andamento.erros = True, []
+        andamento(0, total, primeiro)
+        travar(True)
+
+    def terminar() -> None:
+        andamento.ativo = False
+        travar(False)
+        mostrar_andamento()
+
+    @clique.longo
+    async def importar(
+        arquivos: Sequence[Path], enviados: Sequence[tuple[str, bytes]] = ()
+    ) -> None:
+        """Lê os arquivos (os da pasta ou os enviados) sem gravar nada, pergunta se algum é de
+        titular que não existe ou tem nota que já está em outra conta, e só então grava."""
+        if andamento.ativo:
+            return
+        if not arquivos and not enviados:
+            ui.notify("Nenhum PDF para importar.", type="warning")
+            return
+        digitada = str(c.senha.value or "").strip()
+        if digitada and digitada not in estado.senhas_informadas:
+            estado.senhas_informadas.append(digitada)  # vale até fechar o COIR; nunca gravada
+        opcoes = (estado.extrator, andamento, list(estado.senhas_informadas),
+                  bool(c.reprocessar.value))  # fmt: skip
+        comecar(len(arquivos) or len(enviados), arquivos[0].name if arquivos else enviados[0][0])
+        try:
+            with ocupado.processando("Lendo as notas"):
+                if enviados:
+                    lido = await run.io_bound(lote.ler_enviados, estado.banco, enviados,
+                                              estado.pasta_notas, estado.refs, estado.agora(),
+                                              *opcoes)  # fmt: skip
+                else:
+                    lido = await run.io_bound(lote.ler, estado.banco, arquivos, estado.refs,
+                                              estado.agora(), None, *opcoes)  # fmt: skip
+        except CoirError as erro:
+            desfeito(erro)
+            return
+        finally:
+            terminar()
+        if lido.perguntar:
+            perguntas_importacao.titulares_novos(
+                lido.novos, lido.primeiro_uso, lambda recusados: conferir_contas(lido, recusados)
+            )
+        else:
+            await conferir_contas(lido, ())
+
+    async def conferir_contas(lido: lote.LoteLido, recusados: tuple[lote.TitularNovo, ...]) -> None:
+        if repetidas := lido.repetidas_sem(recusados):
+            perguntas_importacao.notas_repetidas(
+                repetidas, lambda aceitas: gravar(lido, recusados, aceitas)
+            )
+        else:
+            await gravar(lido, recusados, ())
+
+    @clique.unico
+    async def gravar(
+        lido: lote.LoteLido, recusados: tuple[lote.TitularNovo, ...], aceitas: tuple[Repetidas, ...]
+    ) -> None:
+        if andamento.ativo:
+            return
+        comecar(len(lido.arquivos), "")
+        try:
+            with ocupado.processando("Gravando as notas"):
+                rel = await run.io_bound(lote.importar, estado.banco, lido, estado.refs,
+                                         estado.agora(), recusados, aceitas)  # fmt: skip
+        except CoirError as erro:
+            desfeito(erro)
+            return
+        finally:
+            terminar()
+        lidos[:] = lido.arquivos
+        estado.invalidar()
+        mostrar(rel, lido.corretoras)
+        if rel.mudou:  # as notas novas podem pôr ativos em carteira na data de um evento
+            eventos_lancados = await _eventos_automaticos(estado)
+            await run.io_bound(
+                estado.importou, rel.backup, "notas", rel.o_que_entrou(eventos_lancados)
+            )
+        mostrar_desfazer()
+        if rel.mudou or rel.titulares_criados:
+            ao_mudar()
+
+    @clique.longo
+    async def ao_enviar(e: events.MultiUploadEventArguments) -> None:
+        recebidos = [(f.name, await f.read()) for f in e.files]
+        if not c.envio.is_deleted:  # a tela pode ter sido refeita durante o envio
+            c.envio.reset()
+        await importar([], recebidos)
+
+    @clique.unico
+    async def importar_pasta() -> None:
+        """Nunca importa direto: mostra qual é a pasta e o que há de novo nela."""
+        pasta = estado.pasta_notas
+        arquivos = _pdfs(pasta)
+        try:
+            with ocupado.processando("Conferindo a pasta das notas"):
+                conferencia = await run.io_bound(lote.conferir_pdfs, estado.banco, arquivos)
+        except CoirError as erro:
+            ui.notify(str(erro), type="negative", multi_line=True)
+            return
+        perguntas_importacao.confirmar_pasta(
+            pasta, conferencia, lambda: importar(arquivos), c.trocar_pasta,
+            reprocessar=bool(c.reprocessar.value),
+        )  # fmt: skip
+
+    c = _controles(estado, ao_enviar, importar_pasta)
 
     def travar(sim: bool) -> None:
-        if envio.is_deleted:
+        if c.envio.is_deleted:
             return  # a importação continua, mas o usuário saiu da tela (ou ela foi refeita)
-        envio.set_enabled(not sim)
-        pasta.set_enabled(not sim)
+        c.envio.set_enabled(not sim)
+        c.pasta.set_enabled(not sim)
 
     def mostrar_andamento() -> None:
-        if barra.is_deleted:
+        if c.barra.is_deleted:
             return
         visivel = andamento.ativo and andamento.total > 0
-        barra.set_visibility(visivel)
-        texto.set_visibility(visivel)
+        c.barra.set_visibility(visivel)
+        c.texto.set_visibility(visivel)
         if visivel:
-            barra.set_value(andamento.feitos / andamento.total)
+            c.barra.set_value(andamento.feitos / andamento.total)
             lendo = f": {andamento.arquivo}" if andamento.arquivo else ": gravando"
-            texto.set_text(f"{andamento.feitos} de {andamento.total} arquivos{lendo}")
+            c.texto.set_text(f"{andamento.feitos} de {andamento.total} arquivos{lendo}")
 
     mostrar_andamento()
     ui.timer(0.25, mostrar_andamento)
+
+    def desfez() -> None:
+        if not resultado.is_deleted:
+            resultado.clear()
+        ao_mudar()
+
+    mostrar_desfazer = perguntas_importacao.faixa_desfazer(
+        estado, "notas", estado.pasta_notas, desfez
+    )
     resultado = ui.column().classes("w-full gap-2")
 
-    def mostrar(rel: RelatorioImportacao) -> None:
+    def mostrar(rel: RelatorioImportacao, corretoras: Sequence[lote.CorretoraAPerguntar]) -> None:
         if resultado.is_deleted:
             return  # o usuário saiu da tela (ou ela foi refeita) durante a importação
         linhas = por_arquivo(rel, divergencias_conhecidas(estado.dados))
         resultado.clear()
         with resultado:
-            _resumo(rel, linhas)
-            with ui.column().classes("coir-folha w-full gap-0 p-0"):
-                for linha in linhas:
-                    _linha(linha)
-            avisos = [a for a in rel.avisos if not any(x.arquivo in a for x in linhas)]
-            for aviso in (a for a in avisos if "já importada" not in a):
-                ui.label(f"Aviso: {aviso}").classes("coir-carimbo text-sm")
-            repetidas = [a for a in avisos if "já importada" in a]
-            if rel.arquivos_ignorados or rel.notas_ja_no_banco or repetidas:
-                ui.label(
-                    "Notas que já estavam no banco não são gravadas de novo (cada nota entra uma "
-                    'vez só). Para ler de novo, marque "Reprocessar notas já importadas". Os '
-                    "PDFs continuam na pasta onde estão; a tela Notas abre o original de lá."
-                ).classes("coir-subtitulo text-sm").mark("info-repetidas")
-                for aviso in repetidas:
-                    ui.label(aviso).classes("coir-subtitulo text-xs")
+            _resultado(rel, linhas, gravar_escolhas)
+            importar_recusas.corretoras(estado, corretoras)
+            importar_recusas.grupos(estado, rel.rejeitadas)
+
+
+def _resultado(
+    rel: RelatorioImportacao, linhas: list[ResultadoArquivo],
+    gravar_escolhas: Callable[[dict[NomeAmbiguo, str], set[str]], Awaitable[None]],
+) -> None:  # fmt: skip
+    """O resultado da importação: resumo, códigos a escolher, cada arquivo e os avisos."""
+    _resumo(rel, linhas)
+    if rel.ambiguos:
+        _perguntar_codigos(rel.ambiguos, gravar_escolhas)
+    with ui.column().classes("coir-folha w-full gap-0 p-0"):
+        for linha in linhas:
+            _linha(linha)
+    avisos = [a for a in rel.avisos if not any(x.arquivo in a for x in linhas)]
+    for aviso in (a for a in avisos if "já importada" not in a):
+        ui.label(f"Aviso: {mascara.texto(aviso)}").classes("coir-carimbo text-sm")
+    repetidas = [a for a in avisos if "já importada" in a]
+    if rel.arquivos_ignorados or rel.notas_ja_no_banco or repetidas:
+        ui.label(
+            "Notas que já estavam no banco não são gravadas de novo (cada nota entra uma "
+            'vez só). Para ler de novo, marque "Reprocessar notas já importadas". Os '
+            "PDFs continuam na pasta onde estão; a tela Notas abre o original de lá."
+        ).classes("coir-subtitulo text-sm").mark("info-repetidas")
+        for aviso in repetidas:
+            ui.label(mascara.texto(aviso)).classes("coir-subtitulo text-xs")
 
 
 def _resumo(rel: RelatorioImportacao, linhas: list[ResultadoArquivo]) -> None:
@@ -239,11 +368,31 @@ def _resumo(rel: RelatorioImportacao, linhas: list[ResultadoArquivo]) -> None:
             ),
             ("notas que já estavam no banco", rel.notas_ja_no_banco, ""),
             ("arquivos já importados", len(rel.arquivos_ignorados), ""),
+            *(
+                [("notas deixadas de fora", rel.notas_fora, "coir-carimbo")]
+                if rel.notas_fora
+                else []
+            ),
+            *(
+                [("notas já em outra conta", rel.notas_outra_conta, "coir-carimbo")]
+                if rel.notas_outra_conta
+                else []
+            ),
             ("notas rejeitadas", len(rel.rejeitadas), "coir-negativo" if rejeitados else ""),
         ):
             with ui.column().classes("gap-0"):
                 ui.label(str(valor)).classes(f"coir-numero text-2xl {classe}")
                 ui.label(rotulo).classes("coir-campo-rotulo")
+    if rel.notas_fora:
+        ui.label(
+            "As notas do titular que você não quis criar não entraram no banco. Se esses arquivos "
+            "forem importados de novo, o COIR pergunta outra vez."
+        ).classes("coir-subtitulo text-sm").mark("info-fora")
+    if rel.notas_outra_conta:
+        ui.label(
+            "As notas que já estão em outra conta não foram importadas, e o COIR lembra dessa "
+            'escolha. Para importá-las, marque "Reprocessar notas já importadas" e importe de novo.'
+        ).classes("coir-subtitulo text-sm").mark("info-outra-conta")
     if rel.titulares_criados:
         ui.label("Titular criado pela nota: confira o nome em Cadastros.").classes("coir-carimbo")
     if rel.notas_renormalizadas:
@@ -251,6 +400,52 @@ def _resumo(rel: RelatorioImportacao, linhas: list[ResultadoArquivo]) -> None:
             f"{rel.notas_renormalizadas} nota(s) já gravadas tiveram as operações regravadas "
             "(tabelas de referência mudaram)."
         ).classes("coir-subtitulo")
+
+
+def _perguntar_codigos(
+    ambiguos: Sequence[NomeAmbiguo],
+    gravar: Callable[[dict[NomeAmbiguo, str], set[str]], Awaitable[None]],
+) -> None:
+    """Nome de pregão que valia para mais de um código na data: pergunta qual é, uma vez por
+    conta, nome e pregão (os dois códigos podem ter sido negociados em dias diferentes), e
+    importa de novo as notas recusadas por isso."""
+    perguntas: dict[tuple[str, str, str, date], NomeAmbiguo] = {}
+    for a in ambiguos:
+        perguntas.setdefault((a.corretora, a.conta, a.nome, a.data), a)
+    escolhas: dict[NomeAmbiguo, ui.radio] = {}
+    with ui.column().classes("coir-folha w-full gap-2").mark("codigos-em-duvida"):
+        ui.label("Qual é o código do ativo?").classes("coir-titulo text-base")
+        ui.label(
+            "A nota traz só o nome de pregão, e na data ele valia para mais de um código. O COIR "
+            "não escolhe no palpite. Confira no extrato da corretora ou na Área do Investidor "
+            "da B3 e marque o código negociado em cada pregão; a escolha fica guardada para "
+            "as notas dessa conta naquele dia. Se preferir, importe antes a planilha de "
+            "negociação da B3 do período: com ela o COIR acha o código sozinho."
+        ).classes("coir-subtitulo text-sm")
+        for a in perguntas.values():
+            with ui.row().classes("items-center gap-4"):
+                ui.label(
+                    f"{a.especificacao}, nota de {a.data:%d/%m/%Y} ({a.corretora}, conta {a.conta})"
+                ).classes("font-medium")
+                escolhas[a] = (
+                    ui.radio(list(a.codigos))
+                    .props("inline dense")
+                    .mark(f"codigo-{a.nome}-{a.data:%Y%m%d}")
+                )
+
+        async def confirmar() -> None:
+            marcadas = {a: str(r.value) for a, r in escolhas.items() if r.value}
+            if not marcadas:
+                ui.notify("Marque o código de pelo menos um ativo.", type="warning")
+                return
+            chaves = {(a.corretora, a.conta, a.nome, a.data) for a in marcadas}
+            arquivos = {a.arquivo for a in ambiguos
+                        if (a.corretora, a.conta, a.nome, a.data) in chaves}  # fmt: skip
+            await gravar(marcadas, arquivos)
+
+        ui.button("Gravar a escolha e importar de novo", icon="check", on_click=confirmar).mark(
+            "gravar-codigos"
+        )
 
 
 def _linha(x: ResultadoArquivo) -> None:

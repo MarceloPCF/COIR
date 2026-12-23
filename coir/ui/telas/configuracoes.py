@@ -8,9 +8,9 @@ from nicegui import run, ui
 from coir.config import ARQUIVO_REGISTRO, VERSAO
 from coir.erros import CoirError
 from coir.reports.modelo import Coluna
-from coir.servicos import atualizacao, manutencao, versao
+from coir.servicos import atualizacao, importacao, manutencao, versao
 from coir.servicos.estado import Estado
-from coir.ui import preferencias, tabela
+from coir.ui import clique, ocupado, pasta_variavel, preferencias, tabela
 from coir.ui.abrir import abrir
 
 COLUNAS_REGISTRO = (Coluna("Data e hora"), Coluna("Tipo"), Coluna("Área"), Coluna("O que houve"))
@@ -32,14 +32,13 @@ def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
     ui.label("Onde ficam os dados, a aparência, os backups e o registro de atividades.").classes(
         "coir-subtitulo"
     )
-    with (
-        _secao("Pasta de dados", "Notas em PDF, banco, backups, comprovantes e relatórios."),
-        ui.row().classes("items-center gap-3"),
-    ):
-        ui.label(str(estado.dados)).classes("coir-numero").mark("pasta-atual")
-        ui.button(
-            "Trocar a pasta", icon="folder", on_click=lambda: ui.navigate.to("/inicio")
-        ).props("flat")
+    with _secao("Pasta de dados", "Notas em PDF, banco, backups, comprovantes e relatórios."):
+        with ui.row().classes("items-center gap-3"):
+            ui.label(str(estado.dados)).classes("coir-numero").mark("pasta-atual")
+            ui.button(
+                "Trocar a pasta", icon="folder", on_click=lambda: ui.navigate.to("/inicio")
+            ).props("flat")
+        pasta_variavel.avisar(estado)
 
     with _secao("Aparência", "O tema segue o Windows ou fica fixo; vale nas próximas aberturas."):
         ui.radio(
@@ -50,6 +49,7 @@ def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
 
     _programa(estado)
     _tabelas(estado, ao_mudar)
+    _corretoras(estado)
 
     with _secao(
         "Backups",
@@ -80,19 +80,21 @@ def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
                         "flat dense"
                     ).mark(f"restaurar-{b.caminho.name}")
 
+    @clique.unico
     async def fazer() -> None:
         try:
             destino = await run.io_bound(manutencao.fazer_agora, estado.banco, estado.agora())
         except CoirError as erro:
             ui.notify(str(erro), type="negative")
             return
-        if destino is not None:
-            ui.notify(f"Backup feito: {destino.name}", type="positive")
+        ui.notify(f"Backup feito: {destino.name}", type="positive")
         mostrar_backups()
 
+    @clique.unico
     async def restaurar(b: manutencao.Backup) -> None:
         try:
-            await run.io_bound(manutencao.restaurar, estado.banco, b.caminho, estado.agora())
+            with ocupado.processando("Restaurando o backup"):
+                await run.io_bound(manutencao.restaurar, estado.banco, b.caminho, estado.agora())
         except CoirError as erro:
             ui.notify(f"Restauração não feita: {erro}", type="negative", multi_line=True)
             return
@@ -220,7 +222,9 @@ def _programa(estado: Estado) -> None:
                 ui.label("Você já tem a versão mais nova.").classes("coir-positivo text-sm")
             else:
                 ui.label(f"Versão nova: {nova.versao}.").classes("coir-carimbo text-sm")
-                ui.link("Ver as novidades e baixar", nova.pagina, new_tab=True)
+                ui.link("Ver o que mudou", nova.novidades, new_tab=True).mark("versao-novidades")
+                ui.link("Como atualizar sem perder os dados", nova.como_atualizar,
+                        new_tab=True).mark("versao-como-atualizar")  # fmt: skip
 
     botao.on_click(verificar)
 
@@ -252,6 +256,7 @@ def _tabelas(estado: Estado, ao_mudar: Callable[[], object]) -> None:
                         f"{_data(s.instalacao)}")  # fmt: skip
         voltar.set_visibility(s.anterior is not None)
 
+    @clique.longo
     async def verificar() -> None:
         botao.set_enabled(False)
         novo.clear()
@@ -272,7 +277,7 @@ def _tabelas(estado: Estado, ao_mudar: Callable[[], object]) -> None:
         finally:
             if not botao.is_deleted:  # a tela pode ter sido refeita durante a consulta
                 botao.set_enabled(True)
-        if mudancas is None or novo.is_deleted:  # a página fechou ou a tela foi refeita
+        if novo.is_deleted:  # a tela foi refeita durante a consulta
             return
         selic = f" · Selic de {', '.join(mudancas.selic_nova)}" if mudancas.selic_nova else ""
         with novo, ui.row().classes("items-center gap-3"):
@@ -282,14 +287,17 @@ def _tabelas(estado: Estado, ao_mudar: Callable[[], object]) -> None:
             ui.button("Aplicar", icon="download_done", on_click=aplicar).props("unelevated").mark(
                 "aplicar-tabelas")  # fmt: skip
 
+    @clique.unico
     async def aplicar() -> None:
         # o aviso sai na página, não no botão: a tela pode ser refeita (ou trocada) durante a
         # aplicação, e avisar pelo botão apagado dava RuntimeError (registro de 11/2026)
         pagina = ui.context.client
         try:
-            await run.io_bound(atualizacao.aplicar, estado.dados)
-            estado.recarregar_referencias()
-            await run.io_bound(estado.preparar, estado.agora())  # renormaliza as notas, se preciso
+            with ocupado.processando("Atualizando as tabelas e refazendo os cálculos"):
+                await run.io_bound(atualizacao.aplicar, estado.dados)
+                estado.recarregar_referencias()
+                # renormaliza as notas, se preciso
+                await run.io_bound(estado.preparar, estado.agora())
         except (CoirError, OSError) as erro:  # OSError: pasta de dados sem permissão, disco
             with pagina:
                 ui.notify(f"Tabelas não aplicadas: {erro}", type="negative", multi_line=True)
@@ -301,11 +309,13 @@ def _tabelas(estado: Estado, ao_mudar: Callable[[], object]) -> None:
             novo.clear()
             mostrar()
 
+    @clique.unico
     async def desfazer() -> None:
         try:
-            await run.io_bound(atualizacao.voltar, estado.dados)
-            estado.recarregar_referencias()
-            await run.io_bound(estado.preparar, estado.agora())
+            with ocupado.processando("Voltando às tabelas anteriores"):
+                await run.io_bound(atualizacao.voltar, estado.dados)
+                estado.recarregar_referencias()
+                await run.io_bound(estado.preparar, estado.agora())
         except CoirError as erro:
             ui.notify(str(erro), type="negative")
             return
@@ -316,6 +326,61 @@ def _tabelas(estado: Estado, ao_mudar: Callable[[], object]) -> None:
 
     botao.on_click(verificar)
     voltar.on_click(desfazer)
+    mostrar()
+
+
+def _corretoras(estado: Estado) -> None:
+    """As corretoras que o usuário disse quais são (notas que nenhum perfil reconhece); só
+    aparece se houver alguma. Esquecer faz a pergunta voltar na próxima importação."""
+    escolhas = importacao.escolhas_de_corretora(estado.banco)
+    if not escolhas:
+        return
+    with _secao(
+        "Corretoras escolhidas",
+        "Notas de corretora que o COIR não identifica sozinho são lidas pela corretora que você "
+        "escolheu. Esquecer faz a pergunta voltar na próxima importação; as notas já gravadas "
+        "ficam como entraram.",
+    ).mark("corretoras-escolhidas"):
+        lista = ui.column().classes("w-full gap-0")
+
+    def mostrar() -> None:
+        if lista.is_deleted:
+            return
+        lista.clear()
+        atuais = importacao.escolhas_de_corretora(estado.banco)
+        with lista:
+            if not atuais:
+                ui.label("Nenhuma escolha guardada.").classes("coir-subtitulo text-sm")
+            for e in atuais:
+                nome = (
+                    "outra (nenhuma das conhecidas)"
+                    if e.corretora == importacao.OUTRA
+                    else e.corretora
+                )
+                with ui.row().classes("coir-item-lista w-full items-center gap-4 py-1"):
+                    ui.label(e.impresso).classes("coir-numero w-[260px]")
+                    ui.label(nome + (" · já gravou notas" if e.usada else "")).classes("text-sm")
+                    ui.space()
+                    botao = ui.button("Esquecer", icon="delete_outline",
+                                      on_click=_esquecer(e.chave)).props("flat dense")  # fmt: skip
+                    botao.mark(f"esquecer-{e.chave}")
+                    if e.usada:  # relidas por outro nome, as notas gravadas entrariam em dobro
+                        botao.disable()
+                        botao.tooltip("Já gravou notas: para trocar, desfaça antes a importação")
+
+    def _esquecer(chave: str) -> Callable[[], object]:
+        @clique.unico
+        async def esquecer() -> None:
+            try:
+                await run.io_bound(importacao.esquecer_corretora, estado.banco, chave)
+            except CoirError as erro:
+                ui.notify(str(erro), type="negative")
+                return
+            ui.notify("Escolha esquecida: a pergunta volta na próxima importação.")
+            mostrar()
+
+        return esquecer
+
     mostrar()
 
 

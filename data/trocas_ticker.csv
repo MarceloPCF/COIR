@@ -103,5 +103,7 @@ ADMF3,B1003,2026-04-07,BRADMFACNOR3,BRB100ACNOR0,"B3 COTAHIST: último negócio 
 ODPV3,SAUD3,2026-05-04,BRODPVACNOR4,BRSAUDACNOR9,"B3 COTAHIST: último negócio de ODPV3 em 04/05/2026, primeiro de SAUD3 em 05/05/2026, preço contínuo; CVM FCA: ODPV e SAUD no CNPJ 58119199000151"
 TRAD3,ECOM3,2026-07-06,BRTRADACNOR3,BRECOMACNOR9,"B3 COTAHIST: último negócio de TRAD3 em 06/07/2026, primeiro de ECOM3 em 07/07/2026, preço contínuo; CVM FCA: TRAD e ECOM no CNPJ 26345998000150"
 FICT3,FASA3,2026-08-28,BRFICTACNOR3,BRFASAACNOR6,"B3 COTAHIST: último negócio de FICT3 em 28/08/2026, primeiro de FASA3 em 31/08/2026, preço contínuo; CVM FCA: FICT e FASA no CNPJ 00359742000108"
+APXM11,VIML11,2026-10-29,,,"FII Vinci: VIML11 desde 30/10/2026 (https://www.fundsexplorer.com.br/noticias/apxm11-muda-para-viml11); sem conferência no COTAHIST"
 RAIZ4,RAIZ55,2026-10-30,BRRAIZACNPR6,BRRAIZA01PA3,"B3 COTAHIST: último negócio de RAIZ4 em 30/10/2026, primeiro de RAIZ55 em 03/11/2026 (RAIZEN PNA P N2); B3 OC 022/2026-VPE: ajuste automático, PN negociadas como PNA, fator de cotação e lote 100; mesma companhia, CNPJ 33453598000123"
 RAIZ5,RAIZ55,2026-10-30,,,"B3 OC 022/2026-VPE: PN da Raízen negociadas como PNA em RAIZ55; RAIZ5 nunca existiu, mas a classe PNA de uma série de opção levaria a ele"
+VCRR11,STAY11,2026-12-14,,,"FII Pátria Renda Residencial: fato relevante de 08/12/2026, STAY11 desde 15/12/2026 (https://fiis.com.br/noticias/vcrr11-confirma-mudanca-ticker-stay11-dezembro/); sem conferência no COTAHIST"

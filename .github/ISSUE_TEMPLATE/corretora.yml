@@ -1,0 +1,77 @@
+name: Corretora ou nota não lida
+description: O COIR não reconhece a nota de uma corretora, ou lê um layout errado.
+title: "[Corretora] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Tudo o que você escreve aqui é público. Nunca anexe a nota em PDF**, nem imagem, texto ou
+        trecho dela, planilhas da B3, nome, CPF ou número de conta.
+
+        Descreva a nota abaixo. Se for preciso ver o layout, a cópia vai **por e-mail, nunca nesta
+        issue**: a tela **Suporte** do COIR troca nome, CPF, conta e endereço por dados fictícios,
+        cobre-os com tarja nas imagens, mostra tudo para você conferir e abre o e-mail para
+        suporte.coir@gmail.com ([como funciona](https://coir.com.br/docs/manual/telas/suporte.html)).
+        Confira as imagens antes de enviar: mesmo sem os seus dados, a nota mostra as operações.
+
+        Quem quer escrever o perfil da corretora: veja [como adicionar uma corretora](https://github.com/MarceloPCF/COIR/blob/main/docs/como-adicionar-corretora.md).
+  - type: input
+    id: corretora
+    attributes:
+      label: Corretora
+      placeholder: "Nova Corretora"
+    validations:
+      required: true
+  - type: dropdown
+    id: segmento
+    attributes:
+      label: Segmento da nota
+      options:
+        - Bovespa (ações, FII, opções, termo)
+        - BM&F (futuros)
+        - Os dois no mesmo PDF
+        - Não sei
+    validations:
+      required: true
+  - type: input
+    id: ano
+    attributes:
+      label: Ano da nota
+      description: O layout muda com o tempo; se várias épocas falham, diga quais.
+      placeholder: "2024"
+    validations:
+      required: true
+  - type: input
+    id: versao
+    attributes:
+      label: Versão do COIR
+      placeholder: "3.1.5"
+    validations:
+      required: true
+  - type: textarea
+    id: mensagem
+    attributes:
+      label: Mensagem do COIR
+      description: O que a tela Importar ou o registro de atividades mostrou (sem dados pessoais).
+      render: text
+    validations:
+      required: true
+  - type: dropdown
+    id: copia
+    attributes:
+      label: Cópia anonimizada
+      description: Você já mandou a cópia pela tela Suporte para suporte.coir@gmail.com?
+      options:
+        - Ainda não
+        - Sim, já mandei por e-mail
+        - A tela Suporte recusou a nota
+    validations:
+      required: true
+  - type: checkboxes
+    id: privacidade
+    attributes:
+      label: Dados pessoais
+      options:
+        - label: Não anexei a nota (PDF, imagem ou texto), planilhas, nem nome, CPF, número de conta ou endereço.
+          required: true

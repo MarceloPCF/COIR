@@ -27,6 +27,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 
 from coir import auditoria
+from coir.config import SITE as SITE  # para a tela
 from coir.config import VERSAO
 from coir.db import repositorio as repo
 from coir.db.modelos import Conta
@@ -52,7 +53,6 @@ ARQUIVO_MAPA = Path("_privado") / "mapa-anonimizacao.json"
 ARQUIVO_DADOS = Path("_privado") / "dados-para-ocultar.json"
 ARQUIVO_TERMOS = "termos-sensiveis.txt"  # a mesma lista local de tools/verificar_dados_pessoais
 EMAIL_SUPORTE = "suporte.coir@gmail.com"
-SITE = "https://coir.com.br"
 PERFIL = "@coirapp"  # o mesmo nome no Instagram e no YouTube
 INSTAGRAM = "https://www.instagram.com/coirapp/"
 YOUTUBE = "https://www.youtube.com/@coirapp"

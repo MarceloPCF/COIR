@@ -13,22 +13,35 @@ usam o **banco de demonstração**: um ano (2025) de um investidor fictício, ge
 
 ## Telas
 O menu à esquerda agrupa as telas. O topo traz o titular e o ano em uso (valem para todas as
-telas), o tema claro/escuro e o botão de recolher o menu. Em cada tela, o botão **Como faço?** abre a
-página deste manual ao lado, sem cobrir o que você está preenchendo.
+telas), o **olho** que esconde os valores, o sino das pendências, o tema claro/escuro e o botão de
+recolher o menu. Em cada tela, o botão **Como faço?** abre a página deste manual ao lado, sem cobrir
+o que você está preenchendo.
+
+**Esconder os valores (olho do topo):** para mostrar a tela a alguém ou gravar um vídeo, clique no
+olho. Os valores em R$ de todas as telas viram `•••••`: cartões, tabelas, totais, avisos e os
+números dos gráficos (as barras continuam). Quantidades, preço médio, preços e percentuais
+continuam à mostra. Outro clique mostra os valores de novo. A escolha fica gravada: o COIR abre do
+jeito que você deixou. É só na tela: o cálculo, os relatórios exportados, o PDF da DARF e o que os
+botões de copiar da Declaração copiam continuam com o valor real. Os campos que já vêm com um valor
+(valor pago da DARF, outros custos, saldos iniciais) mostram pontos até você clicar neles para
+digitar; a nota manual, que você digita inteira, fica à mostra. As tabelas continuam ordenando
+pelo valor e pintando de vermelho o negativo, e as mensagens de erro de uma nota que não fecha
+mostram os números lidos, para achar o problema.
 
 | Grupo | Tela | Para quê |
 |---|---|---|
-| | [Painel](telas/painel.md) | resumo do ano: imposto, DARFs, pendências |
+| | [Painel](telas/painel.md) | resumo do ano: imposto, DARFs, pendências, resultado acumulado |
 | Lançamentos | [Importar](telas/importar.md) | notas em PDF e planilhas da B3 |
 | | [Notas](telas/notas.md) | cada nota lida, com o PDF ao lado |
 | | [Operações](telas/operacoes.md) | o livro de operações, com filtros |
+| | [Simulação](telas/simulacao.md) | o efeito no imposto de vendas e compras antes de operar |
 | Imposto | [Apuração mensal](telas/apuracao.md) | o imposto mês a mês, com a memória de cálculo |
 | | [DARF](telas/darf.md) | o que pagar, quando, multa e juros; pagamento e comprovante |
-| | [Proventos](telas/proventos.md) | dividendos, JCP e rendimentos de FII |
+| | [Proventos](telas/proventos.md) | dividendos, JCP, rendimentos de FII e o carnê-leão do dividendo de BDR |
 | | [Outros custos](telas/outros-custos.md) | custos dedutíveis fora das notas |
-| | [Declaração anual](telas/declaracao.md) | as fichas do programa IRPF, prontas para copiar |
+| | [Declaração anual](telas/declaracao.md) | as fichas do programa IRPF desde o exercício 2018, prontas para copiar |
 | | [Relatórios](telas/relatorios.md) | relatórios do ano em Excel, CSV e PDF |
-| Carteira | [Carteira e preço médio](telas/carteira.md) | posições e a trilha do preço médio |
+| Carteira | [Carteira e preço médio](telas/carteira.md) | posições, distribuição pelo custo e a trilha do preço médio |
 | | [Eventos](telas/eventos.md) | desdobramentos, bonificações, incorporações |
 | | [Opções](telas/opcoes.md) | ciclos de cada série: abertura, exercício, pó |
 | | [Futuros](telas/futuros.md) | resultado de futuros por dia e posições |

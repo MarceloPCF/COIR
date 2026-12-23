@@ -17,6 +17,9 @@ XPINVESTIMENTOS CCTVMS/A Fone: 4003-3710 Fax: (55 55) 800880-3710
 AVATAULFODEPAIVA, 153 - SALA201 LEBLON 22440-032 RIODEJANEIRO- RJ
 Internet:www.xpi.com.br SAC: 0800-772-0202 e-mail:atendimento@xpi.com.br
 Ouvidoria: 0800.722.0202 e-mail ouvidoria: ouvidoria@xpi.com.br
+FULANO DE TAL
+Rua Exemplo, 0 - Apto 0
+00000-000 BAIRRO CIDADE - UF
 Corretora
 Cliente
 C.N.P.J.
@@ -24,7 +27,9 @@ C.N.P.J.
 Numero da Corretora
 3-5
 C.N.P.J/C.P.F
+000.000.000-00
 Codigo do Cliente
+000000
 Venda disponível Compra disponível Venda Opções Compra Opções Valor dos negócios
 0,00 0,00 0,00 0,00 44,00 | C
 IRRF IRRFDay Trade(proj.) Taxa operacional Taxaregistro BM&F Taxas BM&F (emol+f.gar)
@@ -43,8 +48,3 @@ Brokerage), celebrando entre as Corretoras Intermediadoras e a Corretora
 *** Taxa referente à liquidação das operações intermediadas por Terceiros e as operações feitas integralmente
 pela Corretora.
 Capitaiseregiõesmetropolitanas: 4003-3710 Demaislocalidades: 0800-880-3710 SAC: 0800-772-0202 Ouvidoria: 0800-722-3710
-FULANO DE TAL
-Rua Exemplo, 0 - Apto 0
-00000-000 BAIRRO CIDADE - UF
-000.000.000-00
-000000

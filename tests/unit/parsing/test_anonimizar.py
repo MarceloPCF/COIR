@@ -15,6 +15,7 @@ import pytest
 from coir.domain.cpf import cpf_valido
 from coir.parsing.anonimizar import (
     MapaAnonimizacao,
+    _anonimizar,  # pyright: ignore[reportPrivateUsage]
     anonimizar,
     conferir,
     divergencias_de_forma,
@@ -32,8 +33,9 @@ CPF_PONTO = f"{CPF[:3]}.{CPF[3:6]}.{CPF[6:9]}.{CPF[9:]}"
 CONTA = "731942"  # fictícia, como a corretora imprime sem zeros
 ASSESSOR = "51873"
 NOME = "JOANA PEREIRA DOS SANTOS"
+CONTA_BB = "731.942-4"  # conta com pontos e dígito, como a BB imprime
 PESSOAIS = ("JOANA", "PEREIRA", "SANTOS", "ACACIAS", "GOIANIA", "BUENO", "98765", "74210",
-            "765432", ASSESSOR, CONTA, CPF)  # fmt: skip
+            "765432", ASSESSOR, CONTA, CPF, "654321")  # fmt: skip
 
 
 def _mapa() -> MapaAnonimizacao:
@@ -97,6 +99,11 @@ def _pessoal(texto: str) -> str:
         (r"(?m)^(CIDADE - UF|GOIANIA - GO) 000000$", rf"\g<1> {CONTA}"),
         (r"(?m)(Assessor\r?\n)0000$", rf"\g<1>{ASSESSOR}"),
         (r"(?m)^000 0000 000000$", "237 4321 765432"),
+        # BB: conta com pontos e dígito (no código do cliente e na linha do nome), agência e
+        # conta corrente bancárias
+        (r"(?m)^ 638-7 123\.456-7$", f" 638-7 {CONTA_BB}"),
+        (r"(?m)^123\.456-7 ", f"{CONTA_BB} "),
+        (r"(?m)^1234 12\.345-6$", "4321 654.321-0"),
     ]
     for padrao, novo in trocas:
         texto = re.sub(padrao, novo, texto)
@@ -167,6 +174,63 @@ def test_portao_de_privacidade_acha_termo_que_ficou() -> None:
     assert divergencias_de_forma(original, ["RUA", "x"]) == [
         "página 1: texto fora do lugar", "página 2: texto fora do lugar"
     ]  # fmt: skip
+
+
+# segredos achados por busca sobre a fixture xp_2026_08_bovespa (com os marcadores genéricos)
+SEGREDO_APTO = f"{963:064x}"  # série 0: o fim do nome e o começo do endereço formam "Apto"
+SEGREDO_ZEROS = f"{1917:064x}"  # o CPF fictício do CPF de zeros termina em "000-00"
+
+
+def _fixture_generica() -> list[str]:
+    return (PASTA / "xp_2026_08_bovespa.txt").read_text(encoding="utf-8").split("\f")
+
+
+def test_troca_que_forma_pedaco_pessoal_com_a_vizinha_e_refeita() -> None:
+    """Não é vazamento ("PAP" + "Tou" sem o espaço da quebra de linha dá "apto"), mas o portão
+    recusaria a cópia: as trocas são refeitas com outra série, e a cópia passa."""
+    textos = _fixture_generica()
+    serie0 = _anonimizar(textos, MapaAnonimizacao(segredo=SEGREDO_APTO), ())
+    assert vazamentos(serie0.textos, serie0.termos, serie0.publico) == [
+        "página 1: palavra pessoal de 4 letras na cópia"
+    ]
+    anon = anonimizar(textos, MapaAnonimizacao(segredo=SEGREDO_APTO))
+    assert vazamentos(anon.textos, anon.termos, anon.publico) == []
+    assert anon.textos != serie0.textos and anon.termos == serie0.termos
+    assert conferir("x.txt", textos, MapaAnonimizacao(segredo=SEGREDO_APTO)).recusas == []
+
+
+def test_pedaco_que_nenhuma_serie_desfaz_continua_recusado() -> None:
+    """O CPF fictício já gravado no mapa contém a conta real: refazer as trocas não muda o CPF
+    (fica no mapa), as séries acabam e o portão recusa a cópia, como antes."""
+    textos = _pessoal((PASTA / "xp_2026_08_bovespa.txt").read_text(encoding="utf-8")).split("\f")
+    mapa = MapaAnonimizacao(segredo=SEGREDO, cpfs={CPF: cpf_de_teste(f"{CONTA}000")})
+    copia = conferir("x.txt", textos, mapa)
+    assert "página 1: número pessoal de 6 dígitos na cópia" in copia.recusas
+
+
+def test_numero_so_de_zeros_nao_e_pedaco_pessoal() -> None:
+    """O CPF da fixture é zeros (campo vazio): o fictício que termina em "000-00" não vaza nada.
+    Os zeros saem da frente de qualquer número, como na conta; o resto continua procurado."""
+    mapa = MapaAnonimizacao(segredo=SEGREDO_ZEROS)
+    assert mapa.cpf("0" * 11).endswith("00000")
+    assert conferir("x.txt", _fixture_generica(), mapa).recusas == []
+    assert vazamentos(["fim 7.000-00"], {"000.000.000-00", "00000"}, publico="") == []
+    assert vazamentos(["Apto 1234"], {"01234"}, publico="") == [
+        "página 1: número pessoal de 4 dígitos na cópia"
+    ]
+
+
+def test_variante_muda_so_as_trocas_e_acaba_com_o_bloco() -> None:
+    mapa = _mapa()
+    antes = mapa.trocar("nome", "JOANA")
+    with mapa.variante(1):
+        outra = mapa.trocar("nome", "JOANA")
+        conta, cpf = mapa.conta("XP", CONTA), mapa.cpf(CPF)
+    assert outra != antes and mapa.trocar("nome", "JOANA") == antes
+    assert (mapa.conta("XP", CONTA), mapa.cpf(CPF)) == (conta, cpf) == (
+        _mapa().conta("XP", CONTA), _mapa().cpf(CPF)
+    )  # fmt: skip
+    assert set(mapa.model_dump()) == {"segredo", "contas", "cpfs"}  # a série não é gravada
 
 
 def test_nome_do_arquivo_com_dado_pessoal_e_recusado() -> None:
@@ -409,3 +473,12 @@ def test_nome_detectado_em_uma_pagina_e_trocado_nas_outras() -> None:
     textos = [_xp_bovespa_nova(), f"Folha 2\n{NOME}\nRua das Acácias\n"]
     copia = anonimizar(textos, _mapa())
     assert all("JOANA" not in t for t in copia.textos)
+
+
+def test_cep_cidade_e_conta_com_pontos_saem_em_qualquer_corretora() -> None:
+    """Linha "CEP CIDADE - UF" e conta com pontos e dígito ("1.234.567-8", como a BB imprime) não
+    sobram na cópia, mesmo numa página de corretora que nenhum perfil reconhece."""
+    texto = "Corretora sem perfil\n638-7 1.234.567-8\n12345-678 SAO LOURENCO - MG\nFim\n"
+    copia = anonimizar([texto], _mapa()).textos[0]
+    assert "1.234.567-8" not in copia and "12345-678" not in copia
+    assert "SAO LOURENCO" not in copia and "638-7" in copia  # o código da corretora fica

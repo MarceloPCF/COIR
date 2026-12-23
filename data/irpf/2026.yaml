@@ -89,6 +89,13 @@ bens:
       descricao: "FIP-IE e FIP-PD&I"
       cnpj: fundo
       nota: "número pelo Guia IR 2026 do Itaú (o manual MIR dá só os nomes, na ordem 06 ETF, 07 FIP-IE, 08 ETF RF, 10 Infra); parecer de 09/11/2026, confiança média: confira no programa"
+    - tipo: FIP
+      grupo: "07"
+      codigo: "06"
+      descricao: "FIP - entidade de investimento (Lei 14.754/2023)"
+      cnpj: fundo
+      nota: "tabela do programa IRPF (tipoBens, 07.06); o 07.07 é só de FIP-IE e FIP-PD&I (Lei 11.478/2007). FIP que não é entidade de investimento tem come-cotas (Lei 14.754/2023 art. 26) e vai no 07.01, pelo nome do código (confiança média); parecer de 15/12/2026"
+      aviso: "é FIP e saiu no 07.06, o código do fundo que é entidade de investimento. Se o informe do administrador mostrar tributação periódica (come-cotas, em maio e novembro), use o 07.01, e o rendimento já tributado aumenta o custo das cotas (Lei 14.754/2023 arts. 17 §2º II, 24 e 26)"
     - tipo: FI_INFRA
       grupo: "07"
       codigo: "10"
@@ -115,7 +122,7 @@ bens:
 dividas:
   fonte: >-
     Programa IRPF, ficha Dívidas e ônus reais; sem norma específica para posição vendida em
-    31/12 (opção lançada, venda a descoberto): decisão do usuário de 20/10/2026, para fechar a
+    31/12 (opção lançada, venda a descoberto): critério do COIR de 20/10/2026, para fechar a
     variação patrimonial
   itens:
     - tipo: POSICAO_VENDIDA
@@ -167,6 +174,24 @@ exclusivos:
       descricao: "Rendimentos de aplicações financeiras (ETF de renda fixa)"
       por_fonte: true
       parcial: true  # o código também recebe rendimentos fora da bolsa
+    - chave: rendimento_etf
+      codigo: "06"
+      descricao: "Rendimentos de aplicações financeiras (rendimentos distribuídos por ETF)"
+      por_fonte: true
+      parcial: true  # o código também recebe rendimentos fora da bolsa
+      nota: "Lei 14.754/2023 arts. 18 II, 24 e 32 I (IRRF de 15% na distribuição, definitivo, desde 2024); pelo líquido; parecer de 16/11/2026"
+    - chave: rendimento_etf_rf
+      codigo: "06"
+      descricao: "Rendimentos de aplicações financeiras (rendimentos distribuídos por ETF de renda fixa)"
+      por_fonte: true
+      parcial: true  # o código também recebe rendimentos fora da bolsa
+      nota: "Lei 13.043/2014 art. 2º §4º; IN RFB 1.585/2015 arts. 29 III e 30 II (exclusiva na fonte, retida pelo administrador); pelo líquido; parecer de 16/11/2026"
+    - chave: rendimento_fii_nao_isento
+      codigo: "06"
+      descricao: "Rendimentos de aplicações financeiras (rendimentos de FII e Fiagro sem isenção)"
+      por_fonte: true
+      parcial: true  # o código também recebe rendimentos fora da bolsa
+      nota: "Lei 8.668/1993 arts. 17, 19 II, 20-C e 20-F (IRRF de 20%, exclusivo); Manual MIR, rendimentos de aplicações financeiras; pelo líquido, CNPJ do fundo; o IRRF não vai para outra ficha; parecer de 01/12/2026 (número 06: confiança média)"
     - chave: ganho_fundo_infra
       codigo: "06"
       descricao: "Rendimentos de aplicações financeiras (ganho em cotas de FI-Infra e FIP-IE, alíquota zero)"
@@ -201,3 +226,16 @@ imposto_pago:
     - chave: ir_fonte_lei_11033
       codigo: "03"
       descricao: "Imposto sobre a renda na fonte (Lei 11.033/2004)"
+    - chave: imposto_exterior
+      codigo: "02"
+      descricao: "Imposto pago no exterior pelo titular e pelos dependentes"
+      por_fonte: false
+      nota: "imposto retido no exterior sobre os dividendos de BDR, convertido pelo dólar da quinzena; o programa limita a compensação à diferença com e sem os rendimentos do exterior (IN SRF 208/2002 art. 16; parecer de 06/12/2026; número da linha: confiança média, confira no programa)"
+
+pf_exterior:
+  fonte: >-
+    Programa IRPF, ficha Rendimentos Tributáveis Recebidos de PF/Exterior (pelo
+    titular), coluna Exterior no mês do recebimento e coluna Carnê-Leão (DARF pago, código 0190,
+    só o principal); P&R IRPF 2026 perguntas 130 e 271; Lei 7.713/1988 art. 8º; AD SRF 25/2000
+    item 2 I (dividendo de BDR); parecer de 06/12/2026
+  ficha: "Rendimentos Tributáveis Recebidos de PF/Exterior"

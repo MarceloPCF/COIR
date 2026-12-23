@@ -25,14 +25,21 @@ AV ATAULFO DE PAIVA, 153 - SALA 201 LEBLON 22440-032 RIO DE JANEIRO - RJ
 Tel. +55 11 4003-3710 Fax:
 Internet: https://www.xpi.com.br/ SAC: 0800-772-0202 e-mail: C.N.P.J: 02.332.886/0001-04 Carta Patente: Ouvidoria: Tel. 0800 722 3730 e-mail ouvidoria:
 Cliente
+000000 FULANO DE TAL
+Rua Exemplo, 0 - Apto 0 - Bairro Tel. (00) 00000-
+0000
+00000-000 Cidade - UF
 Participante destino do repasse
 -
 Cliente
 0
 Valor
 Banco Agência Conta corrente Acionista Administrador
+000.000.000-00
 C.P.F./C.N.P.J/C.V.M./C.O.B.
-Código cliente Assessor
+Código cliente
+3-5 000000
+Assessor
 0000
 Custodiante C.I N
 Complemento nome P. Vinc N
@@ -81,9 +88,3 @@ Custos Operacionais
 Observação: (1) As operações a termo não são computadas no líquido da
 fatura.
 Capitais e regiões metropolitanas: +55 11 4003-3710 Demais localidades: 0800-880-3710 SAC: 0800-772-0202 Ouvidoria: 0800 722 3730
-000000 FULANO DE TAL
-Rua Exemplo, 0 - Apto 0 - Bairro Tel. (00) 00000-
-0000
-00000-000 Cidade - UF
-000.000.000-00
- 3-5 000000 

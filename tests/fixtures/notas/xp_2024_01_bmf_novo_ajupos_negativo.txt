@@ -14,6 +14,9 @@ MOBILIÁRIOS S.A.
 Fone: +55 11 4003-3710 Fax:
 AV ATAULFO DE PAIVA, 153 - SALA 201 LEBLON 22440-032 RIO DE JANEIRO - RJ
 Internet: https://www.xpi.com.br/ SAC: 0800-772-0202 e-mail: Ouvidoria: 0800 722 3730 e-mail ouvidoria:
+FULANO DE TAL
+Rua Exemplo, 0 - Apto 0
+00000-000 BAIRRO CIDADE - UF
 Corretora
 Cliente
 C.N.P.J.
@@ -21,6 +24,7 @@ C.N.P.J.
 Numero da Corretora
 3-5
 C.N.P.J/C.P.F
+000.000.000-00
 Codigo do Cliente
 000000
 Venda disponível Compra disponível Venda Opções Compra Opções Valor dos negócios
@@ -40,7 +44,3 @@ Outros IRRF operacional Total Conta Investimento Total Conta Normal Total liquid
 celebrando entre as Corretoras Intermediadoras e a Corretora
 *** Taxa referente à liquidação das operações intermediadas por Terceiros e as operações feitas integralmente pela Corretora.
 Capitais e regiões metropolitanas: +55 11 4003-3710 Demais localidades: 0800-880-3710 SAC: 0800-772-0202 Ouvidoria: 0800 722 3730
-FULANO DE TAL
-Rua Exemplo, 0 - Apto 0
-00000-000 BAIRRO CIDADE - UF
-000.000.000.00

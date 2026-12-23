@@ -3,10 +3,14 @@
 from decimal import Decimal
 from pathlib import Path
 
+import pytest
+
 from coir import referencias
 from coir.domain.irpf import BemIrpf, FichasIrpf, LinhaFicha, MesFichaIrpf, RendimentoIrpf
-from coir.gabarito.dirpf import ler_texto
-from coir.gabarito.dirpf_comparar import carregar_explicacoes, comparar, explicar, gravar
+from coir.erros import GabaritoError
+from coir.importers.dirpf import BemDeclarado, ler_texto
+from coir.servicos.declaracao import codigo_jcp_a_receber
+from coir.servicos.dirpf_comparar import carregar_explicacoes, comparar, explicar, gravar
 from tests.unit.test_dirpf_leitura import LINHAS_MERCADO, _paginas
 
 D = Decimal
@@ -65,9 +69,12 @@ def test_divergencias_classificadas_e_explicadas(tmp_path: Path) -> None:
         ("bens", "ITSAA100", "anterior"): "so_dirpf", ("bens", "ITSAA100", "atual"): "so_dirpf",
     }  # fmt: skip
     arquivo = tmp_path / "dirpf-explicadas.csv"
-    arquivo.write_text("secao,item,coluna,motivo\nbens,VALE3,anterior,arredondamento do PM\n",
-                       encoding="utf-8")  # fmt: skip
-    explicadas = explicar(linhas, carregar_explicacoes(arquivo))
+    arquivo.write_text("ano,secao,item,coluna,motivo\n"
+                       "2025,bens,VALE3,anterior,arredondamento do PM\n"
+                       "2024,bens,PETR4,atual,de outro ano\n", encoding="utf-8")  # fmt: skip
+    assert carregar_explicacoes(arquivo, 2023) == {}  # a explicação vale só no ano dela
+    explicadas = explicar(linhas, carregar_explicacoes(arquivo, 2025))
+    assert {x.item for x in explicadas if x.classe == "explicada"} == {"VALE3"}
     [vale] = [x for x in explicadas if (x.item, x.coluna) == ("VALE3", "anterior")]
     assert (vale.classe, vale.explicacao, vale.diferenca) == (
         "explicada", "arredondamento do PM", D("0.02"))  # fmt: skip
@@ -91,3 +98,44 @@ def test_codigo_antigo_e_fonte_fora_da_bolsa() -> None:
     )
     linhas = comparar(_fichas(), ler_texto(paginas), MAPA, D("1"), D("0.01"))
     assert {x.classe for x in linhas if x.secao == "rendimentos"} == {"confere"}
+
+
+@pytest.mark.parametrize(
+    ("conteudo", "erro"),
+    [
+        ("secao,item,coluna,motivo\nbens,VALE3,anterior,x\n", "falta a coluna ano"),
+        ("ano,secao,item,coluna,motivo\n,bens,VALE3,anterior,x\n", "linha 2 sem o ano"),
+    ],
+)
+def test_explicacao_sem_ano_falha_alto(tmp_path: Path, conteudo: str, erro: str) -> None:
+    """Sem o ano, a explicação de 2025 explicaria em silêncio a mesma linha de 2024 e 2023."""
+    arquivo = tmp_path / "dirpf-explicadas.csv"
+    arquivo.write_text(conteudo, encoding="utf-8")
+    with pytest.raises(GabaritoError, match=erro):
+        carregar_explicacoes(arquivo, 2025)
+
+
+def test_codigo_do_jcp_a_receber_por_exercicio() -> None:
+    """O 99.07 nasceu no exercício 2022 (tabela do programa IRPF 2022); antes não há código."""
+    assert [codigo_jcp_a_receber(ex) for ex in (2018, 2021, 2022, 2026)] == [
+        None, None, ("99", "07"), ("99", "07")]  # fmt: skip
+
+
+def test_exercicio_sem_codigo_de_jcp_a_receber_compara_o_resto() -> None:
+    """Mapa até o exercício 2021: sem código para o JCP a receber, o bem 99 sem ticker da DIRPF
+    (que pode ser qualquer coisa) não entra na comparação, e a ação segue comparada pelo código
+    único 31: 1.000,00 nos dois lados."""
+    acao = BemIrpf(tipo="ACAO", grupo="", codigo="31", ticker="ITSA4", cnpj=ITSA,
+                   discriminacao="", anterior=D("0"), atual=D("1000"))  # fmt: skip
+    f = _fichas(exercicio=2021, ano=2020, bens=(acao,), rendimentos=(), renda_variavel=())
+    base = ler_texto(_paginas())
+    molde = base.bens[0]
+    assert isinstance(molde, BemDeclarado)
+    d = base.model_copy(update={"exercicio": 2021, "ano": 2020, "bens": (
+        molde.model_copy(update={"grupo": "", "codigo": "31", "ticker": "ITSA4", "cnpj": ITSA,
+                                 "anterior": D("0"), "atual": D("1000")}),
+        molde.model_copy(update={"grupo": "", "codigo": "99", "ticker": None, "cnpj": ITSA,
+                                 "anterior": D("0"), "atual": D("85")}))})  # fmt: skip
+    linhas = comparar(f, d, referencias.carregar_irpf(2020), D("1"), D("0.01"))
+    assert [(x.item, x.coluna, x.classe) for x in linhas if x.secao == "bens"] == [
+        ("ITSA4", "anterior", "confere"), ("ITSA4", "atual", "confere")]  # fmt: skip

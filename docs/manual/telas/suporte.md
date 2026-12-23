@@ -6,6 +6,10 @@ Para um problema no COIR: um erro numa tela, um resultado estranho, ou uma nota 
 lê errado. Você manda o registro ou a nota **sem os seus dados pessoais**, e quem desenvolve o COIR
 corrige.
 
+Para uma nota que o COIR não leu, há um caminho mais curto na tela [Importar](importar.md): no
+detalhe das notas não lidas, **Preparar esqueleto para o suporte** manda só as linhas com problema,
+com os rótulos da nota, os dígitos trocados por 9 e as outras palavras por x.
+
 No alto da tela ficam os contatos: o e-mail do suporte, o site [coir.com.br](https://coir.com.br) e os
 perfis **@coirapp** no [Instagram](https://www.instagram.com/coirapp/) e no
 [YouTube](https://www.youtube.com/@coirapp), com dicas e vídeos de uso.

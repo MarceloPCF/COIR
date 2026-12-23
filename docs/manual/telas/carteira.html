@@ -4,6 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Carteira e preço médio · COIR</title>
+<meta name="description" content="A posição numa data, com quantidade, preço médio e custo. A visão Titular (fiscal) é a que vale para o IR (um custo médio por ativo, somando corretoras e…">
+<link rel="canonical" href="https://coir.com.br/docs/manual/telas/carteira.html">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta property="og:title" content="Carteira e preço médio">
+<meta property="og:description" content="A posição numa data, com quantidade, preço médio e custo. A visão Titular (fiscal) é a que vale para o IR (um custo médio por ativo, somando corretoras e…">
+<meta property="og:url" content="https://coir.com.br/docs/manual/telas/carteira.html">
+<meta property="og:site_name" content="COIR">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:type" content="article">
+<meta property="og:image" content="https://coir.com.br/docs/social-preview-v3.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#102a43">
 <link rel="icon" href="../../../favicon.svg" type="image/svg+xml">
 <style>
 :root{--marinho:#102a43;--verde:#2ea043;--azul-claro:#a8d4ff;--fundo:#f4f7fa;--tinta:#243b53;--linha:#d9e2ec}
@@ -29,8 +42,8 @@ footer{max-width:980px;margin:0 auto;padding:0 20px 40px;font-size:14px;color:#6
 </style>
 </head>
 <body>
-<header class="topo"><div><a class="marca" href="../../../index.html">COIR</a>
-<nav><a href="../../../index.html">Início</a> · <a href="../../../docs/manual/index.html">Manual</a> · <a href="../../../novidades.html">Novidades</a> · <a href="../../../fontes.html">Fontes fiscais</a></nav></div></header>
+<header class="topo"><div><a class="marca" href="../../../">COIR</a>
+<nav><a href="../../../">Início</a> · <a href="../../../docs/manual/">Manual</a> · <a href="../../../novidades.html">Novidades</a> · <a href="../../../fontes.html">Fontes fiscais</a></nav></div></header>
 <main>
 <h1 id="carteira-e-preco-medio">Carteira e preço médio</h1>
 
@@ -38,9 +51,17 @@ footer{max-width:980px;margin:0 auto;padding:0 20px 40px;font-size:14px;color:#6
 
 <p>A posição numa data, com quantidade, preço médio e custo. A visão <strong>Titular (fiscal)</strong> é a que vale para o IR (um custo médio por ativo, somando corretoras e contas; IN RFB 1.585/2015 art. 58); as visões por corretora e conta servem para conferir a custódia. Escolha um ativo para ver a <strong>trilha do preço médio</strong> (cada compra, venda e evento). Exportar esta posição grava a planilha.</p>
 
-<p>Uma <strong>compra a termo ainda não liquidada</strong> aparece numa linha própria, logo abaixo do ativo, com a data da liquidação. Ela não entra na posição, no preço médio nem no total até liquidar, como na B3; ao clicar, o painel mostra a nota da compra.</p>
+<p><strong>Distribuição pelo custo:</strong> a rosca acima da grade reparte a carteira da data escolhida pelo <strong>custo de aquisição</strong>, o mesmo da grade. O COIR não usa cotação de mercado. Agrupe por <strong>Ativo</strong>, <strong>Tipo</strong>, <strong>Setor</strong> ou <strong>Corretora</strong>. O centro mostra o custo total, e a legenda, o percentual de cada parte. Os dez maiores aparecem separados e o resto fica em "Outros". Ficam fora as posições vendidas (a descoberto ou opções lançadas), os termos a liquidar e as posições com custo zero (direito recebido ou bonificação sem valor atribuído), e o aviso abaixo da rosca diz quantas são. Por ativo, tipo e setor vale o custo fiscal. Por corretora vale o custo médio de cada uma (visão Corretora), e a soma pode diferir do custo fiscal.</p>
 
-<p><a href="../index.html">Voltar ao índice do manual</a></p>
+<p><strong>Por setor:</strong> cada ação e unit vai para o setor de atividade da companhia, tirado do cadastro de companhias abertas da CVM (dados abertos). O COIR junta os setores da CVM em 15 grupos curtos, como "Finanças e seguros" ou "Energia elétrica", e a holding entra no grupo do setor dela. FII, Fiagro, ETF, BDR, FI-Infra, opções e direitos de subscrição não têm setor no cadastro da CVM e aparecem pelo tipo. O custo de uma opção ou de um direito é um prêmio, e não a ação, por isso eles não entram no setor da empresa. A ação cuja companhia não está no cadastro vai para "Sem setor", e o aviso abaixo da rosca diz quantas são. O setor chega com o pacote de referências, junto com as outras tabelas da CVM.</p>
+
+<p><strong>Vendas no mesmo pregão que passam de zero:</strong> quando você vende, no mesmo dia, mais do que tinha, vale a ordem dos negócios da nota. As primeiras vendas zeram a posição, com resultado pelo preço médio de compra; o que vem depois abre uma venda a descoberto pelo preço de cada negócio, e o resultado dessa parte sai na recompra. A corretora costuma mostrar o preço médio das vendas do dia, que é só uma forma de exibir: o resultado de cada parte pode ficar diferente do dela, mas a soma das duas é a mesma. Exemplo: 3.000 ações a 7,50; venda de 3.000 a 8,10 e depois de mais 3.000 a 8,20; recompra de 3.000 a 8,00. No COIR, a primeira venda dá 1.800,00 e a segunda, 600,00 na recompra. Pela média do dia (8,15) seriam 1.950,00 e 450,00. Nos dois casos, 2.400,00.</p>
+
+<p>Uma <strong>compra a termo ainda não liquidada</strong> aparece numa linha própria, logo abaixo do ativo, com a data da liquidação. Ela não entra na posição, no preço médio nem no total até liquidar (no vencimento ou antes, pela movimentação da B3), como na B3; ao clicar, o painel mostra a nota da compra.</p>
+
+<p>Uma <strong>venda a termo ainda não liquidada</strong> também aparece numa linha própria, com a data da entrega. Até lá as ações continuam na carteira e no preço médio. Na data da liquidação elas saem pelo preço médio desse dia, e o ganho entra na apuração do mês, sem isenção. Se o contrato foi liquidado antes do vencimento, no todo ou em parte, o COIR usa a data da liquidação que aparece na movimentação da B3 importada (linha "Liquidação Termo"). Se a ordem foi executada em vários negócios a preços diferentes e a B3 mostra só uma parte liquidada, sem dizer de qual negócio, o COIR reparte essa parte na proporção da quantidade que falta em cada um, e a Apuração avisa quando isso pode mudar o resultado. Sem essa planilha, vale o vencimento. Na compra a termo isso é o normal: as ações entram na carteira pelo preço a termo, sem precisar de outra nota e sem aviso. A Apuração avisa, uma vez por contrato, quando há algo a conferir: na venda a termo, porque é o comprador quem pode antecipar a liquidação, e na compra quando houve venda à vista do ativo antes do vencimento ou quando a posição já estava vendida antes da compra a termo e a data da liquidação pode mudar o mês do imposto. Avisa também quando a movimentação da B3 importada cobre todo o contrato e não mostra a liquidação. O aviso é mais forte quando uma venda à vista deixou a posição vendida antes da compra a termo liquidar: a entrega dessa venda exigiu a liquidação antecipada, e o aviso mostra o resultado em jogo e o mês provável.</p>
+
+<p><a href="../">Voltar ao índice do manual</a></p>
 
 </main>
 <footer>COIR é gratuito e software livre (AGPL-3.0). Não substitui a orientação de um contador.</footer>

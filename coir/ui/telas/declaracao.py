@@ -1,26 +1,35 @@
 """Tela 14 — Declaração anual (IRPF): as fichas na ordem do programa da Receita, cada valor com
 botão de copiar e cada item com a marcação "lançado no programa" (gravada por titular e ano), e a
-conferência com a declaração entregue quando o PDF está em <dados>/_dirpf (escolha do usuário de
+conferência com a declaração entregue quando o PDF está em <dados>/_dirpf (critério do COIR de
 20/10/2026: alternativa COIR, ficha a ficha)."""
 
+import asyncio
 from collections.abc import Awaitable, Callable
 from decimal import Decimal
 
 from nicegui import run, ui
 
 from coir.domain.cpf import formatar_cnpj
-from coir.domain.irpf import FichasIrpf, LinhaFicha, MapeamentoIrpf, MesFichaIrpf, RendimentoIrpf
+from coir.domain.irpf import (
+    FichasIrpf,
+    LinhaFicha,
+    MapeamentoIrpf,
+    MesFichaIrpf,
+    RendimentoIrpf,
+    codigo_bem,
+)
 from coir.erros import CoirError
 from coir.reports.irpf import ALIQUOTA, MESES, aliquota
 from coir.reports.modelo import Coluna, TipoColuna, formatar
 from coir.servicos.declaracao import Conferencia
 from coir.servicos.estado import Estado
-from coir.ui import tabela
+from coir.ui import clique, mascara, tabela
 
 T = TipoColuna
 FICHAS = (
     ("bens", "Bens e Direitos"),
     ("dividas", "Dívidas e ônus reais"),
+    ("pf", "Rendimentos de PF/Exterior"),
     ("isentos", "Rendimentos isentos"),
     ("exclusivos", "Tributação exclusiva"),
     ("rv", "Renda variável"),
@@ -35,10 +44,17 @@ def _programa(valor: Decimal) -> str:
     return formatar(valor, T.DINHEIRO, milhar=False)
 
 
+def _mostrar(valor: Decimal) -> str:
+    """O mesmo valor na tela: com o olho fechado, a máscara (o botão copia o valor real)."""
+    return mascara.dinheiro(valor, milhar=False)
+
+
 def _copiar(texto: str, rotulo: str = "") -> None:
+    """Botão de copiar `texto`; o aviso repete o `rotulo` (mascarado com o olho fechado)."""
+
     def copiar() -> None:
         ui.clipboard.write(texto)
-        ui.notify(f"Copiado: {texto[:60]}", type="positive", timeout=1500)
+        ui.notify(f"Copiado: {(rotulo or texto)[:60]}", type="positive", timeout=1500)
 
     with ui.row().classes("items-center gap-1 no-wrap"):
         if rotulo:
@@ -70,8 +86,6 @@ def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
             with corpo:
                 ui.label(f"Não foi possível montar a declaração: {erro}").classes("coir-negativo")
             return
-        if resultado is None or feitos is None:
-            return  # a página foi fechada durante o cálculo
         f, mapa = resultado
         if espera.is_deleted:
             return  # a tela foi refeita (titular, ano) ou fechada durante o cálculo
@@ -95,11 +109,15 @@ def _tela(estado: Estado, f: FichasIrpf, mapa: MapeamentoIrpf, feitos: set[str])
         "coir-titulo text-lg"
     )
     for aviso in f.avisos:
-        ui.label(aviso).classes("coir-carimbo text-xs")
+        ui.label(mascara.texto(aviso)).classes("coir-carimbo text-xs")
 
+    gravando = asyncio.Lock()  # marcar e desmarcar depressa: grava na ordem dos cliques
+
+    @clique.longo
     async def marcar(chave: str, valor: bool) -> None:
         try:
-            await run.io_bound(estado.marcar_lancado, chave, valor)
+            async with gravando:
+                await run.io_bound(estado.marcar_lancado, chave, valor)
         except CoirError as erro:
             ui.notify(f"Não gravado: {erro}", type="negative")
             return
@@ -148,10 +166,11 @@ def _ficha(chave: str, f: FichasIrpf, mapa: MapeamentoIrpf,
         if not f.bens:
             ui.label("Nenhum bem de renda variável no ano.").classes("coir-vazio w-full")
         for b in f.bens:
-            item = b.ticker or f"{b.grupo}.{b.codigo} {b.cnpj or b.discriminacao[:40]}"
+            codigo = codigo_bem(b.grupo, b.codigo)
+            item = b.ticker or f"{codigo} {b.cnpj or b.discriminacao[:40]}"
             with ui.column().classes("coir-folha w-full gap-1").mark(f"bem-{item}"):
                 with ui.row().classes("items-center gap-3 w-full"):
-                    ui.label(f"{b.grupo}.{b.codigo}").classes("coir-titulo")
+                    ui.label(codigo).classes("coir-titulo")
                     if b.ticker:
                         _copiar(b.ticker, f"código {b.ticker}")
                     if b.cnpj:
@@ -159,8 +178,8 @@ def _ficha(chave: str, f: FichasIrpf, mapa: MapeamentoIrpf,
                     ui.space()
                     lancado(f"bens:{item}")
                 with ui.row().classes("items-center gap-6"):
-                    _copiar(_programa(b.anterior), f"31/12/{f.ano - 1}: {_programa(b.anterior)}")
-                    _copiar(_programa(b.atual), f"31/12/{f.ano}: {_programa(b.atual)}")
+                    _copiar(_programa(b.anterior), f"31/12/{f.ano - 1}: {_mostrar(b.anterior)}")
+                    _copiar(_programa(b.atual), f"31/12/{f.ano}: {_mostrar(b.atual)}")
                 with ui.row().classes("items-start gap-2 no-wrap w-full"):
                     ui.label(b.discriminacao).classes("coir-subtitulo text-sm grow")
                     _copiar(b.discriminacao)
@@ -174,11 +193,13 @@ def _ficha(chave: str, f: FichasIrpf, mapa: MapeamentoIrpf,
                     ui.space()
                     lancado(f"dividas:{x.ticker}")
                 with ui.row().classes("items-center gap-6"):
-                    _copiar(_programa(x.anterior), f"31/12/{f.ano - 1}: {_programa(x.anterior)}")
-                    _copiar(_programa(x.atual), f"31/12/{f.ano}: {_programa(x.atual)}")
+                    _copiar(_programa(x.anterior), f"31/12/{f.ano - 1}: {_mostrar(x.anterior)}")
+                    _copiar(_programa(x.atual), f"31/12/{f.ano}: {_mostrar(x.atual)}")
                 with ui.row().classes("items-start gap-2 no-wrap w-full"):
                     ui.label(x.discriminacao).classes("coir-subtitulo text-sm grow")
                     _copiar(x.discriminacao)
+    elif chave == "pf":
+        _pf_exterior(f, mapa, lancado)
     elif chave in ("isentos", "exclusivos", "pago"):
         ficha = "imposto_pago" if chave == "pago" else chave
         _rendimentos([r for r in f.rendimentos if r.ficha == ficha], chave, mapa, lancado)
@@ -188,6 +209,29 @@ def _ficha(chave: str, f: FichasIrpf, mapa: MapeamentoIrpf,
         if not f.fii:
             ui.label("Sem operações com FII ou Fiagro no ano.").classes("coir-vazio w-full")
         _meses(f.fii, "fii", lancado, duas=False)
+
+
+def _pf_exterior(f: FichasIrpf, mapa: MapeamentoIrpf, lancado: Callable[[str], None]) -> None:
+    """Dividendos de BDR (carnê-leão): coluna Exterior no mês do recebimento e o principal da
+    DARF 0190 paga na coluna Carnê-Leão."""
+    if not f.pf_exterior or mapa.pf_exterior is None:
+        ui.label("Nenhum dividendo de BDR com o carnê-leão calculado no ano.").classes(
+            "coir-vazio w-full")  # fmt: skip
+        return
+    ui.label(f"Ficha {mapa.pf_exterior.ficha}, pelo titular. O cálculo de cada mês está na tela "
+             "Proventos; o imposto pago no exterior vai na ficha Imposto pago/retido."
+             ).classes("coir-subtitulo text-xs")  # fmt: skip
+    for x in f.pf_exterior:
+        with ui.row().classes("coir-folha w-full items-center gap-6").mark(f"pf-{x.mes:02d}"):
+            ui.label(MESES[x.mes - 1]).classes("coir-titulo w-[100px]")
+            with ui.column().classes("gap-0"):
+                ui.label("Exterior").classes("coir-campo-rotulo")
+                _copiar(_programa(x.exterior), _mostrar(x.exterior))
+            with ui.column().classes("gap-0"):
+                ui.label("Carnê-Leão (DARF 0190 pago)").classes("coir-campo-rotulo")
+                _copiar(_programa(x.carne_leao), _mostrar(x.carne_leao))
+            ui.space()
+            lancado(f"pf:{x.mes:02d}")
 
 
 def _rendimentos(rs: list[RendimentoIrpf], chave: str, mapa: MapeamentoIrpf,
@@ -205,7 +249,7 @@ def _rendimentos(rs: list[RendimentoIrpf], chave: str, mapa: MapeamentoIrpf,
                 ui.label(descricao).classes("coir-subtitulo text-xs")
             if r.cnpj:
                 _copiar(formatar_cnpj(r.cnpj), formatar_cnpj(r.cnpj))
-            _copiar(_programa(r.valor), _programa(r.valor))
+            _copiar(_programa(r.valor), _mostrar(r.valor))
             lancado(f"{chave}:{r.codigo}:{r.cnpj or r.chave}")
 
 
@@ -243,6 +287,9 @@ def _linha_mes(x: LinhaFicha, digita: bool, duas: bool) -> None:
     def texto(v: Decimal) -> str:
         return aliquota(v) if x.rotulo == ALIQUOTA else _programa(v)
 
+    def na_tela(v: Decimal) -> str:
+        return aliquota(v) if x.rotulo == ALIQUOTA else _mostrar(v)
+
     ui.label(x.rotulo).classes("text-sm leading-tight" if digita
                                else "text-sm leading-tight coir-subtitulo")  # fmt: skip
     valores = (x.comuns, *((x.day_trade,) if duas else ()))
@@ -251,9 +298,9 @@ def _linha_mes(x: LinhaFicha, digita: bool, duas: bool) -> None:
             if v is None:
                 continue
             if digita and v:
-                _copiar(texto(v), texto(v))
+                _copiar(texto(v), na_tela(v))
             else:
-                ui.label(texto(v)).classes("coir-numero text-right coir-subtitulo")
+                ui.label(na_tela(v)).classes("coir-numero text-right coir-subtitulo")
 
 
 COLUNAS_CONFERENCIA = (
@@ -262,11 +309,12 @@ COLUNAS_CONFERENCIA = (
 )  # fmt: skip
 
 
+@clique.longo
 async def _conferencia(estado: Estado) -> None:
     ui.label(
         'Compara as fichas com a declaração entregue (PDF "Imprimir > Declaração" do programa '
         "IRPF, salvo em _dirpf na pasta de dados). As divergências já analisadas ficam em "
-        "gabarito/dirpf-explicadas.csv."
+        "gabarito/dirpf-explicadas.csv, com o ano-calendário de cada uma."
     ).classes("coir-subtitulo text-xs")
     espera = ui.spinner()
     try:

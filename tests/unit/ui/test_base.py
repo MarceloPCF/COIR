@@ -73,6 +73,7 @@ async def test_topo_com_a_logomarca(tmp_path: Path) -> None:
         await user.open("/")
         await user.should_see(marker="marca")
         await user.should_see("Controle de Operações e Imposto de Renda")
+        await user.should_not_see(marker="versao-topo")
 
 
 @pytest.mark.asyncio

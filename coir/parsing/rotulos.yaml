@@ -120,6 +120,9 @@ total_cblc:
   - Total [da] CBLC
 total_bovespa:
   - Total Bovespa [/] [Soma]
+  - Total Bolsa [B]  # Inter
+subtotal_a:  # Inter: "Total(1+2+3) A" sem a nota de rodapé (líquido menos liquidação e registro)
+  - Total A
 total_despesas:
   - Total custos|corretagem [/|e] despesas
   - Total [das|de] despesas

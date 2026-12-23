@@ -1,7 +1,10 @@
 """F6: fluxos das telas 1, 3, 4 e 5 sem navegador (assistente, importar, notas, operações)."""
 
 import asyncio
+import base64
 import json
+import os
+import re
 import threading
 from collections.abc import Callable
 from datetime import date, datetime
@@ -13,18 +16,25 @@ import pytest
 from nicegui import app, run, ui
 from nicegui import helpers as nicegui_helpers
 from nicegui.elements.upload_files import SmallFileUpload
+from nicegui.testing.user import User
 from nicegui.testing.user_simulation import user_simulation
+from sqlalchemy import select
 
 from coir import auditoria
-from coir.config import VERSAO
-from coir.domain.fiscal import Apuracao
+from coir.config import VAR_DADOS, VERSAO
+from coir.db.modelos import Operacao
+from coir.db.sessao import conectar
+from coir.domain.fiscal import Apuracao, PosicaoAtivo, TipoAtivo, Visao
 from coir.parsing.extrair import ResultadoExtracao
+from coir.servicos import carteira as carteira_servico
 from coir.servicos import manutencao
 from coir.servicos.cadastros import adicionar_titular
 from coir.servicos.estado import Estado, Pendencia
 from coir.servicos.notas import listar
+from coir.ui import ocupado, tema
 from coir.ui.app import montar
 from tests.apoio import cpf_de_teste
+from tests.fiscal_cases.apoio import Livro
 from tools import notas_ficticias
 from tools.banco_demo import criar, extrator, notas
 
@@ -37,6 +47,24 @@ def _estado(banco: Path) -> Estado:
     estado.agora = lambda: AGORA
     estado.extrator = extrator(cpf_de_teste())
     return estado
+
+
+async def _importar_a_pasta(user: User) -> None:
+    """O botão da pasta e a confirmação (nunca importa direto)."""
+    user.find(marker="importar-pasta").click()
+    await user.should_see(marker="confirmar-importar", retries=ESPERA)
+    user.find(marker="confirmar-importar").click()
+
+
+async def _continuar_pasta(user: User, estado: Estado) -> None:
+    """O "Continuar" do primeiro passo: a troca da pasta roda numa thread, com a janela bloqueada (a
+    simulação enxerga os passos seguintes antes da hora)."""
+    user.find(marker="continuar-pasta").click()
+    for _ in range(ESPERA):
+        await asyncio.sleep(0.1)
+        if estado.existe and not ocupado.SITUACAO.ativo:
+            break
+    await asyncio.sleep(0.2)  # os passos se refazem com o banco novo
 
 
 @pytest.fixture(scope="module")
@@ -54,7 +82,7 @@ async def test_assistente_do_zero_pasta_titular_e_notas(
         await user.open("/")
         await user.should_see("Bem-vindo ao COIR")
         user.find(marker="pasta-dados").clear().type(str(dados))
-        user.find(marker="continuar-pasta").click()
+        await _continuar_pasta(user, estado)
         await user.should_see("Quem é o titular das notas?")
         assert estado.banco == dados / "coir.db" and estado.existe
         assert json.loads(configuracao_temporaria.read_text(encoding="utf-8")) == {
@@ -75,7 +103,7 @@ async def test_assistente_recusa_cpf_invalido(tmp_path: Path) -> None:
     estado = _estado(tmp_path / "coir.db")
     async with user_simulation(lambda: montar(estado)) as user:
         await user.open("/")
-        user.find(marker="continuar-pasta").click()
+        await _continuar_pasta(user, estado)
         await user.should_see("Quem é o titular das notas?")
         user.find(marker="nome").type("Fulano")
         user.find(marker="cpf").type("11111111111")
@@ -118,7 +146,7 @@ async def test_importar_a_pasta_das_notas(tmp_path: Path) -> None:
     (estado.pasta_notas / f"{origem.stem}.pdf").write_bytes(origem.read_bytes())
     async with user_simulation(lambda: montar(estado)) as user:
         await user.open("/importar")
-        user.find(marker="importar-pasta").click()
+        await _importar_a_pasta(user)
         await user.should_see("notas gravadas", retries=ESPERA)
         await user.should_see("gravado")
     assert listar(estado.banco, None, None)
@@ -148,13 +176,13 @@ async def test_reprocessar_notas_ja_importadas_pela_tela(tmp_path: Path) -> None
     estado.extrator = errado
     async with user_simulation(lambda: montar(estado)) as user:
         await user.open("/importar")
-        user.find(marker="importar-pasta").click()
+        await _importar_a_pasta(user)
         await user.should_see("notas gravadas", retries=ESPERA)
         estado.extrator = certo
         [opcao] = user.find(marker="reprocessar").elements
         assert isinstance(opcao, ui.checkbox)
         opcao.set_value(True)
-        user.find(marker="importar-pasta").click()
+        await _importar_a_pasta(user)
         await user.should_see("notas substituídas", retries=ESPERA)
         [gravada] = listar(estado.banco, None, None)
         estado.ano = gravada.data.year
@@ -162,6 +190,53 @@ async def test_reprocessar_notas_ja_importadas_pela_tela(tmp_path: Path) -> None
         await user.should_see("Alterada por reprocessamento", retries=ESPERA)
         user.find(marker="ver-versao-anterior").click()
         await user.should_see("lida de", retries=ESPERA)
+
+
+@pytest.mark.asyncio
+async def test_importar_pergunta_o_codigo_do_nome_em_duvida_e_importa_de_novo(
+    tmp_path: Path,
+) -> None:
+    """Nome de pregão que valia para dois códigos na data: a tela pergunta, guarda a escolha e
+    importa de novo a nota recusada (decisão de 16/11/2026)."""
+    estado = _estado(tmp_path / "coir.db")
+    estado.preparar(AGORA)
+    adicionar_titular(estado.banco, cpf_de_teste(), "Titular")
+    estado.refs = estado.refs.model_copy(update={"nomes_historicos": {
+        "empresaydr1": (("2000-01-03", "2026-11-09", "EMPY31"),
+                        ("2000-01-03", "2026-11-09", "EMPY20")),
+    }})  # fmt: skip
+    estado.pasta_notas.mkdir()
+    origem = notas()[0]
+    (estado.pasta_notas / f"{origem.stem}.pdf").write_bytes(origem.read_bytes())
+    certo = estado.extrator
+    assert certo is not None
+
+    def em_duvida(caminho: Path) -> ResultadoExtracao:
+        res = certo(caminho)
+        [nota] = res.notas
+        negocio = nota.negocios_bovespa[0].model_copy(update={"especificacao": "EMPRESA Y DR1"})
+        res.notas = [nota.model_copy(
+            update={"negocios_bovespa": (negocio, *nota.negocios_bovespa[1:])})]  # fmt: skip
+        return res
+
+    estado.extrator = em_duvida
+    async with user_simulation(lambda: montar(estado)) as user:
+        await user.open("/importar")
+        await _importar_a_pasta(user)
+        await user.should_see("Qual é o código do ativo?", retries=ESPERA)
+        await user.should_see("EMPRESA Y DR1")
+        [origem_data] = {n.data_pregao for n in em_duvida(origem).notas}
+        assert listar(estado.banco, None, None) == []
+        [escolha] = user.find(marker=f"codigo-empresaydr1-{origem_data:%Y%m%d}").elements
+        assert isinstance(escolha, ui.radio)
+        escolha.set_value("EMPY20")
+        user.find(marker="gravar-codigos").click()
+        await user.should_see("gravado", retries=ESPERA)
+        await user.should_not_see("Qual é o código do ativo?", retries=ESPERA)
+    assert len(listar(estado.banco, None, None)) == 1
+    with conectar(estado.banco) as fabrica, fabrica() as s:
+        papeis = set(s.scalars(select(Operacao.papel)))
+    assert "EMPY20" in papeis and "EMPY31" not in papeis
 
 
 @pytest.mark.asyncio
@@ -197,6 +272,49 @@ async def test_notas_amplia_a_pagina_do_pdf(tmp_path: Path) -> None:
                 break
             await asyncio.sleep(0.1)
         assert str(ampliada.source).startswith("data:image/png;base64,")
+
+
+@pytest.mark.asyncio
+async def test_notas_pagina_atrasada_nao_cobre_a_pagina_escolhida_depois(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Clicar em "pág. 2" e logo em "pág. 1": a página 2, desenhada por último, não pode ficar na
+    tela no lugar da página escolhida (nem a ampliação abrir uma e mostrar outra)."""
+    from coir.servicos import notas as servico_notas
+
+    estado = _estado(criar(tmp_path / "demo", pdfs=True))
+    [nota] = [n for n in listar(estado.banco, None, None) if len(n.paginas) > 1]
+    estado.ano = nota.data.year
+    liberar, terminou = threading.Event(), threading.Event()
+
+    def pagina_png(pdf: Path, pagina: int, largura: int = 1100, senhas: Any = ()) -> bytes:
+        if pagina == 2:
+            liberar.wait(10)
+            terminou.set()
+        return f"pagina-{pagina}".encode()
+
+    monkeypatch.setattr(servico_notas, "pagina_png", pagina_png)
+    async with user_simulation(lambda: montar(estado)) as user:
+        await user.open(f"/notas/{nota.id}")
+        await user.should_see(marker="pagina-pdf", retries=ESPERA)
+        [imagem] = user.find(marker="pagina-pdf").elements
+        assert isinstance(imagem, ui.image)
+        mostrada = "data:image/png;base64," + base64.b64encode(b"pagina-1").decode()
+        for _ in range(ESPERA):
+            if imagem.source == mostrada:
+                break
+            await asyncio.sleep(0.1)
+        user.find("pág. 2").click()
+        await asyncio.sleep(0.3)  # a página 2 começa a ser desenhada (e espera)
+        user.find("pág. 1").click()
+        await asyncio.sleep(0.3)
+        liberar.set()
+        for _ in range(ESPERA):
+            if terminou.is_set():
+                break
+            await asyncio.sleep(0.1)
+        await asyncio.sleep(0.5)  # a tarefa da página 2 volta ao laço da janela
+        assert imagem.source == mostrada
 
 
 @pytest.mark.asyncio
@@ -282,6 +400,294 @@ async def test_carteira_abre_a_trilha_do_pm(demo: Path) -> None:
         linha = grade.options["rowData"][0]
         user.find(marker="grade-carteira").trigger("rowClicked", {"data": linha})
         await user.should_see(f"Trilha do PM: {linha['c0']}", retries=ESPERA)
+        await user.should_see("vale a ordem dos negócios da nota")  # parecer de 16/11/2026
+
+
+@pytest.mark.asyncio
+async def test_carteira_mostra_a_distribuicao_pelo_custo(demo: Path) -> None:
+    """Rosca pelo custo da grade: por ativo, as fatias somam o custo total da grade; por tipo e
+    por corretora, troca o agrupamento (por corretora, com a nota do custo de cada uma)."""
+    estado = _estado(demo)
+    async with user_simulation(lambda: montar(estado)) as user:
+        await user.open("/carteira")
+        await user.should_see("posições em", retries=ESPERA)
+        await user.should_see("Pelo custo de aquisição", retries=ESPERA)
+        grade = user.find(marker="grade-carteira").elements.pop()
+        assert isinstance(grade, ui.aggrid)
+        tickers = {r["c0"] for r in grade.options["rowData"]}
+        rosca = user.find(marker="grafico-distribuicao").elements.pop()
+        assert isinstance(rosca, ui.echart)
+        fatias = rosca.options["series"][0]["data"]
+        assert {f["name"].split()[0] for f in fatias} <= tickers
+        assert all(f["name"].endswith("%") for f in fatias)  # percentual de cada fatia
+        total = grade.options["pinnedBottomRowData"][0]
+        assert rosca.options["title"]["text"] == total[f"c{len(grade.options['columnDefs']) - 1}"]
+        user.find(marker="agrupar-distribuicao").elements.pop().set_value("tipo")  # type: ignore[attr-defined]
+        await asyncio.sleep(0.3)
+        nomes: set[str] = set()
+        for _ in range(ESPERA):
+            rosca = user.find(marker="grafico-distribuicao").elements.pop()
+            assert isinstance(rosca, ui.echart)
+            nomes = {f["name"].rsplit("  ", 1)[0] for f in rosca.options["series"][0]["data"]}
+            if not nomes & tickers:
+                break
+            await asyncio.sleep(0.1)
+        assert nomes and not nomes & tickers  # tipos ("Ação", "FII/Fiagro"), não tickers
+        user.find(marker="agrupar-distribuicao").elements.pop().set_value("corretora")  # type: ignore[attr-defined]
+        await user.should_see("vale o custo médio de cada uma", retries=ESPERA)
+
+
+@pytest.mark.asyncio
+async def test_carteira_conta_na_nota_as_posicoes_com_custo_zero(demo: Path) -> None:
+    """Uma posição comprada sem custo (direito recebido, bonificação sem valor) não tem fatia:
+    a nota de baixo da rosca a conta, sem valor, junto com as vendidas e os termos."""
+    estado = _estado(demo)
+    carteira = estado.carteira
+
+    def com_direito(ate: date, visao: Any) -> Any:
+        posicoes, contas = carteira(ate, visao)
+        titular = estado.titular or 1
+        direito = PosicaoAtivo(titular=titular, corretora=None, conta=None, ativo=999_999,
+                               ticker="ZZZZ12", tipo=TipoAtivo.DIREITO, vencimento=None,
+                               quantidade=Decimal(10), custo=Decimal(0))  # fmt: skip
+        lancada = PosicaoAtivo(titular=titular, corretora=None, conta=None, ativo=999_998,
+                               ticker="ZZZZA10", tipo=TipoAtivo.OPCAO, vencimento=None,
+                               quantidade=Decimal(-100), custo=Decimal("-50.00"))  # fmt: skip
+        return [*posicoes, direito, lancada], contas
+
+    estado.carteira = com_direito  # type: ignore[method-assign]
+    async with user_simulation(lambda: montar(estado)) as user:
+        await user.open("/carteira")
+        await user.should_see("1 posição com custo zero", retries=ESPERA)
+        nota = user.find(marker="nota-distribuicao").elements.pop()
+        assert isinstance(nota, ui.label)
+        # as vendidas do banco de teste somam com a opção lançada daqui (termos, se houver)
+        fim = r"Fora do gráfico: \d+ posições vendidas(, \d+ termos? a liquidar)? e 1 posição "
+        assert re.search(fim + r"com custo zero\.$", nota.text)
+        assert "R$" not in nota.text.split("Fora do gráfico")[1]
+        rosca = user.find(marker="grafico-distribuicao").elements.pop()
+        assert isinstance(rosca, ui.echart)
+        assert all(not f["name"].startswith("ZZZZ12") for f in rosca.options["series"][0]["data"])
+
+
+@pytest.mark.asyncio
+async def test_carteira_rosca_por_setor_com_a_nota_da_fonte_e_sem_setor(demo: Path) -> None:
+    """Por setor: a ação vai para o setor da companhia no cadastro da CVM (VALE3 -> "Mineração e
+    siderurgia"), o fundo e o derivativo pelo tipo, e a ação sem setor encontrado (ZZZZ3) para
+    "Sem setor", contada na nota de baixo, sem valor."""
+    estado = _estado(demo)
+    carteira = estado.carteira
+
+    def com_acao_sem_setor(ate: date, visao: Any) -> Any:
+        posicoes, contas = carteira(ate, visao)
+        desconhecida = PosicaoAtivo(titular=estado.titular or 1, corretora=None, conta=None,
+                                    ativo=999_997, ticker="ZZZZ3", tipo=TipoAtivo.ACAO,
+                                    vencimento=None, quantidade=Decimal(10),
+                                    custo=Decimal("100.00"))  # fmt: skip
+        return [*posicoes, desconhecida], contas
+
+    estado.carteira = com_acao_sem_setor  # type: ignore[method-assign]
+    async with user_simulation(lambda: montar(estado)) as user:
+        await user.open("/carteira")
+        await user.should_see("Pelo custo de aquisição", retries=ESPERA)
+        user.find(marker="agrupar-distribuicao").elements.pop().set_value("setor")  # type: ignore[attr-defined]
+        await user.should_see("no cadastro da CVM (dados abertos)", retries=ESPERA)
+        nota = user.find(marker="nota-distribuicao").elements.pop()
+        assert isinstance(nota, ui.label)
+        assert '1 ação ou unit sem setor encontrado no cadastro da CVM: fica em "Sem setor".' in (
+            nota.text
+        )
+        assert "R$" not in nota.text
+        rosca = user.find(marker="grafico-distribuicao").elements.pop()
+        assert isinstance(rosca, ui.echart)
+        nomes = {f["name"].rsplit("  ", 1)[0] for f in rosca.options["series"][0]["data"]}
+        assert {"Mineração e siderurgia", "Sem setor"} <= nomes
+        grade = user.find(marker="grade-carteira").elements.pop()
+        assert isinstance(grade, ui.aggrid)
+        assert not nomes & {r["c0"] for r in grade.options["rowData"]}  # grupos, não tickers
+
+
+def _cores_fixas(opcoes: object) -> list[str]:
+    """As chaves de cor com valor fixo (sem o ":" da expressão avaliada no navegador)."""
+    if isinstance(opcoes, list):
+        return [c for item in opcoes for c in _cores_fixas(item)]
+    if not isinstance(opcoes, dict):
+        return []
+    return [
+        *(
+            str(k)
+            for k in opcoes
+            if str(k).lower().endswith("color") and not str(k).startswith(":")
+        ),
+        *(c for v in opcoes.values() for c in _cores_fixas(v)),
+    ]
+
+
+@pytest.mark.asyncio
+async def test_graficos_seguem_o_tema_da_janela(
+    demo: Path, configuracao_temporaria: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Os gráficos desenham em canvas, que não lê as variáveis CSS: textos, eixos, dica e séries
+    pegam a cor do tema que a janela mostra (tema.cor_js), e trocar o tema no topo redesenha os
+    gráficos abertos."""
+    estado = _estado(demo)
+    redesenhados: list[ui.echart] = []
+    atualizar = ui.echart.update
+
+    def espiar(self: ui.echart) -> None:
+        redesenhados.append(self)
+        atualizar(self)
+
+    monkeypatch.setattr(ui.echart, "update", espiar)
+    async with user_simulation(lambda: montar(estado)) as user:
+        await user.open("/")
+        await user.should_see("Desde o início", retries=ESPERA)
+        grafico = user.find(marker="grafico-resultado").elements.pop()
+        assert isinstance(grafico, ui.echart)
+        o = grafico.options
+        eixo = tema.cor_js("eixo")
+        assert tema.CLARO.eixo in eixo and tema.ESCURO.eixo in eixo
+        assert o["legend"]["textStyle"][":color"] == eixo
+        assert o["xAxis"]["axisLabel"][":color"] == o["yAxis"]["axisLabel"][":color"] == eixo
+        assert o["tooltip"][":backgroundColor"] == tema.cor_js("superficie")
+        assert o["tooltip"]["textStyle"][":color"] == tema.cor_js("tinta")
+        cores = ("caneta", "caneta", "carimbo", "positivo", "eixo")
+        assert [s["itemStyle"][":color"] for s in o["series"]] == [tema.cor_js(c) for c in cores]
+        assert not _cores_fixas(o)  # nenhuma cor solta, que valeria só para um dos temas
+        redesenhados.clear()
+        user.find(marker="alternar-tema").click()
+        assert grafico in redesenhados
+        await user.open("/carteira")
+        await user.should_see("Pelo custo de aquisição", retries=ESPERA)
+        rosca = user.find(marker="grafico-distribuicao").elements.pop()
+        assert isinstance(rosca, ui.echart)
+        assert rosca.options["title"]["textStyle"][":color"] == tema.cor_js("tinta")
+        assert rosca.options["legend"]["textStyle"][":color"] == eixo
+        assert rosca.options["tooltip"][":borderColor"] == tema.cor_js("linha")
+    assert json.loads(configuracao_temporaria.read_text(encoding="utf-8"))["tema"] == "escuro"
+
+
+@pytest.mark.asyncio
+async def test_carteira_rosca_atrasada_nao_cobre_o_agrupamento_escolhido_depois(
+    demo: Path,
+) -> None:
+    """Trocar para Corretora e voltar para Ativo: a rosca por corretora, que termina de calcular
+    por último, não pode tomar o lugar da rosca por ativo que ficou escolhida."""
+    estado = _estado(demo)
+    liberar, terminou = threading.Event(), threading.Event()
+    carteira = estado.carteira
+
+    def carteira_lenta(ate: date, visao: Any) -> Any:
+        if visao is Visao.CORRETORA:
+            liberar.wait(10)
+            try:
+                return carteira(ate, visao)
+            finally:
+                terminou.set()
+        return carteira(ate, visao)
+
+    estado.carteira = carteira_lenta  # type: ignore[method-assign]
+    async with user_simulation(lambda: montar(estado)) as user:
+        await user.open("/carteira")
+        await user.should_see("Pelo custo de aquisição", retries=ESPERA)
+        [toggle] = user.find(marker="agrupar-distribuicao").elements
+        toggle.set_value("corretora")  # type: ignore[attr-defined]
+        await asyncio.sleep(0.3)  # a rosca por corretora começa a ser calculada (e espera)
+        toggle.set_value("ativo")  # type: ignore[attr-defined]
+        await asyncio.sleep(0.3)
+        liberar.set()
+        for _ in range(ESPERA):
+            if terminou.is_set():
+                break
+            await asyncio.sleep(0.1)
+        await asyncio.sleep(0.5)  # a tarefa atrasada volta ao laço da janela
+        await user.should_not_see("vale o custo médio de cada uma")
+        rosca = user.find(marker="grafico-distribuicao").elements.pop()
+        assert isinstance(rosca, ui.echart)
+        grade = user.find(marker="grade-carteira").elements.pop()
+        assert isinstance(grade, ui.aggrid)
+        tickers = {r["c0"] for r in grade.options["rowData"]}
+        assert {f["name"].split()[0] for f in rosca.options["series"][0]["data"]} <= tickers
+
+
+@pytest.mark.asyncio
+async def test_carteira_rosca_por_setor_atrasada_nao_cobre_o_tipo_escolhido_depois(
+    demo: Path,
+) -> None:
+    """Trocar para Setor e logo para Tipo: a busca dos setores, que termina por último, não pode
+    pôr a rosca por setor no lugar da rosca por tipo que ficou escolhida."""
+    estado = _estado(demo)
+    liberar, terminou = threading.Event(), threading.Event()
+    setores = estado.setores
+
+    def setores_lentos(tickers: frozenset[str]) -> dict[str, str]:
+        liberar.wait(10)
+        try:
+            return setores(tickers)
+        finally:
+            terminou.set()
+
+    estado.setores = setores_lentos  # type: ignore[method-assign]
+    async with user_simulation(lambda: montar(estado)) as user:
+        await user.open("/carteira")
+        await user.should_see("Pelo custo de aquisição", retries=ESPERA)
+        [toggle] = user.find(marker="agrupar-distribuicao").elements
+        toggle.set_value("setor")  # type: ignore[attr-defined]
+        await asyncio.sleep(0.3)  # a rosca por setor espera os setores
+        toggle.set_value("tipo")  # type: ignore[attr-defined]
+        await asyncio.sleep(0.3)
+        liberar.set()
+        for _ in range(ESPERA):
+            if terminou.is_set():
+                break
+            await asyncio.sleep(0.1)
+        await asyncio.sleep(0.5)  # a tarefa atrasada volta ao laço da janela
+        await user.should_not_see("no cadastro da CVM (dados abertos)")
+        rosca = user.find(marker="grafico-distribuicao").elements.pop()
+        assert isinstance(rosca, ui.echart)
+        nomes = {f["name"].rsplit("  ", 1)[0] for f in rosca.options["series"][0]["data"]}
+        assert nomes and nomes <= set(carteira_servico.TIPOS.values())
+
+
+@pytest.mark.asyncio
+async def test_carteira_posicao_atrasada_nao_cobre_a_data_escolhida_depois(demo: Path) -> None:
+    """Trocar a data duas vezes seguidas: a posição da primeira data, que termina de calcular por
+    último (a segunda já estava calculada), não pode tomar o lugar da data que ficou no campo."""
+    estado = _estado(demo)
+    antiga = date(2025, 12, 31)
+    liberar, terminou = threading.Event(), threading.Event()
+    carteira, termos = estado.carteira, estado.termos
+
+    def carteira_lenta(ate: date, visao: Any) -> Any:
+        if ate == antiga:
+            liberar.wait(10)
+        return carteira(ate, visao)
+
+    def termos_marcados(ate: date) -> Any:
+        try:
+            return termos(ate)
+        finally:
+            if ate == antiga:
+                terminou.set()
+
+    estado.carteira = carteira_lenta  # type: ignore[method-assign]
+    estado.termos = termos_marcados  # type: ignore[method-assign]
+    async with user_simulation(lambda: montar(estado)) as user:
+        await user.open("/carteira")
+        await user.should_see("posições em 16/10/2026", retries=ESPERA)
+        [campo] = user.find(marker="data-carteira").elements
+        campo.set_value(antiga.isoformat())  # type: ignore[attr-defined]
+        await asyncio.sleep(0.3)  # a posição de 31/12/2025 começa a ser calculada (e espera)
+        campo.set_value("2026-10-16")  # type: ignore[attr-defined]
+        await user.should_see("posições em 16/10/2026", retries=ESPERA)
+        liberar.set()
+        for _ in range(ESPERA):
+            if terminou.is_set():
+                break
+            await asyncio.sleep(0.1)
+        await asyncio.sleep(0.5)  # a tarefa da data antiga volta ao laço da janela
+        await user.should_not_see("posições em 31/12/2025")
+        await user.should_see("posições em 16/10/2026")
 
 
 @pytest.mark.asyncio
@@ -314,6 +720,47 @@ async def test_apuracao_abre_a_memoria_do_mes(demo: Path) -> None:
         user.find(marker="movimentos-por-ativo").trigger("rowClicked", {"data": linha})
         await user.should_see("Resultado por ativo")
         assert len(movimentos.options["rowData"]) == 13
+
+
+@pytest.mark.asyncio
+async def test_apuracao_mostra_as_partes_da_recompra_de_venda_a_descoberto(demo: Path) -> None:
+    """Recompra em agosto de vendas a descoberto de junho (no limite) e julho (acima dele): a
+    memória de agosto mostra uma linha por mês da venda, com a quantidade, o resultado, as vendas
+    do mês e a isenção de cada parte (dados fictícios; a apuração vem do motor)."""
+    livro = Livro()
+    livro.nota(date(2026, 5, 5), livro.op("C", "XXXX3", 10000, "10"))
+    livro.nota(date(2026, 6, 10), livro.op("V", "YYYY3", 1000, "15"))
+    livro.nota(date(2026, 7, 15), livro.op("V", "YYYY3", 1000, "15"),
+               livro.op("V", "XXXX3", 500, "12"))  # fmt: skip
+    livro.nota(date(2026, 8, 18), livro.op("C", "YYYY3", 2000, "12"))
+    apuracao = livro.apurar(date(2026, 8, 31))
+    estado = _estado(demo)
+    estado.titular, estado.ano = 1, 2026
+    estado.apuracao = lambda ate: apuracao  # type: ignore[method-assign]
+    estado.notas_das_operacoes = lambda: {}  # type: ignore[method-assign]
+    async with user_simulation(lambda: montar(estado)) as user:
+        await user.open("/apuracao")
+        await user.should_see("Apurado até", retries=ESPERA)
+        grade = user.find(marker="grade-apuracao").elements.pop()
+        assert isinstance(grade, ui.aggrid)
+        julho = next(r for r in grade.options["rowData"] if r["c0"] == "Julho")
+        user.find(marker="grade-apuracao").trigger("rowClicked", {"data": julho})
+        await user.should_see("Memória de julho de 2026")
+        await user.should_not_see("Recompras de venda a descoberto: limite do mês de cada venda")
+        agosto = next(r for r in grade.options["rowData"] if r["c0"] == "Agosto")
+        user.find(marker="grade-apuracao").trigger("rowClicked", {"data": agosto})
+        await user.should_see("Recompras de venda a descoberto: limite do mês de cada venda")
+        partes = user.find(marker="partes-recompra").elements.pop()
+        assert isinstance(partes, ui.aggrid)
+        linhas = [[r[f"c{i}"] for i in range(7)] for r in partes.options["rowData"]]
+        assert linhas == [
+            ["18/08/2026", "YYYY3", "06/2026", "1.000", "3.000,00", "15.000,00", "isento"],
+            ["18/08/2026", "YYYY3", "07/2026", "1.000", "3.000,00", "21.000,00", "tributável"],
+        ]
+        # a coluna Isenção dos movimentos continua com a marca do movimento inteiro
+        movimentos = user.find(marker="movimentos-mes").elements.pop()
+        assert isinstance(movimentos, ui.aggrid)
+        assert [r["c9"] for r in movimentos.options["rowData"]] == ["isento em parte"]
 
 
 @pytest.mark.asyncio
@@ -413,7 +860,10 @@ async def test_darf_marcar_como_paga(tmp_path: Path) -> None:
         grade = user.find(marker="grade-darf").elements.pop()
         assert isinstance(grade, ui.aggrid)
         fevereiro = next(r for r in grade.options["rowData"] if r["c0"] == "02/2026")
-        assert fevereiro["c5"] == "em atraso"
+        assert (fevereiro["c1"], fevereiro["c6"]) == ("6015", "em atraso")
+        # largura mínima em que a data cabe inteira (conferida na captura: antes saía "30/04/2...")
+        minimas = {c["headerName"]: c["minWidth"] for c in grade.options["columnDefs"]}
+        assert minimas["Vencimento"] >= 88 and minimas["Pago em"] >= 88
         user.find(marker="grade-darf").trigger("rowClicked", {"data": fevereiro})
         await user.should_see("DARF de fevereiro/2026")
         await user.should_see("93,10")  # 91,59 + multa de 0,60 + juros de 0,91 até hoje
@@ -546,13 +996,13 @@ async def test_trocar_o_ano_durante_o_calculo_de_cada_tela_nao_da_erro_nem_aviso
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Toda tela que calcula numa thread: o ano muda (a tela e o sino são refeitos) antes de o
-    cálculo terminar. O timer apagado com a tela cancela o cálculo, e o run.io_bound do NiceGUI 3
-    devolve None em vez de propagar o cancelamento: a função segue e não pode mexer nos elementos
+    cálculo terminar. O timer apagado com a tela cancela o cálculo: o run.io_bound levanta
+    CancelledError (no NiceGUI 3 devolvia None e a função seguia), e nada pode mexer nos elementos
     apagados."""
     estado = _estado(criar(tmp_path))  # banco próprio: a tela Eventos lança os automáticos
     liberar = [threading.Event()]
     # chamadas começadas, à espera (corrotinas) e em thread: a thread de um cálculo cancelado
-    # continua presa depois que o run.io_bound já devolveu None
+    # continua presa depois que o run.io_bound já levantou CancelledError
     conta = {"comecadas": 0, "esperando": 0, "threads": 0}
     trava = threading.Lock()
     original = run.io_bound
@@ -641,7 +1091,20 @@ async def test_painel_mostra_darf_pendencias_e_grafico(demo: Path) -> None:
         await user.should_not_see("aviso(s) para conferir no ano")  # venda a descoberto: sem aviso
         grafico = user.find(marker="grafico-resultado").elements.pop()
         assert isinstance(grafico, ui.echart)
-        assert [s["name"] for s in grafico.options["series"]] == ["Comum", "Day trade", "FII"]
+        nomes = [s["name"] for s in grafico.options["series"]]
+        assert nomes == ["Comum", "Isento", "Day trade", "FII", "Acumulado"]
+        assert grafico.options["xAxis"]["data"][0] == "Jan"  # o ano escolhido (2026)
+        meses_do_ano = len(grafico.options["xAxis"]["data"])
+        acumulado = grafico.options["series"][-1]["data"]
+        mensal = [sum(s["data"][i] for s in grafico.options["series"][:4])
+                  for i in range(meses_do_ano)]  # fmt: skip
+        assert acumulado[-1] == pytest.approx(sum(mensal))  # a linha soma os meses
+        user.find(marker="periodo-resultado").elements.pop().set_value("inicio")  # type: ignore[attr-defined]
+        await user.should_see("Desde o início")
+        grafico = user.find(marker="grafico-resultado").elements.pop()
+        assert isinstance(grafico, ui.echart)
+        rotulos = grafico.options["xAxis"]["data"]
+        assert len(rotulos) > meses_do_ano and rotulos[-1].endswith("/26")  # todos os anos
 
 
 @pytest.mark.asyncio
@@ -696,6 +1159,87 @@ async def test_configuracoes_backup_restaurar_e_tema(
     assert [t.nome for t in estado.titulares()] == ["Antes"]
     assert len(list((tmp_path / "backups").glob("coir-*.db"))) == 2  # o de antes da restauração
     assert json.loads(configuracao_temporaria.read_text(encoding="utf-8"))["tema"] == "escuro"
+
+
+@pytest.mark.asyncio
+async def test_configuracoes_avisa_que_a_variavel_aponta_para_outra_pasta(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """COIR_DADOS vale mais que a pasta escolhida: na próxima abertura o COIR usa a da variável."""
+    em_uso, da_variavel = tmp_path / "em-uso", tmp_path / "da-variavel"
+    em_uso.mkdir()
+    monkeypatch.setenv(VAR_DADOS, str(da_variavel))
+    estado = _estado(em_uso / "coir.db")
+    estado.preparar(AGORA)
+    async with user_simulation(lambda: montar(estado)) as user:
+        await user.open("/configuracoes")
+        await user.should_see(marker="variavel-diferente")
+        await user.should_see(f"Em uso agora: {em_uso}")
+        await user.should_see(f"Na próxima abertura: {da_variavel}")
+        await user.should_see("na próxima abertura, o COIR vai usar outra pasta")
+        await user.should_see("procure por “variáveis de ambiente”")
+        await user.should_not_see(marker="variavel-igual")
+    assert os.environ[VAR_DADOS] == str(da_variavel)  # o COIR só avisa
+    assert not da_variavel.exists()
+
+
+@pytest.mark.asyncio
+async def test_configuracoes_com_a_variavel_na_pasta_em_uso_mostra_so_uma_linha(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv(VAR_DADOS, f"{tmp_path}{os.sep}")  # a barra no fim não faz diferença
+    estado = _estado(tmp_path / "coir.db")
+    estado.preparar(AGORA)
+    async with user_simulation(lambda: montar(estado)) as user:
+        await user.open("/configuracoes")
+        await user.should_see(marker="variavel-igual")
+        await user.should_see("só vale até fechar o programa")
+        await user.should_not_see(marker="variavel-diferente")
+
+
+@pytest.mark.parametrize("valor", [None, "  "])
+@pytest.mark.asyncio
+async def test_configuracoes_e_assistente_sem_a_variavel_nao_mostram_aviso(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, valor: str | None
+) -> None:
+    if valor is None:
+        monkeypatch.delenv(VAR_DADOS, raising=False)
+    else:
+        monkeypatch.setenv(VAR_DADOS, valor)
+    estado = _estado(tmp_path / "coir.db")
+    estado.preparar(AGORA)
+    async with user_simulation(lambda: montar(estado)) as user:
+        for rota, texto in (("/configuracoes", "Trocar a pasta"), ("/inicio", "Continuar")):
+            await user.open(rota)
+            await user.should_see(texto)
+            await user.should_not_see(marker="variavel-igual")
+            await user.should_not_see(marker="variavel-diferente")
+            await user.should_not_see(VAR_DADOS)
+
+
+@pytest.mark.asyncio
+async def test_assistente_troca_a_pasta_e_o_aviso_da_variavel_acompanha(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Antes da troca, a linha de que ela só vale até fechar; ao voltar ao passo, o aviso com as
+    duas pastas."""
+    inicial, nova = tmp_path / "inicial", tmp_path / "nova"
+    monkeypatch.setenv(VAR_DADOS, str(inicial))
+    ja_usada = _estado(nova / "coir.db")  # com titular, o passo 2 tem o botão Voltar
+    nova.mkdir()
+    ja_usada.preparar(AGORA)
+    adicionar_titular(ja_usada.banco, cpf_de_teste(), "Titular")
+    estado = _estado(inicial / "coir.db")
+    async with user_simulation(lambda: montar(estado)) as user:
+        await user.open("/inicio")
+        await user.should_see(marker="variavel-igual")
+        user.find(marker="pasta-dados").clear().type(str(nova))
+        user.find(marker="continuar-pasta").click()
+        await user.should_see("Titular já cadastrado", retries=ESPERA)
+        assert estado.dados == nova
+        await user.should_not_see(marker="variavel-igual")  # o passo 1 já está refeito
+        await user.should_see(f"Em uso agora: {nova}")
+        await user.should_see(f"Na próxima abertura: {inicial}")
 
 
 @pytest.mark.asyncio
@@ -816,3 +1360,74 @@ async def test_cadastros_grava_o_prejuizo_inicial(tmp_path: Path) -> None:
     assert saldo is not None
     assert (saldo.ano, saldo.comum, saldo.day_trade, saldo.fii) == (
         2025, Decimal("1234.56"), Decimal("0"), Decimal("10"))  # fmt: skip
+
+
+@pytest.mark.asyncio
+async def test_nota_manual_grava_mostra_e_remove(tmp_path: Path) -> None:
+    """Nota manual (24/11/2026): o formulário cria a conta nova, grava, a nota aparece marcada
+    como manual e sai pela remoção com confirmação."""
+    from coir.servicos import nota_manual as nm
+
+    estado = _estado(tmp_path / "coir.db")
+    estado.preparar(AGORA)
+    adicionar_titular(estado.banco, cpf_de_teste(), "Titular")
+    estado.ano = 2025
+    async with user_simulation(lambda: montar(estado)) as user:
+        await user.open("/notas")
+        user.find(marker="nova-nota-manual").click()
+        await user.should_see("Digite a nota como a corretora", retries=ESPERA)
+        user.find(marker="manual-corretora").type("XP")
+        user.find(marker="manual-numero-conta").type("123")
+        user.find(marker="manual-data").type("2025-03-10")
+        user.find(marker="manual-ativo-0").type("PETR4")
+        user.find(marker="manual-quantidade-0").type("100")
+        user.find(marker="manual-preco-0").type("30,00")
+        user.find(marker="manual-custo-emolumentos").type("0,90")
+        user.find(marker="manual-conferir").click()
+        await user.should_see("Valor das operações R$ 3.000,00", retries=ESPERA)
+        user.find(marker="manual-gravar").click()
+        await user.should_see("Nota M1 gravada", retries=ESPERA)
+        [gravada] = listar(estado.banco, None, None)
+        assert nm.eh_manual(gravada.arquivo) and gravada.custos == Decimal("0.90")
+        await user.open(f"/notas/{gravada.id}")
+        await user.should_see("Nota digitada à mão", retries=ESPERA)
+        user.find(marker="remover-nota-manual").click()
+        await user.should_see("Remover a nota manual M1?", retries=ESPERA)
+        user.find(marker="remover-sim").click()
+        await user.should_see("Nota M1 removida", retries=ESPERA)
+    assert listar(estado.banco, None, None) == []
+
+
+@pytest.mark.asyncio
+async def test_nota_manual_parecida_pede_confirmacao(tmp_path: Path) -> None:
+    """A mesma nota digitada de novo com outro número (M2) mostra a M1 da mesma conta e pregão e
+    só grava em "Gravar mesmo assim"."""
+    estado = _estado(tmp_path / "coir.db")
+    estado.preparar(AGORA)
+    adicionar_titular(estado.banco, cpf_de_teste(), "Titular")
+    estado.ano = 2025
+
+    async def preencher(user: Any, conta_nova: bool) -> None:
+        user.find(marker="nova-nota-manual").click()
+        await user.should_see("Digite a nota como a corretora", retries=ESPERA)
+        if conta_nova:
+            user.find(marker="manual-corretora").type("XP")
+            user.find(marker="manual-numero-conta").type("123")
+        user.find(marker="manual-data").type("2025-03-10")
+        user.find(marker="manual-ativo-0").type("PETR4")
+        user.find(marker="manual-quantidade-0").type("100")
+        user.find(marker="manual-preco-0").type("30,00")
+        user.find(marker="manual-gravar").click()
+
+    async with user_simulation(lambda: montar(estado)) as user:
+        await user.open("/notas")
+        await preencher(user, conta_nova=True)
+        await user.should_see("Nota M1 gravada", retries=ESPERA)
+        await user.open("/notas")
+        await preencher(user, conta_nova=False)
+        await user.should_see("Já há nota nesta conta e pregão", retries=ESPERA)
+        await user.should_see("nota M1 (manual)")
+        assert len(listar(estado.banco, None, None)) == 1
+        user.find(marker="parecida-gravar").click()
+        await user.should_see("Nota M2 gravada", retries=ESPERA)
+    assert len(listar(estado.banco, None, None)) == 2

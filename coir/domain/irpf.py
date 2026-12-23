@@ -6,7 +6,7 @@ Só diz onde cada valor do COIR vai no programa (linha, grupo e código); nenhum
 from decimal import Decimal
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from coir.domain.fiscal import Grupo
 
@@ -34,17 +34,24 @@ class SecaoRendaVariavel(Modelo):
 
 
 TipoBem = Literal["ACAO", "UNIT", "BDR", "OPCAO", "ETF", "ETF_RF", "FII", "FIAGRO", "DIREITO",
-                  "FI_INFRA", "FIP_IE",
+                  "FI_INFRA", "FIP_IE", "FIP",
                   "JCP_A_RECEBER"]  # fmt: skip
+
+
+def codigo_bem(grupo: str, codigo: str) -> str:
+    """Como o programa mostra o código do bem: "03.01" desde o exercício 2022 (grupo e código);
+    "31" até o exercício 2021, quando a ficha tinha só o código (grupo vazio)."""
+    return f"{grupo}.{codigo}" if grupo else codigo
 
 
 class ItemBem(Modelo):
     tipo: TipoBem
-    grupo: str
-    codigo: str
+    grupo: str = Field(pattern=r"^(\d{2})?$")  # vazio: exercício sem grupo (até 2021)
+    codigo: str = Field(pattern=r"^\d{2}$")
     descricao: str
     cnpj: Literal["emissor", "fundo", "nenhum"]
-    nota: str = ""
+    nota: str = ""  # de onde vem o código; não aparece no relatório
+    aviso: str = ""  # o que conferir; sai nos avisos, depois do código do ativo
 
 
 class SecaoBens(Modelo):
@@ -59,10 +66,15 @@ class SecaoBens(Modelo):
         return self
 
     def item(self, tipo: TipoBem) -> ItemBem:
-        try:
-            return next(i for i in self.itens if i.tipo == tipo)
-        except StopIteration as erro:
-            raise KeyError(f"bem {tipo!r} sem mapeamento no exercício") from erro
+        achado = self.talvez(tipo)
+        if achado is None:
+            raise KeyError(f"bem {tipo!r} sem mapeamento no exercício")
+        return achado
+
+    def talvez(self, tipo: TipoBem) -> ItemBem | None:
+        """O item do tipo; None se o programa do exercício não tem código para ele (Fiagro antes
+        de 2022): o relatório avisa para declarar à mão."""
+        return next((i for i in self.itens if i.tipo == tipo), None)
 
 
 class ItemDivida(Modelo):
@@ -107,6 +119,13 @@ class SecaoRendimentos(Modelo):
             raise KeyError(f"linha {chave!r} sem mapeamento") from erro
 
 
+class SecaoPfExterior(Modelo):
+    """Ficha dos rendimentos tributáveis recebidos de pessoa física e do exterior (carnê-leão)."""
+
+    fonte: str
+    ficha: str
+
+
 class MapeamentoIrpf(Modelo):
     exercicio: int
     ano_calendario: int
@@ -117,6 +136,7 @@ class MapeamentoIrpf(Modelo):
     isentos: SecaoRendimentos
     exclusivos: SecaoRendimentos
     imposto_pago: SecaoRendimentos
+    pf_exterior: SecaoPfExterior | None = None  # sem a seção, a ficha não é preenchida
 
     @model_validator(mode="after")
     def _ano(self) -> "MapeamentoIrpf":
@@ -133,7 +153,7 @@ class BemIrpf(Modelo):
     """Um item de Bens e Direitos (um por ativo; P&R IRPF 2026 pergunta 720)."""
 
     tipo: TipoBem
-    grupo: str
+    grupo: str  # vazio: exercício sem grupo (até 2021)
     codigo: str
     ticker: str | None  # código de negociação (bens negociados em bolsa)
     cnpj: str | None
@@ -178,6 +198,15 @@ class MesFichaIrpf(Modelo):
         return next(x for x in self.linhas if x.rotulo == rotulo)
 
 
+class MesPfExterior(Modelo):
+    """Um mês da ficha de rendimentos de PF/Exterior: os dividendos de BDR em R$ (coluna
+    Exterior) e o principal da DARF 0190 paga (coluna Carnê-Leão)."""
+
+    mes: int
+    exterior: Decimal
+    carne_leao: Decimal
+
+
 class FichasIrpf(Modelo):
     """O que o COIR preenche na declaração de um titular e ano (relatório, tela 14 e comparação
     com a DIRPF entregue)."""
@@ -190,4 +219,5 @@ class FichasIrpf(Modelo):
     rendimentos: tuple[RendimentoIrpf, ...]
     renda_variavel: tuple[MesFichaIrpf, ...]
     fii: tuple[MesFichaIrpf, ...]
+    pf_exterior: tuple[MesPfExterior, ...] = ()
     avisos: tuple[str, ...] = ()

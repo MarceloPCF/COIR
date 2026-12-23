@@ -5,7 +5,7 @@ art. 14 III (JCP a 17,5% pago ou creditado desde 01/01/2026, na data do pagament
 Lei 11.033/2004 art. 3º III (rendimentos de FII isentos); IN RFB 1.585/2015 art. 74 e Lei
 15.265/2025 arts. 20 e 21 (reembolso de BTC); IN 1.585 art. 58 §8º (restituição de capital
 reduz o custo); Lei 15.270/2025 (Lei 9.250 art. 6º-A: IRRF de 10% sobre o total dos dividendos da
-mesma PJ no mês acima de R$ 50 mil). Decisões do usuário de 19/10/2026: JCP declarado no ano do
+mesma PJ no mês acima de R$ 50 mil). Critérios do COIR de 19/10/2026: JCP declarado no ano do
 crédito; reembolso de dividendos de 2026 isento por equivalência; BDR fora da v3.0.
 """
 
@@ -16,11 +16,11 @@ import pytest
 
 from coir.domain.b3 import LinhaMovimentacao
 from coir.domain.fiscal import TipoAtivo
-from coir.domain.parametros import TiposAtivo
+from coir.domain.parametros import ParametrosFiscais, TiposAtivo
 from coir.domain.proventos import LinhaB3, Provento, TipoProvento
 from coir.engine.proventos import Candidatos, proventos
 from coir.erros import MotorError
-from tests.fiscal_cases.apoio import REFS
+from tests.fiscal_cases.apoio import REFS, parametros
 
 D = Decimal
 XP = "XP INVESTIMENTOS CCTVM S/A"
@@ -98,7 +98,8 @@ def test_p3_lei_15270_dividendos_da_mesma_empresa_no_mes() -> None:
     lista, avisos = _proventos(*linhas)
     assert [p.tipo for p in lista].count(TipoProvento.DIVIDENDO) == 3
     [aviso] = [a for a in avisos if "Lei 15.270" in a]
-    assert aviso.startswith("04/2026: dividendos de ITSA somam 49500") and "possível" in aviso
+    assert aviso.startswith("04/2026: dividendos de ITSA somam R$ 49.500,00 no mês")
+    assert "possível retenção" in aviso and "de R$ 50.000,00 (Lei 15.270/2025" in aviso
     _, avisos2 = _proventos(*linhas, mov(date(2026, 4, 28), "Dividendo", "ITSA4 - ITAUSA",
                                              "1000", "1", "1000", i=5))  # fmt: skip
     assert any("acima do limite" in a for a in avisos2)
@@ -133,9 +134,10 @@ def test_dividendo_de_bdr_e_rendimento_em_acao_ficam_fora_com_aviso() -> None:
         mov(date(2025, 3, 4), "Rendimento", "BBAS3 - BANCO DO BRASIL", "10", "0.1", "1", i=2),
         mov(date(2025, 3, 5), "Rendimento", "KNRI11 - KINEA", "10", "1", "10", i=3),
     )  # fmt: skip
-    assert [p.tipo for p in lista] == [TipoProvento.FORA_DO_ESCOPO, TipoProvento.FORA_DO_ESCOPO,
+    assert [p.tipo for p in lista] == [TipoProvento.DIVIDENDO_BDR, TipoProvento.FORA_DO_ESCOPO,
                                        TipoProvento.RENDIMENTO_FII]  # fmt: skip
-    assert any("BDR" in a for a in avisos) and any("rendimento em ACAO" in a for a in avisos)
+    assert "carnê-leão" in lista[0].observacao  # o carnê-leão é da seção própria, sem aviso
+    assert not any("BDR" in a for a in avisos) and any("rendimento em ACAO" in a for a in avisos)
 
 
 def test_transferidos_se_anulam_e_par_aberto_avisa() -> None:
@@ -229,7 +231,7 @@ def test_reembolso_de_dividendo_pela_movimentacao_e_lei_15270() -> None:
     """Reembolso de dividendo identificado pelo dividendo do mesmo dia na própria movimentação:
     dividendo de 50,00 por ação; reembolso de 25.000,00 = 500 ações emprestadas inteiras (como JCP
     a 15% seriam 588,24 ações: não). Com outro dividendo de 5.000,00 no mês, em 2026 o aviso da
-    Lei 15.270 soma os três (55.000,00 no mês, acima de R$ 50 mil; decisão do usuário de
+    Lei 15.270 soma os três (55.000,00 no mês, acima de R$ 50 mil; critério do COIR de
     21/10/2026)."""
     lista, avisos = _proventos(
         mov(date(2026, 4, 10), "Dividendo", "ITSA4 - ITAUSA", "500", "50", "25000"),
@@ -238,7 +240,7 @@ def test_reembolso_de_dividendo_pela_movimentacao_e_lei_15270() -> None:
     )  # fmt: skip
     [reembolso] = [p for p in lista if p.tipo is TipoProvento.REEMBOLSO_BTC]
     assert reembolso.reembolso_de == "DIVIDENDO"
-    assert any("ITSA somam 55000" in a and "acima do limite" in a for a in avisos)
+    assert any("ITSA somam R$ 55.000,00" in a and "acima do limite" in a for a in avisos)
 
 
 def test_jcp_com_data_com_em_janeiro_e_retencao_do_ano_anterior_so_avisa() -> None:
@@ -247,7 +249,7 @@ def test_jcp_com_data_com_em_janeiro_e_retencao_do_ano_anterior_so_avisa() -> No
     IN SRF 41/1998 art. 3º; IN RFB 1.700/2017 art. 75 §10). 3a: retenção de 17,5% (líquido 412,50):
     ano 2026, bruto 500,00, sem aviso. 3b: retenção de 15% (líquido 425,00): continua em 2026 pela
     regra, bruto estimado 425 / 0,825 = 515,15, com aviso de que a empresa tratou o crédito como
-    de 2025 (decisão do usuário de 21/10/2026: só avisar)."""
+    de 2025 (critério do COIR de 21/10/2026: só avisar)."""
     credito = date(2026, 1, 5)
     [a], _ = _proventos(_jcp(date(2026, 1, 30), "0.5", "412.5", credito))
     assert (a.ano_declaracao, a.aliquota, a.bruto, a.a_receber_em_31_12) == (
@@ -290,9 +292,11 @@ def test_reembolso_com_origem_informada_pelo_usuario() -> None:
 TIPOS_INFRA = TiposAtivo(tabela={**TIPOS.tabela, "XINF11": TipoAtivo.FUNDO_INFRA})
 
 
-def _infra(*linhas: LinhaB3) -> tuple[list[Provento], list[str]]:
+def _infra(
+    *linhas: LinhaB3, params: ParametrosFiscais | None = None
+) -> tuple[list[Provento], list[str]]:
     avisos: list[str] = []
-    return proventos(linhas, TIPOS_INFRA, REFS.parametros, avisos), avisos
+    return proventos(linhas, TIPOS_INFRA, params or REFS.parametros, avisos), avisos
 
 
 def test_rendimento_de_fi_infra_vai_para_a_exclusiva_sem_irrf() -> None:
@@ -314,14 +318,20 @@ def test_rendimento_de_fi_infra_com_retencao_avisa() -> None:
     assert any("retenção" in a for a in avisos)
 
 
-def test_amortizacao_de_fi_infra_reduz_o_custo_e_a_de_fii_fica_fora() -> None:
+def test_amortizacao_de_fi_infra_e_de_fii_reduz_o_custo() -> None:
     """Lei 12.431/2011 art. 3º e IN 1.585 art. 34 (FI-Infra; para FIP-IE, Lei 11.478/2007 art. 2º
-    §2º e IN art. 33): a amortização reduz o custo das cotas. A de FII continua fora (não foi objeto
-    do parecer)."""
-    lista, _ = _infra(
+    §2º e IN art. 33): a amortização reduz o custo das cotas. A de FII também, desde o parecer de
+    24/11/2026 (sem norma expressa; analogia com a IN 1.585 arts. 16 §2º e 37 §3º, parâmetro
+    fii_amortizacao = reduz_custo); com o parâmetro em "fora", fica de fora como antes."""
+    linhas = (
         mov(date(2026, 6, 15), "Amortização", "XINF11 - FUNDO INFRA", "100", "2", "200"),
         mov(date(2026, 6, 15), "Amortização", "KNRI11 - KINEA RENDA", "100", "2", "200", i=2),
     )
-    [p] = lista
-    assert (p.tipo, p.codigo, p.liquido) == (TipoProvento.RESTITUICAO_CAPITAL, "XINF11", D(200))
-    assert "reduz o custo" in p.observacao
+    lista, _ = _infra(*linhas)
+    assert [(p.tipo, p.codigo, p.liquido) for p in lista] == [
+        (TipoProvento.RESTITUICAO_CAPITAL, "XINF11", D(200)),
+        (TipoProvento.RESTITUICAO_CAPITAL, "KNRI11", D(200)),
+    ]
+    assert all("reduz o custo" in p.observacao for p in lista)
+    fora, _ = _infra(*linhas, params=parametros(fii_amortizacao="fora"))
+    assert [p.codigo for p in fora] == ["XINF11"]

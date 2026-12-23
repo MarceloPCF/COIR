@@ -1,0 +1,8 @@
+# Easynvest (EasyInvest), Título Corretora de Valores: o nome e o CNPJ vêm no cabeçalho de todas as
+# notas. Só o layout de Tesouro Direto foi visto (fora do escopo: paginas.tesouro_direto o avisa
+# como "não se aplica", em qualquer corretora); a gramática de Bovespa ainda não existe: sem ela, a
+# página de ações é recusada com mensagem clara.
+corretora: EASYNVEST
+prioridade: 10
+ancoras: ["Easynvest - Título Corretora", "62.169.875/0001-79"]
+gramaticas: {}

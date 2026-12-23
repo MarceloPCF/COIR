@@ -10,7 +10,7 @@ from coir.erros import ConciliacaoError, ExtracaoError, ReferenciaError
 from coir.parsing.conciliar import conciliar
 from coir.parsing.extrair import ResultadoExtracao, extrair_textos, sem_duplicadas
 from coir.parsing.normalizar import classes_das_series, operacoes
-from coir.parsing.paginas import TipoPagina, classificar
+from coir.parsing.paginas import TESOURO_DIRETO, TipoPagina, classificar, tesouro_direto
 
 PASTA = Path(__file__).parents[2] / "fixtures" / "notas"
 
@@ -54,6 +54,51 @@ def test_pagina_sem_perfil_e_opcao_flexivel() -> None:
     assert res.notas == [] and res.rejeitadas == [] and "opção flexível" in res.avisos[0]
 
 
+# texto sintético no formato da "Nota de Negociação de Títulos Públicos" (nada de nota real)
+TESOURO = """Easynvest - Título Corretora de Valores S.A.
+C.N.P.J.: 62.169.875/0001-79
+Nota de Negociação de Títulos Públicos
+Data da operação 01/03/2021 Contra Parte Tesouro Nacional
+Título Quantidade Preço Unitário Valor do título
+TESOURO SELIC 2027 0,10 10.700,00 1.070,00
+Tx Agente Custódia 0,00
+"""
+
+
+@pytest.mark.parametrize(
+    "texto",
+    [
+        TESOURO,
+        TESOURO.replace("Easynvest - Título", "Sem Perfil").replace("62.169.875", "00.000.000"),
+        TESOURO.replace("Nota de Negociação de", "Nota de Negociação\nde"),  # título partido
+        TESOURO.replace("Nota de Negociação de Títulos Públicos", "Títulos Públicos"),
+    ],
+)
+def test_nota_de_tesouro_direto_nao_se_aplica(texto: str) -> None:
+    """Tesouro Direto está fora do escopo: a página vira aviso claro, sem recusa nem diagnóstico
+    (antes: "EASYNVEST: perfil sem gramática para bovespa")."""
+    assert tesouro_direto(texto)
+    res = extrair_textos("td.pdf", [texto])
+    assert res.notas == [] and res.rejeitadas == []
+    assert res.avisos == [f"td.pdf p. 1: {TESOURO_DIRETO}"]
+    assert "não é preciso importar" in TESOURO_DIRETO
+
+
+def test_nota_de_acoes_nao_e_tesouro_direto() -> None:
+    """O resumo da nota de ações cita "títulos públ." abreviado: não é a nota de Tesouro."""
+    for nome in ("bb_2020_07_bovespa_fii", "xp_2016_11_bovespa_antigo_multipagina"):
+        texto = (PASTA / f"{nome}.txt").read_text(encoding="utf-8")
+        assert not tesouro_direto(texto)
+    assert not tesouro_direto("Títulos Públicos\nContra Parte")  # sem campo próprio da nota
+
+
+def test_pdf_com_tesouro_e_acoes_le_as_acoes() -> None:
+    acoes = (PASTA / "bb_2020_07_bovespa_fii.txt").read_text(encoding="utf-8").split("\f")
+    res = extrair_textos("x.pdf", [TESOURO, *acoes])
+    assert len(res.notas) == 1 and res.rejeitadas == []
+    assert res.avisos == [f"x.pdf p. 1: {TESOURO_DIRETO}"]
+
+
 def _rejeitada(texto_nome: str, de: str, para: str) -> str:
     res = extrair_textos("x.pdf", _troca(texto_nome, de, para))
     assert res.notas == []
@@ -62,8 +107,9 @@ def _rejeitada(texto_nome: str, de: str, para: str) -> str:
 
 
 def test_conta_bmf_nao_impressa_rejeita_sem_palpite() -> None:
-    texto = (PASTA / "xp_2019_02_bmf_daytrade.txt").read_text(encoding="utf-8").rstrip()
-    sem_conta = texto.rsplit("\n", 1)[0]  # a última linha é a conta
+    linhas = (PASTA / "xp_2019_02_bmf_daytrade.txt").read_text(encoding="utf-8").split("\n")
+    assert linhas.count("000000") == 1  # o "Codigo do Cliente", sozinho numa linha
+    sem_conta = "\n".join(linha for linha in linhas if linha != "000000")
     res = extrair_textos("x.pdf", [sem_conta])
     assert res.notas == [] and "não impressa" in res.rejeitadas[0].motivo
 
@@ -272,3 +318,147 @@ def test_exercicio_de_opcao_depois_da_troca_da_classe(classe: str) -> None:
     )
     nova = nota.model_copy(update={"negocios_bovespa": (neg,), "data_pregao": date(2026, 11, 20)})
     assert operacoes(nova, REFS, {})[0].papel == "RAIZ55"
+
+
+DIREITOS = REFS.model_copy(update={"nomes_historicos": {
+    "empresaxon": (("2010-01-04", "2026-11-09", "EMPX3"),),
+    "empresaxdirord": (
+        ("2020-07-14", "2020-08-07", "EMPX1"), ("2023-03-01", "2023-03-20", "EMPX1"),
+    ),
+    "empresaxdirpre": (("2023-03-01", "2023-03-20", "EMPX2"),),
+    "fiifundoyci": (("2018-07-31", "2026-11-09", "FNDY11"),),
+    "fiifundoydir": (("2019-01-21", "2019-02-08", "FNDY12"),),
+    # outra empresa, com o nome começando igual: não é o direito de "EMPRESA Z"
+    "empresazdirecionalon": (("2010-01-04", "2026-11-09", "DIRZ3"),),
+}})  # fmt: skip
+
+
+@pytest.mark.parametrize(
+    ("especificacao", "dia", "ticker"),
+    [
+        ("EMPRESA X DO 6,93", date(2020, 7, 20), "EMPX1"),  # um direito só no período
+        ("FII FUNDO Y DM 86,50", date(2019, 1, 25), "FNDY12"),  # a letra não precisa ser conhecida
+        ("EMPRESA X DO 12,00", date(2023, 3, 10), "EMPX1"),  # duas classes no dia: a letra decide
+        ("EMPRESA X DP 12,00", date(2023, 3, 10), "EMPX2"),
+    ],
+)
+def test_direito_de_subscricao_com_o_preco_no_nome(
+    especificacao: str, dia: date, ticker: str
+) -> None:
+    """A nota imprime o direito como "<nome> D<classe> <preço de subscrição>"; a B3 o lista como
+    "<nome> DIR ORD" (ou PRE, ou só DIR). Vale o direito daquele nome negociado na data."""
+    nota = _nota("agora_2008_04_bovespa")
+    neg = nota.negocios_bovespa[0].model_copy(update={"especificacao": especificacao})
+    nova = nota.model_copy(update={"negocios_bovespa": (neg,), "data_pregao": dia})
+    assert operacoes(nova, DIREITOS, {})[0].papel == ticker
+
+
+@pytest.mark.parametrize(
+    ("especificacao", "dia"),
+    [
+        ("EMPRESA X DO 6,93", date(2021, 5, 5)),  # nenhum direito negociado na data
+        ("EMPRESA X DM 12,00", date(2023, 3, 10)),  # duas classes e a letra não decide
+        ("OUTRA EMPRESA DO 6,93", date(2020, 7, 20)),  # empresa sem direito na tabela
+        ("EMPRESA Z DO 6,93", date(2020, 7, 20)),  # só há "EMPRESA Z DIRECIONAL ON": outra empresa
+    ],
+)
+def test_direito_sem_um_unico_candidato_nao_e_chutado(especificacao: str, dia: date) -> None:
+    nota = _nota("agora_2008_04_bovespa")
+    neg = nota.negocios_bovespa[0].model_copy(update={"especificacao": especificacao})
+    nova = nota.model_copy(update={"negocios_bovespa": (neg,), "data_pregao": dia})
+    with pytest.raises(ReferenciaError, match="não encontrado"):
+        operacoes(nova, DIREITOS, {})
+
+
+def test_nome_de_dois_codigos_na_data_diz_quais_sao() -> None:
+    """Dois BDR da mesma companhia com o mesmo nome de pregão no período: a nota é recusada dizendo
+    os dois códigos, em vez de "ativo não encontrado"."""
+    refs = REFS.model_copy(update={"nomes_historicos": {
+        "empresaydr1": (
+            ("2021-10-04", "2026-11-09", "EMPY31"), ("2023-07-03", "2024-09-12", "EMPY20"),
+        ),
+    }})  # fmt: skip
+    nota = _nota("agora_2008_04_bovespa")
+    neg = nota.negocios_bovespa[0].model_copy(update={"especificacao": "EMPRESA Y DR1"})
+    antes = nota.model_copy(update={"negocios_bovespa": (neg,), "data_pregao": date(2022, 5, 5)})
+    assert operacoes(antes, refs, {})[0].papel == "EMPY31"  # fora do período em comum: decide
+    durante = nota.model_copy(update={"negocios_bovespa": (neg,), "data_pregao": date(2023, 8, 1)})
+    with pytest.raises(ReferenciaError, match=r"mais de um código \(EMPY20, EMPY31\)"):
+        operacoes(durante, refs, {})
+
+
+# ------------------------------------------------------------------------- código impresso
+def _com_especificacao(
+    especificacao: str, mercado: str = "VISTA", dia: date = date(2026, 12, 7)
+) -> NotaExtraida:
+    nota = _nota("agora_2008_04_bovespa")
+    neg = nota.negocios_bovespa[0].model_copy(
+        update={"especificacao": especificacao, "mercado": mercado}
+    )
+    return nota.model_copy(update={"negocios_bovespa": (neg,), "data_pregao": dia})
+
+
+def test_bb_2026_codigo_impresso_depois_do_nome() -> None:
+    """BB desde 2026: "<nome de pregão> - <código>". O código vale, conferido pelo nome."""
+    ops = operacoes(_nota("bb_2026_12_bovespa_codigo"), REFS, {})
+    assert [(o.papel, o.mercado) for o in ops] == [("VISC11", "VISTA"), ("LREN3", "VISTA")]
+
+
+@pytest.mark.parametrize(
+    ("especificacao", "mercado", "ticker"),
+    [
+        ("AMBEV S/A ON - ABEV3", "VISTA", "ABEV3"),
+        ("FII PMLL PAX CI ER - PMLL11", "VISTA", "PMLL11"),  # FII com marca de ex-direito
+        ("LOJAS RENNER ON EJ NM - LREN3", "VISTA", "LREN3"),
+        ("LOJAS RENNER ON NM - LREN3F", "FRACIONARIO", "LREN3"),  # fracionário: o mesmo ativo
+        ("SANTANDER BR UNT - SANB11", "VISTA", "SANB11"),  # unit
+        ("APPLE DRN - AAPL34", "VISTA", "AAPL34"),  # BDR
+        ("NOME AINDA FORA DAS TABELAS CI - ALZR11", "VISTA", "ALZR11"),  # nome novo: o código
+        ("ABEV3 - ABEV3", "VISTA", "ABEV3"),  # código nos dois lados
+        ("PETRA250 PN - PETRA250", "OPCAO DE COMPRA", "PETRA250"),
+        ("PETRA250 PN - PETR4", "OPCAO DE COMPRA", "PETRA250"),  # o ativo-objeto impresso
+        ("B2W - COMPANON", "VISTA", "AMER3"),  # " - " no nome, sem código: segue pelo nome
+    ],
+)
+def test_codigo_impresso_no_fim_da_especificacao(
+    especificacao: str, mercado: str, ticker: str
+) -> None:
+    """Regra geral, para qualquer corretora que imprima o código depois de " - "."""
+    assert operacoes(_com_especificacao(especificacao, mercado), REFS, {})[0].papel == ticker
+
+
+@pytest.mark.parametrize(
+    ("especificacao", "mercado", "motivo"),
+    [
+        ("AMBEV S/A ON - ZZZZ3", "VISTA", "ZZZZ3 não está nas tabelas"),
+        ("AMBEV S/A ON - LREN3", "VISTA", r"LREN3 não é o do nome 'AMBEV S/A ON'.*\(ABEV3\)"),
+        ("LREN3 - ABEV3", "VISTA", "ABEV3 não é o do nome"),
+        ("AMBEV S/A ON - ABEVA150", "VISTA", "é de opção"),
+        ("PETRA250 PN - PETRB250", "OPCAO DE COMPRA", "não é o da série PETRA250"),
+        ("PETRA250 PN - VALE3", "OPCAO DE COMPRA", "não é o da série PETRA250"),
+    ],
+)
+def test_codigo_impresso_desconhecido_ou_divergente_falha_alto(
+    especificacao: str, mercado: str, motivo: str
+) -> None:
+    with pytest.raises(ReferenciaError, match=motivo):
+        operacoes(_com_especificacao(especificacao, mercado), REFS, {})
+
+
+def test_codigo_impresso_desfaz_nome_de_dois_codigos() -> None:
+    """Nome de pregão que valia para dois códigos na data: o código impresso decide, se for um
+    deles; se não for, a nota é recusada."""
+    refs = REFS.model_copy(update={"nomes_historicos": {
+        "empresaydr1": (
+            ("2021-10-04", "2026-11-09", "EMPY31"), ("2023-07-03", "2024-09-12", "EMPY20"),
+        ),
+    }})  # fmt: skip
+    dia = date(2023, 8, 1)
+    nota = _com_especificacao("EMPRESA Y DR1 - EMPY20", dia=dia)
+    assert operacoes(nota, refs, {})[0].papel == "EMPY20"
+    outra = {"outra": (("2023-01-02", "2026-11-09", "OUTR3"),)}
+    refs_com_outro = refs.model_copy(
+        update={"nomes_historicos": {**refs.nomes_historicos, **outra}}
+    )
+    with pytest.raises(ReferenciaError, match="não é o do nome"):
+        operacoes(_com_especificacao("EMPRESA Y DR1 - OUTR3", dia=dia), refs_com_outro, {})

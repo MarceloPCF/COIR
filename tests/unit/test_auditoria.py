@@ -272,7 +272,8 @@ def test_rejeicao_mostra_campo_e_diferenca(dados: Path) -> None:
     d = _d(e)
     assert d["classe"] == "ConciliacaoError" and d["campo"] == "líquido"
     assert d["diferenca"] == "+0.06" and d["data"] == "2026-01-15"
-    assert "1000" not in json.dumps(d) and "Zuleika" not in json.dumps(d)
+    # o valor como número solto: os pseudônimos (hex sorteado) podem trazer "1000" colado
+    assert not re.search(r"(?<!\w)1000", json.dumps(d)) and "Zuleika" not in json.dumps(d)
 
 
 def test_conciliacao_nao_mostra_a_quantidade_exata(dados: Path) -> None:
@@ -413,7 +414,8 @@ def test_motor_so_levanta_erro_fora_do_registro() -> None:
     """O motor não escreve em disco (regra 6): os erros dele não são registrados ao nascer."""
     from coir import erros
 
-    permitidos = {"MotorError", "ReferenciaError", "ConciliacaoError", "ExtracaoError"}
+    permitidos = {"MotorError", "ReferenciaError", "ConciliacaoError", "ExtracaoError",
+                  "SimulacaoError"}  # fmt: skip
     dominio = {n for n, c in vars(erros).items() if isinstance(c, type)
                and issubclass(c, erros.CoirError)}  # fmt: skip
     for arquivo in Path("coir/engine").rglob("*.py"):

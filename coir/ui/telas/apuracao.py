@@ -9,6 +9,7 @@ from decimal import Decimal
 from nicegui import run, ui
 
 from coir.domain.fiscal import (
+    ZERO,
     Apuracao,
     Categoria,
     Ficha,
@@ -16,6 +17,7 @@ from coir.domain.fiscal import (
     Movimento,
     ResultadoCategoria,
     TipoAtivo,
+    isencao_do_movimento,
 )
 from coir.erros import CoirError
 from coir.reports.agrupar import (
@@ -28,12 +30,11 @@ from coir.reports.agrupar import (
 from coir.reports.fiscais import GRUPOS, MESES, NOME_CATEGORIA, NOME_GRUPO
 from coir.reports.modelo import Coluna, TipoColuna, Valor, formatar
 from coir.servicos import carteira
-from coir.servicos.apuracao import conta_na_isencao
+from coir.servicos.apuracao import ParteDaRecompra, conta_na_isencao, partes_das_recompras
 from coir.servicos.estado import Estado
-from coir.ui import tabela
+from coir.ui import mascara, tabela
 
 T = TipoColuna
-ZERO = Decimal(0)
 COLUNAS_ANO = (
     Coluna("Mês"),
     Coluna("Comum", T.DINHEIRO),
@@ -60,6 +61,15 @@ COLUNAS_MOV = (
     Coluna("Resultado", T.DINHEIRO),
     Coluna("Isenção"),
 )
+COLUNAS_PARTES = (
+    Coluna("Recompra", T.DATA),
+    Coluna("Ativo"),
+    Coluna("Mês da venda"),
+    Coluna("Qtd.", T.QUANTIDADE),
+    Coluna("Resultado", T.DINHEIRO),
+    Coluna("Vendas de ações no mês da venda", T.DINHEIRO),
+    Coluna("Isenção"),
+)
 CURTA = {Categoria.COMUM: "Comum", Categoria.DAY_TRADE: "Day trade", Categoria.FII: "FII"}
 NOME_FICHA = {Ficha.COMUNS: "Operações comuns e day trade", Ficha.FII: "FII e Fiagro"}
 
@@ -82,7 +92,7 @@ def _item(x: Movimento, isencao: str) -> ItemOperacao:
 
 
 def _r(dinheiro: Decimal) -> str:
-    return formatar(dinheiro, T.DINHEIRO)
+    return mascara.dinheiro(dinheiro)
 
 
 def _cat(m: MesApurado, c: Categoria) -> ResultadoCategoria | None:
@@ -160,8 +170,6 @@ def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
         if espera.is_deleted:
             return  # a tela foi refeita (titular, ano) ou fechada durante o cálculo
         espera.delete()
-        if apuracao is None or mapa is None:
-            return
         estado_apuracao[:] = [apuracao]
         meses[:] = [
             m for m in apuracao.meses if m.titular == estado.titular and m.ano == estado.ano
@@ -183,7 +191,7 @@ def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
             for aviso in apuracao.avisos_de(estado.titular):
                 ano_aviso = Apuracao.ano_do_aviso(aviso)
                 if ano_aviso is None or ano_aviso == estado.ano:  # avisos do ano (ou sem data)
-                    ui.label(f"Atenção: {aviso}").classes("coir-carimbo text-sm")
+                    ui.label(f"Atenção: {mascara.texto(aviso)}").classes("coir-carimbo text-sm")
 
     def abrir(indice: int, mapa: dict[int, int]) -> None:
         m = meses[indice]
@@ -195,9 +203,12 @@ def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
             and x.data.month == m.mes
             and (x.resultado or x.cv == "V")
         ]
+        partes = partes_das_recompras(
+            estado_apuracao[0], m.titular, m.ano, m.mes, estado.fiscais.parametros
+        )
         memoria.clear()
         with memoria:
-            _memoria(estado, m, movs, mapa)
+            _memoria(estado, m, movs, partes, mapa)
 
     ui.timer(0.01, carregar, once=True)
 
@@ -214,7 +225,41 @@ def _par(rotulo: str, valor: str, classe: str = "") -> None:
         ui.label(valor).classes(f"coir-numero text-sm text-right {classe}")
 
 
-def _memoria(estado: Estado, m: MesApurado, movs: list[Movimento], mapa: dict[int, int]) -> None:
+def _partes(partes: list[ParteDaRecompra]) -> None:
+    """Recompras de venda a descoberto com o limite de outro mês: uma linha por mês da venda."""
+    ui.label("Recompras de venda a descoberto: limite do mês de cada venda").classes(
+        "coir-titulo text-base"
+    )
+    tabela.grade(
+        COLUNAS_PARTES,
+        [
+            (
+                p.data,
+                p.ticker,
+                f"{p.mes_venda:%m/%Y}",
+                p.quantidade,
+                p.resultado,
+                p.vendas_do_mes,
+                "isento" if p.isento else "tributável",
+            )
+            for p in partes
+        ],
+        pelo_conteudo=True,
+    ).mark("partes-recompra")
+    ui.label(
+        "O resultado da recompra se reparte entre os meses das vendas a descoberto, na proporção "
+        "da quantidade vendida em cada mês, e cada parte segue o limite de isenção do mês da "
+        "venda (critério do COIR; resultado na recompra pela IN RFB 1.585/2015 art. 76)."
+    ).classes("coir-subtitulo text-xs")
+
+
+def _memoria(
+    estado: Estado,
+    m: MesApurado,
+    movs: list[Movimento],
+    partes: list[ParteDaRecompra],
+    mapa: dict[int, int],
+) -> None:
     ui.label(f"Memória de {MESES[m.mes - 1].lower()} de {m.ano}").classes(
         "coir-titulo text-xl mt-2"
     )
@@ -229,7 +274,7 @@ def _memoria(estado: Estado, m: MesApurado, movs: list[Movimento], mapa: dict[in
             if comum and comum.vendas_limite != comum.vendas_acoes:
                 _par("Vendas em operações comuns", _r(comum.vendas_acoes))
                 _par("Vendas em day trade", _r(comum.vendas_limite - comum.vendas_acoes))
-            _par("Limite", _r(limite))
+            _par("Limite", formatar(limite, T.DINHEIRO))  # parâmetro: sem máscara
             if comum and comum.isento:
                 _par("Ganho isento", _r(comum.isento), "coir-positivo")
             if m.isento_pme:
@@ -288,6 +333,8 @@ def _memoria(estado: Estado, m: MesApurado, movs: list[Movimento], mapa: dict[in
                         f"{_r(f.irrf_mes)} / {_r(f.irrf_anterior)} / {_r(f.irrf_a_compensar)}",
                     )
                     _par("Imposto a pagar / pago", f"{_r(f.a_pagar)} / {_r(f.pago)}")
+    if partes:
+        _partes(partes)
     ui.label(f"Movimentos do mês com resultado ({len(movs)})").classes("coir-campo-rotulo")
     if not movs:
         ui.label("Nenhuma venda ou resultado neste mês.").classes("coir-vazio w-full")
@@ -295,8 +342,9 @@ def _memoria(estado: Estado, m: MesApurado, movs: list[Movimento], mapa: dict[in
 
     def isencao(x: Movimento) -> str:
         # units fora do limite (ex.: UBBR11 em 2008): tributadas, nunca marcadas "isento"
-        if conta_na_isencao(x, params) and comum and comum.isento:
-            return "isento"
+        # recompra de venda a descoberto: o limite é o do mês de cada venda, não o da recompra
+        if conta_na_isencao(x, params) and (situacao := isencao_do_movimento(x, comum)):
+            return "isento" if situacao == "total" else "isento em parte"
         return "PME" if x.isento_pme else ""
 
     def valores(lista: list[Movimento]) -> list[tuple[Valor, ...]]:

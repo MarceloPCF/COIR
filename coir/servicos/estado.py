@@ -6,6 +6,7 @@ DARF, ou a CLI gravando por fora com o app aberto).
 """
 
 import logging
+import os
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date, datetime
@@ -18,14 +19,18 @@ from sqlalchemy import func, select
 from coir import referencias
 from coir.config import (
     dados_dir,
+    dados_escolhida,
     dentro_do_repositorio,
     ler_preferencia,
+    mesma_pasta,
+    modo_fonte_b3,
     salvar_dados_dir,
     salvar_preferencia,
 )
 from coir.db import repositorio as repo
 from coir.db.modelos import EventoCorporativo, NotaCorretagem, Titular
 from coir.db.sessao import NOME_BANCO, Migracao, conectar, migrar
+from coir.domain.carne_leao import MesCarneLeao
 from coir.domain.fiscal import Apuracao, Movimento, PosicaoAtivo, TermoAberto, Visao
 from coir.domain.irpf import FichasIrpf, MapeamentoIrpf
 from coir.domain.parametros import ReferenciasFiscais
@@ -43,14 +48,19 @@ from coir.servicos import (
     declaracao,
     derivativos,
     eventos,
+    manutencao,
+    nota_manual,
     notas,
     operacoes,
     saidas,
 )
+from coir.servicos import carne_leao as servico_carne_leao
 from coir.servicos.apuracao import (
+    Entradas,
     apurar_banco,
     carteira_banco,
     carteiras_banco,
+    ler_entradas,
     movimentos_banco,
     termos_banco,
 )
@@ -61,6 +71,24 @@ from coir.servicos.relatorios import dados_banco, info_ativos
 from coir.servicos.versao import VersaoRemota
 
 log = logging.getLogger(__name__)
+# o que fica sem cobertura com a fonte da bolsa desligada (configuração fontes.b3)
+SEM_FONTE_B3 = {
+    "eventos": (
+        "Fonte da bolsa desligada (configuração fontes.b3): as propostas vêm só dos documentos da "
+        "CVM. Ficam de fora os eventos que só a bolsa lista, a restituição de capital e o aviso de "
+        "ativo que parou de negociar. Confira os avisos aos acionistas das suas empresas."
+    ),
+    "proventos": (
+        "Fonte da bolsa desligada (configuração fontes.b3): a data do crédito do JCP sai só da "
+        "sua correção ou da alíquota retida, e a origem do reembolso de aluguel de ações não é "
+        "identificada pelo valor."
+    ),
+}  # fmt: skip
+SEM_FONTE_B3_FORMATO_2 = (
+    "Fonte da bolsa desligada (configuração fontes.b3) com tabelas de referência antigas: sem "
+    "propostas de eventos. Atualize as tabelas (Configurações) para ter os eventos dos documentos "
+    "da CVM, ou lance os eventos pelos avisos aos acionistas das suas empresas."
+)
 T = TypeVar("T")
 
 
@@ -81,6 +109,14 @@ class TitularResumo:
     nome: str
 
 
+@dataclass(frozen=True)
+class PastaEscolhida:
+    """A última pasta de dados escolhida no programa, quando não é a que está em uso."""
+
+    pasta: Path
+    problema: str = ""  # por que não dá para passar a usá-la agora (vazio: dá)
+
+
 class Estado:
     """Um por processo (o app é local e de um usuário só)."""
 
@@ -90,6 +126,8 @@ class Estado:
     ) -> None:  # fmt: skip
         self.banco = banco or dados_dir() / NOME_BANCO
         self._fixas = refs is not None or fiscais is not None  # testes passam as tabelas
+        self.aviso_fonte_b3: str | None = None
+        self.fonte_b3 = self._aplicar_fonte_b3()
         pasta = referencias.pasta_efetiva(self.banco.parent)  # pacote baixado, se mais novo
         self.pasta_refs = pasta  # tabelas em uso (eventos e instrumentos da B3 também)
         self.refs = refs or referencias.carregar(pasta)
@@ -107,7 +145,10 @@ class Estado:
         self.versao_nova: VersaoRemota | None = None  # última verificação do programa
         self.versao_verificada = False
         self.darf_escolhida: tuple[int, int] | None = None  # o Painel abre a DARF desta competência
+        self.importacao: manutencao.ImportacaoFeita | None = None  # a última, para desfazer
+        self.outra_pasta: PastaEscolhida | None = None  # conferir_pasta_escolhida
         self._cache: dict[tuple[object, ...], object] = {}
+        self._geracao = 0  # muda a cada invalidar(): cálculo de antes não fica guardado
         self._trava = Lock()
         self._travas: dict[tuple[object, ...], Lock] = {}
 
@@ -157,21 +198,79 @@ class Estado:
         self, pasta: Path, agora: datetime, salvar: Callable[[Path], object] = salvar_dados_dir
     ) -> None:
         """Passa a usar outra pasta de dados: cria ou migra o banco nela e só então a grava na
-        configuração (pasta que falha não fica gravada). Nunca dentro de um repositório."""
+        configuração (pasta que falha não fica gravada). Nunca dentro de um repositório.
+        Escolher a pasta que já está em uso só a grava se a última escolhida era outra."""
         if dentro_do_repositorio(pasta):
             raise ConfiguracaoError(f"a pasta de dados não pode ficar num repositório: {pasta}")
         banco = pasta / NOME_BANCO
-        if pasta.resolve() != self.dados.resolve():
+        if not mesma_pasta(pasta, self.dados):
             pasta.mkdir(parents=True, exist_ok=True)
-            migrar(banco, agora)
+            migracao = migrar(banco, agora)
             salvar(pasta)
+            self.migracao = migracao  # a anterior era do banco da outra pasta
             self.banco = banco
             self.titular = self.ano = None
+            self.importacao = None  # o backup dela é da outra pasta
+            self.outra_pasta = None
             self.recarregar_referencias()
+        elif self.outra_pasta is not None:
+            self.manter_pasta(salvar)
         self.preparar(agora)
+
+    def conferir_pasta_escolhida(self) -> PastaEscolhida | None:
+        """Confere se a pasta em uso é a última escolhida no programa: com ``COIR_DADOS`` apontando
+        para outra, o COIR abre na da variável. Lê o disco (unidade de rede fora do ar demora):
+        chamar fora do laço da interface."""
+        banco = self.banco
+        outra = self._outra_pasta_escolhida()
+        if self.banco == banco:  # senão, o usuário trocou a pasta durante a conferência
+            self.outra_pasta = outra
+        return self.outra_pasta
+
+    def _outra_pasta_escolhida(self) -> PastaEscolhida | None:
+        try:
+            escolhida = dados_escolhida()
+        except ConfiguracaoError as erro:
+            log.warning("pasta escolhida não conferida: %s", erro)
+            return None
+        if escolhida is None or mesma_pasta(escolhida, self.dados):
+            return None
+        problema = ""
+        if not os.path.isdir(escolhida):  # falso também para a unidade desconectada ou sem acesso
+            problema = (
+                "O COIR não encontrou essa pasta: a unidade pode estar desconectada, ou a pasta "
+                "foi apagada ou mudou de lugar."
+            )
+        elif not os.path.isfile(escolhida / NOME_BANCO):  # trocar criaria um banco vazio
+            problema = f"Essa pasta não tem mais o banco do COIR ({NOME_BANCO})."
+        return PastaEscolhida(escolhida, problema)
+
+    def manter_pasta(self, salvar: Callable[[Path], object] = salvar_dados_dir) -> None:
+        """A pasta em uso passa a ser a escolhida: o aviso das duas pastas não volta."""
+        salvar(self.dados.absolute())
+        self.outra_pasta = None
+
+    def _aplicar_fonte_b3(self) -> bool:
+        """Liga ou desliga a fonte da bolsa pela configuração (``fontes.b3``); valor inválido
+        fica no padrão (``pacote``), com aviso."""
+        try:
+            return referencias.definir_fonte_b3(modo_fonte_b3())
+        except ConfiguracaoError as erro:
+            self.aviso_fonte_b3 = f"{erro}; vale o padrão (pacote)"
+            log.warning("%s", self.aviso_fonte_b3)
+            return referencias.definir_fonte_b3("pacote")
+
+    def sem_fonte_b3(self, tela: str) -> str | None:
+        """O aviso do que a tela perde com a fonte da bolsa desligada (None com ela ligada)."""
+        if self.fonte_b3:
+            return None
+        if tela == "eventos" and not (self.pasta_refs / "eventos_cvm.csv").is_file():
+            return SEM_FONTE_B3_FORMATO_2  # pacote antigo: os eventos da CVM estão na tabela junta
+        return SEM_FONTE_B3[tela]
 
     def recarregar_referencias(self) -> None:
         """Depois de atualizar as tabelas (ou trocar a pasta de dados): relê o pacote em uso."""
+        self.fonte_b3 = self._aplicar_fonte_b3()
         if not self._fixas:
             pasta = referencias.pasta_efetiva(self.dados)
             self.pasta_refs = pasta
@@ -204,13 +303,17 @@ class Estado:
     def invalidar(self) -> None:
         with self._trava:
             self._cache.clear()
+            self._geracao += 1
 
     def _guardado(self, chave: tuple[object, ...], calcular: Callable[[], T]) -> T:
         """Calcula uma vez por marca do banco; telas que pedem a mesma chave ao mesmo tempo
-        esperam o primeiro cálculo (uma trava por chave). Entradas de marcas antigas saem."""
+        esperam o primeiro cálculo (uma trava por chave). Entradas de marcas antigas saem. O
+        cálculo que começou antes de um ``invalidar`` (gravação, tabelas novas) devolve o valor a
+        quem pediu, mas não fica guardado: a marca do banco pode não ter mudado."""
         marca = self._marca()
-        chave = (*chave, marca)
         with self._trava:
+            geracao = self._geracao
+            chave = (*chave, marca, geracao)
             if chave in self._cache:
                 return self._cache[chave]  # type: ignore[return-value]
             trava = self._travas.setdefault(chave, Lock())
@@ -220,10 +323,11 @@ class Estado:
                     return self._cache[chave]  # type: ignore[return-value]
             valor = calcular()
             with self._trava:
-                for velha in [k for k in self._cache if k[-1] != marca]:
-                    del self._cache[velha]
-                self._cache[chave] = valor
                 self._travas.pop(chave, None)
+                if self._geracao == geracao:
+                    for velha in [k for k in self._cache if k[-2] != marca]:
+                        del self._cache[velha]
+                    self._cache[chave] = valor
         return valor
 
     # ------------------------------------------------------------------------- consultas
@@ -266,10 +370,19 @@ class Estado:
         if self.ano not in anos:
             self.ano = anos[0]
 
+    def entradas(self) -> Entradas:
+        """Notas e eventos do banco prontos para o motor, lidos uma vez por marca do banco: cada
+        tela (apuração, carteira, propostas, relatórios) recalcula pelo motor, mas sem reler e
+        validar todas as notas de novo. Não alterar as listas."""
+        return self._guardado(
+            ("entradas",), lambda: ler_entradas(self.banco, self.refs, self.fiscais)
+        )
+
     def apuracao(self, ate: date) -> Apuracao:
         """Apuração de todos os titulares até `ate` (o motor recalcula do livro inteiro)."""
         return self._guardado(
-            ("apuracao", ate), lambda: apurar_banco(self.banco, self.refs, self.fiscais, ate)
+            ("apuracao", ate),
+            lambda: apurar_banco(self.banco, self.refs, self.fiscais, ate, base=self.entradas()),
         )
 
     def lista_notas(self) -> list[notas.ResumoNota]:
@@ -292,19 +405,33 @@ class Estado:
         """Posições de todos os titulares no fim de `ate`, na visão pedida."""
         return self._guardado(
             ("carteira", ate, visao),
-            lambda: carteira_banco(self.banco, self.refs, self.fiscais, ate, visao),
+            lambda: carteira_banco(
+                self.banco, self.refs, self.fiscais, ate, visao, base=self.entradas()
+            ),
+        )
+
+    def setores(self, tickers: frozenset[str]) -> dict[str, str]:
+        """Ticker -> setor da companhia (cadastro da CVM, no grupo do COIR), para a rosca da
+        Carteira; o ticker sem setor fica de fora. Lê as tabelas em uso: trocar o pacote
+        (``recarregar_referencias``) descarta o guardado."""
+        return self._guardado(
+            ("setores", tickers),
+            lambda: carteira.setores(tickers, self.refs, self.fiscais, self.pasta_refs),
         )
 
     def termos(self, ate: date) -> list[TermoAberto]:
         """Compras a termo ainda não liquidadas no fim de `ate` (fora da carteira e do PM)."""
         return self._guardado(
-            ("termos", ate), lambda: termos_banco(self.banco, self.refs, self.fiscais, ate)
+            ("termos", ate),
+            lambda: termos_banco(self.banco, self.refs, self.fiscais, ate, base=self.entradas()),
         )
 
     def movimentos(self, ate: date, visao: Visao) -> list[Movimento]:
         return self._guardado(
             ("movimentos", ate, visao),
-            lambda: movimentos_banco(self.banco, self.refs, self.fiscais, ate, visao),
+            lambda: movimentos_banco(
+                self.banco, self.refs, self.fiscais, ate, visao, base=self.entradas()
+            ),
         )
 
     def notas_das_operacoes(self) -> dict[int, int]:
@@ -324,7 +451,16 @@ class Estado:
         return self._guardado(
             ("relatorios", titular, ano, agora.date()),
             lambda: dados_banco(
-                self.banco, self.refs, self.fiscais, ano, agora, titular, pasta_refs=self.pasta_refs
+                self.banco,
+                self.refs,
+                self.fiscais,
+                ano,
+                agora,
+                titular,
+                pasta_refs=self.pasta_refs,
+                base=self.entradas(),
+                apuracao_ate=self.apuracao,  # a das telas Apuração e DARF, se já calculada
+                proventos_de=self.proventos_de,
             ),
         )
 
@@ -337,7 +473,8 @@ class Estado:
         def calcular() -> list[darf.LinhaDarf]:
             meses = [m for m in self.apuracao(self.fim_do_ano()).meses
                      if m.titular == titular and m.ano == ano]  # fmt: skip
-            return darf.darfs(meses, darf.pagamentos(self.banco, titular), hoje, self.fiscais)
+            linhas = darf.darfs(meses, darf.pagamentos(self.banco, titular), hoje, self.fiscais)
+            return _ordenadas(linhas + self._darfs_carne_leao(hoje, ano))
 
         return self._guardado(("darfs", titular, ano, hoje), calcular)
 
@@ -349,9 +486,29 @@ class Estado:
 
         def calcular() -> list[darf.LinhaDarf]:
             meses = [m for m in self.apuracao(hoje).meses if m.titular == titular]
-            return darf.darfs(meses, darf.pagamentos(self.banco, titular), hoje, self.fiscais)
+            linhas = darf.darfs(meses, darf.pagamentos(self.banco, titular), hoje, self.fiscais)
+            return _ordenadas(linhas + self._darfs_carne_leao(hoje))
 
         return self._guardado(("darfs-todos", titular, hoje), calcular)
+
+    def carne_leao(self) -> list[MesCarneLeao]:
+        """Carnê-leão do dividendo de BDR do titular escolhido (todos os anos)."""
+        if not self.existe or self.titular is None:
+            return []
+        titular = self.titular
+
+        def calcular() -> list[MesCarneLeao]:
+            lista, _ = self.proventos()
+            return servico_carne_leao.calcular(self.banco, titular, lista, self.fiscais)
+
+        return self._guardado(("carne-leao", titular), calcular)
+
+    def _darfs_carne_leao(self, hoje: date, ano: int | None = None) -> list[darf.LinhaDarf]:
+        meses = [m for m in self.carne_leao() if ano is None or m.ano == ano]
+        if not meses or self.titular is None:
+            return []
+        pagos = darf.pagamentos(self.banco, self.titular, darf.CARNE_LEAO)
+        return darf.darfs_carne_leao(meses, pagos, hoje, self.fiscais)
 
     # ------------------------------------------------------------- declaração anual (tela 14)
     def fichas_irpf(self) -> tuple[FichasIrpf | None, MapeamentoIrpf | None]:
@@ -405,7 +562,10 @@ class Estado:
         """Proventos do titular escolhido (todos os anos) e os avisos."""
         if not self.existe or self.titular is None:
             return [], []
-        titular = self.titular
+        return self.proventos_de(self.titular)
+
+    def proventos_de(self, titular: int) -> tuple[list[Provento], list[str]]:
+        """Proventos de um titular (todos os anos) e os avisos, guardados como os da tela."""
         return self._guardado(
             ("proventos", titular),
             lambda: proventos_banco(self.banco, self.fiscais, titular, self.pasta_refs),
@@ -432,15 +592,19 @@ class Estado:
                       antiga[0] if antiga else None, antiga),
             Pendencia(len(notas.arquivos_incompletos(self.banco)),
                       "arquivo(s) com nota rejeitada", "/importar"),
+            Pendencia(len(nota_manual.sobrepostas(self.banco, titular)),
+                      "nota(s) manual(is) com nota do PDF no mesmo dia", "/notas"),
             Pendencia(len({i.ativo for i in apuracao.isolados if i.titular == titular}),
                       "ativo(s) fora do cálculo (falta evento)", "/eventos"),
-            Pendencia(sum(p.situacao == "pendente" and not p.depois_da_ultima_nota
-                          for p in self.propostas()),
+            Pendencia(sum(p.a_conferir for p in self.propostas()),
                       "proposta(s) de evento para conferir", "/eventos"),
             Pendencia(len(eventos.bonificacoes_sem_custo(self.banco, titular)),
                       "bonificação(ões) sem custo atribuído", "/eventos"),
             Pendencia(len(self.ativos_que_sairam()),
                       "ativo(s) na carteira que pararam de negociar", "/eventos"),
+            Pendencia(sum(len(m.sem_informe) for m in self.carne_leao()),
+                      "dividendo(s) de BDR sem o informe do depositário (carnê-leão)",
+                      "/proventos"),
             Pendencia(len(avisos), "aviso(s) da apuração para conferir"
                       + (f" ({', '.join(map(str, anos_avisos))})" if anos_avisos else ""),
                       "/apuracao", anos_avisos[-1] if anos_avisos else None),
@@ -458,7 +622,7 @@ class Estado:
         for titular in alvos:
             if titular is not None:
                 r = eventos.lancar_automaticos(self.banco, titular, self.refs, self.fiscais,
-                                               self.pasta_refs)  # fmt: skip
+                                               self.pasta_refs, self.agora().date())  # fmt: skip
                 ids.extend(r.ids)
                 recusadas.extend(r.recusadas)
         if ids:
@@ -482,16 +646,30 @@ class Estado:
                 cpfs = [t.cpf for t in repo.titulares(s)]
         return [*self.senhas_informadas, *senhas_do_cpf(cpfs)]
 
+    def importou(self, backup: Path | None, origem: str, texto: str) -> None:
+        """Guarda a importação recém-terminada (com os eventos dela) para o botão Desfazer."""
+        self.importacao = manutencao.importacao_feita(
+            self.banco, backup, origem, texto, self.agora()
+        )
+
+    def desfazer_importacao(self, feita: manutencao.ImportacaoFeita) -> None:
+        manutencao.desfazer_importacao(self.banco, feita, self.agora())
+        self.importacao = None
+        self.invalidar()
+        self.escolher_padrao(self.agora().date())
+
     def propostas(self) -> list[eventos.Proposta]:
         """Eventos sugeridos pela movimentação da B3 e pelo pacote público (tela 7); recalcula
-        quando o banco muda (lançar ou ignorar grava no banco)."""
+        quando o banco muda (lançar ou ignorar grava no banco) ou vira o dia (o evento anunciado
+        passa a valer)."""
         if not self.existe or self.titular is None:
             return []
-        titular, pasta = self.titular, self.pasta_refs
+        titular, pasta, hoje = self.titular, self.pasta_refs, self.agora().date()
         return self._guardado(
-            ("propostas", titular, pasta),
-            lambda: eventos.propostas(self.banco, titular, self.refs, self.fiscais, pasta),
-        )
+            ("propostas", titular, pasta, hoje),
+            lambda: eventos.propostas(self.banco, titular, self.refs, self.fiscais, pasta,
+                                      base=self.entradas(), hoje=hoje),
+        )  # fmt: skip
 
     def conciliacoes(self) -> list[conciliacao.Conciliacao]:
         """B3 x COIR em cada data com posição da B3 importada (titular escolhido)."""
@@ -504,7 +682,7 @@ class Estado:
             anterior = None
             datas = conciliacao.datas_b3(self.banco, titular)
             carteiras = carteiras_banco(self.banco, self.refs, self.fiscais, datas,
-                                        Visao.CORRETORA)  # fmt: skip
+                                        Visao.CORRETORA, base=self.entradas())  # fmt: skip
             for dia in datas:
                 saida.append(conciliacao.conciliar(self.banco, self.refs, self.fiscais, titular,
                                                    dia, anterior, carteiras[dia]))  # fmt: skip
@@ -534,5 +712,12 @@ class Estado:
         ate, titular = self.fim_do_ano(), self.titular
         return self._guardado(
             ("futuros", titular, ate),
-            lambda: derivativos.futuros_banco(self.banco, self.refs, self.fiscais, titular, ate),
+            lambda: derivativos.futuros_banco(
+                self.banco, self.refs, self.fiscais, titular, ate, base=self.entradas()
+            ),
         )
+
+
+def _ordenadas(linhas: list[darf.LinhaDarf]) -> list[darf.LinhaDarf]:
+    """Por competência; no mesmo mês, a de renda variável (6015) antes do carnê-leão (0190)."""
+    return sorted(linhas, key=lambda x: (x.ano, x.mes, x.natureza != darf.RENDA_VARIAVEL))

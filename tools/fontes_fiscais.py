@@ -114,6 +114,9 @@ LIMPEZA: tuple[tuple[re.Pattern[str], str], ...] = tuple(
         ),
         (rf"parecer(?: {_ESPECIALISTA})?(?:,| de)? {_DATAS}", "critério do COIR"),
         (rf"parecer {_ESPECIALISTA}", "critério do COIR"),
+        # "critério do COIR de 03/11/2026" (código e testes), "critérios do COIR, 15/10/2026"
+        (rf"(critérios?) do COIR(?:,| de| em)? {_DATAS}(?![\d/])", r"\1 do COIR"),
+        (rf"(critérios?) do COIR \({_DATAS}\)", r"\1 do COIR"),
         # "decisão do usuário de 03/11/2026, com parecer…", "decisões da F1 e do usuário, 15/10"
         (rf"decisões da F\d+ e do usuário(?:, {_DATAS})?", "critérios do COIR"),
         (rf"decisões do usuário \({_DATAS}\)", "critérios do COIR"),
@@ -166,6 +169,8 @@ def _rel(caminho: Path) -> str:
 
 def _csvs(raiz: Path) -> Iterator[tuple[str, Uso]]:
     for caminho in sorted((raiz / "data").glob("*.csv")):
+        if caminho.name == "procedencia.csv":  # origem dos arquivos, não fonte de regra fiscal
+            continue
         with caminho.open(encoding="utf-8", newline="") as f:
             leitor = csv.DictReader(f)
             if "fonte" not in (leitor.fieldnames or ()):
@@ -212,7 +217,7 @@ def _regras(raiz: Path) -> Iterator[tuple[str, Uso]]:
 
 def _docstrings(raiz: Path) -> Iterator[tuple[str, Uso]]:
     pastas = (raiz / "tests" / "fiscal_cases", raiz / "coir" / "engine")
-    for caminho in sorted(p for pasta in pastas for p in pasta.glob("*.py")):
+    for caminho in sorted(p for pasta in pastas for p in pasta.rglob("*.py")):
         arvore = ast.parse(caminho.read_text(encoding="utf-8"))
         nos: list[tuple[str, ast.AST]] = [("módulo", arvore)]
         nos += [(n.name, n) for n in ast.walk(arvore)

@@ -1,5 +1,6 @@
 """Backups do banco e registro de atividades para a tela de configurações."""
 
+import hashlib
 import re
 from dataclasses import dataclass
 from datetime import datetime
@@ -40,6 +41,57 @@ def restaurar(banco: Path, origem: Path, agora: datetime) -> Path | None:
     return restaurar_backup(banco, origem, agora)
 
 
+# ------------------------------------------------------------------------ desfazer a importação
+@dataclass(frozen=True)
+class ImportacaoFeita:
+    """A última importação, para o botão Desfazer: o backup feito logo antes dela e a marca do banco
+    logo depois (com os eventos automáticos que ela lançou)."""
+
+    origem: str  # "notas" ou "planilhas"
+    texto: str  # o que entrou, para a pergunta
+    quando: datetime
+    backup: Path
+    marca: str
+
+
+def _marca(banco: Path) -> str:
+    """O conteúdo do banco: qualquer gravação muda o arquivo."""
+    return hashlib.sha256(banco.read_bytes()).hexdigest()
+
+
+def importacao_feita(
+    banco: Path, backup: Path | None, origem: str, texto: str, agora: datetime
+) -> ImportacaoFeita | None:
+    """Chamar quando a importação inteira terminou (eventos automáticos inclusive). Sem backup
+    (nada estava pendente), não há o que desfazer."""
+    if backup is None or not backup.is_file():
+        return None
+    return ImportacaoFeita(origem, texto, agora, backup, _marca(banco))
+
+
+def por_que_nao_desfaz(banco: Path, feita: ImportacaoFeita) -> str | None:
+    """Por que voltar ao backup da importação não serve mais (None: dá para desfazer)."""
+    if not feita.backup.is_file():
+        return "O backup feito antes desta importação já foi descartado (só os 10 últimos ficam)."
+    if _marca(banco) != feita.marca:
+        copia = _quando(feita.backup)
+        qual = f"{copia:%d/%m/%Y %H:%M:%S}" if copia else feita.backup.name
+        return (
+            "Depois desta importação, algo mais foi gravado no banco (outra importação, um evento, "
+            "uma DARF...). Desfazer apagaria isso também. Se ainda assim quiser voltar, restaure o "
+            f"backup de {qual} em Configurações."
+        )
+    return None
+
+
+def desfazer_importacao(banco: Path, feita: ImportacaoFeita, agora: datetime) -> Path | None:
+    """Volta o banco ao backup feito imediatamente antes da importação (nunca ao mais recente).
+    Mexe só no banco: os PDFs e as planilhas continuam nas pastas. O banco atual vira um backup."""
+    if motivo := por_que_nao_desfaz(banco, feita):
+        raise BancoError(motivo)
+    return restaurar_backup(banco, feita.backup, agora)
+
+
 # ------------------------------------------------------------------- registro de atividades
 @dataclass(frozen=True)
 class EntradaRegistro:
@@ -58,6 +110,7 @@ TIPOS = {"DEBUG": "Informação", "INFO": "Informação", "WARNING": "Aviso", "E
          "CRITICAL": "Erro"}  # fmt: skip
 AREAS = (  # prefixo do módulo que registrou -> área (o mais específico primeiro)
     ("coir.servicos.importacao", "Importação de notas"),
+    ("coir.servicos.lote", "Importação de notas"),
     ("coir.servicos.b3", "Planilhas da B3"),
     ("coir.importers", "Planilhas da B3"),
     ("coir.servicos.atualizacao", "Tabelas de referência"),

@@ -15,8 +15,15 @@ Internet: https://digital.necton.com.br/portal/
 SAC: 0800-722-2827 Ouvidoria: Tel. 0800-722-0048
 e-mail: atendimento@btgpactualdigital.com
 e-mail ouvidoria: ouvidoria@btgpactualdigital.com
- Cliente C.P.F./C.N.P.J/C.V.M./C.O.B.
- Código cliente Assessor
+ Cliente
+000000000
+ C.P.F./C.N.P.J/C.V.M./C.O.B.
+FULANO DE TAL 000.000.000-00
+RUA EXEMPLO, 0 - APTO 0 00000000 CIDADE
+UF
+Tel. (00) 000000000 Código cliente
+85-0 000000000
+ Assessor
  Participante destino do repasse
 0000
  Cliente
@@ -81,8 +88,3 @@ diretamente na conta do cliente.
 ISS* (SÃO PAULO - SP)
 Atendimento: 0800 770 9936 Ouvidoria: 0800 776 1443
 https://digital.necton.com.br/portal/
-000000 FULANO DE TAL 000.000.000-00
-RUA EXEMPLO, 0 - APTO 0 00000000 CIDADE
-UF
-Tel. (00) 000000000
-85-0 000000000

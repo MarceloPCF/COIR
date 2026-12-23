@@ -10,27 +10,26 @@ from nicegui import run, ui
 from coir.domain.fiscal import Apuracao, Categoria, MesApurado
 from coir.erros import CoirError
 from coir.reports.fiscais import MESES
-from coir.reports.modelo import TipoColuna, formatar
 from coir.servicos import atualizacao, darf, painel, versao
 from coir.servicos.estado import Estado, Pendencia
-from coir.ui import preferencias, tema
+from coir.ui import mascara, preferencias, tema
 
 log = logging.getLogger(__name__)
 
-ZERO = Decimal(0)
-SERIES = (
-    (Categoria.COMUM, "Comum", tema.CLARO.caneta),
-    (Categoria.DAY_TRADE, "Day trade", tema.CLARO.carimbo),
-    (Categoria.FII, "FII", tema.CLARO.positivo),
-)
+# cores do tema que a janela mostra (tema.cor_js): no escuro, as versões claras de cada uma
+SERIES: tuple[tuple[str, dict[str, object], Callable[[painel.MesEvolucao], Decimal]], ...] = (
+    ("Comum", {":color": tema.cor_js("caneta")}, lambda x: x.comum),
+    # o azul do comum, mais apagado: também é ganho de ações, só que isento (no escuro, menos
+    # transparente, para não sumir no fundo)
+    ("Isento", {":color": tema.cor_js("caneta"), ":opacity": tema.numero_js(0.45, 0.6)},
+     lambda x: x.isento),
+    ("Day trade", {":color": tema.cor_js("carimbo")}, lambda x: x.day_trade),
+    ("FII", {":color": tema.cor_js("positivo")}, lambda x: x.fii),
+)  # fmt: skip
 
 
 def _r(valor: Decimal) -> str:
-    return formatar(valor, TipoColuna.DINHEIRO)
-
-
-def _resultado(m: MesApurado, c: Categoria) -> Decimal:
-    return next((r.resultado for r in m.categorias if r.categoria is c), ZERO)
+    return mascara.dinheiro(valor)
 
 
 def _cartao(titulo: str) -> ui.column:
@@ -101,8 +100,6 @@ def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
         if espera.is_deleted:
             return  # a tela foi refeita (titular, ano) ou fechada durante o cálculo
         espera.delete()
-        if apuracao is None or darfs is None or todas is None or pendencias is None:
-            return
         with corpo:
             _conteudo(estado, apuracao, darfs, todas, pendencias, ao_mudar)
 
@@ -113,7 +110,10 @@ def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
 def _aviso_versao(aviso: ui.row, nova: versao.VersaoRemota) -> None:
     with aviso:
         ui.label(f"Há uma versão nova do COIR: {nova.versao}.").classes("coir-carimbo text-sm")
-        ui.link("Ver as novidades e baixar", nova.pagina, new_tab=True).classes("text-sm")
+        mudou = ui.link("Ver o que mudou", nova.novidades, new_tab=True)
+        mudou.classes("text-sm").mark("versao-novidades")
+        atualizar = ui.link("Como atualizar sem perder os dados", nova.como_atualizar, new_tab=True)
+        atualizar.classes("text-sm").mark("versao-como-atualizar")
 
 
 def _conteudo(
@@ -188,7 +188,7 @@ def _conteudo(
         ui.label("Nada apurado neste ano: importe as notas.").classes("coir-vazio w-full")
         return
     _numeros(painel.resumo(meses, darfs), MESES[meses[-1].mes - 1].lower())
-    _grafico(meses)
+    _grafico([m for m in apuracao.meses if m.titular == estado.titular], meses[-1].ano)
 
 
 def _numeros(r: painel.ResumoAno, ultimo_mes: str) -> None:
@@ -207,24 +207,55 @@ def _numeros(r: painel.ResumoAno, ultimo_mes: str) -> None:
                 ui.label(rotulo).classes("coir-campo-rotulo")
 
 
-def _grafico(meses: list[MesApurado]) -> None:
-    ui.label("Resultado mês a mês por categoria").classes("coir-titulo text-base")
-    tinta = tema.CLARO.eixo  # legível no claro e no escuro
-    ui.echart({
+PERIODOS = {"ano": "Ano escolhido", "inicio": "Desde o início"}
+
+
+def _grafico(todos: list[MesApurado], ano: int) -> None:
+    """Resultado realizado mês a mês (barras empilhadas por categoria, com o isento à parte) e a
+    linha do acumulado do período; a legenda liga e desliga cada série."""
+    with ui.row().classes("w-full items-center gap-3"):
+        ui.label("Resultado realizado mês a mês e acumulado").classes("coir-titulo text-base")
+        periodo = ui.toggle(PERIODOS, value="ano").props("dense no-caps").mark("periodo-resultado")
+    area = ui.column().classes("w-full gap-1")
+
+    def desenhar() -> None:
+        do_ano = periodo.value == "ano"
+        meses = [m for m in todos if m.ano == ano] if do_ano else todos
+        area.clear()
+        with area:
+            _barras(painel.evolucao(meses), do_ano)
+            ui.label(
+                "Resultado apurado de cada mês, antes da compensação de prejuízos: o tributável "
+                "por categoria e, à parte, o ganho isento (ações até o limite e PME). A linha soma "
+                "os meses do período."
+            ).classes("coir-subtitulo text-xs")
+
+    periodo.on_value_change(lambda _: desenhar())
+    desenhar()
+
+
+def _barras(evolucao: list[painel.MesEvolucao], do_ano: bool) -> None:
+    curto = [(MESES[x.mes - 1][:3], x.ano % 100) for x in evolucao]
+    rotulos = [mes if do_ano else f"{mes.lower()}/{ano:02d}" for mes, ano in curto]
+    barras = [
+        {"name": nome, "type": "bar", "stack": "mes", "itemStyle": estilo,
+         "data": [float(valor(x)) for x in evolucao]}  # só para desenhar
+        for nome, estilo, valor in SERIES
+    ]  # fmt: skip
+    linha = {"name": "Acumulado", "type": "line", "symbol": "circle", "symbolSize": 5,
+             "showSymbol": do_ano, "itemStyle": {":color": tema.cor_js("eixo")},
+             "lineStyle": {"width": 2}, "data": [float(x.acumulado) for x in evolucao]}  # fmt: skip
+    ui.echart(mascara.grafico({
         "animation": False,
-        "grid": {"left": 70, "right": 20, "top": 40, "bottom": 30},
-        "legend": {"top": 0, "textStyle": {"color": tinta}},
-        "tooltip": {"trigger": "axis", ":valueFormatter":
+        "grid": {"left": 80, "right": 20, "top": 40, "bottom": 30},
+        "legend": {"top": 0, "textStyle": tema.texto_grafico()},
+        "tooltip": {**tema.dica_grafico(), "trigger": "axis", ":valueFormatter":
                     "v => v.toLocaleString('pt-BR', {minimumFractionDigits: 2, "
                     "maximumFractionDigits: 2})"},
-        "xAxis": {"type": "category", "data": [MESES[m.mes - 1][:3] for m in meses],
-                  "axisLabel": {"color": tinta}},
-        "yAxis": {"type": "value", "axisLabel": {"color": tinta, ":formatter":
+        "xAxis": {"type": "category", "data": rotulos, "axisLabel": tema.texto_grafico(),
+                  "axisLine": {"lineStyle": tema.texto_grafico()}},
+        "yAxis": {"type": "value", "axisLabel": {**tema.texto_grafico(), ":formatter":
                   "v => v.toLocaleString('pt-BR')"},
-                  "splitLine": {"lineStyle": {"color": "rgba(122,135,146,.25)"}}},
-        "series": [
-            {"name": nome, "type": "bar", "itemStyle": {"color": cor},
-             "data": [float(_resultado(m, c)) for m in meses]}  # só para desenhar
-            for c, nome, cor in SERIES
-        ],
-    }).classes("w-full h-[340px] coir-folha").mark("grafico-resultado")  # fmt: skip
+                  "splitLine": {"lineStyle": {":color": tema.cor_js("linha")}}},
+        "series": [*barras, linha],
+    })).classes("w-full h-[360px] coir-folha").mark("grafico-resultado")  # fmt: skip

@@ -4,8 +4,12 @@ pede a pasta."""
 
 import multiprocessing
 
+import verificar_pacote  # antes de qualquer import do COIR: confere os arquivos do pacote
+
 if __name__ == "__main__":
     multiprocessing.freeze_support()  # a janela nativa (pywebview) roda num processo à parte
+    # depois do freeze_support: os processos filhos saem nele e não refazem a conferência
+    verificar_pacote.verificar_e_avisar(janela=True)
 
     from coir.config import dados_dir
     from coir.db.sessao import NOME_BANCO

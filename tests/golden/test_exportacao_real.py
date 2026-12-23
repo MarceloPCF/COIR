@@ -1,7 +1,6 @@
 """F5: relatórios de todos os anos das notas reais (+ eventos.csv), sem Excel. O DARF do ano no
 xlsx é o da apuração. O banco e as saídas são temporários (nunca a pasta do usuário)."""
 
-import time
 from datetime import datetime
 from decimal import Decimal
 from pathlib import Path
@@ -16,11 +15,17 @@ from coir.db.sessao import abrir, migrar
 from coir.servicos.eventos import importar_eventos, ler_csv
 from coir.servicos.importacao import RelatorioImportacao, arquivos_da_pasta, importar_arquivos
 from coir.servicos.relatorios import dados_banco, exportar
+from tests.apoio import cronometro
 from tests.golden.conftest import NOTAS_ANONIMIZADAS, SUFIXO_NOTAS, cpf_da_base
 
 pytestmark = pytest.mark.golden
 DADOS = dados_dir()
 AGORA = datetime(2026, 10, 16, 12, 0, 0)
+# Limite de tempo em calibrações (tests.apoio.calibracao), não em segundos (antes: 30 s por ano),
+# para a carga da máquina não derrubar o teste. Medido em 30/11/2026 no PC do mantenedor, livre e
+# com a suíte em 8 processos ao lado: de 1,6 a 16 s por ano, de 7,7 a 50,6 calibrações (oscila mais
+# que os outros: cada ano leva segundos e a carga muda no meio); o limite é cerca de 2x o maior.
+LIMITE_POR_ANO = 100
 
 
 @pytest.fixture(scope="module")
@@ -47,12 +52,11 @@ def banco(tmp_path_factory: pytest.TempPathFactory) -> Path:
 def test_todos_os_anos_exportam_e_o_darf_confere(banco: Path, tmp_path: Path) -> None:
     refs, fiscais = referencias.carregar(), referencias.carregar_fiscais()
     for ano in range(2008, 2027):
-        inicio = time.perf_counter()
-        dados = dados_banco(banco, refs, fiscais, ano, AGORA)
         formatos = ("xlsx", "csv", "pdf") if ano == 2021 else ("xlsx",)
-        exportar(dados, tmp_path / str(ano), formatos)
-        segundos = time.perf_counter() - inicio
-        assert segundos < 30, f"{ano}: {segundos:.1f} s"
+        with cronometro(f"exportar {ano} ({', '.join(formatos)})") as tempo:
+            dados = dados_banco(banco, refs, fiscais, ano, AGORA)
+            exportar(dados, tmp_path / str(ano), formatos)
+        tempo.conferir(LIMITE_POR_ANO)
         livro = load_workbook(tmp_path / str(ano) / f"coir-{ano}-titular1.xlsx")
         aba = livro["Resumo fiscal"]
         linhas = list(aba.iter_rows(values_only=True))

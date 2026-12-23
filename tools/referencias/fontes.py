@@ -18,6 +18,7 @@ from datetime import date, timedelta
 from pathlib import Path
 from typing import Any, cast
 
+from tools.referencias import cvm
 from tools.referencias import historico as hist
 from tools.referencias.gerar import (
     Coleta,
@@ -34,15 +35,30 @@ AGENTE = "COIR/3.0 (tabelas de referencia publicas; github.com/MarceloPCF/COIR)"
 B3_ARQUIVOS = "https://arquivos.b3.com.br/api/download"
 B3_EMPRESAS = "https://sistemaswebb3-listados.b3.com.br/listedCompaniesProxy/CompanyCall"
 B3_FUNDOS = "https://sistemaswebb3-listados.b3.com.br/fundsListedProxy/Search"
-TIPOS_FUNDO = ("FII", "FIAGRO", "ETF", "ETF-RF", "ETF-FII", "FI-INFRA", "FIP")  # viram ativo
+# viram ativo; o FIDC por último: o Fiagro em forma de FIDC já veio na lista de Fiagro
+TIPOS_FUNDO = ("FII", "FIAGRO", "ETF", "ETF-RF", "ETF-FII", "FI-INFRA", "FIP", "FIDC")
 # do FIP, só o de infraestrutura tem alíquota zero (Lei 11.478/2007 art. 2º); o comum paga 15%
+# como ganho líquido (IN RFB 1.585/2015 art. 32 §1º I a) e fica com o tipo FIP
 FIP_ALIQUOTA_ZERO = {"FIP IE": "FIP-IE", "FIP PD&I": "FIP-PDI", "FIP PDI": "FIP-PDI"}
 BCB_SELIC = "https://api.bcb.gov.br/dados/serie/bcdata.sgs.4390/dados?formato=json"
+# PTAX de fechamento do dólar (compra e venda) de cada dia útil de um período, pela API Olinda
+BCB_PTAX = (
+    "https://olinda.bcb.gov.br/olinda/servico/PTAX/versao/v1/odata/CotacaoDolarPeriodo("
+    "dataInicial=@dataInicial,dataFinalCotacao=@dataFinalCotacao)?@dataInicial='{inicio}'"
+    "&@dataFinalCotacao='{fim}'&$format=json&$select=cotacaoCompra,dataHoraCotacao"
+)
+DOLAR_DESDE = date(2007, 12, 1)  # a quinzena de dezembro de 2007 vale para janeiro de 2008
 CVM_FRE = "https://dados.cvm.gov.br/dados/CIA_ABERTA/DOC/FRE/DADOS/fre_cia_aberta_{ano}.zip"
 B3_COTAHIST = "https://bvmf.bmfbovespa.com.br/InstDados/SerHist/COTAHIST_A{ano}.ZIP"
 ANOS_FRE = range(2010, 2024)  # o FRE de 2024 em diante não tem mais a tabela de desdobramentos
 CVM_FCA = "https://dados.cvm.gov.br/dados/CIA_ABERTA/DOC/FCA/DADOS/fca_cia_aberta_{ano}.zip"
 FCA_DESDE = 2018  # o FCA traz o código de negociação de 2018 em diante
+CVM_CADASTRO = "https://dados.cvm.gov.br/dados/CIA_ABERTA/CAD/DADOS/cad_cia_aberta.csv"
+CVM_FII = "https://dados.cvm.gov.br/dados/FII/DOC/INF_MENSAL/DADOS/inf_mensal_fii_{ano}.zip"
+FII_DESDE = 2016  # primeiro informe mensal de FII nos dados abertos
+CVM_FIAGRO = ("https://dados.cvm.gov.br/dados/FIAGRO/DOC/INF_MENSAL/DADOS/"
+              "inf_mensal_fiagro_{mes}.zip")  # fmt: skip
+MESES_FIAGRO = 13  # a CVM mantém só os últimos doze meses (o do mês corrente pode faltar)
 NOMES_DESDE = 2008  # primeiro ano com notas
 Baixar = Callable[[str], bytes]
 
@@ -165,12 +181,15 @@ def _consultar(url: str, origem: str, obter: Baixar, pausa: float, tentativas: i
 def fundos(
     obter: Baixar = baixar, pausa: float = 0.2, tentativas: int = 2, por_pagina: int = 120
 ) -> tuple[list[Mapping[str, object]], list[str]]:
-    """Fundos listados (FII, Fiagro, ETF, FI-Infra e FIP-IE) com o CNPJ: a lista de cada tipo não
-    traz o CNPJ, que vem do detalhe de cada fundo (uma consulta por fundo, como a página de fundos
-    da B3). O FIP vem com o tipo da B3 ("FIP IE", "FIP MT"): só o de alíquota zero fica."""
+    """Fundos listados (FII, Fiagro, ETF, FI-Infra, FIP e FIDC) com o CNPJ: a lista de cada tipo
+    não traz o CNPJ, que vem do detalhe de cada fundo (uma consulta por fundo, como a página de
+    fundos da B3). O FIP vem com o tipo da B3 ("FIP IE", "FIP MT"): o de alíquota zero fica como
+    FIP-IE ou FIP-PDI e os demais como FIP. Fundo que já veio numa lista anterior (o Fiagro em
+    forma de FIDC) não entra de novo como FIP ou FIDC."""
     saida: list[Mapping[str, object]] = []
     falhas: list[str] = []
     seguidas = 0
+    vistos: set[str] = set()
     for tipo in TIPOS_FUNDO:
         pagina, total, lista = 1, 1, []
         while pagina <= total:
@@ -190,9 +209,10 @@ def fundos(
             sigla = str(f.get("acronym") or "")
             rotulo = tipo
             if tipo == "FIP":
-                rotulo = FIP_ALIQUOTA_ZERO.get(str(f.get("typeName") or "").strip(), "")
-                if not rotulo:
-                    continue  # FIP comum (multiestratégia...): 15%, fica fora até ter regra
+                rotulo = FIP_ALIQUOTA_ZERO.get(str(f.get("typeName") or "").strip(), "FIP")
+            if rotulo in ("FIP", "FIDC") and sigla in vistos:
+                continue
+            vistos.add(sigla)
             consulta = {"language": "pt-br", "idFNET": str(f.get("id")), "idCEM": sigla,
                         "typeFund": tipo}  # fmt: skip
             detalhe = _consultar(f"{B3_FUNDOS}/GetDetailFund/{_b64(consulta)}", f"fundo {sigla}",
@@ -259,6 +279,27 @@ def selic(obter: Baixar = baixar) -> list[Mapping[str, str]]:
     return cast(list[Mapping[str, str]], resposta)
 
 
+def dolar(ate: date, obter: Baixar = baixar) -> list[Mapping[str, object]]:
+    """PTAX de fechamento do dólar de cada dia útil de ``DOLAR_DESDE`` até ``ate`` (uma consulta
+    só, uns 5 mil dias). Lista vazia ou fora do formato falha alto."""
+    url = BCB_PTAX.format(inicio=f"{DOLAR_DESDE:%m-%d-%Y}", fim=f"{ate:%m-%d-%Y}")
+    resposta = _json(obter(url), "PTAX do dólar")
+    valores = resposta.get("value") if isinstance(resposta, dict) else None
+    if not isinstance(valores, list) or not valores:
+        raise GeracaoError("PTAX do dólar: resposta inesperada")
+    return cast(list[Mapping[str, object]], valores)
+
+
+def setores_cvm(obter: Baixar = baixar) -> list[dict[str, str]]:
+    """Setor de atividade de cada companhia (``SETOR_ATIV`` do cadastro de companhias abertas da
+    CVM). O cadastro é refeito todo dia útil: não vai para o cache. Sem nenhum setor, o formato
+    mudou, e a coleta falha em vez de gravar a tabela vazia."""
+    linhas = cvm.ler_setores(obter(CVM_CADASTRO))
+    if not linhas:
+        raise GeracaoError(f"cadastro de companhias abertas da CVM: {cvm.FORMATO_MUDOU}")
+    return linhas
+
+
 def sufixos_especificacao(pasta: Path) -> set[str]:
     return {r["sufixo"] for r in ler_csv(pasta / "sufixos_especificacao.csv")}
 
@@ -302,7 +343,7 @@ def coletar(dia: date, obter: Baixar = baixar, pausa: float = 0.2,
     lista_fundos, falhas_fundos = fundos(obter, pausa)
     nomes, falhas_nomes = nomes_recentes(dia, sufixos, obter)
     return Coleta(data=dia, instrumentos=bruto, empresas=companhias, eventos=por_emissor,
-                  selic=selic(obter),
+                  selic=selic(obter), dolar=dolar(dia, obter),
                   sem_resposta=tuple(falhas + falhas_historico + falhas_fundos + falhas_nomes),
                   fundos=lista_fundos, historico=por_historico, nomes=nomes)  # fmt: skip
 
@@ -345,3 +386,31 @@ def historico_eventos(emissor_por_cnpj: Mapping[str, str], ate: date, cache: Pat
     log.info("companhias fora do cadastro de hoje, pelo FCA: %d", len(fora))
     eventos, revisao = hist.eventos_fre(linhas, {**emissor_por_cnpj, **fora}, series, pregoes)
     return eventos, revisao, series, sorted(pregoes)
+
+
+def cadastros_cvm(ate: date, cache: Path | None = None, obter: Baixar = baixar,
+                  ) -> tuple[list[dict[str, str]], list[dict[str, str]], set[str],
+                             list[str]]:  # fmt: skip
+    """Códigos de negociação das companhias (FCA de 2018 até ``ate``, com a razão social do
+    cadastro de companhias abertas), cotas de FII e Fiagro em bolsa (informes mensais) e os ISIN
+    que mais de um fundo declarou (ficam de fora). O
+    cadastro e o ano corrente mudam: só os anos fechados vão para o ``cache``. Mês de Fiagro sem
+    arquivo vai para a lista de faltas (o informe do mês ainda não saiu)."""
+
+    def anual(url: str, ano: int) -> bytes:
+        return _em_cache(url, cache if ano < ate.year else None, obter)
+
+    razoes = cvm.razoes_sociais(obter(CVM_CADASTRO))
+    valores = cvm.ler_valores((anual(CVM_FCA.format(ano=a), a)
+                               for a in range(FCA_DESDE, ate.year + 1)), razoes)  # fmt: skip
+    fiagro: list[bytes] = []
+    faltas: list[str] = []
+    for n in range(MESES_FIAGRO):
+        ano, mes = divmod(ate.year * 12 + ate.month - 1 - n, 12)
+        try:
+            fiagro.append(obter(CVM_FIAGRO.format(mes=f"{ano}{mes + 1:02d}")))
+        except GeracaoError:
+            faltas.append(f"informe de Fiagro de {mes + 1:02d}/{ano}")
+    anos_fii = range(FII_DESDE, ate.year + 1)
+    fundos, ambiguos = cvm.ler_fundos((anual(CVM_FII.format(ano=a), a) for a in anos_fii), fiagro)
+    return valores, fundos, ambiguos, faltas

@@ -1,16 +1,16 @@
 """Tela 5 — Operações: o livro de operações do ano numa grade, com filtros e totais."""
 
 from collections.abc import Callable
-from decimal import Decimal
 
 from nicegui import ui
 from nicegui.events import ValueChangeEventArguments
 
+from coir.domain.fiscal import ZERO
 from coir.reports.fiscais import MESES
-from coir.reports.modelo import Coluna, TipoColuna, Valor, formatar
+from coir.reports.modelo import Coluna, TipoColuna, Valor
 from coir.servicos.estado import Estado
 from coir.servicos.operacoes import LinhaOperacao
-from coir.ui import tabela
+from coir.ui import mascara, tabela
 
 T = TipoColuna
 COLUNAS = (
@@ -27,7 +27,6 @@ COLUNAS = (
     Coluna("Total", T.DINHEIRO),
     Coluna("Custos", T.DINHEIRO),
 )
-ZERO = Decimal(0)
 
 
 def _valores(linhas: list[LinhaOperacao]) -> list[tuple[Valor, ...]]:
@@ -65,7 +64,7 @@ def _total(linhas: list[LinhaOperacao]) -> tuple[Valor, ...]:
         "",
         None,
         None,
-        f"C {formatar(compras, T.DINHEIRO)} · V {formatar(vendas, T.DINHEIRO)}",
+        f"C {mascara.dinheiro(compras)} · V {mascara.dinheiro(vendas)}",
         custos,
     )
 

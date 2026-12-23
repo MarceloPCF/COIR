@@ -1,0 +1,73 @@
+name: Erro
+description: Uma tela que falha, uma mensagem de erro ou um resultado que parece errado.
+title: "[Erro] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Obrigado por avisar. **Tudo o que você escreve aqui é público.**
+
+        Não anexe notas de corretagem, planilhas da B3, o banco do COIR (`.db`) nem capturas de tela
+        com nome, CPF, conta ou valores da sua carteira. Se o suporte precisar do registro de
+        atividades ou de uma nota, use a tela **Suporte** do programa: ela tira os seus dados e
+        prepara o e-mail para suporte.coir@gmail.com ([como funciona](https://coir.com.br/docs/manual/telas/suporte.html)).
+
+        Uma nota que o COIR não lê? Use o modelo **Corretora ou nota não lida**.
+  - type: input
+    id: versao
+    attributes:
+      label: Versão do COIR
+      description: Aparece na tela Configurações, em "Instalada".
+      placeholder: "3.1.5"
+    validations:
+      required: true
+  - type: dropdown
+    id: windows
+    attributes:
+      label: Windows
+      options:
+        - Windows 11
+        - Windows 10
+        - Outro
+    validations:
+      required: true
+  - type: input
+    id: tela
+    attributes:
+      label: Tela ou comando
+      description: Onde o erro aparece (Painel, Importar, Apuração, DARF...) ou o comando do `coir-cli.exe`.
+      placeholder: "Importar"
+    validations:
+      required: true
+  - type: textarea
+    id: passos
+    attributes:
+      label: Passos para reproduzir
+      description: O que você fez, na ordem. Troque nomes, contas e valores por genéricos.
+      placeholder: |
+        1. Abri a tela ...
+        2. Cliquei em ...
+        3. Apareceu ...
+    validations:
+      required: true
+  - type: textarea
+    id: esperado
+    attributes:
+      label: O que você esperava
+      description: O que deveria ter acontecido. Se for um valor de imposto, diga qual regra ou norma você acha que vale.
+    validations:
+      required: true
+  - type: textarea
+    id: mensagem
+    attributes:
+      label: Mensagem de erro
+      description: O texto da mensagem, se houver (sem dados pessoais).
+      render: text
+  - type: checkboxes
+    id: privacidade
+    attributes:
+      label: Dados pessoais
+      options:
+        - label: Não anexei notas, planilhas, o banco, nem nome, CPF, número de conta ou endereço, no texto ou em imagens.
+          required: true

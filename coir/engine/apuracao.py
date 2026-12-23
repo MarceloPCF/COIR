@@ -10,7 +10,7 @@ Fontes (alíquotas e limites vêm de data/parametros_fiscais.csv, com a fonte de
 - Prejuízo: compensa só na mesma categoria, sem prazo (IN RFB 1.585/2015); prejuízo de mês isento
   compensa se `prejuizo_mes_isento_compensavel` (Lei 8.981/1995 art. 72 §4º).
 - IRRF (0,005% e 1%): deduz do imposto do mês; o saldo passa aos meses seguintes do ano; o de
-  dezembro vai para a declaração anual (IN RFB 1.585/2015; decisão do usuário). A DARF usa um
+  dezembro vai para a declaração anual (IN RFB 1.585/2015; critério do COIR). A DARF usa um
   saldo único; as fichas do programa IRPF recebem o IRRF que cada uma consumiu (`fichas.py`).
 - DARF 6015: abaixo de R$ 10 acumula, inclusive para o ano seguinte (Lei 9.430/1996 art. 68
   §1º); vence no último dia útil do mês seguinte (RIR/2018 art. 915).
@@ -22,6 +22,7 @@ from datetime import date
 from decimal import ROUND_DOWN, ROUND_HALF_UP, Decimal
 
 from coir.domain.fiscal import (
+    CENTAVO,
     ZERO,
     Apuracao,
     AtivoIsolado,
@@ -40,6 +41,7 @@ from coir.domain.fiscal import (
     TipoEvento,
     TributacaoExclusiva,
 )
+from coir.domain.formato import reais
 from coir.domain.parametros import Calendario, ParametrosFiscais
 from coir.engine.calendario import fim_do_mes, vencimento_darf
 from coir.engine.fichas import Retido, SaldoPorFicha, irrf_retido
@@ -53,7 +55,6 @@ from coir.erros import MotorError
 # dos arts. 27, 58 e 60 a 62)
 FORA_DA_APURACAO = frozenset({TipoAtivo.ETF_RF, TipoAtivo.FUNDO_INFRA})
 
-CENTAVO = Decimal("0.01")
 ALIQUOTAS = {
     Categoria.COMUM: "aliquota_comum",
     Categoria.DAY_TRADE: "aliquota_day_trade",
@@ -153,7 +154,7 @@ def apurar(
 def _marcar(m: MesApurado, isolados: Sequence[AtivoIsolado]) -> MesApurado:
     """Incompleto: o mês tem operação do ativo isolado fora do cálculo. Dependente: o ativo foi
     isolado num mês anterior e esta categoria tem resultado, imposto ou prejuízo a compensar
-    neste mês, que podem mudar com o resultado que faltou (decisão do usuário de 03/11/2026,
+    neste mês, que podem mudar com o resultado que faltou (critério do COIR de 03/11/2026,
     parecer do especialista: prejuízo e IRRF passam aos meses seguintes)."""
     incompletos: list[str] = []
     dependentes: list[str] = []
@@ -199,10 +200,9 @@ def _limite_pelo_sem_tipo(
             nomes = ", ".join(sorted(tickers[chave]))
             saida.append((mes.titular, (
                 f"{mes.mes:02d}/{mes.ano}: a venda de {nomes}, sem tipo de ativo nas tabelas, foi "
-                f"somada às vendas de ações e fez o mês passar do limite de isenção de R$ "
-                f"{limite:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
-                + ". Se não for ação, o ganho com ações deste mês seria isento: atualize as "
-                "tabelas em Configurações ou mande a nota pela tela Suporte"
+                f"somada às vendas de ações e fez o mês passar do limite de isenção de "
+                f"{reais(limite)}. Se não for ação, o ganho com ações deste mês seria isento: "
+                "atualize as tabelas em Configurações ou mande a nota pela tela Suporte"
             )))  # fmt: skip
     return saida
 
@@ -213,7 +213,7 @@ def _bonificacao_lei_15270(
     """Bonificação em ações com valor atribuído, no período da Lei 15.270/2025: a bonificação feita
     com lucros é emprego de lucros e conta no limite mensal de dividendos da mesma empresa (P&R
     Altas Rendas, perguntas 12 a 14). O COIR não sabe se a bonificação veio de lucros ou de
-    reservas de capital, então só avisa (decisão do usuário de 10/11/2026, leitura conservadora)."""
+    reservas de capital, então só avisa (critério do COIR de 10/11/2026, leitura conservadora)."""
     saida: list[tuple[int, str]] = []
     for m in movimentos:
         if m.evento is not TipoEvento.BONIFICACAO or m.valor <= 0:
@@ -224,9 +224,9 @@ def _bonificacao_lei_15270(
             continue
         limite = Decimal(vigentes[0].valor)
         saida.append((m.titular, (
-            f"{m.data:%m/%Y}: bonificação de {m.ticker} com valor atribuído de {_reais(m.valor)}. "
+            f"{m.data:%m/%Y}: bonificação de {m.ticker} com valor atribuído de {reais(m.valor)}. "
             "Se foi feita com lucros, conta com os dividendos da mesma empresa no mês para o "
-            f"limite de {_reais(limite)} da Lei 15.270/2025 (P&R Altas Rendas, perguntas 12 a "
+            f"limite de {reais(limite)} da Lei 15.270/2025 (P&R Altas Rendas, perguntas 12 a "
             "14); confira no aviso da companhia"
         )))  # fmt: skip
     return saida
@@ -247,16 +247,12 @@ def _limite_pelo_day_trade(
         if comum.vendas_acoes <= limite < comum.vendas_limite and ganho_a_vista > 0:
             dt = comum.vendas_limite - comum.vendas_acoes
             saida.append((mes.titular, (
-                f"{mes.mes:02d}/{mes.ano}: as vendas de ações em day trade ({_reais(dt)}) entram "
-                f"na soma do limite de isenção de {_reais(limite)} e fizeram o mês passar dele "
+                f"{mes.mes:02d}/{mes.ano}: as vendas de ações em day trade ({reais(dt)}) entram "
+                f"na soma do limite de isenção de {reais(limite)} e fizeram o mês passar dele "
                 "(Lei 11.033/2004 art. 3º I; IN RFB 1.585/2015 art. 59 I): o ganho de ações "
                 "em operações comuns do mês, se houver, não é isento"
             )))  # fmt: skip
     return saida
-
-
-def _reais(v: Decimal) -> str:
-    return "R$ " + f"{v:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
 
 
 def _exclusiva(m: Movimento) -> TributacaoExclusiva:
@@ -335,8 +331,9 @@ def _apurar_titular(
         irrf_ano += retido
         saldo.reter(mes, retido)
         # o IRRF de day trade é consumido primeiro pela ficha de comuns: o saldo dele não vai para
-        # a declaração anual (só restituição), o de 0,005% vai (decisão do usuário, 15/10/2026)
-        deduzido = saldo.deduzir(mes, imposto - fii, fii)
+        # a declaração anual (só restituição), o de 0,005% vai (critério do COIR, 15/10/2026)
+        deduzido = saldo.deduzir(mes, imposto - fii, fii,
+                                 params.booleano("irrf_day_trade_abate_fii", dia))  # fmt: skip
         devido = imposto - deduzido
         total = devido + acumulado_darf
         pendentes.append((ano, mes))
@@ -410,6 +407,7 @@ def _categoria(
     total = sum(por_grupo.values(), ZERO)
     vendas = no_limite = ZERO
     isento = ZERO
+    isentos: list[date] = []
     if cat is Categoria.COMUM:
         vendas = comuns_mes.get((dia.year, dia.month), ZERO)
         no_limite = vendas_mes.get((dia.year, dia.month), ZERO)
@@ -417,6 +415,10 @@ def _categoria(
         por_ref: dict[tuple[int, int], Decimal] = defaultdict(lambda: ZERO)
         for m in movs:
             if conta_na_isencao(m, params):
+                if m.limites:  # vendas a descoberto de meses diferentes: cada mês a sua parte
+                    for parte in m.limites:
+                        por_ref[(parte.mes.year, parte.mes.month)] += parte.resultado
+                    continue
                 ref = m.mes_limite or m.data
                 por_ref[(ref.year, ref.month)] += m.resultado
         compensa = params.booleano("prejuizo_mes_isento_compensavel", dia)
@@ -424,6 +426,7 @@ def _categoria(
             limite = params.decimal("limite_isencao_acoes", fim_do_mes(ano, mes))
             if vendas_mes.get((ano, mes), ZERO) <= limite and (isentavel > 0 or not compensa):
                 isento += isentavel
+                isentos.append(date(ano, mes, 1))
                 por_grupo[Grupo.A_VISTA] -= isentavel
                 total -= isentavel
         # custo lançado à mão em mês de ganho isento: reduz o isento antes de reduzir o tributável,
@@ -440,7 +443,7 @@ def _categoria(
     return ResultadoCategoria(
         categoria=cat, por_grupo={g: centavos(v) for g, v in por_grupo.items()},
         resultado=resultado, vendas_acoes=centavos(vendas), vendas_limite=centavos(no_limite),
-        isento=centavos(isento),
+        isento=centavos(isento), meses_isentos=tuple(sorted(isentos)),
         prejuizo_anterior=prejuizo_anterior, base=base,
         prejuizo_a_compensar=saldo if saldo < 0 else ZERO, aliquota=aliquota,
         imposto=truncar(base * aliquota),

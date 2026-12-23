@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Como extrair notas de corretagem SINACOR para Excel | COIR</title>
+<meta name="description" content="Passo a passo para importar notas de corretagem no padrão SINACOR (PDF) no COIR, conferir cada nota e exportar as operações e os relatórios do ano para o Excel. Gratuito e de código aberto.">
+<link rel="canonical" href="https://coir.com.br/guias/extrair-notas-de-corretagem-sinacor-para-excel/">
+<meta property="og:title" content="Como extrair notas de corretagem SINACOR para Excel">
+<meta property="og:description" content="Passo a passo para importar notas de corretagem no padrão SINACOR (PDF) no COIR e exportar os dados para o Excel.">
+<meta property="og:url" content="https://coir.com.br/guias/extrair-notas-de-corretagem-sinacor-para-excel/">
+<meta property="og:site_name" content="COIR">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:type" content="article">
+<meta property="og:image" content="https://coir.com.br/docs/social-preview-v3.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="COIR versão 3: o Painel do programa com a DARF da vez e o resultado mês a mês">
+<meta name="twitter:card" content="summary_large_image">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="theme-color" content="#102a43">
+<link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+<link rel="stylesheet" href="../guias.css">
+<script type="application/ld+json">
+{
+	"@context":"https://schema.org",
+	"@type":"HowTo",
+	"name":"Como extrair notas de corretagem SINACOR para Excel com o COIR",
+	"description":"Passo a passo para importar notas de corretagem no padrão SINACOR (PDF) no COIR e exportar os dados para o Excel.",
+	"inLanguage":"pt-BR",
+	"dateModified":"2026-10-26",
+	"tool":[{"@type":"HowToTool","name":"COIR para Windows 10 ou 11"}],
+	"step":[
+		{"@type":"HowToStep","name":"Baixe e abra","text":"Baixe o .zip da última versão do COIR, extraia numa pasta e dê dois cliques em COIR.exe."},
+		{"@type":"HowToStep","name":"Escolha a pasta de dados e o titular","text":"Na primeira vez, o assistente pergunta onde guardar os dados e o CPF e o nome do titular."},
+		{"@type":"HowToStep","name":"Importe as notas","text":"Em Importar, aba Notas de corretagem (PDF), escolha os PDFs ou a pasta das notas. Cada nota é conferida ao centavo antes de ser gravada."},
+		{"@type":"HowToStep","name":"Confira as notas e as operações","text":"Na tela Notas, veja cada nota ao lado do PDF original; na tela Operações, o livro de operações com filtros."},
+		{"@type":"HowToStep","name":"Exporte para o Excel","text":"Na tela Relatórios, exporte o livro de notas, as operações finalizadas e os demais relatórios do ano em Excel, CSV ou PDF."}
+	]
+}
+</script>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <nav aria-label="Navegação">
+      <a href="../../">COIR</a>
+      <a href="../planilhas-darf-irrf-irpf/">DARF, IRRF e IRPF</a>
+      <a href="../corretoras-e-mercados-compativeis/">Corretoras e mercados</a>
+      <a href="../../docs/manual/">Manual</a>
+    </nav>
+    <h1>Como extrair notas de corretagem SINACOR para Excel</h1>
+    <p class="sub">Do PDF da corretora a uma planilha do Excel, com cada nota conferida ao centavo e sem instalar nada além do COIR.</p>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+
+    <h2>O que é a nota de corretagem no padrão SINACOR</h2>
+    <p>SINACOR é a sigla de Sistema Integrado de Administração de Corretoras. As notas de corretagem emitidas nesse padrão são os documentos, geralmente em PDF, que a corretora disponibiliza com as operações feitas na B3 (Brasil, Bolsa e Balcão), nos segmentos Bovespa e BM&amp;F. Os dados dessas notas são a base para calcular o preço médio, apurar o imposto de cada mês, pagar a DARF e preparar a declaração anual.</p>
+    <p>Transcrever esses dados à mão, nota por nota, dá trabalho e abre espaço para erro. O <a href="../../">COIR</a> lê as notas em PDF, confere cada uma e grava os dados num banco no seu computador. Daí em diante, as operações e os relatórios do ano podem ser exportados para o Excel.</p>
+
+    <h2>O que você precisa</h2>
+    <ul>
+      <li>Windows 10 ou 11, de 64 bits.</li>
+      <li>As notas de corretagem no padrão SINACOR, baixadas do portal da sua corretora (de preferência todo o histórico, desde a primeira compra).</li>
+      <li>O <code>.zip</code> do COIR. Não é preciso instalar Python, Java nem o Excel: os arquivos exportados abrem no Excel ou em qualquer planilha.</li>
+    </ul>
+
+    <h2>Passo a passo</h2>
+
+    <h3>1. Baixe e abra</h3>
+    <p>Baixe o <code>.zip</code> da <a href="https://github.com/MarceloPCF/COIR/releases/latest">última versão</a>, extraia numa pasta sua (por exemplo, <code>Documentos\COIR</code>) e dê dois cliques em <code>COIR.exe</code>. Se o Windows mostrar o aviso do SmartScreen, clique em “Mais informações” e “Executar assim mesmo”: o programa ainda não tem assinatura digital.</p>
+
+    <h3>2. Escolha a pasta de dados e o titular</h3>
+    <p>Na primeira vez, o assistente de primeiros passos pergunta onde ficam os seus dados (banco, backups, relatórios e, por padrão, as notas em PDF). Use uma pasta fora da pasta do programa, por exemplo <code>Documentos\COIR-dados</code>. Depois, informe o CPF e o nome do titular das notas.</p>
+    <figure>
+      <span class="moldura"><img src="../../docs/manual/imagens/inicio.png" width="1440" height="900" loading="lazy" alt="Assistente de primeiros passos do COIR"></span>
+      <figcaption>Assistente de primeiros passos (banco de demonstração, sem dados reais).</figcaption>
+    </figure>
+
+    <h3>3. Importe as notas</h3>
+    <p>No menu à esquerda, abra <strong>Lançamentos › Importar</strong> e, na aba <strong>Notas de corretagem (PDF)</strong>, escolha os PDFs (ou arraste) ou importe a pasta das notas inteira. Um PDF pode ter várias notas e várias folhas, e notas de corretoras diferentes do mesmo titular podem ser importadas juntas.</p>
+    <p>Cada nota é conferida ao centavo (negócios, custos e valor líquido) antes de ser gravada. A que não fecha não entra, e o motivo aparece na lista. Importar o mesmo arquivo de novo não duplica nada.</p>
+    <figure>
+      <span class="moldura"><img src="../../docs/manual/imagens/importar.png" width="1440" height="900" loading="lazy" alt="Tela Importar do COIR com notas de corretagem em PDF"></span>
+      <figcaption>Tela Importar.</figcaption>
+    </figure>
+
+    <h3>4. Confira as notas e as operações</h3>
+    <p>Na tela <strong>Notas</strong>, cada nota aparece com o resumo impresso ao lado do calculado, os custos, as operações lidas e o PDF original. Na tela <strong>Operações</strong> fica o livro de operações: uma linha por negócio, já com ticker, mercado, categoria (comum, day trade, FII) e os custos rateados, com filtros.</p>
+    <figure>
+      <span class="moldura"><img src="../../docs/manual/imagens/notas.png" width="1440" height="900" loading="lazy" alt="Tela Notas: a nota calculada ao lado do PDF original"></span>
+      <figcaption>Tela Notas: o calculado ao lado do PDF original.</figcaption>
+    </figure>
+
+    <h3>5. Exporte para o Excel</h3>
+    <p>Em <strong>Imposto › Relatórios</strong>, escolha o relatório e clique em <strong>Exportar</strong>, ou use <strong>Exportar todos</strong>. O <em>Livro de notas</em> e as <em>Operações finalizadas</em> trazem os dados das notas; os demais (resumo fiscal, DARFs, IRPF mês a mês, IRRF, prejuízos, carteira, bens e direitos, proventos) trazem o que foi calculado a partir delas. Os arquivos saem em Excel (<code>.xlsx</code>), CSV e PDF na pasta <code>relatorios\&lt;ano&gt;</code> dentro da pasta de dados. A carteira numa data também pode ser exportada pela tela <strong>Carteira e preço médio</strong>.</p>
+    <figure>
+      <span class="moldura"><img src="../../docs/manual/imagens/relatorios.png" width="1440" height="900" loading="lazy" alt="Tela Relatórios com a exportação para Excel, CSV e PDF"></span>
+      <figcaption>Tela Relatórios.</figcaption>
+    </figure>
+
+    <h2>Cuidados</h2>
+    <div class="aviso">
+      <p><strong>Privacidade.</strong> As notas de corretagem, o banco e os relatórios contêm dados pessoais, como CPF, operações e contas. O COIR roda só no seu computador e não envia nada a terceiros. Não anexe esses arquivos em pedidos de ajuda nem no GitHub: descreva o caso sem enviar as notas.</p>
+    </div>
+    <ul>
+      <li>Se as notas começam depois de você já ter ações, informe a custódia e os prejuízos em 31/12 do ano anterior em <strong>Sistema › Cadastros › Saldos iniciais</strong>.</li>
+      <li>Se uma nota não for lida, veja as <a href="../corretoras-e-mercados-compativeis/">corretoras e mercados compatíveis</a> e use o <a href="../../#corretora">pedido de corretora</a>.</li>
+      <li>O passo a passo completo de cada tela está no <a href="../../docs/manual/">manual</a>.</li>
+      <li>O COIR faz as contas e mostra de onde vem cada valor, mas não substitui a orientação de um contador.</li>
+    </ul>
+
+    <p><a class="cta" href="https://github.com/MarceloPCF/COIR/releases/latest/download/COIR-windows.zip">Baixar o COIR para Windows</a></p>
+
+    <nav class="relacionados" aria-label="Guias relacionados">
+      <h2>Veja também</h2>
+      <ul>
+        <li><a href="../planilhas-darf-irrf-irpf/">DARF, IRRF e declaração do IRPF no COIR</a></li>
+        <li><a href="../corretoras-e-mercados-compativeis/">Corretoras e mercados compatíveis com o COIR</a></li>
+        <li><a href="../../docs/manual/">Manual do COIR</a></li>
+        <li><a href="../../">Página inicial do COIR</a></li>
+      </ul>
+    </nav>
+
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>Corretora não lida? <a href="../../#corretora">Pedido de corretora</a></span>
+    <span>COIR é gratuito e software livre (licença AGPL-3.0). <a href="https://github.com/MarceloPCF/COIR">Código-fonte no GitHub</a></span>
+  </div>
+</footer>
+
+</body>
+</html>

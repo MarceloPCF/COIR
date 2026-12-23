@@ -14,7 +14,7 @@ from coir import auditoria
 from coir.config import ARQUIVO_REGISTRO
 from coir.erros import CoirError
 from coir.servicos.estado import Estado, Pendencia
-from coir.ui import ajuda, preferencias, tema
+from coir.ui import ajuda, mascara, ocupado, pasta_dados, preferencias, tema
 from coir.ui.telas import (
     apuracao,
     assistente,
@@ -34,6 +34,7 @@ from coir.ui.telas import (
     painel,
     proventos,
     relatorios,
+    simulacao,
     suporte,
 )
 
@@ -56,6 +57,7 @@ GRUPOS: tuple[tuple[str, tuple[Tela, ...]], ...] = (
         Tela("/importar", "Importar", "upload_file", importar.montar),
         Tela("/notas", "Notas", "receipt_long", notas.montar),
         Tela("/operacoes", "Operações", "list_alt", operacoes.montar),
+        Tela("/simulacao", "Simulação", "science", simulacao.montar),
     )),
     ("Imposto", (
         Tela("/apuracao", "Apuração mensal", "calculate", apuracao.montar),
@@ -157,6 +159,15 @@ def montar_erro(estado: Estado, mensagem: str) -> None:
             "mais nova, volte a usar a mais nova. O guia de atualização do manual explica como "
             "restaurar um backup."
         ).classes("coir-subtitulo")
+        # talvez o banco que o usuário espera abrir esteja na outra pasta
+        faixa = ui.refreshable(lambda: pasta_dados.faixa(estado, None))
+        faixa()
+
+        async def conferir_pasta() -> None:
+            await run.io_bound(estado.conferir_pasta_escolhida)  # unidade fora do ar demora
+            faixa.refresh()
+
+        ui.timer(0.01, conferir_pasta, once=True)
 
 
 def montar(estado: Estado) -> None:
@@ -176,6 +187,20 @@ def montar(estado: Estado) -> None:
         """Uma tela gravou no banco: o topo (titulares, anos e o sino) se refaz."""
         seletores.refresh()
         sino.refresh()
+        faixa_da_pasta.refresh()
+
+    def trocou_a_pasta() -> None:
+        mudou()
+        if paginas is not None:
+            paginas.refresh()
+
+    @ui.refreshable
+    def faixa_da_pasta() -> None:
+        pasta_dados.faixa(estado, trocou_a_pasta)
+
+    async def conferir_pasta() -> None:
+        await run.io_bound(estado.conferir_pasta_escolhida)  # unidade fora do ar demora
+        faixa_da_pasta.refresh()
 
     def escolher(atributo: str) -> Callable[[ValueChangeEventArguments], None]:
         def mudar(e: ValueChangeEventArguments) -> None:
@@ -203,7 +228,7 @@ def montar(estado: Estado) -> None:
         botao = ui.button(icon="notifications_none").props("flat round color=white").tooltip(
             "Pendências").mark("sino")  # fmt: skip
         with botao:
-            selo = ui.badge("", color="red").props("floating").mark("sino-quantidade")
+            selo = ui.badge("", color="negative").props("floating").mark("sino-quantidade")
             selo.set_visibility(False)
             with ui.menu().props("anchor='bottom right' self='top right'") as menu:
                 lista = ui.column().classes("gap-1 p-3 min-w-[300px]")
@@ -253,6 +278,19 @@ def montar(estado: Estado) -> None:
 
         ui.timer(0.3, contar, once=True)
 
+    @ui.refreshable
+    def olho() -> None:
+        """Esconde ou mostra os valores em R$ de todas as telas (fica gravado, como o tema)."""
+        oculto = mascara.ocultos()
+        dica = "Mostrar os valores" if oculto else "Ocultar os valores em R$"
+        ui.button(icon="visibility_off" if oculto else "visibility", on_click=alternar_olho).props(
+            "flat round color=white").tooltip(dica).mark("olho")  # fmt: skip
+
+    def alternar_olho() -> None:
+        mascara.alternar()
+        olho.refresh()
+        recarregar()  # a tela se refaz já com (ou sem) a máscara
+
     with ui.header().classes("coir-topo items-center gap-4 pl-6 pr-4 py-2"):
         ui.button(icon="menu", on_click=lambda: gaveta.toggle()).props(
             "flat round dense color=white").tooltip("Mostrar ou ocultar o menu").mark(
@@ -261,9 +299,11 @@ def montar(estado: Estado) -> None:
         ui.space()
         with ui.row().classes("items-center gap-4"):
             seletores()
+        olho()
         sino()
         ui.button(icon="contrast", on_click=preferencias.alternar_tema).props(
-            "flat round color=white").tooltip("Tema claro ou escuro")  # fmt: skip
+            "flat round color=white").tooltip("Tema claro ou escuro").mark(
+            "alternar-tema")  # fmt: skip
 
     with (
         ui.left_drawer(value=True, fixed=True, bordered=False)
@@ -281,10 +321,15 @@ def montar(estado: Estado) -> None:
                 _itens(telas)
 
     with ui.column().classes("w-full max-w-[1400px] mx-auto px-6 py-5 gap-4"):
+        faixa_da_pasta()
+        ui.timer(0.01, conferir_pasta, once=True)
         if estado.aviso_tabelas:
             ui.label(estado.aviso_tabelas).classes("coir-carimbo text-sm").mark("aviso-tabelas")
+        if estado.aviso_fonte_b3:
+            ui.label(estado.aviso_fonte_b3).classes("coir-carimbo text-sm").mark("aviso-fonte-b3")
         rotas: dict[str, Callable[..., None]] = {
             t.rota: _construtor(t, estado, mudou) for t in (*TELAS, INICIO)
         }
         rotas["/notas/{nota}"] = _nota(estado, mudou)
         paginas = ui.sub_pages(rotas).classes("w-full relative")
+    ocupado.montar()  # "Processando dados, aguarde": cobre o menu e a tela enquanto o COIR grava

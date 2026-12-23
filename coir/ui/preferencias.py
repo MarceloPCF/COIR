@@ -30,10 +30,20 @@ def escolher_tema(nome: str) -> None:
     escuro = _ESCUROS.get(ui.context.client)
     if escuro is not None:
         escuro.set_value(TEMAS[nome])
+        _redesenhar_graficos()
     try:
         salvar_preferencia("tema", nome)
     except ConfiguracaoError as erro:
         ui.notify(f"O tema vale só nesta janela: {erro}", type="warning")
+
+
+def _redesenhar_graficos() -> None:
+    """Os gráficos da janela tomam as cores do tema novo (tema.cor_js): reenviados junto com a
+    troca de tema, o navegador os redesenha depois de trocar a classe do tema. No tema "como o
+    sistema", uma troca feita no Windows com a tela aberta só aparece na próxima tela."""
+    for elemento in list(ui.context.client.elements.values()):
+        if isinstance(elemento, ui.echart):
+            elemento.update()
 
 
 def verificar_tabelas() -> bool:

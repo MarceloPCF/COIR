@@ -68,7 +68,7 @@ Pagamento (renda variável):
     ("Outros"): os nomes conferem com o MIR (o MIR põe FII/Fiagro isento em "Outros rendimentos isentos").
     Os números 09/18/20/99 não estão no MIR (vêm do PGD).
   - exclusivos: JCP 10, ETF RF 06, FI-Infra/FIP-IE 06 ("Rendimentos de aplicações financeiras"): nomes conferem.
-  - bens: ações 03.01, BDR/opção/direito 04.04, FII 07.03, Fiagro 07.02, ETF 07.06, FIP-IE 07.07, ETF RF 07.08,
+  - bens: ações 03.01, BDR/opção/direito 04.04, FII 07.03, Fiagro 07.02, ETF e FIP 07.06, FIP-IE 07.07, ETF RF 07.08,
     FI-Infra 07.10, JCP a receber 99.07: os **nomes** conferem com o MIR; os **números** não constam do MIR.
 - `data/parametros_fiscais.csv` `prejuizo_mes_isento_compensavel` e R5 citam "Manual MIR 2026": o MIR
   confirma que operações isentas não vão à ficha, "exceto no caso de pretender compensar as perdas apuradas
@@ -83,6 +83,12 @@ Pagamento (renda variável):
   ordem 06 ETF, 07 FIP-IE, 08 ETF RF, 10 Infra". O MIR atual não traz números e junta "FIP / FIDC / ETF -
   Entidade de investimento" num item só; a ordem não permite deduzir os códigos. A R20 diz que 07.07 e 07.10 foram
   conferidos no programa: a nota deve citar o programa IRPF 2026, não o MIR. Gravidade baixa.
+- Releitura de 01/12/2026 (página "Rendimentos do Capital", atualizada em 24/03/2026): "Rendimentos de
+  aplicações financeiras" são de tributação exclusiva/definitiva, "só podem ser recebidos de Pessoa
+  Jurídica", e pedem "o valor líquido recebido" ("rendimentos menos imposto"); a lista inclui os
+  rendimentos "distribuídos pelos FII e Fiagro" aos cotistas e o resgate na liquidação do fundo; também
+  podem ser lançados pela aba Eventos do bem. A página não fala de CNPJ nem diz "não isento" (a parte isenta
+  fica em "Outros rendimentos isentos").
 - O MIR põe a distribuição **não isenta** de FII/Fiagro em "Rendimentos de aplicações financeiras" (exclusiva);
   o COIR só tem a linha isenta (R16: o usuário marca). Sugestão: linha exclusiva para FII não isento.
 - Bens abaixo do limite (R$ 1.000 em ações/ativos de bolsa, R$ 140 em fundos) podem ser omitidos; o COIR lista tudo.

@@ -22,8 +22,29 @@ VAR_DADOS = "COIR_DADOS"
 VAR_CONFIG = "COIR_CONFIG"  # outro arquivo de configuração (testes, instalação portátil)
 PASTA_PADRAO = "COIR-dados"
 RAIZ_REPOSITORIO = Path(__file__).resolve().parents[1]
+SITE = "https://coir.com.br"  # site do COIR (novidades, manual e download)
 
 log = logging.getLogger(__name__)
+
+
+def dados_da_variavel(ambiente: Mapping[str, str] | None = None) -> Path | None:
+    """A pasta apontada por ``COIR_DADOS`` (None sem a variável ou com ela em branco). Ela vale mais
+    que a pasta escolhida na interface."""
+    valor = (os.environ if ambiente is None else ambiente).get(VAR_DADOS, "").strip()
+    return Path(valor).expanduser() if valor else None
+
+
+def dados_escolhida(ambiente: Mapping[str, str] | None = None) -> Path | None:
+    """A última pasta de dados escolhida no programa (None se nunca houve escolha). Com
+    ``COIR_DADOS`` definida, não é ela que o COIR usa ao abrir."""
+    valor = _ler_config(os.environ if ambiente is None else ambiente).get("dados", "")
+    return Path(valor.strip()) if isinstance(valor, str) and valor.strip() else None
+
+
+def mesma_pasta(a: Path, b: Path) -> bool:
+    """Compara as pastas como o sistema as vê: barra no fim, ``..`` e, no Windows, maiúsculas não
+    fazem diferença."""
+    return a.resolve() == b.resolve()
 
 
 def dados_dir(*, exigir: bool = False, ambiente: Mapping[str, str] | None = None) -> Path:
@@ -34,13 +55,13 @@ def dados_dir(*, exigir: bool = False, ambiente: Mapping[str, str] | None = None
         ambiente: variáveis de ambiente a consultar (padrão ``os.environ``); útil em testes.
     """
     env = os.environ if ambiente is None else ambiente
-    valor = env.get(VAR_DADOS, "").strip()
-    escolhida = "" if valor else _ler_config(env).get("dados", "")  # a variável manda
-    if valor:
-        pasta = Path(valor).expanduser()
+    da_variavel = dados_da_variavel(env)
+    escolhida = None if da_variavel else dados_escolhida(env)  # a variável manda
+    if da_variavel:
+        pasta = da_variavel
         origem = VAR_DADOS
-    elif isinstance(escolhida, str) and escolhida.strip():
-        pasta = Path(escolhida.strip())
+    elif escolhida:
+        pasta = escolhida
         origem = "configuração"
     else:
         pasta = Path.home() / PASTA_PADRAO
@@ -117,6 +138,14 @@ def salvar_preferencia(chave: str, valor: str, ambiente: Mapping[str, str] | Non
     _gravar_config(chave, valor, os.environ if ambiente is None else ambiente)
 
 
+CHAVE_FONTE_B3 = "fontes.b3"
+
+
+def modo_fonte_b3(ambiente: Mapping[str, str] | None = None) -> str:
+    """Modo da fonte da bolsa (``pacote``, ``local`` ou ``desligada``); sem a chave, ``pacote``."""
+    return ler_preferencia(CHAVE_FONTE_B3, ambiente) or "pacote"
+
+
 # ------------------------------------------------------------------- registro de atividades
 ARQUIVO_REGISTRO = Path("logs") / "coir.log"
 RE_CPF = re.compile(r"\d{3}\.?\d{3}\.?\d{3}[-.]?\d{2}")  # sem limite de palavra: mascara a mais
@@ -132,17 +161,28 @@ class _FormatoSemDados(logging.Formatter):
         return RE_CPF.sub("***", texto)
 
 
+class _RegistroCoir(RotatingFileHandler):
+    """O ``coir.log`` que o COIR pôs no logger raiz: a marca o separa dos manipuladores de
+    terceiros (pytest, NiceGUI) quando a pasta de dados muda."""
+
+
 def configurar_registro(dados: Path) -> Path:
     """Registro de atividades em ``<dados>/logs/coir.log`` (rotativo, 1 MB x 5), que fica neste
-    computador, e o de auditoria (``coir.auditoria``), que o usuário pode mandar ao suporte."""
+    computador, e o de auditoria (``coir.auditoria``), que o usuário pode mandar ao suporte.
+    Trocar a pasta com o programa aberto fecha o ``coir.log`` da anterior: cada linha vai só para
+    a pasta em uso."""
     arquivo = dados / ARQUIVO_REGISTRO
     auditoria.configurar(dados, VERSAO)
     arquivo.parent.mkdir(parents=True, exist_ok=True)
     raiz = logging.getLogger()
-    if any(getattr(h, "baseFilename", None) == str(arquivo) for h in raiz.handlers):
+    nossos = [h for h in raiz.handlers if isinstance(h, _RegistroCoir)]
+    if any(mesma_pasta(Path(h.baseFilename), arquivo) for h in nossos):
         return arquivo
-    manipulador = RotatingFileHandler(arquivo, maxBytes=1_000_000, backupCount=5,
-                                      encoding="utf-8")  # fmt: skip
+    for antigo in nossos:
+        raiz.removeHandler(antigo)
+        antigo.setLevel(logging.CRITICAL + 1)  # outra thread que já o pegou não reabre o arquivo
+        antigo.close()
+    manipulador = _RegistroCoir(arquivo, maxBytes=1_000_000, backupCount=5, encoding="utf-8")
     manipulador.setFormatter(_FormatoSemDados("%(asctime)s %(levelname)s %(name)s: %(message)s"))
     manipulador.setLevel(logging.INFO)
     raiz.addHandler(manipulador)

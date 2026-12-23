@@ -169,3 +169,38 @@ def test_explicacoes_por_nota_e_por_papel(tmp_path: Path) -> None:
     arquivo.write_text("nota,data\n1,ontem\n", encoding="utf-8")
     with pytest.raises(GabaritoError, match="divergências conhecidas"):
         carregar_explicacoes(arquivo)
+
+
+def test_explicacao_por_campo_nao_cobre_outro_campo_nem_rejeicao(tmp_path: Path) -> None:
+    """Repartição dos custos de futuros entre as linhas da nota (mesma soma): a explicação vale
+    só para o campo ``custos`` daquele papel; o total, o IRRF, a soma da nota e a rejeição da
+    nota continuam conferidos."""
+    from datetime import date
+
+    from coir.gabarito.comparar import carregar_explicacoes, explicacao
+    from coir.servicos.importacao import divergencias_conhecidas
+
+    pasta = tmp_path / "gabarito"
+    pasta.mkdir()
+    (pasta / "divergencias-conhecidas.csv").write_text(
+        "nota,data,papel,motivo,campo\n"
+        "70001,2022-03-10,WINJ22,repartição dos custos,custos\n"
+        "70002,2022-03-11,,nota toda,\n",
+        encoding="utf-8",
+    )
+    exp = carregar_explicacoes(pasta / "divergencias-conhecidas.csv")
+    chave = "operacao ('XP', 'XP-1', '70001', datetime.date(2022, 3, 10), 'WINJ22', 'C')"
+    assert explicacao(f"{chave} custos: esperado 1 obtido 2 (dif 1)", exp) == exp[0]
+    assert explicacao(f"{chave} custos", exp) == exp[0]  # formato do teste golden
+    assert explicacao(f"{chave} total: esperado 1 obtido 2 (dif 1)", exp) is None
+    assert explicacao(f"{chave} irrf", exp) is None
+    nota = "nota ('XP', 'XP-1', '70001', datetime.date(2022, 3, 10)) custos"
+    assert explicacao(nota, exp) is None  # sem o papel: a soma da nota segue conferida
+    assert explicacao(f"faltando {chave}", exp) is None
+    assert [e.explica_rejeicao for e in exp] == [False, True]
+    assert divergencias_conhecidas(tmp_path) == frozenset({("70002", date(2022, 3, 11))})
+    assert explicacao(f"{chave} custos_extra", exp) is None  # o campo casa inteiro
+    for linha in ("70003,2022-03-14,,sem papel,custos", "70004,2022-03-14,WINJ22,erro,custo"):
+        (pasta / "ruim.csv").write_text(f"nota,data,papel,motivo,campo\n{linha}\n", "utf-8")
+        with pytest.raises(GabaritoError, match="exige o papel"):
+            carregar_explicacoes(pasta / "ruim.csv")

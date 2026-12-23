@@ -14,7 +14,7 @@ from coir.cli import app
 from coir.config import VAR_DADOS
 from coir.db.sessao import migrar
 from coir.erros import AnonimizacaoError
-from coir.parsing.anonimizar import DadosPessoais
+from coir.parsing.anonimizar import DadosPessoais, MapaAnonimizacao
 from coir.parsing.extrair import extrair_pasta, extrair_pdf
 from coir.parsing.texto_pdf import PdfError, gravar_texto, ler_texto, paginas
 from coir.servicos import suporte
@@ -71,7 +71,12 @@ def test_anonimizar_arquivos_grava_e_reusa_o_mapa(tmp_path: Path) -> None:
     assert suporte.carregar_mapa(mapa).segredo == segredo
 
 
-def test_anonimizar_arquivos_recusa_sem_gravar(tmp_path: Path) -> None:
+@pytest.mark.parametrize(
+    "segredo",
+    ["00" * 32, f"{963:064x}"],  # o 963 fazia as trocas formarem "Apto" (recusa a mais, no CI)
+)
+def test_anonimizar_arquivos_recusa_sem_gravar(tmp_path: Path, segredo: str) -> None:
+    suporte.salvar_mapa(MapaAnonimizacao(segredo=segredo), tmp_path / "mapa.json")
     (tmp_path / "termos-sensiveis.txt").write_text("# comentário\nSALA 201\n", encoding="utf-8")
     sensiveis = suporte.termos_sensiveis(tmp_path)
     assert sensiveis == carregar_termos(tmp_path / "termos-sensiveis.txt")  # a mesma lista

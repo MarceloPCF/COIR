@@ -1,0 +1,39 @@
+name: Sugestão
+description: Uma ideia de tela, relatório, mercado ou melhoria.
+title: "[Sugestão] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Obrigado pela ideia. Antes, veja se ela já está no
+        [roteiro](https://github.com/MarceloPCF/COIR/blob/main/docs/roteiro-pos-3.0.md) ou em outra
+        issue. Para uma dúvida de uso, prefira as [Discussions](https://github.com/MarceloPCF/COIR/discussions/categories/q-a).
+
+        **Tudo o que você escreve aqui é público:** não ponha dados da sua carteira, nome, CPF ou conta.
+  - type: textarea
+    id: problema
+    attributes:
+      label: Que problema a sugestão resolve
+      description: O que você faz hoje, e o que fica difícil ou falta.
+    validations:
+      required: true
+  - type: textarea
+    id: proposta
+    attributes:
+      label: Como você imagina
+      description: A tela, o relatório ou o comportamento que você quer.
+    validations:
+      required: true
+  - type: textarea
+    id: norma
+    attributes:
+      label: Norma ou fonte
+      description: Se a sugestão mexe em cálculo de imposto, cite a regra (lei, IN, Solução de Consulta, artigo).
+  - type: checkboxes
+    id: privacidade
+    attributes:
+      label: Dados pessoais
+      options:
+        - label: Não pus nome, CPF, número de conta nem dados reais da minha carteira.
+          required: true

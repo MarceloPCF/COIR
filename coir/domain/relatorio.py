@@ -5,6 +5,7 @@ from datetime import date, datetime
 
 from pydantic import BaseModel, ConfigDict
 
+from coir.domain.carne_leao import MesCarneLeao
 from coir.domain.fiscal import Apuracao, PosicaoAtivo, Visao
 from coir.domain.irpf import MapeamentoIrpf
 from coir.domain.nota import NotaExtraida, OperacaoExtraida
@@ -58,3 +59,7 @@ class DadosRelatorio(BaseModel):
     custodia: tuple[PosicaoAtivo, ...] = ()  # por corretora, em 31/12 do ano (ou em `ate`)
     custodia_anterior: tuple[PosicaoAtivo, ...] = ()  # por corretora, em 31/12 do ano anterior
     avisos_irpf: tuple[str, ...] = ()  # da montagem (ex.: custódia por corretora indisponível)
+    # carnê-leão do dividendo de BDR (todos os anos do titular) e as competências com a DARF 0190
+    # paga (registrada na tela DARF)
+    carne_leao: tuple[MesCarneLeao, ...] = ()
+    carne_leao_pagos: tuple[tuple[int, int], ...] = ()

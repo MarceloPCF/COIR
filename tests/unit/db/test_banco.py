@@ -35,7 +35,14 @@ from coir.domain.referencias import TrocaTicker
 from coir.erros import BancoError, ImportacaoError, ReferenciaError
 from coir.parsing.extrair import ResultadoExtracao, extrair_textos
 from coir.parsing.normalizar import classes_das_series, operacoes
-from coir.servicos.importacao import aplicar_tabelas, importar_arquivos, importar_pasta
+from coir.servicos import lote
+from coir.servicos.importacao import (
+    RelatorioImportacao,
+    aplicar_tabelas,
+    arquivos_da_pasta,
+    importar_arquivos,
+    importar_lista,
+)
 from tests.apoio import cpf_de_teste
 
 FIXTURES = Path(__file__).parents[2] / "fixtures" / "notas"
@@ -125,7 +132,7 @@ def test_decimal_texto_recusa_float() -> None:
 # ---------------------------------------------------------------------------------- migração
 def test_migracao_cria_esquema_igual_aos_modelos(banco: Path) -> None:
     engine = criar_engine(banco)
-    assert revisao_atual(engine) == revisao_final() == "0010"
+    assert revisao_atual(engine) == revisao_final() == "0015"
     with engine.connect() as c:
         ctx = MigrationContext.configure(c, opts={"compare_type": True})
         assert compare_metadata(ctx, Base.metadata) == []
@@ -148,7 +155,7 @@ def test_banco_da_revisao_anterior_migra_com_backup(tmp_path: Path) -> None:
     engine.dispose()
     migrar(banco, AGORA)
     engine = criar_engine(banco)
-    assert revisao_atual(engine) == "0010"
+    assert revisao_atual(engine) == "0015"
     engine.dispose()
     with abrir(banco)() as s:
         assert [t.nome for t in repo.titulares(s)] == ["Titular de Teste"]
@@ -353,17 +360,17 @@ def test_titular_com_cpf_invalido_ou_repetido(fabrica: sessionmaker[Session]) ->
 def test_importar_duas_vezes_nao_muda_nada(fabrica: sessionmaker[Session], tmp_path: Path) -> None:
     arquivos = _todas(tmp_path / "notas")
     rel = _importar(fabrica, arquivos)
-    assert (rel.notas_gravadas, len(rel.rejeitadas), len(rel.arquivos_lidos)) == (10, 0, 10)
+    assert (rel.notas_gravadas, len(rel.rejeitadas), len(rel.arquivos_lidos)) == (13, 0, 13)
     antes = _contagens(fabrica)
     with fabrica() as s:
         notas_antes = repo.carregar_notas(s)
     rel2 = _importar(fabrica, arquivos)
     assert not rel2.mudou
-    assert len(rel2.arquivos_ignorados) == 10 and rel2.arquivos_lidos == []
+    assert len(rel2.arquivos_ignorados) == 13 and rel2.arquivos_lidos == []
     assert _contagens(fabrica) == antes
     with fabrica() as s:
         assert repo.carregar_notas(s) == notas_antes
-    assert antes["nota_corretagem"] == 10 and antes["operacao"] > 10
+    assert antes["nota_corretagem"] == 13 and antes["operacao"] > 13
 
 
 def test_ida_e_volta_nota_e_operacoes_iguais_as_extraidas(
@@ -580,6 +587,14 @@ def test_serie_aberta_num_lote_resolve_exercicio_no_seguinte(
     assert (ex.papel, ex.ativo_objeto) == ("BBAS3", "BBASN380")
 
 
+def _importar_pasta(banco: Path, pasta: Path, agora: datetime) -> RelatorioImportacao:
+    previos = RelatorioImportacao()
+    arquivos = arquivos_da_pasta(pasta, previos, ".txt")
+    rel = importar_lista(banco, arquivos, REFS, agora, extrator=extrator_txt)
+    rel.avisos = previos.avisos + rel.avisos
+    return rel
+
+
 def test_importar_pasta_faz_backup_e_avisa_outros_arquivos(tmp_path: Path) -> None:
     banco = tmp_path / "dados" / "coir.db"
     migrar(banco, AGORA)
@@ -588,17 +603,17 @@ def test_importar_pasta_faz_backup_e_avisa_outros_arquivos(tmp_path: Path) -> No
     pasta = tmp_path / "notas"
     _copiar(pasta, "rico_2015_11_bovespa")
     (pasta / "leia-me.pdf.bak").write_text("x", encoding="utf-8")
-    rel = importar_pasta(banco, pasta, REFS, AGORA, extrator=extrator_txt, sufixo=".txt")
+    rel = _importar_pasta(banco, pasta, AGORA)
     assert rel.notas_gravadas == 1
     assert rel.avisos == ["ignorado (não é PDF de nota): leia-me.pdf.bak"]
     backups = banco.parent / "backups"
     assert len(list(backups.glob("coir-*.db"))) == 1
     # reimportar sem nada novo não gera backup (não gira os backups úteis)
     depois = datetime(2026, 10, 15, 9, 0, 0)
-    importar_pasta(banco, pasta, REFS, depois, extrator=extrator_txt, sufixo=".txt")
+    _importar_pasta(banco, pasta, depois)
     assert len(list(backups.glob("coir-*.db"))) == 1
     with pytest.raises(ImportacaoError, match="não encontrada"):
-        importar_pasta(banco, tmp_path / "nada", REFS, AGORA)
+        lote.ler_pasta(banco, tmp_path / "nada", REFS, AGORA)
 
 
 def test_importar_pasta_faz_backup_antes_de_regravar_operacoes(
@@ -614,7 +629,7 @@ def test_importar_pasta_faz_backup_antes_de_regravar_operacoes(
         repo.adicionar_titular(s, cpf_de_teste(), "Titular de Teste")
     pasta = tmp_path / "notas"
     _copiar(pasta, "rico_2015_11_bovespa")
-    importar_pasta(banco, pasta, REFS, AGORA, extrator=extrator_txt, sufixo=".txt")
+    _importar_pasta(banco, pasta, AGORA)
     real = imp._desatualizadas  # pyright: ignore[reportPrivateUsage]
     chamadas: list[int] = []
 
@@ -624,7 +639,7 @@ def test_importar_pasta_faz_backup_antes_de_regravar_operacoes(
 
     monkeypatch.setattr(imp, "_desatualizadas", simulada)
     depois = datetime(2026, 10, 15, 9, 0, 0)
-    importar_pasta(banco, pasta, REFS, depois, extrator=extrator_txt, sufixo=".txt")
+    _importar_pasta(banco, pasta, depois)
     assert len(list((banco.parent / "backups").glob("coir-*.db"))) == 2
 
 
@@ -742,7 +757,7 @@ def test_nota_sem_cpf_reconhecido_gera_aviso(
     fabrica: sessionmaker[Session], tmp_path: Path
 ) -> None:
     [nota] = _copiar(tmp_path / "n", "rico_2015_11_bovespa")
-    nota.write_text(nota.read_text(encoding="utf-8").replace("000.000.000.00", "xxx"),
+    nota.write_text(nota.read_text(encoding="utf-8").replace("000.000.000-00", "xxx"),
                     encoding="utf-8")  # fmt: skip
     with fabrica() as s:
         rel = importar_arquivos(s, [nota], REFS, AGORA, extrator=extrator_cpf(None))
@@ -782,6 +797,18 @@ def test_serie_semanal_so_com_strike_antes_do_w() -> None:
 
     assert (m := RE_SEMANAL.search("BOVAA120W1")) is not None and m["semana"] == "1"
     assert RE_SEMANAL.search("ABEVW5") is None and RE_SEMANAL.search("PETRW290") is None
+
+
+def test_w5_de_abril_de_2026_pelo_prazo_impresso_na_nota() -> None:
+    """Nota com prazo "04/26" e série W5 (abril/2026 só tem 4 sextas; 01/05 feriado): vence em
+    30/04/2026, como no DATVEN da B3, e a opção que vira pó dá resultado em abril (R10). Antes a
+    tela Opções parava com "sem 5ª ocorrência em 04/2026"."""
+    from coir.servicos.apuracao import _vencimento  # pyright: ignore[reportPrivateUsage]
+
+    assert _vencimento("04/26", "ABEVD166W5", FISCAIS) == date(2026, 4, 30)
+    assert _vencimento("12/26", "BBDCX165W5", FISCAIS) == date(2026, 12, 30)
+    with pytest.raises(ReferenciaError, match=r"opção ABEVB150W5 \(prazo 02/26\): .*sem 5ª"):
+        _vencimento("02/26", "ABEVB150W5", FISCAIS)  # fevereiro/2026: 4 sextas, 06/03 com pregão
 
 
 def test_futuro_de_mercado_sem_linha_na_apuracao_falha_alto() -> None:

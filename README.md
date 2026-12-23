@@ -26,12 +26,12 @@ arquivo é o publicado, compare o SHA-256 do `.zip` com o `.sha256` da página d
 
 ## O que o COIR faz
 
-- Lê notas SINACOR (Bovespa e BM&F) da Ágora, BTG/Necton, Clear, Rico e XP e confere cada nota ao
-  centavo antes de aceitá-la.
+- Lê notas SINACOR (Bovespa e BM&F) da Ágora, BTG/Necton, BB (Bovespa), Clear, Inter (Bovespa), Rico e XP e confere
+  cada nota ao centavo antes de aceitá-la.
 - Ações, FII, opções (com exercício e opção que vira pó), termo, futuros, day trade, isenção de
   R$ 20 mil, compensação de prejuízo, IRRF, proventos e eventos corporativos.
 - DARF com código, vencimento, multa e juros de mora; registro do pagamento e do comprovante.
-- Declaração anual: Bens e Direitos, rendimentos isentos e exclusivos, renda variável mês a mês.
+- Declaração anual desde o exercício 2018: Bens e Direitos, rendimentos isentos e exclusivos, renda variável mês a mês.
 - Relatórios em Excel, CSV e PDF, sem precisar do Excel instalado.
 
 Manual com o primeiro uso e uma página por tela: [`docs/manual/`](docs/manual/README.md). O que muda ao trocar de
@@ -73,7 +73,7 @@ Regras fiscais: [`docs/regras-fiscais.md`](docs/regras-fiscais.md) e
 ### Linha de comando
 
 ```bash
-uv run coir titular adicionar <CPF> --nome "Nome" # titular (as notas também o criam)
+uv run coir titular adicionar <CPF> --nome "Nome" # titular (a nota de CPF novo pergunta se cria)
 uv run coir importar                              # notas em PDF da pasta de dados
 uv run coir apurar 2025-03                        # mês com a memória de cálculo
 uv run coir carteira 2025-12-31                   # posições e PM fiscal
@@ -91,3 +91,6 @@ código-fonte dessas modificações sob a mesma licença.
 
 O código da v2 em [`legacy/`](legacy/) continua sob a licença MIT ([legacy/LICENSE](legacy/LICENSE)).
 Decisão registrada em [docs/adr/0002-licenca-agpl.md](docs/adr/0002-licenca-agpl.md).
+
+Para contribuir com código, leia o [CONTRIBUTING.md](CONTRIBUTING.md): toda contribuição entra pelo
+Termo de Licença de Contribuição, que permite ao mantenedor publicar o COIR também sob outra licença.

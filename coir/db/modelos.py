@@ -1,6 +1,6 @@
 """Esquema do banco (SQLAlchemy 2). Mudanças só por migração Alembic (regra 11).
 
-Cadastros: titular, corretora, conta, ativo, ticker_historico, serie_opcao.
+Cadastros: titular, corretora, conta, ativo, ticker_historico, serie_opcao, codigo_escolhido.
 Fatos (imutáveis, regra 7): arquivo_importado, nota_corretagem, nota_custo, operacao. Só o
 reprocessamento pedido pelo usuário troca uma nota, e a versão anterior vai para
 nota_anterior.
@@ -92,6 +92,40 @@ class SerieOpcao(Base):
 
     serie: Mapped[str] = mapped_column(String(20), primary_key=True)
     classe: Mapped[str] = mapped_column(String(5))
+
+
+class CodigoEscolhido(Base):
+    """Código que o usuário escolheu para um nome de pregão que valia para mais de um na data
+    (a nota não diz qual). Vale para as notas da conta naquele pregão; ``nome``: o nome de pregão
+    compacto."""
+
+    __tablename__ = "codigo_escolhido"
+    __table_args__ = (UniqueConstraint("corretora", "conta", "nome", "data"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    corretora: Mapped[str] = mapped_column(String(40))  # como na nota normalizada
+    conta: Mapped[str] = mapped_column(String(40))
+    nome: Mapped[str] = mapped_column(Text)
+    data: Mapped[date]  # pregão da nota
+    ticker: Mapped[str] = mapped_column(String(20))
+    registrado_em: Mapped[datetime]
+
+
+class CorretoraEscolhida(Base):
+    """A corretora que o usuário disse ser a de notas que nenhum perfil reconhece, pela chave
+    impressa na nota: o código da corretora na B3 (``codigo:308``) ou o CNPJ (``cnpj:<14
+    dígitos>``). ``corretora``: o nome do perfil (como em ``coir/parsing/profiles``) ou ``OUTRA``
+    (nenhuma das conhecidas: a nota segue pelos layouts padrão, sem perguntar de novo).
+    ``usada_em``: quando uma nota lida por ela foi gravada pela primeira vez; daí em diante, trocar
+    ou esquecer a escolha faria a releitura gravar as mesmas notas em dobro."""
+
+    __tablename__ = "corretora_escolhida"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    chave: Mapped[str] = mapped_column(String(40), unique=True)
+    corretora: Mapped[str] = mapped_column(String(40))
+    registrado_em: Mapped[datetime]
+    usada_em: Mapped[datetime | None] = mapped_column(default=None)
 
 
 class ArquivoImportado(Base):
@@ -215,6 +249,7 @@ class EventoCorporativo(Base):
     quantidade_destino: Mapped[Decimal | None]
     natureza: Mapped[str | None] = mapped_column(String(24))
     percentual_custo: Mapped[Decimal | None]
+    valor_corrente: Mapped[Decimal | None]  # dividendo em bens: valor de mercado na entrega
 
     conta: Mapped[Conta] = relationship(foreign_keys=[conta_id])
     conta_destino: Mapped[Conta | None] = relationship(foreign_keys=[conta_destino_id])
@@ -260,6 +295,53 @@ class OrigemReembolso(Base):
     registrado_em: Mapped[datetime]
 
 
+class FundoNaoIsento(Base):
+    """FII ou Fiagro que o usuário marcou como sem a isenção dos rendimentos (Lei 11.033/2004 art.
+    3º III e §1º) de ``desde`` a ``ate`` (inclusivos; ``ate`` vazio = em aberto), pela data do
+    pagamento. ``codigo``: o código de negociação da cota na movimentação da B3."""
+
+    __tablename__ = "fundo_nao_isento"
+    __table_args__ = (UniqueConstraint("titular_id", "codigo", "desde"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    titular_id: Mapped[int] = mapped_column(ForeignKey("titular.id"))
+    codigo: Mapped[str] = mapped_column(String(20))
+    desde: Mapped[date]
+    ate: Mapped[date | None]
+    motivo: Mapped[str] = mapped_column(String(20))  # MotivoNaoIsento
+    registrado_em: Mapped[datetime]
+
+
+class InformeBdr(Base):
+    """Dados do informe do banco depositário para um dividendo de BDR (o carnê-leão é sobre o
+    bruto; a B3 só traz o líquido). ``chave``: a da linha em ``movimentacao_b3``."""
+
+    __tablename__ = "informe_bdr"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    titular_id: Mapped[int] = mapped_column(ForeignKey("titular.id"))
+    chave: Mapped[str] = mapped_column(String(64), unique=True)
+    bruto_usd: Mapped[Decimal]
+    imposto_usd: Mapped[Decimal]
+    compensa: Mapped[bool]  # país da fonte com acordo ou reciprocidade
+    registrado_em: Mapped[datetime]
+
+
+class CarneLeaoOutros(Base):
+    """Outros rendimentos do carnê-leão no mês (aluguel, pensão, trabalho sem vínculo...),
+    informados pelo usuário para a DARF 0190 do mês sair com o total."""
+
+    __tablename__ = "carne_leao_outros"
+    __table_args__ = (UniqueConstraint("titular_id", "ano", "mes"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    titular_id: Mapped[int] = mapped_column(ForeignKey("titular.id"))
+    ano: Mapped[int]
+    mes: Mapped[int]
+    valor: Mapped[Decimal]
+    registrado_em: Mapped[datetime]
+
+
 class PrejuizoInicial(Base):
     """Prejuízo a compensar em 31/12 de ``ano`` informado pelo usuário que começa sem o histórico
     de notas (um por titular): comum, day trade e FII, positivos (ficha de dezembro da DIRPF)."""
@@ -291,17 +373,25 @@ class IrpfLancado(Base):
     marcado_em: Mapped[datetime]
 
 
+DARF_RENDA_VARIAVEL = "6015"
+DARF_CARNE_LEAO = "0190"
+
+
 class DarfPagamento(Base):
     """Pagamento de uma DARF (fato lançado pelo usuário): competência, data e valor pagos e o
-    comprovante guardado em ``<dados>/comprovantes/`` (nome sem CPF)."""
+    comprovante guardado em ``<dados>/comprovantes/`` (nome sem CPF). ``codigo`` diz de qual DARF
+    é o pagamento: ``DARF_RENDA_VARIAVEL`` ou ``DARF_CARNE_LEAO``. É uma chave fixa (o código de
+    receita quando a tabela foi criada): o código impresso no documento vem do parâmetro vigente
+    (``darf_codigo``, ``carne_leao_darf_codigo``), e um código novo da Receita não muda a chave."""
 
     __tablename__ = "darf_pagamento"
-    __table_args__ = (UniqueConstraint("titular_id", "ano", "mes"),)
+    __table_args__ = (UniqueConstraint("titular_id", "ano", "mes", "codigo"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
     titular_id: Mapped[int] = mapped_column(ForeignKey("titular.id"))
     ano: Mapped[int]  # competência (mês de apuração)
     mes: Mapped[int]
+    codigo: Mapped[str] = mapped_column(String(4), server_default=DARF_RENDA_VARIAVEL)
     data_pagamento: Mapped[date]
     valor_pago: Mapped[Decimal]
     comprovante: Mapped[str | None] = mapped_column(Text)  # caminho relativo à pasta de dados

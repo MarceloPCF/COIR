@@ -13,12 +13,13 @@ from coir.reports.fiscais import MESES
 from coir.reports.modelo import Coluna, TipoColuna, Valor, formatar
 from coir.servicos import darf
 from coir.servicos.estado import Estado
-from coir.ui import tabela
+from coir.ui import clique, mascara, tabela
 from coir.ui.entrada import valor_br
 
 T = TipoColuna
 COLUNAS = (
     Coluna("Competência"),
+    Coluna("Código"),
     Coluna("Vencimento", T.DATA),
     Coluna("Principal", T.DINHEIRO),
     Coluna("Multa", T.DINHEIRO),
@@ -26,6 +27,7 @@ COLUNAS = (
     Coluna("Situação"),
     Coluna("Pago em", T.DATA),
 )
+MINIMAS = (104, 62, 96, 82, 72, 82, 88, 88)  # cabe a data inteira, também com a coluna Código
 CLASSES = {
     darf.Situacao.EM_ATRASO: "coir-negativo",
     darf.Situacao.A_PAGAR: "coir-carimbo",
@@ -36,13 +38,14 @@ CLASSES = {
 
 
 def _r(valor: Decimal) -> str:
-    return formatar(valor, T.DINHEIRO)
+    return mascara.dinheiro(valor)
 
 
 def _valores(linhas: list[darf.LinhaDarf]) -> list[tuple[Valor, ...]]:
     return [
         (
             f"{x.mes:02d}/{x.ano}",
+            x.codigo,
             x.vencimento,
             x.principal,
             x.multa.valor if x.multa else None,
@@ -57,15 +60,17 @@ def _valores(linhas: list[darf.LinhaDarf]) -> list[tuple[Valor, ...]]:
 def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
     ui.label("DARF").classes("coir-titulo-pagina")
     ui.label(
-        f"As DARFs de {estado.ano} de renda variável, o vencimento, o pagamento, a multa "
-        "e os juros de mora por atraso (Lei 9.430/1996 art. 61)."
+        f"As DARFs de {estado.ano} de renda variável (6015) e do carnê-leão do dividendo de BDR "
+        "(0190), o vencimento, o pagamento, a multa e os juros de mora por atraso (Lei "
+        "9.430/1996 art. 61)."
     ).classes("coir-subtitulo")
     with ui.row().classes("w-full items-start gap-4"):
-        lista = ui.column().classes("min-w-[520px] flex-[1.2] gap-2")
+        lista = ui.column().classes("min-w-[520px] flex-[1.8] gap-2")
         lado = ui.column().classes("min-w-[380px] flex-1 gap-2")
     linhas: list[darf.LinhaDarf] = []
 
-    async def carregar(escolher: tuple[int, int] | None = None) -> None:
+    async def carregar(escolher: tuple[int | str, ...] | None = None) -> None:
+        """``escolher``: (ano, mês) ou (ano, mês, código) da DARF a abrir."""
         if lista.is_deleted:
             return  # chamado depois de gravar: a tela foi refeita enquanto gravava
         lista.clear()
@@ -80,7 +85,7 @@ def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
             with lista:
                 ui.label(f"Não foi possível apurar: {erro}").classes("coir-negativo")
             return
-        if resultado is None or lista.is_deleted:
+        if lista.is_deleted:
             return  # a tela foi refeita (titular, ano) ou fechada durante o cálculo
         linhas[:] = resultado
         lista.clear()
@@ -92,6 +97,7 @@ def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
                     COLUNAS,
                     _valores(linhas),
                     chaves=list(range(len(linhas))),
+                    minimas=MINIMAS,
                     ao_clicar=lambda i: abrir(int(str(i))),
                 ).mark("grade-darf")
                 atrasadas = [x for x in linhas if x.situacao is darf.Situacao.EM_ATRASO]
@@ -101,7 +107,9 @@ def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
                         f"hoje ({estado.agora():%d/%m/%Y})."
                     ).classes("coir-negativo text-sm")
         lado.clear()
-        indice = next((i for i, x in enumerate(linhas) if (x.ano, x.mes) == escolher), None)
+        indice = None if escolher is None else next(
+            (i for i, x in enumerate(linhas)
+             if (x.ano, x.mes, x.natureza)[: len(escolher)] == escolher), None)  # fmt: skip
         if indice is not None:
             abrir(indice)
         else:
@@ -113,7 +121,7 @@ def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
         with lado:
             _documento(estado, linhas[indice], recarregar)
 
-    async def recarregar(competencia: tuple[int, int]) -> None:
+    async def recarregar(competencia: tuple[int | str, ...]) -> None:
         ao_mudar()
         await carregar(competencia)
 
@@ -129,18 +137,30 @@ def _campo(numero: str, rotulo: str, valor: str, classe: str = "") -> None:
 
 
 def _documento(
-    estado: Estado, x: darf.LinhaDarf, recarregar: Callable[[tuple[int, int]], object]
+    estado: Estado, x: darf.LinhaDarf, recarregar: Callable[[tuple[int | str, ...]], object]
 ) -> None:
     periodo = date(x.ano, x.mes, calendar.monthrange(x.ano, x.mes)[1])
+    carne_leao = x.natureza == darf.CARNE_LEAO
     with ui.row().classes("items-baseline gap-3"):
-        ui.label(f"DARF de {MESES[x.mes - 1].lower()}/{x.ano}").classes("coir-titulo text-lg")
+        ui.label(
+            f"DARF de {MESES[x.mes - 1].lower()}/{x.ano}" + (" · carnê-leão" if carne_leao else "")
+        ).classes("coir-titulo text-lg")
         ui.label(x.situacao.value).classes(f"text-sm font-semibold {CLASSES[x.situacao]}")
     if x.pendencia:
-        ui.label(x.pendencia).classes("coir-negativo text-sm w-full").mark("darf-pendencia")
-    if x.situacao is darf.Situacao.EM_APURACAO:
+        ui.label(mascara.texto(x.pendencia)).classes("coir-negativo text-sm w-full").mark(
+            "darf-pendencia"
+        )
+    if carne_leao:
         ui.label(
-            f"O mês ainda não acabou: {_r(x.principal)} é o imposto apurado até hoje e muda com as "
-            "próximas notas. A DARF sai depois do fim do mês."
+            "Carnê-leão do dividendo de BDR: o cálculo, mês a mês, está na tela Proventos. "
+            "Carnê-leão devido e não pago está sujeito à multa isolada de 50% (Lei 9.430/1996 "
+            "art. 44 II a); na declaração anual vai só o principal pago."
+        ).classes("coir-subtitulo text-xs w-full")
+    if x.situacao is darf.Situacao.EM_APURACAO:
+        proximos = "os próximos dividendos" if carne_leao else "as próximas notas"
+        ui.label(
+            f"O mês ainda não acabou: {_r(x.principal)} é o imposto apurado até hoje e muda com "
+            f"{proximos}. A DARF sai depois do fim do mês."
         ).classes("coir-vazio w-full")
         return
     if x.situacao is darf.Situacao.ACUMULADA:
@@ -218,13 +238,19 @@ def _documento(
             if p.observacao:
                 ui.label(p.observacao).classes("coir-subtitulo text-sm")
 
+            @clique.unico
             async def desfazer() -> None:
                 await run.io_bound(
-                    darf.excluir_pagamento, estado.banco, estado.titular or 0, x.ano, x.mes
+                    darf.excluir_pagamento,
+                    estado.banco,
+                    estado.titular or 0,
+                    x.ano,
+                    x.mes,
+                    x.natureza,
                 )
                 estado.invalidar()
                 ui.notify("Registro de pagamento desfeito.")
-                await _chamar(recarregar, (x.ano, x.mes))
+                await _chamar(recarregar, (x.ano, x.mes, x.natureza))
 
             ui.button("Desfazer o registro", icon="undo", on_click=desfazer).props(
                 "flat dense"
@@ -232,14 +258,14 @@ def _documento(
     _formulario(estado, x, recarregar)
 
 
-async def _chamar(f: Callable[[tuple[int, int]], object], arg: tuple[int, int]) -> None:
+async def _chamar(f: Callable[[tuple[int | str, ...]], object], arg: tuple[int | str, ...]) -> None:
     resultado = f(arg)
     if hasattr(resultado, "__await__"):
         await resultado  # type: ignore[misc]
 
 
 def _formulario(
-    estado: Estado, x: darf.LinhaDarf, recarregar: Callable[[tuple[int, int]], object]
+    estado: Estado, x: darf.LinhaDarf, recarregar: Callable[[tuple[int | str, ...]], object]
 ) -> None:
     hoje = estado.agora().date()
     sugestao = x.multa.pagamento if x.multa else hoje
@@ -264,8 +290,11 @@ def _formulario(
             .classes("w-[200px]")
             .mark("data-pagamento")
         )
-        valor = (
-            ui.input("Valor pago (R$)", value=_r(x.pagamento.valor if x.pagamento else x.total))
+        valor = mascara.campo(  # o valor real; com o olho fechado, pontos até o clique
+            ui.input(
+                "Valor pago (R$)",
+                value=formatar(x.pagamento.valor if x.pagamento else x.total, T.DINHEIRO),
+            )
             .props("outlined dense")
             .classes("w-[200px]")
             .mark("valor-pagamento")
@@ -281,11 +310,12 @@ def _formulario(
             except ValueError:
                 return
             if valor.value == sugerido["valor"]:
-                sugerido["valor"] = _r(darf.devido_em(x, dia, estado.fiscais))
+                sugerido["valor"] = formatar(darf.devido_em(x, dia, estado.fiscais), T.DINHEIRO)
                 valor.set_value(sugerido["valor"])
 
         data.on_value_change(nova_data)
 
+        @clique.longo
         async def receber(e: events.UploadEventArguments) -> None:
             comprovante[:] = [(e.file.name, await e.file.read())]
             ui.notify(f"Comprovante: {e.file.name}")
@@ -294,6 +324,7 @@ def _formulario(
             label="Comprovante (PDF, opcional)", auto_upload=True, on_upload=receber, max_files=1
         ).props('accept=".pdf,application/pdf" flat').classes("coir-envio w-full")
 
+        @clique.unico
         async def salvar() -> None:
             try:
                 dia = date.fromisoformat(data.value or "")
@@ -317,12 +348,13 @@ def _formulario(
                     estado.agora(),
                     comprovante[0] if comprovante else None,
                     observacao.value or "",
+                    x.natureza,
                 )
             except CoirError as erro:
                 ui.notify(str(erro), type="negative")
                 return
             estado.invalidar()
             ui.notify("Pagamento registrado.", type="positive")
-            await _chamar(recarregar, (x.ano, x.mes))
+            await _chamar(recarregar, (x.ano, x.mes, x.natureza))
 
         ui.button("Salvar o pagamento", icon="task_alt", on_click=salvar).mark("salvar-pagamento")

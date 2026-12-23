@@ -9,10 +9,12 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
 from coir.db.modelos import (
+    DARF_RENDA_VARIAVEL,
     ArquivoImportado,
     Ativo,
     Conta,
     Corretora,
+    CorretoraEscolhida,
     DarfPagamento,
     NotaAnterior,
     NotaCorretagem,
@@ -322,6 +324,17 @@ def series(sessao: Session) -> dict[str, str]:
     return {s.serie: s.classe for s in sessao.scalars(select(SerieOpcao))}
 
 
+def corretoras_escolhidas(sessao: Session) -> dict[str, str]:
+    """Chave impressa na nota (código da B3 ou CNPJ) -> corretora escolhida pelo usuário."""
+    return {c.chave: c.corretora for c in sessao.scalars(select(CorretoraEscolhida))}
+
+
+def notas_da_corretora(sessao: Session, nome: str) -> int:
+    """Quantas notas estão gravadas em contas da corretora com este nome."""
+    consulta = select(func.count()).select_from(NotaCorretagem).join(Conta).join(Corretora)
+    return sessao.scalar(consulta.where(Corretora.nome == nome)) or 0
+
+
 def gravar_series(sessao: Session, novas: dict[str, str]) -> None:
     existentes = series(sessao)
     sessao.add_all(
@@ -380,6 +393,26 @@ def nota_por_chave(
             NotaCorretagem.segmento == segmento.value,
         )
     )
+
+
+def em_outra_conta(sessao: Session, nota: NotaExtraida, cpf: str) -> list[NotaCorretagem]:
+    """As notas do titular com a mesma corretora, número, data e segmento, em outra conta."""
+    consulta = (
+        select(NotaCorretagem)
+        .join(Conta)
+        .join(Corretora)
+        .join(Titular)
+        .where(
+            Corretora.nome == nota.corretora,
+            Conta.numero != nota.conta,
+            Titular.cpf == cpf,
+            NotaCorretagem.numero == nota.numero,
+            NotaCorretagem.data_pregao == nota.data_pregao,
+            NotaCorretagem.segmento == nota.segmento.value,
+        )
+        .order_by(NotaCorretagem.id)
+    )
+    return list(sessao.scalars(consulta))
 
 
 def gravar_nota(
@@ -466,6 +499,24 @@ def operacoes_gravadas(registro: NotaCorretagem) -> list[OperacaoExtraida]:
     return [_operacao(registro, o) for o in registro.operacoes]
 
 
+PREFIXO_NOTA_MANUAL = "nota manual"  # nome do ArquivoImportado de uma nota digitada à mão
+
+
+def manuais_no_dia(sessao: Session, conta_id: int, dia: date, segmento: str) -> list[str]:
+    """Números das notas manuais da conta no dia e segmento (para avisar a nota do PDF igual)."""
+    consulta = (
+        select(NotaCorretagem.numero)
+        .join(ArquivoImportado)
+        .where(
+            NotaCorretagem.conta_id == conta_id,
+            NotaCorretagem.data_pregao == dia,
+            NotaCorretagem.segmento == segmento,
+            ArquivoImportado.nome.startswith(PREFIXO_NOTA_MANUAL),
+        )
+    )
+    return list(sessao.scalars(consulta))
+
+
 def notas_do_arquivo(sessao: Session, arquivo: ArquivoImportado) -> list[NotaCorretagem]:
     if arquivo.id is None:  # arquivo novo, ainda sem nenhuma nota
         return []
@@ -510,11 +561,15 @@ def versoes_anteriores(sessao: Session, registro: NotaCorretagem) -> list[NotaAn
         .order_by(NotaAnterior.alterada_em.desc(), NotaAnterior.id.desc())
     )
     paginas = set(registro.paginas.split(","))
+    # a nota manual tem um registro de arquivo só dela: toda versão dele é dela (corrigida com
+    # outro número ou data, inclusive)
+    manual = registro.arquivo.nome.startswith(PREFIXO_NOTA_MANUAL)
     return [
         v
         for v in sessao.scalars(consulta)
         if (v.conta_id, v.numero, v.data_pregao, v.segmento)
         == (registro.conta_id, registro.numero, registro.data_pregao, registro.segmento)
+        or (manual and v.arquivo_id == registro.arquivo_id)
         or (
             v.motivo == "removida"
             and v.arquivo_id == registro.arquivo_id
@@ -525,12 +580,14 @@ def versoes_anteriores(sessao: Session, registro: NotaCorretagem) -> list[NotaAn
 
 
 def darfs_pagas_desde(sessao: Session, titular: int, ano: int, mes: int) -> int:
-    """Quantas DARFs do titular foram pagas com competência em ``mes/ano`` ou depois."""
+    """Quantas DARFs de renda variável (6015) do titular foram pagas com competência em
+    ``mes/ano`` ou depois (a DARF 0190 do carnê-leão não depende das notas)."""
     consulta = (
         select(func.count())
         .select_from(DarfPagamento)
         .where(
             DarfPagamento.titular_id == titular,
+            DarfPagamento.codigo == DARF_RENDA_VARIAVEL,
             or_(
                 DarfPagamento.ano > ano,
                 (DarfPagamento.ano == ano) & (DarfPagamento.mes >= mes),

@@ -1,8 +1,9 @@
 """Capturas de tela do manual e do site, com o banco de demonstração (notas fictícias do roteiro).
 
-Cria o banco numa pasta própria e descartável na raiz do disco (``COIR-demonstracao``, com
-``COIR_DADOS`` e ``COIR_CONFIG`` lá dentro, nunca a pasta do usuário; o caminho aparece nas telas,
-por isso não fica na pasta temporária, que traz o nome do usuário do Windows), abre o COIR em modo
+Cria o banco numa pasta própria e descartável na raiz do disco (``COIR-demonstracao``, com a
+configuração, ``COIR_CONFIG``, lá dentro, nunca a pasta do usuário; o caminho aparece nas telas,
+por isso não fica na pasta temporária, que traz o nome do usuário do Windows; sem ``COIR_DADOS``,
+que faria as telas mostrarem o aviso da variável), abre o COIR em modo
 navegador num processo à parte e fotografa cada tela com o Playwright, no tema claro, em 1440x900.
 Usa o Edge (ou o Chrome) instalado no Windows: não baixa navegador. As PNG vão para
 docs/manual/imagens/; as telas do carrossel do site saem também em JPEG em docs/site/imagens/.
@@ -38,8 +39,12 @@ SITE_TELAS = {"painel": "tela-painel.jpg", "apuracao": "tela-apuracao.jpg",
 
 # telas com painel de detalhe: a linha da tabela que a captura abre (texto da linha)
 DETALHE = {"notas": "41004", "darf": "10/2025", "carteira": "PETR4", "opcoes": "VALEQ550"}
+# telas com gráfico de agrupamento escolhido: o botão que a captura aperta antes da foto
+AGRUPAR = {"carteira": "Setor"}
+# o girador é um SVG (sem offsetParent), e o da cortina "Processando" fica escondido na página:
+# só conta o que ocupa lugar na tela
 ESPERA = """() => ![...document.querySelectorAll('.q-spinner, .q-linear-progress--indeterminate')]
-    .some(e => e.offsetParent !== null)"""
+    .some(e => e.getClientRects().length > 0)"""
 
 
 def nome(rota: str) -> str:
@@ -55,10 +60,13 @@ def _porta_livre() -> int:
 
 def _servidor(dados: Path, porta: int) -> None:
     """Processo do app: titular 1, ano do roteiro, relógio fixo, tema claro."""
-    from coir.config import salvar_preferencia
+    from coir.config import salvar_dados_dir, salvar_preferencia
     from coir.servicos.estado import Estado
     from coir.ui.janela import iniciar
 
+    if not os.environ.get("COIR_CONFIG", "").strip():
+        raise SystemExit("defina COIR_CONFIG: sem ela, a configuração do usuário seria alterada")
+    salvar_dados_dir(dados)
     salvar_preferencia("tema", "claro")
     estado = Estado(dados / "coir.db")
     estado.agora = lambda: AGORA
@@ -122,9 +130,14 @@ def _fotografar(pagina: object, porta: int, rota: str, feitas: list[Path]) -> No
     except PlaywrightTimeout:
         print(f"  aviso: {rota} ainda mostrava um indicador de carregamento")
     if nome(rota) in DETALHE:
-        linhas = pagina.locator(".ag-center-cols-container .ag-row")
+        # .ag-row pega também a linha de total; o filtro pelo texto acha a linha de dados
+        linhas = pagina.locator(".ag-row")
         linhas.filter(has_text=DETALHE[nome(rota)]).first.click()
         pagina.wait_for_load_state("networkidle")
+    if nome(rota) in AGRUPAR:
+        pagina.locator(".q-btn-toggle .q-btn").filter(has_text=AGRUPAR[nome(rota)]).first.click()
+        pagina.wait_for_load_state("networkidle")
+        pagina.wait_for_timeout(3000)  # a rosca do novo agrupamento
     pagina.wait_for_timeout(800)  # gráficos (ECharts) terminam a animação
     destino = MANUAL / f"{nome(rota)}.png"
     pagina.screenshot(path=destino)
@@ -195,8 +208,8 @@ def app_demonstracao() -> Iterator[int]:
         dados = PASTA
         banco_demo.criar(dados, roteiro=notas_ficticias.ROTEIRO_DEMONSTRACAO)
         porta = _porta_livre()
-        ambiente = {**os.environ, "COIR_DADOS": str(dados),
-                    "COIR_CONFIG": str(PASTA / "config.json")}  # fmt: skip
+        ambiente = {**os.environ, "COIR_CONFIG": str(PASTA / "config.json")}
+        ambiente.pop("COIR_DADOS", None)
         processo = subprocess.Popen(
             [sys.executable, "-m", "tools.capturas", "--servidor", str(dados), str(porta)],
             cwd=RAIZ, env=ambiente,

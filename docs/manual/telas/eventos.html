@@ -4,6 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Eventos · COIR</title>
+<meta name="description" content="O que muda a sua posição sem passar por uma nota de corretagem. Cada evento é conferido com as suas operações antes de ser gravado: se não fechar, ele não…">
+<link rel="canonical" href="https://coir.com.br/docs/manual/telas/eventos.html">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta property="og:title" content="Eventos">
+<meta property="og:description" content="O que muda a sua posição sem passar por uma nota de corretagem. Cada evento é conferido com as suas operações antes de ser gravado: se não fechar, ele não…">
+<meta property="og:url" content="https://coir.com.br/docs/manual/telas/eventos.html">
+<meta property="og:site_name" content="COIR">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:type" content="article">
+<meta property="og:image" content="https://coir.com.br/docs/social-preview-v3.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#102a43">
 <link rel="icon" href="../../../favicon.svg" type="image/svg+xml">
 <style>
 :root{--marinho:#102a43;--verde:#2ea043;--azul-claro:#a8d4ff;--fundo:#f4f7fa;--tinta:#243b53;--linha:#d9e2ec}
@@ -29,8 +42,8 @@ footer{max-width:980px;margin:0 auto;padding:0 20px 40px;font-size:14px;color:#6
 </style>
 </head>
 <body>
-<header class="topo"><div><a class="marca" href="../../../index.html">COIR</a>
-<nav><a href="../../../index.html">Início</a> · <a href="../../../docs/manual/index.html">Manual</a> · <a href="../../../novidades.html">Novidades</a> · <a href="../../../fontes.html">Fontes fiscais</a></nav></div></header>
+<header class="topo"><div><a class="marca" href="../../../">COIR</a>
+<nav><a href="../../../">Início</a> · <a href="../../../docs/manual/">Manual</a> · <a href="../../../novidades.html">Novidades</a> · <a href="../../../fontes.html">Fontes fiscais</a></nav></div></header>
 <main>
 <h1 id="eventos">Eventos</h1>
 
@@ -42,7 +55,7 @@ footer{max-width:980px;margin:0 auto;padding:0 20px 40px;font-size:14px;color:#6
 
 <p>O que a B3 mostra e ainda não está no seu histórico, vindo das tabelas públicas da B3 e da movimentação importada.</p>
 
-<p>Desdobramentos, grupamentos e bonificações com custo publicado pela companhia na CVM <strong>entram sozinhos</strong> para as ações que estavam em carteira na data, ao importar notas e ao abrir esta tela. A tela mostra quantos entraram, com <strong>Desfazer</strong>; o que você apagar não volta. Eventos depois da sua última nota ficam de fora até você importar as notas seguintes, porque o COIR não sabe se você ainda tinha o ativo.</p>
+<p>Desdobramentos, grupamentos e bonificações com custo publicado pela companhia na CVM <strong>entram sozinhos</strong> para as ações que estavam em carteira na data, ao importar notas e ao abrir esta tela. A tela mostra quantos entraram, com <strong>Desfazer</strong>; o que você apagar não volta. Eventos depois da sua última nota ficam de fora até você importar as notas seguintes, porque o COIR não sabe se você ainda tinha o ativo. Evento já anunciado para uma data que ainda não chegou aparece só como aviso, com o ativo e a data: a proposta não pode ser lançada antes, porque uma compra ou venda até lá mudaria a quantidade.</p>
 
 <p>No alto da aba podem aparecer avisos:</p>
 
@@ -65,11 +78,25 @@ footer{max-width:980px;margin:0 auto;padding:0 20px 40px;font-size:14px;color:#6
 
 <h2 id="lancados">Lançados</h2>
 
-<p>Todos os eventos do titular. Clique num deles para corrigir ou excluir. Aqui também entram os que não têm aba própria: desdobramento, grupamento, bonificação, redução de capital, leilão de fração e direito não exercido.</p>
+<p>Todos os eventos do titular. Clique num deles para corrigir ou excluir. Aqui também entram os que não têm aba própria: desdobramento, grupamento, bonificação, redução de capital, leilão de fração, direito não exercido e dividendo pago em bens.</p>
+
+<p><strong>Amortização de cotas de FIP:</strong> a tela propõe uma redução de capital pela linha "Amortização" da movimentação da B3. Troque o valor pela <strong>parcela de custo</strong> que o informe do administrador mostra: desde 2024 só essa parcela devolve custo, e o restante é rendimento já tributado na fonte. Se você lançar o valor inteiro, o custo fica menor e o imposto na venda, maior; a Apuração avisa.</p>
+
+<p><strong>Dividendo pago em bens:</strong> a empresa pagou o dividendo (ou parte dele) com ações ou cotas de outra empresa. Informe a empresa que pagou, a data da entrega, o ativo e a quantidade recebidos, o <strong>valor atribuído</strong> a eles no aviso aos acionistas e o <strong>valor de mercado na entrega</strong> (a quantidade vezes a cotação de fechamento do dia). O valor atribuído é o dividendo: vai para os rendimentos isentos, na tela Proventos e na Declaração. O ativo recebido entra na carteira pelo menor dos dois valores; quando é o de mercado, a Apuração avisa. A parte do dividendo paga em dinheiro não é lançada aqui: ela já vem na movimentação da B3.</p>
 
 <h2 id="subscricoes">Subscrições</h2>
 
-<p>Ações novas que você decidiu comprar pelo direito de acionista. Informe a data, a conta, o ativo, as ações subscritas e o valor pago.</p>
+<p>Direitos de subscrição que você recebeu e ações novas que comprou com eles. São três lançamentos, e a movimentação da B3 propõe cada um na aba <strong>A conferir</strong>:</p>
+
+<ul>
+<li><strong>Direito de subscrição recebido:</strong> os direitos que a companhia ou o fundo creditou para você, sem custo, na data do crédito. O direito comprado em bolsa não é lançado aqui: ele já vem na nota de corretagem.</li>
+<li><strong>Subscrição com direito (exercício):</strong> você usou os direitos para subscrever. Informe os direitos usados, o recibo recebido e o <strong>valor pago</strong> (a B3 não informa esse valor: é a quantidade vezes o preço de subscrição). O custo dos direitos comprados soma ao valor pago, e o exercício não gera imposto.</li>
+<li><strong>Recibo que virou ação:</strong> quando as ações são creditadas, o recibo vira ação com o mesmo custo. Esse lançamento fica na aba <strong>Conversões</strong>. Até lá, as ações novas não entram no preço médio das antigas, e o recibo vendido antes é tributado como direito (15%, sem isenção).</li>
+</ul>
+
+<p>A opção <strong>Subscrição</strong> simples (ações subscritas e valor pago, direto na ação) continua valendo para quem não tem o direito nem o recibo na movimentação. Use-a também para ações de pequenas e médias empresas subscritas até 2023 dentro da isenção: pela conversão do recibo, as ações entram como tributadas.</p>
+
+<p>Se você vender um direito recebido sem ter lançado o crédito, o COIR o considera com custo zero na própria venda. Quando também há direitos comprados, ele avisa: sem a data do crédito, o custo médio dos direitos sai errado.</p>
 
 <h2 id="transferencias">Transferências</h2>
 
@@ -83,7 +110,7 @@ footer{max-width:980px;margin:0 auto;padding:0 20px 40px;font-size:14px;color:#6
 
 <p>Compras em IPO ou follow-on, que não aparecem em nota de corretagem. Informe a data da liquidação, a conta, o ativo, as ações compradas e o valor pago. A compra entra no preço médio como qualquer outra. Se você vendeu nos dias antes da liquidação, a compra entra no dia da venda, e o ganho fica no mês da venda. Ações de pequena ou média empresa (PME) da lista da B3 têm a isenção considerada.</p>
 
-<p><a href="../index.html">Voltar ao índice do manual</a></p>
+<p><a href="../">Voltar ao índice do manual</a></p>
 
 </main>
 <footer>COIR é gratuito e software livre (AGPL-3.0). Não substitui a orientação de um contador.</footer>

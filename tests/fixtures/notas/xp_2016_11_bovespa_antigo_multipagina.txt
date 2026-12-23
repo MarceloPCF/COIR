@@ -32,14 +32,20 @@ Internet:www.xpi.com.br SAC: 0800-772-0202 e-mail:atendimento@xpi.com.br
 C.N.P.J: 02.332.886/0001-04 Carta Patente:
 Ouvidoria: Tel. 0800.722.0202 e-mail ouvidoria: ouvidoria@xpi.com.br
 Cliente
+000000 FULANO DE TAL
+Rua Exemplo, 0 - Apto 0 Bairro Tel. (00) 00000-0000
+00000-000 CIDADE - UF
 Participante destino do repasse
 -
 Cliente
 0
 Valor
 Banco Agência Conta corrente Acionista Administrador
+000.000.000-00
 C.P.F./C.N.P.J/C.V.M./C.O.B.
-Código cliente Assessor
+Código cliente
+3-5 000000
+Assessor
 0000
 Custodiante C.I
 N
@@ -84,14 +90,7 @@ Total Bovespa / Soma CONTINUA...
 Corretagem / Despesas
 Líquido para
 Observação: (1) As operaçõesatermo não são computadas no líquido dafatura.
-Capitaiseregiõesmetropolitanas: 4003-3710 Demaislocalidades: 0800-880-3710 SAC: 0800-772-0202 Ouvidoria: 0800-722-3710
-000000 FULANO DE TAL
-Rua Exemplo, 0 - Apto 0 Bairro Tel. (00) 00000-0000
-00000-000 CIDADE - UF
-000.000.000.00
-3-5 000000
-
-1-BOVESPA V VISTA VALE PNAN1 100 23,47 2.347,00 C
+Capitaiseregiõesmetropolitanas: 4003-3710 Demaislocalidades: 0800-880-3710 SAC: 0800-772-0202 Ouvidoria: 0800-722-37101-BOVESPA V VISTA VALE PNAN1 100 23,47 2.347,00 C
 Negócios realizados
 Q Negociação C/V Tipo mercado Prazo Especificação do título Obs. (*) Quantidade Preço / Ajuste Valor Operação / Ajuste D/C
 NOTA DENEGOCIAÇÃO
@@ -108,14 +107,20 @@ Internet:www.xpi.com.br SAC: 0800-772-0202 e-mail:atendimento@xpi.com.br
 C.N.P.J: 02.332.886/0001-04 Carta Patente:
 Ouvidoria: Tel. 0800.722.0202 e-mail ouvidoria: ouvidoria@xpi.com.br
 Cliente
+000000 FULANO DE TAL
+Rua Exemplo, 0 - Apto 0 Bairro Tel. (00) 00000-0000
+00000-000 CIDADE - UF
 Participante destino do repasse
 -
 Cliente
 0
 Valor
 Banco Agência Conta corrente Acionista Administrador
+000.000.000-00
 C.P.F./C.N.P.J/C.V.M./C.O.B.
-Código cliente Assessor
+Código cliente
+3-5 000000
+Assessor
 0000
 Custodiante C.I
 N
@@ -170,8 +175,3 @@ Bolsa
 Custos Operacionais
 Observação: (1) As operaçõesatermo não são computadas no líquido dafatura.
 Capitaiseregiõesmetropolitanas: 4003-3710 Demaislocalidades: 0800-880-3710 SAC: 0800-772-0202 Ouvidoria: 0800-722-3710
-000000 FULANO DE TAL
-Rua Exemplo, 0 - Apto 0 Bairro Tel. (00) 00000-0000
-00000-000 CIDADE - UF
-000.000.000.00
-3-5 000000

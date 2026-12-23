@@ -13,8 +13,8 @@ Toda regra aqui vira parâmetro com vigência + teste. Confiança: A = alta, M =
 | R4a | Units NÃO entram na isenção | Parâmetro `units_na_isencao = false` | decisão do usuário (05/10/2026) | A |
 | R5 | Prejuízo de mês isento continua compensável | Parâmetro `prejuizo_mes_isento_compensavel = true` | Lei 8.981/1995 art. 72 §4º; Manual MIR 2026; decisão do usuário (14/10/2026) | A |
 | R6 | IRRF 0,005% s/ vendas comuns (dispensado se ≤ R$ 1; não incide no exercício nem em PME) e 1% s/ ganho de DT | Ler da nota; os dois abatem o imposto total do mês (o de DT consumido primeiro); saldo aos meses seguintes do ano; em dezembro, o de 0,005% vai para a declaração anual e o de DT só restituição | Lei 9.959/2000 art. 8º §§4º, 5º e 8º; IN RFB 1.585/2015 arts. 63 §§8º e 9º e 65 §§8º, 9º e 12; P&R IRPF 2026 perguntas 714 e 715; a página "Retenções" da RFB (19/11/2025) restringe o DT ao imposto de DT: divergência de orientação registrada | M |
-| R7 | Custo de aquisição inclui corretagem, emolumentos e taxas; na venda os custos reduzem a alienação | Rateio proporcional ao valor da operação na nota; a taxa de custódia fica fora (parâmetro `custodia_no_custo = false`, decisão de 10/11/2026) | SC Cosit 227/2018 §§17-18; IN RFB 1.585/2015 art. 56 §§3º e 4º; P&R IRPF 2026 pergunta 708 (RIR/2018 art. 841 §2º) | A |
-| R8 | Bonificação: soma quantidade com custo atribuído; desdobramento/grupamento: só quantidade; redução de capital com restituição reduz o custo. Dinheiro junto de incorporação, por resgate de ações (PETZ3 -> AUAU3): o custo é repartido pelo valor atribuído pela companhia, a parte da ação resgatada sai por `REDUCAO_CAPITAL` na data ex (o valor é esse custo, não o dinheiro) e o resgate é alienação fora de bolsa, no GCAP, fora da apuração mensal (SC Cosit 37/2020; critério de rateio é inferência, confiança média; decisão delegada ao especialista em 07/11/2026). Incorporação/fusão/cisão/conversão: o custo das ações entregues vai para as recebidas na proporção da assembleia, sem resultado (cisão: percentual divulgado pela companhia, sobre o custo de antes do evento; sem percentual, bloqueia); incorporação de ações (art. 252): custo mantido, com aviso da divergência da RFB (parâmetro `incorporacao_acoes_tratamento`); ajuste de série de opção pela B3: sem efeito fiscal (código e quantidade mudam, custo e vencimento ficam); fração vendida em leilão: alienação pelo PM no mês do crédito, entra no limite de isenção (parâmetro `leilao_fracao_isentavel`). Data do evento: data ex | evento_corporativo na linha do tempo do ativo (tela 7) | IN RFB 1.585/2015 art. 58 caput, §§6º e 7º, art. 60 §2º; P&R IRPF 2022 pergunta 578 (substituição de ações; não consta das edições 2024 e 2026; incorporação de ações); SC Cosit 224/2014 (divergência); SC Cosit 37/2020 (resgate); Lei 6.404 arts. 227-229 e 252 | A |
+| R7 | Custo de aquisição inclui corretagem, emolumentos e taxas; na venda os custos reduzem a alienação | Rateio proporcional ao valor da operação na nota; a taxa de custódia fica fora (parâmetro `custodia_no_custo = false`, decisão de 10/11/2026). A Tarifa de Transferência de Ativos da B3 (desde 01/08/2025, 0,0026% de cada operação, de compra e de venda) é custo dedutível, mas não incide no day trade: a da nota vai só às partes comuns do dia (operações inteiras, excedentes do day trade e exercícios), pelo valor; nota só com day trade e a tarifa: fica fora, com aviso (parâmetro `tta_fora_do_day_trade`, parecer de 08/12/2026, decisão do usuário). Casos em `tests/fiscal_cases/test_tarifa_transferencia.py` | SC Cosit 227/2018 §§17-18; IN RFB 1.585/2015 art. 56 §§3º e 4º; P&R IRPF 2026 pergunta 708 (RIR/2018 art. 841 §2º); Ofício Circular B3 025/2025-VPC | A |
+| R8 | Bonificação: soma quantidade com custo atribuído; desdobramento/grupamento: só quantidade; redução de capital com restituição reduz o custo. Dinheiro junto de incorporação, por resgate de ações (PETZ3 -> AUAU3): o custo é repartido pelo valor atribuído pela companhia, a parte da ação resgatada sai por `REDUCAO_CAPITAL` na data ex (o valor é esse custo, não o dinheiro) e o resgate é alienação fora de bolsa, no GCAP, fora da apuração mensal (SC Cosit 37/2020; critério de rateio é inferência, confiança média; decisão delegada ao especialista em 07/11/2026). Incorporação/fusão/cisão/conversão: o custo das ações entregues vai para as recebidas na proporção da assembleia, sem resultado (cisão: percentual divulgado pela companhia, sobre o custo de antes do evento; sem percentual, bloqueia); incorporação de ações (art. 252): custo mantido, com aviso da divergência da RFB (parâmetro `incorporacao_acoes_tratamento`); ajuste de série de opção pela B3: sem efeito fiscal (código e quantidade mudam, custo e vencimento ficam); fração vendida em leilão: alienação pelo PM no mês do crédito, entra no limite de isenção (parâmetro `leilao_fracao_isentavel`). Data do evento: data ex | evento_corporativo na linha do tempo do ativo (tela 7) | IN RFB 1.585/2015 art. 58 caput, §§6º, 7º e 8º (restituição de capital), art. 60 §2º; P&R IRPF 2022 pergunta 578 (substituição de ações; não consta das edições 2024 e 2026; incorporação de ações); SC Cosit 224/2014 (divergência); SC Cosit 37/2020 (resgate); Lei 6.404 arts. 227-229 e 252 | A |
 | R9 | Exercício de opções: prêmio integra custo (titular de call) / valor de venda (lançador de call); casos simétricos para put | Vincular opção, ativo-objeto e negócio de exercício; 4 casos com exemplo. A nota traz só o código da opção + "E" (ex.: KLBNO193E), às vezes + classe; ativo-objeto = 4 letras + classe (ON→3, PN→4, PNA→5, PNB→6, UNT→11); sem classe: classe da abertura da série, depois opcoes.csv | IN RFB 1.585/2015 | M |
 | R10 | Opção que vira pó: prêmio pago = perda (titular); recebido = ganho (lançador) no vencimento | Evento automático de vencimento (data como parâmetro, não "hoje") | IN RFB 1.585/2015 | A |
 | R11 | Futuros: resultado no encerramento ou liquidação da posição = soma dos ajustes desde a abertura − custos; encerramento parcial pelo preço médio; day trade no dia | Ajustes da posição aberta acumulados por contrato e realizados no encerramento ou vencimento | Lei 11.051/2004 art. 32 (caput e §2º II); IN RFB 1.585/2015 art. 61; P&R IRPF 2026 pergunta 728 | A |
@@ -22,12 +22,14 @@ Toda regra aqui vira parâmetro com vigência + teste. Confiança: A = alta, M =
 | R13 | Atraso: multa 0,33%/dia limitada a 20% + juros Selic (do mês seguinte ao vencimento até o mês anterior ao pagamento + 1% no mês do pagamento) | `data/selic_mensal.csv` (BCB SGS 4390) | Lei 9.430/1996 art. 61 | A |
 | R14 | Dividendos > R$ 50 mil/mês da mesma PJ: IRRF 10% sobre o total; IRPFM para renda anual > R$ 600 mil | Registrar IRRF do provento; relatório informativo (IRPFM fora do escopo v3.0) | Lei 15.270/2025 | A |
 | R15 | JCP: IRRF exclusivo 15% até 31/12/2025; 17,5% para JCP pago ou creditado desde 01/01/2026 | Provento com IRRF; alíquota com vigência | LC 224/2025 | A |
-| R16 | Rendimentos de FII isentos se o fundo cumpre requisitos | Usuário confere no informe do fundo; a declaração lembra os requisitos (`fii_isencao_minimo_cotistas`) e avisa o Fiagro antes de 11/06/2021 (`fiagro_rendimento_isento`) | Lei 11.033/2004 art. 3º (alt. Lei 14.130/2021 e Lei 14.754/2023) | M |
+| R16 | Rendimentos de FII e Fiagro isentos se o fundo cumpre os requisitos; sem eles, IRRF de 20% na fonte, exclusivo | O usuário marca na tela Proventos o fundo sem isenção, com período (pela data do pagamento) e motivo (10% das cotas, pessoas ligadas, cotistas, fora de bolsa, outro); o rendimento do fundo marcado, o do Fiagro antes de 11/06/2021 (`fiagro_rendimento_isento`) e o da linha da B3 com retenção (quantidade x preço acima do líquido) vão para a exclusiva, código 06, pelo líquido e com o CNPJ do fundo (linha `rendimento_fii_nao_isento`); o IRRF (`aliquota_irrf_rendimento_fii`) não vai para outra ficha. Retenção diferente de 20%: aviso. Fundo marcado e pago sem retenção: só aviso do IR que devia ter sido retido, sem DARF. A declaração lembra os requisitos (`fii_isencao_minimo_cotistas`) e quando verificá-los. Casos em `tests/fiscal_cases/test_fii_nao_isento.py` | Lei 11.033/2004 art. 3º III e §§1º a 4º (alt. Lei 14.130/2021 e Lei 14.754/2023); Lei 8.668/1993 arts. 17, 19 II, 20-C e 20-F; IN RFB 1.585/2015 arts. 35 §1º e 40 §2º; PN Cosit 1/2002; Manual MIR; parecer de 01/12/2026, seguido pelo usuário | A (exclusiva, líquido, IRRF definitivo); M (código 06, CNPJ do fundo, sem DARF); B/M (exercício 2027, provisório) |
 | R17 | Fichas/códigos da DIRPF mudam por ano | Mapeamento por ano em `data/irpf/<ano>.yaml` | programa IRPF do ano | revisar anualmente |
-| R18 | Termo: custo/alienação pelo preço a termo; ganho apurado na liquidação/encerramento (operação comum) | Contrato a termo vinculado à liquidação | IN RFB 1.585/2015 | M (validar com as operações a termo da planilha) |
+| R18 | Termo: custo/alienação pelo preço a termo; ganho apurado na liquidação/encerramento (operação comum). Venda a termo: a alienação se dá na liquidação (vencimento ou antecipada), com ganho = preço a termo - custos da venda - custo médio da posição na abertura do dia da liquidação (coberto e descoberto dão a mesma conta); nunca isento; o valor bruto entra na soma do limite do mês da liquidação | Contrato a termo vinculado à liquidação (pregão + prazo, no pregão seguinte se não útil); na liquidação, as compras a termo do dia entram antes das vendas a termo; linha "Mercado a termo"; sem ações para entregar o motor para; até a liquidação as ações vendidas a termo ficam na carteira, com linha própria; compra à vista e venda a termo no mesmo pregão e corretora: aviso de possível operação conjugada (renda fixa, art. 47 I b), apurada como termo. Liquidação antecipada (total ou parcial): lida da linha "Liquidação Termo" da movimentação da B3 (data da entrega, não do pedido; cada parte com o preço a termo e os custos da nota na proporção); sem ela, vale o vencimento, com aviso sempre na venda a termo e, na compra, só se houve venda à vista do ativo no prazo do contrato (parecer de 17/11/2026; o aviso só pelo vencimento em outro ano saiu em 16/12/2026). Posição que já estava vendida no fim do pregão da compra a termo, sem a linha da B3: aviso próprio quando a data pode mudar o mês ou a compra que fechou a posição (16/12/2026). Contrato = negócios da mesma corretora, ativo, lado, pregão e vencimento, somados: um aviso só, e o casamento com a linha da B3 é pela soma. A parte antecipada que a B3 não liga a um negócio vai na proporção da quantidade (critério do COIR, parecer de 16/12/2026). Venda à vista que deixou a posição vendida antes da liquidação de uma compra a termo sem a linha da B3: continua o vencimento (sem palpite da data), e o aviso fica forte, com o resultado em jogo e o mês provável da liquidação antecipada (1 a 3 dias úteis depois da venda); liquidação antecipada lida da B3 que cai no mês seguinte ao da venda: o resultado fica na data da liquidação (art. 62 I). Decisões do usuário de 18/11/2026, seguindo o especialista. Casos em `tests/fiscal_cases/test_venda_a_termo.py` e `test_termo_liquidacao_antecipada.py` | IN RFB 1.585/2015 arts. 47 I b, 58, 59 I e §2º IV, 62 II e III e 63 III a; RIR/2018 art. 848; parecer de 13/11/2026 | A no momento e na isenção; M no PM da data da liquidação e na soma do limite |
 | R19 | Direito, recibo e bônus de subscrição (de ação ou de cota de FII): 15% (20% em day trade), sem isenção e fora da soma do limite de R$ 20 mil; o direito recebido sem nota de compra entra com custo zero | Tipo `DIREITO` (tabela de tipos pela especificação DIR/REC/BNS do cadastro e do COTAHIST, antes do tipo do papel); categoria COMUM ou DAY_TRADE, nunca FII; parâmetro `direito_recebido_custo_zero` | SC Cosit 145/2021 e 166/2021 (ementas oficiais); IN RFB 1.585/2015 arts. 58 §7º (custo zero por analogia), 59 e 65; recibo: posição B do parecer de 09/11/2026, seguido pelo usuário | A (alíquota e limite); M (custo zero); B (recibo) |
 | R20 | FI-Infra e FIP-IE/FIP-PD&I: ganho de pessoa física com alíquota zero, em bolsa ou fora; fora da apuração mensal, do limite de R$ 20 mil e do DARF; prejuízo não compensa outros ganhos | Tipo `FUNDO_INFRA` só pela lista de fundos da B3 (typeName FI-INFRA e FIP IE em `emissores_b3.csv`), nunca pelo nome; vai para a lista à parte da apuração (`exclusiva`, com o tipo); DIRPF: ganho em Tributação exclusiva, código 06; cotas em Bens 07.10 (FI-Infra) e 07.07 (FIP-IE), CNPJ do fundo; rendimento distribuído (linha "Rendimento" da B3) em Tributação exclusiva, código 06, pelo líquido, FI-Infra e FIP-IE em linhas próprias (`rendimento_fundo_infra` e `rendimento_fip_ie` no mapa do exercício), com aviso quando preço x quantidade mostra retenção; amortização reduz o custo (proposta de redução de capital); sem a retenção de 0,005% | Lei 12.431/2011 art. 3º §1º I b, §§2º e 2º-A; Lei 11.478/2007 art. 2º §§1º I, 2º e 3º; IN RFB 1.585/2015 art. 16 §2º; IN RFB 1.585/2015 arts. 33 (§8º: sem retenção), 34, 63 e 64; Manual MIR; P&R IRPF 2026 perguntas 736 e 738; pareceres de 09/11/2026 | A (alíquota, retenção do FIP-IE, rendimento do FI-Infra na 06, números 07.07 e 07.10 conferidos no programa); M (prejuízo, retenção do FI-Infra, ficha do rendimento do FIP-IE, amortização do FI-Infra) |
 | R21 | Direito, recibo ou bônus de subscrição comprado que vence sem exercício nem venda: o custo pago, com corretagem e emolumentos, vira perda em operações comuns na data do fim do prazo de exercício; fora do limite de R$ 20 mil; o recebido sem custo não dá resultado | Evento `DIREITO_NAO_EXERCIDO` (sem valor): proposto pela baixa "não exercido" da movimentação da B3, com a data do fim do prazo de subscrição do pacote da B3 (a data de subscrição; sem ela, o fim do período de negociação; nunca depois da baixa) ou a da baixa; parâmetro `direito_vencido_data` (`fim_do_prazo` ou `baixa_b3`); baixa o menor entre a quantidade e a posição, com aviso se sobrar posição; sem quantidade (a linha da B3 vem sem ela), baixa todo o saldo | IN RFB 1.585/2015 art. 60 §3º (analogia com a opção que vira pó), arts. 56 §3º, 58 e 64; SC Cosit 166/2021; Lei 6.404 art. 171 §4º; P&R IRPF 2026 pergunta 727; parecer de 09/11/2026, seguido pelo usuário | M (sem norma específica) |
+| R22 | Direito de subscrição exercido: o custo das ações (ou cotas) subscritas é o valor pago mais o custo médio dos direitos usados, comprados ou recebidos (estes a zero); o exercício não é alienação: sem resultado, fora do limite de R$ 20 mil e sem IRRF; o recibo de subscrição é ativo próprio até virar ação, e a conversão leva o custo inteiro, sem resultado; o direito recebido entra no custo médio dos direitos na data do crédito | Evento `DIREITO_RECEBIDO` (custo zero, na data do crédito da B3), evento `EXERCICIO_DIREITO` (os direitos saem pelo custo médio e o recibo ou a ação entra pelo valor pago mais esse custo; direitos fora da posição entram a zero, com aviso) e incorporação de natureza `RECIBO_SUBSCRICAO` (recibo -> ação, 1 para 1); propostos pelas linhas "Direito de Subscrição", "Recibo de Subscrição" e "Atualização" (com a quantidade do recibo) da movimentação da B3; sem o crédito lançado, a venda do direito recebido continua entrando a custo zero na própria venda, com aviso quando há direitos comprados; direito e recibo fora das tabelas têm o tipo pelo final do código (1, 2, 9 e 10); a ação que entra pela conversão do recibo vai para o lote tributado, mesmo de companhia que teve a isenção de PME (até 2023): quem subscreveu ação de PME dentro da janela usa a Subscrição simples, que marca o lote isento (critério conservador: nunca reduz imposto) | Lei 7.713/1988 art. 16 caput, §2º e §4º; IN RFB 1.585/2015 art. 58 caput, §§4º, 6º e 7º, e art. 60 II a e §1º (analogia com a opção de compra exercida); Lei 6.404/1976 art. 171; SC Cosit 145/2021 e 166/2021; parecer do especialista de 13/11/2026 | A (custo do direito nas ações, conversão do recibo, data do crédito); M (custo zero do recebido, datas da etapa do recibo) |
+| R23 | Cota de FIP comum e de FIDC vendida em bolsa por pessoa física: não é ação, fica fora da soma do limite de R$ 20 mil e sem isenção. FIP comum: ganho líquido a 15% (20% em day trade), na categoria comum. Amortização de FIP: até 2023 reduz o custo e só o excedente é rendimento; desde 2024 só a parcela custo x amortização / valor patrimonial devolve custo, e o restante é rendimento com IRRF de 15%, definitivo. FIDC: sem norma expressa para a venda em bolsa | Tipos `FIP` e `FIDC`, só pela lista de fundos da B3 (FIP que não é de infraestrutura; lista de FIDC). FIP apurado como ETF ou BDR (parâmetro `fip_venda_bolsa`); antes da vigência do parâmetro o ativo fica isolado. Amortização: evento de redução de capital, proposto pela linha "Amortização" da B3; o usuário lança a parcela de custo do informe do administrador; com o valor inteiro o custo cai até zero (custo menor, imposto maior: nunca a menos), com aviso (`fip_amortizacao_custo`); acima do custo, o custo vai a zero e o excedente é rendimento tributado na fonte, só avisado. Venda de FIP desde 2024: aviso de que o come-cotas (Lei 14.754 art. 26) aumentaria o custo e o COIR não tem o dado. FIDC: isolado por desenho, com motivo próprio (`fidc_venda_bolsa = isolar`; `ganho_liquido` apura a 15%, a prática de mercado). Rendimento de FIP e FIDC na movimentação: só listado, com aviso (tributado na fonte pelo administrador). Bens e Direitos: FIP no 07.06 (FIP entidade de investimento), com aviso para usar o 07.01 se o fundo tiver come-cotas (ver Declaração anual); FIDC sem código no mapa (declarar à mão). Casos em `tests/fiscal_cases/test_fip_fidc.py` | IN RFB 1.585/2015 art. 32 §§1º a 3º, art. 16 I a e art. 18 §2º; Lei 11.312/2006 art. 2º; Lei 14.754/2023 arts. 17, 24, 26, 32 I e 46; Lei 11.033/2004 art. 3º I; Lei 8.981/1995 art. 72 §4º; SC Cosit 145 e 166/2021; parecer de 13/11/2026 | A no limite e na venda de FIP; M na amortização e na compensação; B no FIDC |
 
 ## Outros custos dedutíveis (aba BTC_Outros do v2)
 Lançamento manual mensal que reduz o resultado do mês, como no v2.02. BTC como operação está fora do escopo.
@@ -117,7 +119,10 @@ Respostas do usuário e pareceres do `especialista-fiscal-b3`; todos os valores 
   a ordem impressa nas notas do dia (número da nota e linha). Parâmetro `day_trade_criterio`
   (decisão do usuário de 25/10/2026, parecer do especialista; antes, só a ordem impressa). O
   excedente vira comum pelo preço do próprio negócio. Substitui a "média do dia". Antes de
-  28/07/2010 conta em qualquer corretora (MP 497/2010 art. 21). Exercício de opção não é day trade
+  28/07/2010 também só conta na mesma corretora: a operação iniciada numa instituição e encerrada
+  em outra, com liquidação física, não era day trade (IN SRF 25/2001 art. 31 §6º; IN RFB 1.022/2010
+  art. 54 §6º, redação original; parecer do especialista de 16/11/2026, que substitui a leitura
+  anterior). Exercício de opção não é day trade
   (IN 1.585 art. 65 §13). Day trade de FII fica na categoria FII. Sem compensação entre comum e day
   trade (Lei 9.959/2000 art. 8º §§6º e 7º).
 - **IRRF:** saldo único (0,005% e 1%) abate o imposto total do mês; o saldo passa aos meses
@@ -144,8 +149,22 @@ Respostas do usuário e pareceres do `especialista-fiscal-b3`; todos os valores 
     soma do limite (leitura literal; desde 12/11/2026 o day trade também entra, R4).
   - Futuros no encerramento (Lei 11.051/2004 art. 32), encerramento parcial pelo preço médio.
   - Units fora da isenção: coincide com a RFB (SC Cosit 145/2021: só "ativos da espécie ações").
-  - Venda a descoberto (sem norma específica, leitura A1): resultado na recompra; o limite de
-    isenção é o do mês da venda.
+  - Venda a descoberto: resultado na recompra (IN RFB 1.585/2015 art. 76; Lei 13.043/2014 art. 9º
+    até 2025; Lei 15.265/2025 art. 29 §§1º, 2º e 4º desde 2026); limite de isenção do mês da venda
+    (critério do COIR, leitura A1; correção da fonte pelo parecer do especialista de 19/11/2026).
+    Vendas a descoberto em meses diferentes antes da recompra: o resultado da recompra se reparte
+    entre os meses das vendas na proporção da quantidade vendida a descoberto em cada mês (com a
+    receita média), e cada parte é isenta ou tributada pelo limite do seu mês; a recompra parcial
+    mantém a proporção do que resta (critério proporcional do especialista, escolhido pelo
+    usuário em 01/12/2026; antes, a recompra inteira usava só o mês da primeira venda). Casos em
+    `tests/fiscal_cases/test_venda_descoberto_meses.py`. A tela Simulação aceita a venda a
+    descoberto (posição do titular), com avisos próprios; recusa a de direito de subscrição e o
+    evento corporativo sobre a posição vendida. A marca da coluna Obs. (Operações finalizadas) e
+    da memória de cálculo da Apuração segue o mesmo limite: "isento" só se todas as partes saíram
+    isentas, "isento em parte" se só algumas, sem marca se nenhuma (parecer do especialista de
+    02/12/2026). Casos em `tests/fiscal_cases/test_marca_isento_recompra.py`. A memória de
+    cálculo da Apuração mostra cada parte (mês da venda, quantidade, resultado, vendas do mês e
+    isenção), como o motor repartiu; casos em `tests/unit/test_partes_recompra.py`.
 - **Ativo isolado (falta um evento; decisões do usuário de 03/11/2026, parecer do especialista):**
   quando o livro de um ativo não fecha (ex.: exercício maior que a série, evento sem posição), o
   ativo sai do cálculo a partir desse dia e o resto da apuração segue. Não é regra da IN, é
@@ -245,13 +264,31 @@ Respostas do usuário e pareceres do `especialista-fiscal-b3`; todos os valores 
 - **ETF de renda fixa:** fora da apuração e do DARF; ganho listado para a DIRPF (Lei 13.043/2014).
 - **Calendário:** dois calendários em `data/feriados.csv` (bancário para o DARF; pregão B3 para
   opções e termo): feriados de São Paulo fecharam a B3 até 2021; 24/12 sem pregão; exceções de 2014
-  (Copa) e 2020 (feriados de SP antecipados).
+  (Copa) e 2020 (feriados de SP antecipados). A Sexta-feira Santa não está na Res. CMN 4.880/2020
+  art. 6º (é feriado religioso, Lei 9.093/1995 art. 2º), mas a B3, os bancos e a ANBIMA a tratam
+  como feriado nacional; o CSV a marca como dia não útil bancário.
 - **Comparação com o gabarito (DARFs pagos):** cada DARF confere (até R$ 1,00) ou tem a diferença
   explicada em `COIR_DADOS/gabarito/darf-explicados.csv` (fora do repositório). Causas encontradas,
   todas defeitos da planilha v2: saldo de prejuízo pelo PM por conta (o COIR usa o PM por titular);
   custos da nota lançados só em parte (o COIR usa o total, que concilia com o resumo); IRRF de day
   trade que a v2 não deduziu; vendas tratadas como isentas em meses acima de R$ 20 mil (explicadas
   pela isenção de PME); prejuízo de mês isento descartado; IRRF não transportado.
+- **IRRF por operação no gabarito (revisão de 17/11/2026):** o motor usa o IRRF impresso na nota
+  (0,005% e 1% de day trade), pelo total da nota (`coir/engine/fichas.py`, `irrf_retido`); só a
+  ferramenta de comparação (`coir/gabarito/candidato.py`) reparte esse total entre as linhas da nota.
+  As 16 diferenças de IRRF por operação que sobraram na 3.1.2 têm a soma da nota igual à da planilha e
+  vêm só do critério de repartição: a planilha põe o 0,005% também na venda de PME isenta (pares de
+  sinal oposto na mesma nota); casa o day trade pela quantidade antes de repartir, onde o candidato
+  segue a marcação D da nota; e, nas opções de milho da BM&F de 2022, reparte pela quantidade de
+  contratos, compras inclusive. Nenhum dos lados erra o imposto; ficam explicadas em
+  `COIR_DADOS/gabarito/divergencias-conhecidas.csv`, sem mudar o cálculo.
+- **Custos por operação no gabarito (revisão de 07/12/2026):** as 151 diferenças de custos por
+  operação da conferência da 3.1.6 (70 notas: futuros da XP de 2022 a 2024, um day trade de índice e
+  uma nota de opções da BTG) têm a soma da nota igual à da planilha. A planilha reparte os custos de
+  futuros por contrato, separando mercadoria e categoria quando a nota as mistura, e as duas notas da
+  BTG em partes iguais; o COIR segue o valor financeiro (IN RFB 1.585/2015 art. 56 §4º; decisão de
+  16/11/2026). No CSV de divergências conhecidas a coluna opcional `campo` limita a explicação a um
+  campo (`custos`); a linha com campo não marca a nota rejeitada como conhecida.
 
 - **Comparação com uma planilha externa (`coir gabarito externo`, operações finalizadas exportadas
   de outro sistema de IR):** compara o resultado por dia, corretora e ativo e por mês e mercado.
@@ -269,12 +306,12 @@ Respostas do usuário e pareceres do `especialista-fiscal-b3`; todos os valores 
     parcela; o COIR mantém centavos com maiores restos, que somam exatamente a nota (decisão de
     16/10/2026);
   - futuros: o outro sistema distribui os custos de cada nota BM&F entre as linhas por outro critério; a
-    soma de todos os futuros é igual (diferença total R$ 0,00 fora a opção flexível). Pendência
-    pós-v3.0: ratear os custos de futuros por contrato e por categoria (a B3 cobra emolumentos e
-    registro por contrato, com tabela própria de day trade), configurável com vigência; a v3.0
-    rateia pelo volume;
+    soma de todos os futuros é igual (diferença total R$ 0,00 fora a opção flexível). O rateio por
+    contrato e por categoria foi avaliado e não será feito: fica o valor financeiro (decisão de
+    16/11/2026, seção "Decisões do parecer de 16/11/2026");
   - notas de exercício: outro critério de rateio, até R$ 2 por ativo (às vezes o outro sistema deixa
-    de fora a taxa de transferência de ativos);
+    de fora a Tarifa de Transferência de Ativos da B3, que é custo dedutível: o COIR fica com ela,
+    parecer de 08/12/2026);
   - dados do outro sistema: custos de uma nota de exercício e de uma venda de opção não lançados;
   - dados do COIR: séries de opção com custo na bonificação (só a quantidade muda) e custo
     atribuído de uma bonificação diferente do oficial, corrigidos no `eventos.csv`.
@@ -329,9 +366,55 @@ Respostas do usuário e pareceres do `especialista-fiscal-b3`; todos os valores 
   - os relatórios que as plataformas vendem à parte.
 
 ## Declaração anual (F8, 20/10/2026)
+
+**Exercícios 2018 a 2024 (12/2026).** Códigos lidos nas tabelas, na Ajuda e no modelo da declaração
+impressa do programa IRPF de cada exercício (pacote oficial da Receita, sem instalar):
+
+| Ficha | 2018 a 2021 | 2022 | 2023 e 2024 |
+|---|---|---|---|
+| Ações e units | 31 | 03.01 | 03.01 |
+| Opção comprada | 47 | 04.04 | 04.04 |
+| BDR e direito de subscrição | sem código | 04.04 | 04.04 |
+| ETF de ações / FIP | 74 / 74 | 07.09 / 07.06 | 07.09 / 07.06 |
+| ETF de renda fixa / FIP-IE | sem código | 07.08 / 07.07 | 07.08 / 07.07 |
+| FII / Fiagro | 73 / não existia | 07.03 / 07.02 | 07.03 / 07.02 |
+| FI-Infra | sem código | sem código | sem código |
+| JCP a receber | sem código | 99.07 | 99.07 |
+| Isentos "Outros" | 26 | 26 | 99 |
+
+- "Sem código": a tabela do programa não tem item próprio. O COIR não escolhe um: o relatório avisa,
+  com os valores dos dois 31/12, para declarar à mão.
+- O "Outros" de 2023 é o 99, como na tela, na Ajuda e na declaração impressa do programa; o P&R 2023
+  (pergunta 453) e o leiaute ainda dizem 26 (parecer de 15/12/2026, confiança alta).
+- Iguais em todos os anos: isentos 09, 18 e 20; exclusivos 06 e 10; imposto pago 02 e 03; dívidas 16;
+  as 13 linhas da renda variável.
+- Rendimento distribuído por ETF (Lei 14.754/2023) só tem linha desde o exercício 2025.
+
+**Fundos desde o exercício 2025 (15/12/2026).** A tabela do programa mudou no grupo 07, pela Lei
+14.754/2023, e é igual em 2025 e 2026 (2027 repete, provisório):
+
+| Fundo | Até 2024 | Desde 2025 |
+|---|---|---|
+| ETF de ações | 07.09 | 07.06 |
+| FIP entidade de investimento | 07.06 | 07.06 |
+| FIP que não é entidade de investimento | 07.06 | 07.01 |
+| FIP-IE e FIP-PD&I | 07.07 | 07.07 |
+| ETF de renda fixa | 07.08 | 07.08 |
+
+- O 07.07 é só de FIP-IE e FIP-PD&I (Lei 11.478/2007). Até 12/2026 o COIR punha ali também o FIP
+  comum dos exercícios 2025 a 2027.
+- O 07.06 é do FIP, FIDC e ETF "entidade de investimento" (Lei 14.754/2023 arts. 18, 23 e 24): confiança
+  alta em 2025 e 2026.
+- O FIP que não é entidade de investimento tem tributação periódica (art. 26): o nome do 07.01 é
+  "sujeitos à tributação periódica (come-cotas) - Lei 14.754/2023". Nenhum texto da Receita diz isso do
+  FIP com todas as letras: é leitura do nome do código, confiança média.
+- A lista da B3 não diz se o fundo é entidade de investimento. O COIR usa o 07.06 e avisa para conferir
+  o informe do administrador (campo `aviso` do item, em `data/irpf/<exercício>.yaml`).
+- O 99 do grupo 07 deixou de ser "Outros fundos" e passou a ser só de fundos no exterior.
+
 Parecer do `especialista-fiscal-b3` e decisões do usuário; casos em
 `tests/fiscal_cases/test_irpf_linhas.py`. Critério de saída: reproduzir a DIRPF 2026 (ano-calendário
-2025) entregue, lida do PDF do programa (`coir/gabarito/dirpf.py`, fora do repositório).
+2025) entregue, lida do PDF do programa (`coir/importers/dirpf.py`, fora do repositório).
 - Linhas da ficha "Renda variável - operações comuns/day trade": opção cujo ativo-objeto é ação ou
   unit em "opções - ações"; ETF, índice e outros em "opções - outros" (parâmetro
   `opcoes_linha_acoes_tipos_objeto`; P&R IRPF 2026 pergunta 707 separa cotas de fundo de índice de
@@ -438,14 +521,61 @@ Parecer do `especialista-fiscal-b3` e decisões do usuário; casos em
 
 ## Proventos (F7a, 19/10/2026)
 `coir/engine/proventos.py`, a partir da movimentação da B3; casos em `tests/fiscal_cases/test_proventos.py`.
-- Dividendo de ação ou unit: isento (Lei 9.249/1995 art. 10), código 09. BDR, ETF e FII com
-  "Dividendo": fora da v3.0, listados com aviso (BDR não é isento: a Lei 9.249/1995 art. 10 só alcança lucros de pessoa jurídica brasileira).
+- Dividendo de ação ou unit: isento (Lei 9.249/1995 art. 10), código 09.
+- Dividendo de BDR: não é isento (a Lei 9.249/1995 art. 10 só alcança lucros de pessoa jurídica tributada no País). É rendimento de fonte no exterior (AD SRF 25/2000 item 2 I), sujeito ao carnê-leão no mês do recebimento e ao ajuste anual (Lei 7.713/1988 arts. 3º e 8º; IN RFB 1.500/2014 art. 53 II, "lucros e dividendos"; IN SRF 208/2002 art. 16). Até a 3.1.6 o COIR só listava, com aviso (parecer de 16/11/2026).
+  Parecer de 06/12/2026, implementado em `coir/engine/carne_leao.py` (casos BDR-CL em
+  `tests/fiscal_cases/bdr_carne_leao_casos.yaml` e `tests/fiscal_cases/test_bdr_carne_leao.py`):
+  - Regime: carnê-leão + DAA em todos os anos (confiança alta até 2023). Desde 2024 continua o
+    carnê-leão (confiança média): a Lei 14.754/2023 só alcança operações "fora do País" (art. 3º §1º I)
+    e trata o BDR como ativo no País (art. 21 I d, ao lado de ADR/GDR "no exterior" no inciso II); a
+    leitura de 15% na DAA não tem norma citada. Parâmetro `bdr_dividendo_regime` (`carne_leao`;
+    alternativa `lei_14754` desde 2024-01-01).
+  - Base: o dividendo bruto, antes do imposto retido no exterior, do IOF e da tarifa do depositário
+    (Lei 7.713 art. 3º caput: "sem qualquer dedução"). A B3 só traz o líquido em R$: o COIR pede o bruto
+    e o imposto do informe do banco depositário e não estima (líquido / 0,7 é palpite).
+  - Conversão: valores em US$ pelo dólar de compra (PTAX) do último dia útil da 1ª quinzena do mês
+    anterior ao recebimento (RIR/2018 art. 119; IN 1.500 art. 53 §1º; P&R IRPF 2026, pergunta 171).
+  - Carnê-leão: tabela mensal do mês do recebimento (Lei 11.482/2007 art. 1º), sobre a soma do mês;
+    desde 05/2023 com o desconto simplificado mensal (IN 1.500 art. 56 §3º), sem as demais deduções
+    (o COIR não as conhece); desde 2026 com a redução da Lei 15.270 (Lei 9.250 art. 3º-A; IN 1.500
+    art. 55). Imposto pago no exterior compensado no mês até o carnê-leão do mês, se houver acordo ou
+    reciprocidade (EUA: AD SRF 28/2000); a sobra passa aos meses seguintes até dezembro e à DAA (IN 208
+    art. 16 §§6º e 8º). DARF 0190 até o último dia útil do mês seguinte (RIR art. 123), mínimo de R$ 10
+    acumulado e multa/juros como no 6015 (Lei 9.430 arts. 61 e 68). Carnê-leão devido e não pago
+    sujeita à multa isolada de 50% (Lei 9.430 art. 44 II a): aviso.
+  - DAA: ficha Rendimentos Tributáveis Recebidos de PF/Exterior (coluna Exterior, mês do recebimento;
+    coluna Carnê-Leão/DARF 0190 com o principal pago); imposto pago no exterior na ficha Imposto
+    Pago/Retido (o programa aplica o limite anual); o BDR continua em Bens e Direitos 04.04 pelo custo.
+    O COIR não calcula o imposto anual (depende dos outros rendimentos).
+  - Implementação: tipo `DIVIDENDO_BDR` (fora dos isentos e da exclusiva); o usuário digita o bruto e o
+    imposto em US$ de cada crédito (tabela `informe_bdr`, migração 0014) e o país (com ou sem acordo ou
+    reciprocidade). Sem o informe de algum crédito, o mês fica sem cálculo (pendência na tela, nunca
+    estimado) e os meses seguintes, também nos anos seguintes, saem como valor provisório. Dólar em `data/dolar_quinzena.csv`
+    (PTAX de compra da API Olinda do Banco Central, `python -m tools.referencias dolar`); tabela mensal
+    em `data/irpf_tabela_mensal.csv`, com vigência (Lei 11.482/2007 art. 1º); parâmetros
+    `bdr_dividendo_regime`, `carne_leao_darf_codigo`, `carne_leao_desconto_simplificado` e
+    `reducao_mensal_*` em `data/parametros_fiscais.csv`. Arredondamento: soma em US$ do mês convertida
+    uma vez, ROUND_HALF_UP no centavo; imposto da tabela truncado no centavo (ROUND_DOWN);
+    redução ROUND_HALF_UP, limitada ao imposto. Outros rendimentos do carnê-leão do mês
+    (tabela `carne_leao_outros`) entram na mesma base; o imposto pago no exterior compensa só até
+    (imposto com o exterior - imposto sem ele) (IN 208 art. 16 §6º). DARF 0190 ao lado da 6015 na tela
+    DARF; pagamentos separados pela chave fixa `darf_pagamento.codigo` (6015 ou 0190; o código impresso vem do parâmetro vigente). Ficha PF/Exterior pelo mapeamento
+    `pf_exterior` de `data/irpf/AAAA.yaml`; imposto pago no exterior na linha `imposto_exterior` da
+    ficha Imposto Pago/Retido (linha 02, "Imposto pago no exterior pelo titular e pelos dependentes",
+    entre a 01 "Imposto complementar" e a 03 "Imposto sobre a renda na fonte (Lei 11.033/2004)", pela
+    impressão da DIRPF 2026 lida pelo importador `coir/importers/dirpf.py`; confiança alta para o
+    exercício 2026, média para 2025, provisória para 2027; o total compensável do ano, Lei 9.250/1995
+    art. 12 VI).
+- Rendimento ou dividendo distribuído por ETF de ações desde 01/01/2024: IRRF de 15% na distribuição, definitivo para a pessoa física (Lei 14.754/2023 arts. 18 II, 24 e 32 I); ficha exclusiva 06 pelo líquido (linha `rendimento_etf`, parâmetro `rendimento_etf_exclusivo`). Antes de 2024 a IN 1.585 (arts. 24 a 27) não trata da distribuição: só aviso. De ETF de renda fixa: exclusiva na fonte na distribuição (Lei 13.043/2014 art. 2º §4º; IN 1.585 arts. 29 III e 30 II), ficha 06 pelo líquido (linha `rendimento_etf_rf`). Nenhum dos dois entra na apuração mensal; vale o informe do administrador. Casos em `tests/fiscal_cases/test_proventos_etf_bdr_bens.py`.
+- Dividendo pago em bens (ações ou cotas de outra empresa): evento `DIVIDENDO_EM_BENS`, lançado na tela Eventos. O valor atribuído no aviso aos acionistas é rendimento isento da companhia que pagou (Lei 9.249/1995 art. 10; linha 09), fora da apuração mensal. O bem entra na posição na data da entrega; o custo é o valor atribuído ou, quando menor, o valor corrente na entrega (IN 1.585 art. 58 §3º IV; Lei 7.713/1988 art. 16 V), com aviso: critério do COIR, conservador (parâmetro `custo_dividendo_em_bens`; `valor_atribuido` usa sempre o do aviso). A posição na companhia que pagou não muda.
 - JCP: exclusivo (código 10, pelo líquido). O preço unitário da B3 é o bruto por ação, o que mostra a
   alíquota retida (15% até 2025; 17,5% desde 2026, LC 224/2025 art. 8º, pela data do pagamento ou do
   crédito). Pago em 2026 com 15% = creditado em 2025: declarado no ano do crédito, com o crédito a
   receber em 31/12 (Bens e Direitos 99.07) — decisão do usuário. Bruto e IRRF estimados (vale o
   informe).
-- Rendimento de FII/Fiagro: isento (Lei 11.033 art. 3º III).
+- Rendimento de FII/Fiagro: isento (Lei 11.033 art. 3º III) se o fundo cumpre os requisitos; o do
+  fundo marcado pelo usuário, o do Fiagro antes de 11/06/2021 e o da linha com retenção vão para a
+  exclusiva 06 pelo líquido (R16).
 - "Rendimento" em ação pago junto com dividendo ou JCP (BB, BB Seguridade, Caixa Seguridade): é a
   atualização do provento pela Selic; tributação exclusiva como renda fixa (Lei 8.981/1995 art. 65
   §4º c; Lei 11.033 art. 1º), como as fontes retêm (22,5% nos dados reais); código 06 ou 12 conforme
@@ -465,7 +595,23 @@ Parecer do `especialista-fiscal-b3` e decisões do usuário; casos em
   quando não há provento dessa origem no dia; a quantidade só fica quando as duas coincidem
   (parecer do especialista, F9, 21/10/2026).
 - Restituição de capital: reduz o custo (IN 1.585 art. 58 §8º), proposta como evento só com o valor (a quantidade da linha da B3 é a posição, não ações canceladas); não é
-  rendimento. Acima do custo: o motor falha alto.
+  rendimento. Acima do custo (parecer do especialista e decisões do usuário de 24/11/2026; casos em
+  `tests/fiscal_cases/test_restituicao_acima_do_custo.py`): custo e preço médio a zero, nunca custo
+  negativo, e o excedente só é avisado, fora da apuração mensal.
+  - Ação e unit (`restituicao_capital_acima_do_custo = ganho_capital`): ganho de capital fora de bolsa,
+    no programa GCAP, no mês do crédito do dinheiro (DARF 4600; isento até R$ 35 mil recebidos no mês,
+    Lei 9.250/1995 art. 22 II); não soma no limite de R$ 20 mil nem compensa prejuízo da bolsa (Lei
+    7.713/1988 art. 3º; SC Cosit 37/2020 por analogia; SC Cosit 130/2023). Sem norma expressa:
+    confiança média. Com `isolar`, o ativo sai do cálculo, como até a 3.1.4.
+  - FII e Fiagro: a linha "Amortização" da B3 passa a ser proposta e reduz o custo (`fii_amortizacao =
+    reduz_custo`; sem norma expressa, analogia com a IN 1.585 arts. 16 §2º e 37 §3º); acima do custo,
+    aviso de que o excedente é tributado a 20% na fonte pelo administrador.
+  - ETF de ações desde 2024 (`etf_amortizacao_custo = proporcional_vp`): como o FIP, só a parcela de
+    custo do informe reduz o custo (Lei 14.754/2023 arts. 18 II, 24 e 17 §5º II b), sempre com aviso.
+    ETF de renda fixa: custo a zero e aviso (tributação só na fonte).
+  - BDR, ETF antes de 2024 e os demais: sem norma, o ativo fica isolado, com o motivo.
+  - O custo fiscal é o do titular (IN 1.585 art. 58 caput): só a visão por titular decide e avisa; nas
+    visões por conta e por corretora o custo vai a zero sem aviso.
 - "- Transferido": pares que se anulam (provento acompanhando a transferência de custódia).
 - Lei 15.270/2025 (desde 2026): só aviso, somando os dividendos líquidos da mesma empresa (raiz do
   código) no mês: acima de R$ 50 mil, ou acima de R$ 45 mil como "possível retenção".
@@ -475,12 +621,82 @@ Decididos na revisão: o IRRF de day trade impresso como "projeção" nas notas 
 sobre o ganho do dia e é deduzido no mês (confirmado pelo usuário); day trade "na mesma instituição
 intermediadora" (Lei 9.959/2000 art. 8º §1º) compara a corretora da nota: XP, Clear e Rico são
 corretoras diferentes, com código e contas próprios (decisão do usuário). Ficam para depois:
-- Rateio dos custos de futuros por contrato e por categoria, configurável (hoje pelo volume).
-- Day trade entre corretoras antes de 28/07/2010: a ordem dos negócios entre notas de corretoras
-  diferentes segue o número da nota (as notas não trazem horário).
+- Rateio dos custos de futuros por contrato e por categoria: decidido em 16/11/2026 que fica pelo
+  valor financeiro (ver "Decisões do parecer de 16/11/2026").
+- Day trade entre corretoras antes de 28/07/2010: resolvido em 16/11/2026 (só na mesma corretora,
+  pela norma da época). Fica de fora a marcação manual do par entre corretoras liquidado pelo saldo,
+  que pede o extrato da liquidante; sem caso real.
 - Incorporação, cisão ou leilão de lote isento de PME dentro do prazo da isenção: falha alto (sem norma nem caso real).
-- Venda a termo: falha alto (só a compra a termo está implementada).
-- `data/feriados.csv` cobre até 2027: estender antes de apurar dezembro de 2027.
+- Termo liquidado antes do vencimento: resolvido em 17/11/2026 (R18, `coir/servicos/termo.py`).
+  Decididas pelo usuário em 18/11/2026, seguindo o especialista: (1) venda à vista sem ações em
+  custódia, coberta por compra a termo, sem a movimentação da B3: fica o vencimento, opção (a) do
+  parecer, com aviso forte (resultado em jogo e mês provável); o parâmetro
+  `termo_venda_descoberta_sem_b3` não foi criado, por não haver outra leitura em uso; (2)
+  liquidação por diferença na virada do mês (venda no fim do mês, liquidação no seguinte): o
+  resultado fica na data da liquidação (art. 62 I, "data da liquidação"). O aviso forte não
+  estima o imposto do mês provável (pediria uma segunda apuração). Sem confirmação documental: rótulo da venda a termo na movimentação (débito em
+  "Liquidação Termo", presumido), tarifa da liquidação antecipada e ajuste do contrato por
+  proventos (linha da B3 com quantidade maior que o contrato fica sem uso, sem aviso). Na
+  liquidação parcial, os custos da nota vão para as partes pelo rateio comum do motor (pelo valor,
+  centavos pelo maior resto), e não pelo resto na última parte: a soma fecha com a nota. Dois
+  contratos iguais do mesmo ativo e corretora sem linha de quantidade exata: o de vencimento
+  anterior consome primeiro (heurística).
+- Aviso da compra a termo com vencimento em outro ano, sem venda no prazo do contrato: retirado em
+  16/12/2026, a pedido do usuário. Liquidar no vencimento é o normal do contrato: as ações entram na
+  carteira pelo preço a termo, como num exercício de opção. O especialista confirmou que nenhuma
+  norma exige o alerta: sem venda, a data não muda resultado, DARF, limite nem o PM final
+  (IN RFB 1.585/2015 arts. 56 §§3º e 5º, 58 e 62 §1º). Sobra a posição em 31/12, se o contrato foi
+  antecipado antes da virada (Lei 9.250/1995 art. 25), o que o próprio comprador pediu e sabe.
+  Continuam avisando: a venda a termo (a data muda o mês do ganho, e quem antecipa é o comprador) e
+  o contrato que a movimentação da B3 cobre inteiro sem mostrar a liquidação (as duas fontes se
+  contradizem).
+- Contrato a termo em vários negócios da mesma nota: decidido em 16/12/2026, seguindo o parecer do
+  especialista (`_casar` em `coir/servicos/termo.py`; casos TA-5). A linha "Liquidação Termo" é
+  comparada com a soma do contrato, e não com cada negócio (antes, um contrato de 1.000 em 600 + 400
+  podia ficar com a linha de outro contrato). Na B3, quem antecipa escolhe o contrato e a
+  quantidade, mas a movimentação não traz o número dele. Para saber de qual negócio é a linha, nesta
+  ordem: a linha do contrato inteiro; a quantidade e o preço de um negócio; só o preço, se a
+  quantidade couber; a linha igual a tudo o que falta; a quantidade de um negócio só. O que sobra
+  vai na proporção da quantidade que falta em cada negócio, em ações inteiras pelo maior resto.
+  Negócios ao mesmo preço liquidam na ordem da nota, porque nada muda. Nenhuma norma diz qual
+  negócio liquida primeiro: a proporção é critério, por analogia com a IN RFB 1.585/2015 arts. 56
+  §4º e 58 (confiança média na compra, média/baixa na venda a termo, em que quem escolhe é o
+  comprador). O custo fica entre os extremos possíveis, sem escolher o preço que favorece. A
+  repartição presumida entre preços diferentes avisa só quando muda algo: na compra, venda à vista
+  entre as partes ou 31/12 entre elas; na venda a termo, partes em meses diferentes.
+- Coluna "Preço unitário" da linha "Liquidação Termo": a B3 não a documenta. No único caso real
+  conferido (contrato em dois negócios, no vencimento), veio uma linha por negócio, com a quantidade
+  e o preço a termo de cada um. Falta um caso real de antecipação parcial. O preço só é usado dentro
+  do contrato; entre dois contratos, vale a ordem do vencimento quando a quantidade não identifica.
+- Compra a termo que cobre posição já vendida antes do pregão dela, sem a movimentação da B3: aviso
+  próprio desde 16/12/2026, por decisão do usuário, seguindo o especialista (`_ja_vendida` em
+  `coir/engine/movimentos/termo.py`; casos TA-6). O cálculo continua no vencimento. Vale a posição
+  no fim do pregão da compra a termo, porque a liquidação é, no mínimo, do dia útil seguinte. Avisa
+  quando a liquidação fechou a posição vendida e podia ter caído num mês anterior, ou quando outra
+  compra (à vista, por exercício ou a termo) fechou a posição antes dela: aí a data decide qual das
+  duas a fechou. O texto é neutro (a posição pode estar coberta por aluguel) e não cita mês
+  provável. Fica um aviso por contrato: se já há outro do serviço, a consequência entra nele; o
+  aviso forte da venda no prazo do contrato prevalece. Sai depois do vencimento, quando a DARF de um
+  mês anterior já pode ter vencido: avisar antes fica como melhoria. O dia útil seguinte ao pregão não
+  considera feriado: na virada do mês, pode sair um aviso a mais.
+  - Mês do resultado: nenhuma norma trata da venda feita antes e fechada por um termo. O art. 62 I da
+    IN RFB 1.585/2015 fala da venda à vista na data da liquidação. Levar o resultado para a
+    liquidação é leitura conjunta dos arts. 56 §§3º e 5º e 62 §1º (confiança média).
+  - Sem isenção: o art. 59 §2º IV nega a isenção na alienação a termo, no vencimento ou na liquidação
+    antecipada. Aplicá-lo à venda à vista anterior, fechada pelo termo, é critério conservador do
+    COIR, não a letra da norma (confiança média).
+  - Posição coberta por aluguel: para o tomador, o ganho é apurado na recompra (IN RFB 1.585/2015
+    art. 76) e, desde 2026, na recompra ou, sem ela, na liquidação do empréstimo (Lei 15.265/2025
+    art. 29 §§2º a 4º). Não há norma que trate de termo e aluguel juntos; o cálculo não muda.
+- Marcação de FII/Fiagro sem isenção (R16, 01/12/2026): fica pelo código de negociação, o que a
+  movimentação da B3 traz. O parecer preferia o CNPJ do fundo; com a troca de código, a marcação
+  antiga deixa de alcançar o código novo sem aviso (marque de novo). A lista de fundos da tela sai
+  dos que já pagaram rendimento.
+- `data/feriados.csv` cobre de 2008 a 2031 (3.1.7). 2027 confere com o calendário da B3 (OC
+  057/2026-VNC); 2028 a 2031 são projeção pelas mesmas regras (feriados nacionais conferidos com a
+  lista da ANBIMA), marcada na descrição. Quando a B3 publicar o ano seguinte, conferir e trocar
+  `ULTIMO_OFICIAL` em `tools/gerar_feriados.py`. Depois de 2031 o programa para com erro
+  (a tela Simulação vai até novembro de 2031).
 
 ## Decisões da revisão contra a base normativa (10/11/2026)
 
@@ -535,11 +751,17 @@ não tem o dado, avisar em vez de calcular.
 13. Reembolso de dividendos de BTC desde 2026: continua isento por equivalência (decisão de
     19/10/2026); a opção `reduz_custo` (SC Cosit 153/2016, confiança baixa) não foi criada.
 14. FII e Fiagro: parâmetros `fiagro_rendimento_isento` (isento só desde 11/06/2021) e
-    `fii_isencao_minimo_cotistas` (50 até 2023, 100 desde 2024). A declaração avisa o rendimento
-    de Fiagro anterior à isenção e lembra os requisitos. A linha exclusiva para rendimento não
-    isento fica para quando houver a marcação do fundo pelo usuário (R16).
-15. DIRPF: exercícios sem `data/irpf/<ano>.yaml` (2017 a 2024) continuam só com aviso; novo aviso
-    de obrigatoriedade pelos dados de bolsa (parâmetros `obrigatoriedade_bolsa_*`, pelo
+    `fii_isencao_minimo_cotistas` (50 até 2023, 100 desde 2024). Resolvida em 01/12/2026 (R16):
+    o usuário marca o fundo sem isenção por período e motivo, e o rendimento não isento vai para
+    a exclusiva 06 pelo líquido. Decisões do usuário, seguindo o parecer: (P1) a retenção vista na
+    linha da B3 leva o rendimento à exclusiva mesmo sem marcação, com aviso; (P2) fundo marcado e
+    pago sem retenção: só aviso, sem DARF (a fonte responde pelo imposto, PN Cosit 1/2002); (P3)
+    marcação por fundo, período e motivo, pela data do pagamento (a IN 1.585 art. 40 §2º verifica
+    os requisitos no fim do semestre ou na declaração da distribuição: a tela orienta o usuário);
+    (P4) o IR mínimo continua sem esses rendimentos. O ganho na venda das cotas, os Bens e
+    Direitos e o aviso da Lei 15.270 não mudam.
+15. DIRPF: exercício sem `data/irpf/<ano>.yaml` continua só com aviso (hoje só o 2017; os de 2018
+    a 2024 ganharam mapa em 12/2026, ver "Declaração anual"); novo aviso de obrigatoriedade pelos dados de bolsa (parâmetros `obrigatoriedade_bolsa_*`, pelo
     ano-calendário); os bens dispensados não são omitidos; sem relatório próprio para o ReVar.
 16. Notas de 2015 com BTC como tomador (IN 1.022 art. 60 §2º II, remuneração no custo até
     01/09/2015): ignorado. A remuneração não entra no custo, o que não reduz o ganho.
@@ -550,6 +772,16 @@ não tem o dado, avisar em vez de calcular.
 19. Dados de teste irreais: só anotados nas docstrings.
 20. IR mínimo: total informativo dos ganhos líquidos em bolsa do ano (tributados e isentos), desde
     2026 (parâmetro `irpf_minimo_renda_anual`); o COIR não calcula o IR mínimo.
+
+## Decisões do parecer de 16/11/2026 (B8 a B14)
+
+- IRRF de day trade não abate o imposto de FII na DARF (parâmetro `irrf_day_trade_abate_fii = false`): a ficha de FII do programa IRPF não tem a linha; a lei permite (IN 1.585 art. 65 §8º I), e o parâmetro ligado devolve o comportamento anterior, com aviso. Substitui, nesse ponto, a decisão de 16/10/2026.
+- Day trade só na mesma corretora também antes de 28/07/2010 (IN SRF 25/2001 art. 31 §6º; IN RFB 1.022/2010 art. 54 §6º, redação original).
+- Rateio dos custos de futuros: fica pelo valor financeiro, o único critério escrito (IN 1.585 art. 56 §4º). A planilha externa rateia de outro jeito, com a mesma soma: diferença de método, não erro.
+- Perda na venda de ação de PME: não compensa e não aparece como isento negativo (Lei 13.043/2014 art. 17 §2º). O COIR já fazia assim.
+- Venda que cruza o zero no mesmo pregão: vale a ordem dos negócios (a primeira venda zera a posição, a seguinte abre a descoberto pelo próprio preço). Não há norma de preço médio de venda; a média do dia que a corretora mostra é só exibição, e o imposto total é o mesmo.
+- Base do IRRF de 0,005% em opções: a soma dos prêmios recebidos e pagos no dia, se positiva (IN 1.585 art. 63 II e §1º II), e não a venda bruta. Só muda, em centavos, a repartição do IRRF entre a ficha de comuns e a de FII. Nota com um valor só de IRRF para day trade e operação comum: sem caso real, fica como está (as notas lidas trazem os dois valores).
+- Custo do ativo recebido como dividendo: o valor corrente na entrega quando for menor que o atribuído no aviso (conservador), com aviso; o lançamento é o evento "Dividendo pago em bens" da tela Eventos, e o valor atribuído vai para os isentos 09. Rendimento de ETF: exclusiva 06 pelo líquido (ETF de ações só desde 2024). Dividendo de BDR: carnê-leão (DARF 0190) e ficha PF/Exterior, com o informe do depositário. Detalhes na seção Proventos. VAMO3 -> AMOB3 (dez/2024): segue só a cisão do pacote; a parte paga como dividendo em ações da Automob não é proposta (decisão do usuário).
 
 ## Pontos do v2.02 a corrigir (ver docs/PLANO.md, Diagnóstico)
 - Isenção inferida por "IRRF < R$ 1" (falha com 2+ corretoras; pode isentar ETF).

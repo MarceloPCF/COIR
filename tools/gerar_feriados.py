@@ -6,11 +6,16 @@ O CSV é versionado; revise-o ao acrescentar anos (a B3 publica o calendário do
 ofício circular). Tipos:
 - bancario: não é dia útil bancário (vale para o DARF e a B3 também fecha): feriados nacionais
   (Lei 662/1949 red. Lei 10.607/2002; Lei 6.802/1980; 20/11 desde 2024, Lei 14.759/2023),
-  Sexta-feira Santa, Carnaval (segunda e terça) e Corpus Christi (Res. CMN 4.880/2020 art. 6º,
-  antes Res. CMN 2.932/2002 art. 5º) e o último dia útil do ano (Res. 4.880 art. 3º / 2.932
-  art. 2º; ex.: DARF de nov/2022 venceu em 29/12/2022);
+  Carnaval (segunda e terça) e Corpus Christi (Res. CMN 4.880/2020 art. 6º, antes Res. CMN
+  2.932/2002 art. 5º), Sexta-feira Santa (feriado religioso, Lei 9.093/1995 art. 2º; fechada na
+  B3, nos bancos e na lista de feriados nacionais da ANBIMA) e o último dia útil do ano
+  (Res. 4.880 art. 3º / 2.932 art. 2º; ex.: DARF de nov/2022 venceu em 29/12/2022);
 - pregao: só a B3 fecha: 24/12, os feriados da cidade de São Paulo até 2021 (OC 150/2020-PRE)
   e exceções avulsas (Copa de 2014).
+
+Até ULTIMO_OFICIAL os anos conferem com o calendário publicado pela B3; depois dele são projeção
+pelas mesmas regras (a descrição diz "projeção"): troque ULTIMO_OFICIAL e gere de novo quando a
+B3 publicar o ano seguinte, conferindo as datas do ofício com o CSV.
 """
 
 import csv
@@ -19,6 +24,13 @@ from datetime import date, timedelta
 from pathlib import Path
 
 DESTINO = Path(__file__).resolve().parents[1] / "data" / "feriados.csv"
+
+# último ano com calendário da B3 publicado (OC 057/2026-VNC, de 17/11/2026, para 2027)
+ULTIMO_OFICIAL = 2027
+PROJECAO = "projeção"
+# horizonte da tabela: o vencimento de opções de prazo longo e a DARF de dezembro (vence em
+# janeiro) precisam do ano seguinte; mais adiante, uma versão sem atualização para com erro
+ULTIMO_ANO = 2031
 
 
 def pascoa(ano: int) -> date:
@@ -68,6 +80,8 @@ def feriados(ano: int) -> list[tuple[date, str, str]]:
     while ultimo.weekday() >= 5 or ultimo in nao_uteis:
         ultimo -= timedelta(days=1)
     lista.append((ultimo, "bancario", "Último dia útil do ano (sem expediente bancário)"))
+    if ano > ULTIMO_OFICIAL:
+        lista = [(d, t, f"{n} ({PROJECAO})") for d, t, n in lista]
     return sorted((d, t, n) for d, t, n in lista if d.weekday() < 5)
 
 
@@ -78,7 +92,7 @@ SEM_PREGAO = {date(2014, 6, 12): "Abertura da Copa do Mundo (sem pregão)"}
 
 def main(argv: list[str]) -> None:
     primeiro = int(argv[0]) if argv else 2008
-    ultimo = int(argv[1]) if len(argv) > 1 else 2027
+    ultimo = int(argv[1]) if len(argv) > 1 else ULTIMO_ANO
     with DESTINO.open("w", encoding="utf-8", newline="") as arquivo:
         escritor = csv.writer(arquivo, lineterminator="\n")
         escritor.writerow(["data", "tipo", "descricao"])

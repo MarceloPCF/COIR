@@ -66,10 +66,13 @@ Ganho isento (vendas de ações até R$ 20 mil no mês) não obriga por si, mas 
 
 ## Onde o COIR usa
 
-- `data/irpf/2025.yaml`, `2026.yaml`, `2027.yaml` — fichas e códigos dos exercícios 2025 a 2027 (o 2027 é cópia
-  provisória). Nenhum guarda o limite de obrigatoriedade; o cabeçalho de `2027.yaml` lembra de revisá-lo.
-- `coir/reports/irpf.py:478` — sem `data/irpf/<exercício>.yaml`, a declaração sai vazia com nota. Como o COIR
-  apura desde 2016, os exercícios **2017 a 2024** não têm fichas.
+- `data/irpf/2018.yaml` a `2027.yaml` — fichas e códigos dos exercícios 2018 a 2027 (o 2027 é cópia
+  provisória). Os de 2018 a 2024 foram conferidos nas tabelas e na Ajuda do programa IRPF de cada exercício
+  (pacote oficial da Receita, lido sem instalar, em 13/12/2026). Nenhum guarda o limite de obrigatoriedade; o
+  cabeçalho de `2027.yaml` lembra de revisá-lo.
+- `coir/reports/irpf.py` — sem `data/irpf/<exercício>.yaml`, a declaração sai vazia com nota. Como o COIR
+  apura desde 2016, só o exercício **2017** (ano-calendário 2016) fica sem fichas. Tipo de ativo sem
+  código próprio no programa do exercício sai em aviso, para declarar à mão.
 - Bens: o COIR lista todos os ativos, sem aplicar a dispensa de R$ 1.000 / R$ 140 (permitido: dispensa é faculdade).
 
 ## Pontos em aberto

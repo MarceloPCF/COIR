@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Histórico de versões · COIR</title>
+<meta name="description" content="O que mudou em cada versão do COIR, o programa gratuito que calcula o imposto de renda da bolsa no seu computador: novidades, correções e mudanças de cálculo.">
+<link rel="canonical" href="https://coir.com.br/novidades.html">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta property="og:title" content="Histórico de versões">
+<meta property="og:description" content="O que mudou em cada versão do COIR, o programa gratuito que calcula o imposto de renda da bolsa no seu computador: novidades, correções e mudanças de cálculo.">
+<meta property="og:url" content="https://coir.com.br/novidades.html">
+<meta property="og:site_name" content="COIR">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:type" content="article">
+<meta property="og:image" content="https://coir.com.br/docs/social-preview-v3.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#102a43">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<style>
+:root{--marinho:#102a43;--verde:#2ea043;--azul-claro:#a8d4ff;--fundo:#f4f7fa;--tinta:#243b53;--linha:#d9e2ec}
+*{box-sizing:border-box}
+body{margin:0;font:17px/1.6 "Segoe UI",system-ui,sans-serif;color:var(--tinta);background:var(--fundo)}
+.topo{background:var(--marinho);border-left:16px solid var(--verde)}
+.topo div{max-width:980px;margin:0 auto;padding:14px 20px;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.topo a{color:var(--azul-claro);text-decoration:none}
+.topo .marca{color:#fff;font-weight:800;font-size:22px}
+main{max-width:980px;margin:0 auto;padding:24px 20px 64px}
+h1{color:var(--marinho);line-height:1.2}
+h2{color:var(--marinho);margin-top:2em}
+a{color:#0b5cad}
+img{max-width:100%;height:auto;border:1px solid var(--linha);border-radius:6px}
+table{border-collapse:collapse;width:100%;margin:1em 0;background:#fff;font-size:15px;display:block;overflow-x:auto}
+th,td{border:1px solid var(--linha);padding:6px 10px;text-align:left;vertical-align:top}
+th{background:#e9eff5}
+code{background:#e9eff5;padding:1px 5px;border-radius:4px;font-size:.92em}
+pre{background:#fff;border:1px solid var(--linha);padding:12px;overflow-x:auto;border-radius:6px}
+pre code{background:none;padding:0}
+blockquote{margin:1em 0;padding:8px 16px;border-left:5px solid var(--verde);background:#e8f5ec}
+footer{max-width:980px;margin:0 auto;padding:0 20px 40px;font-size:14px;color:#627d98}
+</style>
+</head>
+<body>
+<header class="topo"><div><a class="marca" href="./">COIR</a>
+<nav><a href="./">Início</a> · <a href="docs/manual/">Manual</a> · <a href="novidades.html">Novidades</a> · <a href="fontes.html">Fontes fiscais</a></nav></div></header>
+<main>
+<h1 id="historico-de-versoes">Histórico de versões</h1>
+
+<p>Este projeto segue o <a href="https://semver.org/lang/pt-BR/">Versionamento Semântico</a> (<code>MAIOR.MENOR.CORREÇÃO</code>):</p>
+
+<ul>
+<li><strong>MAIOR</strong> – mudança que quebra a compatibilidade (ex.: novo formato da planilha de resultado);</li>
+<li><strong>MENOR</strong> – funcionalidade nova que continua compatível;</li>
+<li><strong>CORREÇÃO</strong> – correção de erro, sem funcionalidade nova.</li>
+</ul>
+
+<p>O formato deste arquivo segue o <a href="https://keepachangelog.com/pt-BR/">Keep a Changelog</a>.</p>
+
+<h2 id="nao-publicado">[Não publicado]</h2>
+
+<h3 id="atualizado">Atualizado</h3>
+
+<ul>
+<li><strong>Tabelas de referência (FIIs e eventos de outubro a dezembro de 2026)</strong>: trocas de código APXM11 → VIML11 e VCRR11 → STAY11; incorporações de LVBI11 (HGLG11) e EMAE3/EMAE4 (SBSP3) no aviso de ativo que parou de negociar; tipo de STAY11, TUDO11 e BDEV11; Selic de novembro de 2026.</li>
+</ul>
+
+<h3 id="corrigido">Corrigido</h3>
+
+<ul>
+<li><strong>Nota de compra da Inter DTVM recusada</strong>: em notas de compra, a Inter imprime o valor líquido das operações, o "Total A" e o líquido com sinal de menos além do D ("-1.234,56 D"). O COIR só aceitava esse formato no total da Bolsa e recusava a nota com "resumo Inter: valor líquido não fecha com vendas e compras". Agora o sinal de menos é tratado como débito em todos esses totais, e a conferência dos totais continua a mesma. Um valor negativo com C, nunca visto, continua recusando a nota.</li>
+<li><strong>PDF que não é nota não pergunta mais a corretora</strong>: um informe de rendimentos ou um extrato junto com as notas trazia o CNPJ da corretora, e a tela Importar perguntava "Qual é a corretora?" por causa dele, além de oferecer o esqueleto para o suporte de um arquivo que nem era nota. Agora só as páginas com cara de nota (número da nota, data do pregão ou linhas de negócio) fazem o COIR perguntar a corretora e ganham o detalhe campo a campo. O PDF que não é nota continua aparecendo como não lido, com o motivo.</li>
+<li><strong>CNPJ oculto no detalhe das notas não lidas</strong>: o detalhe na tela Importar e na linha de comando mostrava o CNPJ impresso na nota, que pode ser o de um cliente pessoa jurídica. Agora ele aparece só como "não mostrado", como no esqueleto. A pergunta da corretora continua mostrando o CNPJ, para você saber de qual corretora se trata.</li>
+<li><strong>Cabeçalho fora do lugar não acusa mais os três campos</strong>: quando o número da nota, a folha e a data do pregão estavam todos na nota, com o valor ao lado, mas fora da posição que o layout lê, o detalhe dizia que nenhum dos três tinha sido lido. Agora aparece um item só, "cabeçalho (número, folha e data)", explicando que o problema é a posição.</li>
+</ul>
+
+<h2 id="318-2026-12-21"><span id="v3.1.8"></span>[3.1.8] - 2026-12-21</h2>
+
+<h3 id="adicionado">Adicionado</h3>
+
+<ul>
+<li><strong>Notas que o COIR não leu, campo a campo</strong>: antes, a nota recusada na leitura (corretora sem perfil, layout diferente, rótulo fora do padrão) trazia só uma mensagem geral. Agora a tela Importar mostra uma tabela com um grupo por linha: notas da mesma corretora, do mesmo segmento e do layout mais próximo ficam juntas, com o que faltou ("código 999 na B3, 14 notas: não leu data do pregão"). Clicando no grupo, aparece cada campo da primeira nota como lido, não lido ou "lido, mas não fecha": corretora, número, data do pregão, folha, conta e CPF (sem mostrar os valores), negócios, cada custo e o líquido. Das outras notas do grupo aparece só o que muda. A leitura continua depois do primeiro campo que falha, mas nada muda na gravação: a nota que não fecha continua recusada. A linha de comando mostra os mesmos grupos.</li>
+<li><strong>Esqueleto da nota para o suporte</strong>: no detalhe do grupo, o botão <strong>Preparar esqueleto para o suporte</strong> monta um arquivo pequeno só com as linhas dos campos com problema e algumas vizinhas. Ficam apenas os rótulos das notas; cada dígito vira 9 e qualquer outra palavra vira x. O COIR não procura os dados pessoais para apagar: só deixa passar o que está numa lista fixa de palavras das notas, e confere de novo no fim. Assim, nome, CPF, conta, endereço, e-mail e telefone não saem, nem as palavras dos dados cadastrados do titular. O arquivo aparece inteiro antes de ser gravado; depois o COIR abre a mensagem para o suporte, e você anexa e envia.</li>
+<li><strong>Qual é a corretora?</strong>: quando nenhuma corretora conhecida bate com o nome, o CNPJ e o código impressos, a tela Importar avisa depois de gravar e pergunta qual é (as conhecidas ou "Outra"). A resposta fica guardada pelo código da B3 ou pelo CNPJ e vale a partir da próxima importação, com a mesma conferência dos totais. Se já houver notas gravadas com o nome provisório ("CORRETORA 308"), o COIR não aceita uma corretora conhecida, para essas notas não ficarem em dobro; pelo mesmo motivo, a escolha que já gravou notas não pode ser trocada nem esquecida. As escolhas aparecem em Configurações, com o botão <strong>Esquecer</strong>. Na linha de comando: <code>coir importar --corretora 308=XP</code>. O banco ganha uma tabela nova, criada sozinha na abertura, com backup antes.</li>
+<li><strong>Aviso da compra a termo que fecha uma posição já vendida</strong>: quando o ativo já estava vendido antes da compra a termo, a liquidação fecha essa posição, e a data dela decide o mês do ganho e da DARF. Sem a movimentação da B3, o COIR usa o vencimento, e a liquidação antecipada passava sem aviso. Agora a Apuração mostra a posição vendida, o resultado e o mês em que ele ficou, e pede para conferir a data no extrato da corretora. Também avisa quando outra compra fechou a posição antes do vencimento, porque a ordem das duas pode mudar o resultado e a isenção. Não avisa quando a data não mudaria nada. Nenhum cálculo muda.</li>
+<li><strong>Aviso na abertura quando a pasta de dados não é a última que você escolheu</strong>: quem tem a variável <code>COIR_DADOS</code> no Windows podia escolher uma pasta no programa, reabrir e continuar lançando em outra, sem perceber. Agora uma faixa no topo de todas as telas mostra a pasta em uso e a última escolhida, com dois botões: <strong>Usar a pasta escolhida</strong>, que troca na hora e vale até fechar o programa, e <strong>Continuar na pasta em uso</strong>, que grava a pasta atual como a escolhida. Se a pasta escolhida não for encontrada ou não tiver mais o banco, a faixa avisa e não oferece a troca. Sem divergência, nada aparece. A variável continua valendo mais, e o COIR não a altera.</li>
+<li><strong>Aviso de nota repetida em outra conta</strong>: se a corretora imprime o número da conta de outro jeito, a mesma nota entrava duas vezes, uma em cada conta, e as operações contavam em dobro na carteira e no imposto. Agora, antes de gravar, o COIR procura as notas do mesmo titular com a mesma corretora, número, data e operações em outra conta, mostra quantas são, onde estão e onde entrariam, e pergunta o que fazer. <strong>Não importar</strong> já vem marcado, e o COIR lembra da escolha. Vale para o que já está no banco e para os arquivos do mesmo lote. Nada do que já foi gravado é apagado nem corrigido.</li>
+<li><strong>Desfazer a importação</strong>: depois de importar notas ou planilhas da B3, a tela Importar mostra o que entrou e o botão <strong>Desfazer esta importação</strong>. Com a sua confirmação, o banco volta a como estava antes: saem as notas, o titular criado e os eventos lançados sozinhos por causa dela. Os PDFs e as planilhas continuam na pasta. O botão some quando algo mais é gravado depois, para não apagar o que veio em seguida; nesse caso, o backup continua em Configurações.</li>
+<li><strong>Notas da BB Investimentos (Bovespa)</strong>: o COIR reconhece a nota da BB pelo nome e pelo CNPJ da corretora e lê o número da nota ("DDMMAAAA/número"), a conta com pontos e os totais do CBLC, da Bolsa e das despesas, que a nota imprime sem D/C (o sentido vem da compra). A conciliação confere a nota ao centavo. Validado com uma nota de FII de 2020; notas da BB com opções, termo ou day trade ainda precisam ser enviadas para conferência.</li>
+<li><strong>Notas da Inter DTVM (Bovespa)</strong>: reconhecidas pelo nome e pelo CNPJ da corretora, com cabeçalho em linha única, mercado "VIS", notas de rodapé nos rótulos e total da Bolsa negativo. A conciliação confere a nota ao centavo. Validado com uma nota de 2020 (vista); opções, termo e day trade ainda precisam de nota para conferência.</li>
+<li><strong>Conferência dos arquivos do programa ao abrir</strong>: se a pasta do COIR ficou incompleta (zip extraído pela metade, arquivo levado pelo antivírus, cópia de outra versão por cima), o programa não abria e mostrava um erro técnico como "No module named ...". Agora o <code>COIR.exe</code> e o <code>coir-cli.exe</code> conferem os arquivos antes de tudo e, se faltar algum ou se um deles não for o da versão, mostram quais são e como resolver: baixar o zip de novo, conferir o SHA256 e extrair numa pasta nova e vazia. A conferência leva cerca de 0,2 segundo.</li>
+</ul>
+
+<h3 id="alterado">Alterado</h3>
+
+<ul>
+<li><strong>Importar a pasta pede confirmação</strong>: antes de importar, o COIR mostra o caminho completo da pasta, quantos arquivos são novos e quantos já foram importados, com os botões <strong>Importar</strong>, <strong>Trocar a pasta</strong> e <strong>Cancelar</strong>. Se não houver nada novo, ele avisa em vez de importar. Vale para as notas e para as planilhas da B3.</li>
+<li><strong>Titular novo só entra com a sua confirmação</strong>: antes, uma nota com CPF não cadastrado criava o titular sozinha. Agora o COIR mostra o nome, parte do CPF e quantas notas são dele, e pergunta se deve criar o titular ou deixar essas notas de fora. Também vale para PDFs escolhidos ou arrastados. No primeiro uso, com notas de uma pessoa só, nada muda.</li>
+<li><strong>Linha de comando</strong>: <code>coir importar</code> pergunta antes de criar um titular. <strong>Quem usa o comando em script precisa agir</strong>: sem a opção <code>--titular-novo criar</code>, as notas de CPF não cadastrado ficam de fora e o comando termina com o código 1. Com <code>--titular-novo recusar</code>, elas ficam de fora e isso não conta como erro. O mesmo vale para a nota que já está em outra conta, com a opção <code>--nota-repetida importar</code> ou <code>--nota-repetida recusar</code>: num script, sem ela, a nota fica de fora e o comando termina com o código 1.</li>
+<li><strong>Aviso da variável COIR_DADOS em Configurações</strong>: quem tem essa variável de ambiente no Windows podia trocar a pasta de dados no programa e, ao reabrir, voltar para a pasta da variável, com outro banco, sem nenhum aviso. Agora a seção <strong>Pasta de dados</strong> e o assistente inicial mostram as duas pastas, dizem qual será usada na próxima abertura e como resolver. Se a variável aponta para a pasta em uso, aparece só uma linha. Sem a variável, que é o caso da maioria, nada muda. O COIR não altera nem apaga a variável, e ela continua valendo mais que a pasta escolhida.</li>
+</ul>
+
+<h3 id="corrigido-2">Corrigido</h3>
+
+<ul>
+<li><strong>Nota em dobro quando a corretora ganha perfil</strong>: a nota de uma corretora sem perfil que o COIR conseguiu ler pelo layout padrão fica gravada com um nome genérico, como "CORRETORA 077". Quando essa corretora ganha perfil (a BB e a Inter nesta versão), a mesma nota lida de novo chegava com o nome certo e entrava outra vez, contando as operações em dobro. Agora o COIR compara a nota com as gravadas com nome genérico, pelo número, pela data e pelas operações, e faz a mesma pergunta da nota repetida em outra conta, dizendo com que nome ela já está gravada; por padrão, ela não entra. Para trocar a nota antiga pela lida com o nome certo, importe de novo o mesmo PDF com <strong>Reprocessar notas já importadas</strong> marcado.</li>
+<li><strong>Um perfil de corretora com erro não impede mais a importação</strong>: um arquivo de perfil inválido na pasta do programa fazia toda importação falhar com "Erro inesperado", mesmo para as notas de outras corretoras. Agora esse perfil fica de fora, as outras notas entram normalmente, e só a nota que ele deveria reconhecer é recusada, com o nome do arquivo a corrigir. Isso aparecia quando alguém copiava arquivos de outra versão para dentro da pasta do COIR.</li>
+<li><strong>Anonimização das cópias de notas de corretora não reconhecida e de notas da BB</strong>: a cópia deixava à mostra a conta com pontos e dígito (como "1.234.567-8"), a agência e a conta corrente bancárias, e a linha com o nome do cliente depois do CPF, que a leitura não achava (e, sem ela, o bloco de endereço não era trocado). Agora essas linhas e o "CEP CIDADE - UF" do endereço são trocados, em qualquer corretora. O endereço e o número da casa de uma corretora desconhecida continuam dependendo dos dados que o titular informou (Suporte &gt; Dados para ocultar).</li>
+<li><strong>Aviso da compra a termo</strong>: a compra a termo que vence no ano seguinte gerava um aviso na Apuração mesmo sem nada a conferir. As ações entram na carteira no vencimento, pelo preço a termo, e isso é o normal do contrato: não precisa de outra nota nem de aviso. Agora a compra a termo só avisa quando há algo a conferir: houve venda à vista do mesmo ativo antes do vencimento, a posição já estava vendida antes dela, ou a movimentação da B3 importada cobre todo o contrato e não mostra a liquidação. A venda a termo sem a movimentação da B3 continua avisando, porque quem pode antecipar a liquidação é o comprador.</li>
+<li><strong>Um aviso por contrato a termo</strong>: a ordem executada em vários negócios da mesma nota repetia o aviso, um para cada negócio. Agora sai um aviso só, com a soma das ações e, quando ele mostra o resultado em jogo, com a soma dos resultados no mês que o aviso cita (antes, a parte já liquidada em outro mês entrava na soma). Nenhum cálculo muda: as datas, o preço médio, o ganho e a DARF são os mesmos.</li>
+<li><strong>Termo executado em vários negócios</strong>: quando uma ordem a termo saía em vários negócios da mesma nota e havia outro contrato do mesmo ativo na mesma corretora, o COIR podia ligar a linha "Liquidação Termo" da movimentação da B3 ao contrato errado, o que mudava a data da liquidação, o preço médio e o ganho. Exemplo: um contrato de 1.000 ações em 600 + 400 e outro de 300. Agora a linha da B3 é comparada com a soma do contrato. Quando ela é de um negócio só, o preço e a quantidade da linha dizem qual. Se a B3 mostra uma parte liquidada sem indicar o negócio, o COIR reparte as ações na proporção da quantidade que falta em cada um (nenhuma norma trata disso; é critério do COIR) e avisa quando os preços são diferentes e a repartição pode mudar o resultado. Contratos de um negócio só continuam como antes.</li>
+<li><strong>Botões e avisos mais legíveis, principalmente no tema escuro</strong>: no tema escuro, os botões sem fundo ("Trocar a pasta", "Como faço?", "Apagar"), as caixas marcadas e os campos com erro usavam as cores do tema claro e quase sumiam no fundo. Agora cada tema tem as suas, com o contraste mínimo de 4,5 para 1 recomendado pela norma de acessibilidade WCAG. Nos dois temas, o botão <strong>Fechar</strong> dos avisos, que saía azul sobre vermelho, ficou branco, e o âmbar, o cinza dos gráficos, os links e o contador do sino ganharam um tom um pouco mais forte. Só as cores mudam.</li>
+<li><strong>Registro de atividades depois de trocar a pasta de dados</strong>: ao trocar a pasta de dados com o programa aberto (pelo assistente, pela faixa da abertura ou por Configurações), o registro de atividades (<code>logs/coir.log</code>) continuava gravando também na pasta anterior, e o arquivo dela ficava preso até fechar o programa. Agora cada linha vai só para a pasta em uso e o arquivo da pasta anterior é fechado na troca, podendo ser movido ou apagado. O registro de auditoria, que pode ir ao suporte, já trocava de pasta corretamente; agora também não recomeça a sessão quando a mesma pasta é escolhida de novo escrita de outro jeito. Nenhum cálculo muda.</li>
+</ul>
+
+<h2 id="317-2026-12-16"><span id="v3.1.7"></span>[3.1.7] - 2026-12-16</h2>
+
+<h3 id="adicionado-2">Adicionado</h3>
+
+<ul>
+<li><strong>Carnê-leão do dividendo de BDR</strong>: o dividendo de BDR é rendimento do exterior e não é isento. Até aqui o COIR só avisava. Agora a tela Proventos ganhou a seção <strong>Dividendos de BDR · carnê-leão</strong>, onde você digita, para cada crédito da B3, o bruto e o imposto retido em US$ do informe do banco depositário (a B3 mostra só o líquido em R$). O COIR converte pelo dólar de compra do último dia útil da 1ª quinzena do mês anterior e calcula o carnê-leão do mês pela tabela mensal. Ele aplica o desconto simplificado desde 05/2023 e a redução da Lei 15.270 desde 2026. Compensa o imposto pago nos EUA (ou em outro país com acordo ou reciprocidade) até o imposto do mês, e a sobra passa para os meses seguintes do ano. Cada mês mostra <strong>Como foi calculado</strong>, passo a passo. A DARF 0190 aparece na tela DARF ao lado da 6015, com vencimento, multa e juros de mora e o acúmulo abaixo de R$ 10. O pagamento é registrado separado. Na tela Declaração entra a ficha <strong>Rendimentos de PF/Exterior</strong> (coluna Exterior e coluna Carnê-Leão com a DARF paga) e o imposto pago no exterior na ficha Imposto pago. Os outros rendimentos do carnê-leão do mesmo mês (aluguel, pensão, trabalho sem vínculo) podem ser informados para a DARF sair com o total. Com outras deduções, use o Carnê-Leão Web da Receita. Sem o informe de um crédito, o mês fica sem cálculo e aparece nas Pendências. O pacote de referências ganha duas tabelas: o dólar de compra de cada quinzena (Banco Central) e a tabela mensal do IRPF desde 2008.</li>
+<li><strong>Declaração de anos anteriores</strong>: a tela Declaração e a exportação agora geram as fichas dos exercícios 2018 a 2024 (anos-calendário 2017 a 2023), para conferir ou retificar declarações antigas. Antes só saíam a partir do exercício 2025. Cada ano usa os códigos do programa da Receita daquele exercício, conferidos nas tabelas e na ajuda do próprio programa. Até 2021 a ficha Bens e Direitos tinha um código só (31 ações, 47 opções, 73 FII, 74 ETF e FIP); de 2022 a 2024 o ETF fica no 07.09 e o FIP no 07.06; o "Outros" dos isentos era o 26 até 2022. Ativo sem código próprio naquele programa (por exemplo, BDR e JCP a receber até 2021) sai em aviso, com os valores, para declarar à mão, em vez de um código adivinhado.</li>
+<li><strong>Site: vídeo, mensagens e depoimentos</strong>: a página inicial de coir.com.br mostra, ao lado da apresentação, o vídeo "primeiros passos" do canal @coirapp. Até o clique em <strong>Assistir</strong>, a página mostra só a capa guardada no próprio site, sem carregar nada do YouTube. A seção <strong>Fale com o COIR</strong> recebe dúvidas, sugestões e elogios, com o aviso para não mandar CPF, conta, notas nem valores; o e-mail é opcional e nunca é publicado. Depoimentos só aparecem no site com a autorização expressa de quem escreveu, com nome curto ou iniciais; enquanto não houver nenhum, a seção fica de fora.</li>
+</ul>
+
+<h3 id="alterado-2">Alterado</h3>
+
+<ul>
+<li><strong>Declaração mais rápida</strong>: a carteira de 31/12 do ano e a do ano anterior saem de uma passada só do cálculo, em vez de uma para cada data, e a tela aproveita a apuração e os proventos que as outras telas já calcularam. Com cerca de 2 mil notas, a tela abre em cerca de 70% do tempo de antes, e em cerca de 35 a 60% quando vem do Painel. A conferência com a B3 também faz uma passada só para todas as datas. Os números e os arquivos exportados são os mesmos de antes, byte a byte.</li>
+<li><strong>Tarifa de transferência de ativos fora do day trade</strong>: desde 01/08/2025 a B3 cobra a Tarifa de Transferência de Ativos (TTA), impressa na nota, só nas operações que não são day trade. O COIR continua deduzindo a tarifa, mas agora a reparte só entre as operações comuns da nota (e os exercícios de opção), pelo valor de cada uma, como a B3 cobra. Antes ela era repartida pela nota inteira e uma parte caía no day trade. A diferença é de centavos e só aparece em nota com day trade e operação comum juntos. Se a nota trouxer a tarifa e só tiver day trade, em que a B3 não a cobra, a tarifa fica fora dos custos, com um aviso para conferir a nota. Notas anteriores a 08/2025 não mudam.</li>
+<li><strong>Calendário de feriados até 2031</strong>: o calendário de dias úteis e de pregões ia até 2028 e agora vai até 2031. Assim a DARF, a multa, o vencimento de opções (inclusive as de prazo longo), o termo e a tela Simulação seguem funcionando nesses anos. 2027 foi conferido dia a dia com o calendário publicado pela B3. De 2028 a 2031 as datas seguem as mesmas regras (feriados nacionais, Carnaval, Sexta-feira Santa, Corpus Christi, véspera de Natal e último dia útil do ano), conferidas com a lista de feriados nacionais da ANBIMA, e ficam marcadas como projeção até a B3 publicar cada ano. Uma data depois de 2031 continua dando erro, agora com a orientação de instalar a versão mais nova do COIR.</li>
+<li><strong>Dividendo de BDR em Proventos</strong>: tem cartão e cor próprios no gráfico e na tabela, como "Dividendo de BDR (carnê-leão)", também no relatório de patrimônio.</li>
+<li><strong>Tela DARF</strong>: ganhou a coluna Código (6015 ou 0190).</li>
+<li><strong>Motivos da conferência com a DIRPF separados por ano</strong>: o arquivo em que você anota os motivos já analisados das diferenças, <code>gabarito/dirpf-explicadas.csv</code> na sua pasta de dados, agora exige a coluna <code>ano</code>, com o ano-calendário da declaração. Assim a explicação de um ano não esconde a diferença de outro. <strong>Só quem já criou esse arquivo precisa agir</strong>: abra-o, crie a coluna <code>ano</code> e preencha em cada linha o ano-calendário. Sem a coluna, a conferência para e avisa; o resto do programa funciona normalmente.</li>
+<li><strong>Aviso de versão nova leva ao site</strong>: no Painel e em Configurações, o aviso agora abre o site do COIR em vez da página da versão no GitHub. <strong>Ver o que mudou</strong> mostra as novidades da versão nova, e <strong>Como atualizar sem perder os dados</strong> abre o passo a passo do manual, com o link para baixar.</li>
+</ul>
+
+<h3 id="corrigido-3">Corrigido</h3>
+
+<ul>
+<li><strong>Código do FIP em Bens e Direitos</strong>: nos exercícios 2025, 2026 e 2027 a cota de FIP comum saía no 07.07, que é só do FIP de infraestrutura (FIP-IE) e do FIP-PD&amp;I. Agora sai no 07.06, como na tabela do programa da Receita ("FIP - Entidade de investimento"). Um aviso pede para conferir o informe do administrador: se o fundo tiver tributação periódica (come-cotas, em maio e novembro), o código é o 07.01 (Lei 14.754/2023 art. 26). O valor do bem e o imposto não mudam. Quem já declarou um FIP comum no 07.07 pode corrigir o código com uma declaração retificadora.</li>
+<li><strong>Opção semanal W5 em mês com só 4 sextas-feiras</strong>: a tela Opções parava com "Não foi possível calcular: vencimento de opções: sem 5ª ocorrência em 04/2026". Quando a sexta-feira seguinte é feriado (01/05/2026, 01/01/2027), a B3 antecipa o vencimento para o pregão anterior e a série fica com o mês de antes: a W5 de abril/2026 vence em 30/04/2026 e a W5 de dezembro/2026 em 30/12/2026. O COIR agora calcula essas datas. Uma semanal cuja data recuaria para o mês anterior não recebe mais uma data inventada (a W1 de janeiro/2027 dava 30/12/2026, e o resultado da opção que vira pó caía no ano errado): o COIR usa a data publicada pela B3 (08/01/2027) e, sem ela, avisa em vez de adivinhar.</li>
+<li><strong>Clique duplo em botão que grava</strong>: clicar duas vezes em <strong>Gravar</strong> na tela Eventos podia mostrar um erro, mesmo com o evento já gravado certo. Agora, enquanto a gravação está em andamento, o segundo clique no mesmo botão é ignorado, em todas as telas que gravam. O evento nunca chegou a ser gravado em dobro.</li>
+<li><strong>Nota anonimizada recusada sem motivo</strong>: na tela Suporte, a troca dos nomes por letras sorteadas podia formar, por acaso, um pedaço igual a um dado seu, e a cópia da nota era recusada. Agora o COIR sorteia de novo. A conferência que impede um dado pessoal de sair na cópia continua a mesma.</li>
+</ul>
+
+<h2 id="316-2026-12-03"><span id="v3.1.6"></span>[3.1.6] - 2026-12-03</h2>
+
+<h3 id="adicionado-3">Adicionado</h3>
+
+<ul>
+<li><strong>Esconder os valores</strong>: o olho no topo da janela troca os valores em R$ de todas as telas por <code>•••••</code> (cartões, tabelas, totais, avisos e os números dos gráficos), para mostrar a tela a alguém ou gravar um vídeo. Quantidades, preço médio, preços e percentuais continuam à mostra. Outro clique mostra de novo, e a escolha fica gravada para as próximas aberturas. Nada muda no cálculo, nos relatórios exportados, no PDF da DARF nem no que os botões de copiar da Declaração copiam. Os campos que já vêm com um valor (valor pago da DARF, outros custos, saldos iniciais) mostram pontos até receberem o clique.</li>
+<li><strong>Resultado acumulado no Painel</strong>: o gráfico mês a mês agora empilha o resultado de cada categoria (comum, day trade, FII), com o ganho isento à parte (ações até o limite e PME), e traz a linha do resultado acumulado. Escolha <strong>Ano escolhido</strong> ou <strong>Desde o início</strong> (todos os anos). Clique na legenda para esconder ou mostrar uma série. O gráfico acompanha o tema claro ou escuro, inclusive quando ele é trocado com a tela aberta.</li>
+<li><strong>Distribuição da carteira</strong>: a tela Carteira ganhou uma rosca que reparte a carteira pelo <strong>custo de aquisição</strong>, o mesmo da grade. Ela agrupa por ativo, tipo, setor ou corretora. Os dez maiores aparecem separados e o resto fica em "Outros". Posições vendidas, termos a liquidar e posições com custo zero (direito recebido ou bonificação sem valor atribuído) ficam fora do gráfico, com aviso. Não usa cotação de mercado. A rosca também acompanha o tema claro ou escuro.</li>
+<li><strong>Partes da recompra de venda a descoberto na Apuração</strong>: a memória de cálculo do mês ganhou o quadro <strong>Recompras de venda a descoberto</strong>, quando a recompra cobre vendas a descoberto de outro mês. Cada linha é um mês da venda, com a quantidade e o resultado dessa parte, as vendas de ações daquele mês (a soma do limite de R$ 20 mil) e se a parte saiu isenta ou tributável. Assim se vê de onde vem a marca <strong>isento em parte</strong> da coluna Isenção. Nada muda no cálculo.</li>
+<li><strong>Setor das companhias</strong>: o agrupamento por setor usa o setor de atividade do cadastro de companhias abertas da CVM (dados abertos), juntado em 15 grupos curtos do COIR, como "Finanças e seguros" e "Energia elétrica". A holding entra no grupo do setor dela. Fundos, ETF, BDR, opções e direitos aparecem pelo tipo. A ação sem setor encontrado fica em "Sem setor", com aviso. O pacote de referências ganha duas tabelas: o setor de cada companhia, pela CVM, e os grupos do COIR.</li>
+</ul>
+
+<h3 id="alterado-3">Alterado</h3>
+
+<ul>
+<li><strong>Simulação aceita venda a descoberto</strong>: uma ordem de venda maior que a posição do titular, ou de um ativo que ele não tem, passa a ser apurada como nas notas reais, em vez de recusada. O resultado só sai na recompra; o valor da venda de ações já conta no limite de R$ 20 mil do mês da venda, que decide a isenção do ganho da recompra; a recompra no mesmo dia e na mesma corretora é day trade. A tela avisa quantas ações ficaram vendidas, quando o limite da recompra é o de outro mês e quando a posição fica vendida em 31/12 (Dívidas e ônus reais). Lembra também que a taxa do aluguel não reduz o ganho. Venda acima da posição de uma conta, coberta por ações do titular em outra conta, é venda comum pelo preço médio do titular, com um aviso sobre a entrega das ações. Ficam fora a venda a descoberto de direito de subscrição e o evento corporativo sobre a posição vendida antes da recompra.</li>
+<li><strong>Interface sobre a NiceGUI 4.1</strong> (Quasar 2.35, AG Grid 36, Vue 3.5.44), a base das telas. Nenhum cálculo muda. Um aviso de fim de gravação (por exemplo, "Pagamento registrado") não se perde mais quando a tela é trocada enquanto a gravação termina.</li>
+</ul>
+
+<h3 id="corrigido-4">Corrigido</h3>
+
+<ul>
+<li><strong>Vendas a descoberto em meses diferentes antes da recompra</strong>: o ganho da recompra usava só o limite de R$ 20 mil do mês da primeira venda. Se esse mês ficou dentro do limite e um mês seguinte passou dele, o ganho inteiro saía isento, com imposto a menos. Agora o resultado da recompra (ganho ou perda) se reparte entre os meses das vendas, na proporção da quantidade vendida a descoberto em cada mês, e cada parte é isenta ou tributada pelo limite do seu mês. Também na recompra parcial. Com as vendas a descoberto num mês só, nada muda.</li>
+<li><strong>Marca "isento" na recompra de venda a descoberto</strong>: a coluna Obs. de Operações finalizadas (na tela e no Excel, CSV e PDF) e a memória de cálculo da Apuração marcavam "isento" pelo mês da recompra. Agora a marca segue o limite de R$ 20 mil do mês da venda a descoberto: "isento" quando o ganho saiu todo isento e <strong>isento em parte</strong> quando, com vendas em meses diferentes, só algumas partes ficaram isentas. O imposto e a DARF já estavam certos; só a marca muda.</li>
+<li><strong>Rendimento de FII ou Fiagro sem isenção</strong>: todo rendimento de FII e Fiagro ia para os rendimentos isentos. Agora vai para a tributação exclusiva (código 06), pelo valor líquido e com o CNPJ do fundo, quando a B3 mostra imposto retido, quando é de Fiagro anterior a 11/06/2021 (antes da isenção) ou quando você marca o fundo como sem isenção. A tela Proventos ganhou a seção <strong>Fundos sem isenção dos rendimentos</strong>: escolha o fundo, o período e o motivo (10% ou mais das cotas, pessoas ligadas com 30% ou mais, fundo com menos cotistas que o mínimo, cotas fora de bolsa ou outro). Se o fundo marcado pagou sem reter o imposto, o COIR avisa o valor que devia ter sido retido: quem responde por ele é o fundo, e você não paga DARF. O ganho na venda das cotas não muda.</li>
+<li><strong>Gráfico de Proventos no tema escuro</strong>: os meses, os valores, a legenda e a dica do gráfico usavam as cores do tema claro e ficavam apagados no escuro. Agora o gráfico acompanha o tema claro ou escuro, como os do Painel e da Carteira, inclusive quando ele é trocado com a tela aberta.</li>
+<li><strong>Números do eixo do gráfico de Proventos</strong>: os valores saem no formato brasileiro (1.000 em vez de 1,000), como no Painel.</li>
+<li><strong>Rendimentos de ETF no gráfico de Proventos</strong>: os rendimentos de ETF e de ETF de renda fixa apareciam nos cartões e na tabela, mas ficavam fora das barras do gráfico. Agora cada um aparece com a sua cor, na legenda e nas barras. A legenda lista só as espécies de provento que o ano tem.</li>
+</ul>
+
+<h2 id="315-2026-11-26"><span id="v3.1.5"></span>[3.1.5] - 2026-11-26</h2>
+
+<h3 id="adicionado-4">Adicionado</h3>
+
+<ul>
+<li><strong>Nota manual</strong>: a tela Notas ganhou <strong>Nova nota manual</strong>, para a nota de corretagem que se perdeu ou de corretora que não dá nota em PDF. A nota é digitada inteira, Bovespa ou BM&amp;F: operações, custos e IRRF. Ela entra no cálculo como as notas lidas do PDF, com as mesmas regras de day trade, rateio dos custos, IRRF e preço médio. <strong>Corrigir</strong> e <strong>Remover</strong> fazem backup antes e guardam a versão anterior. Se o PDF da mesma nota for importado depois, o COIR avisa na importação e no sino, porque as operações contariam duas vezes. Digitada com outro número numa conta e pregão que já têm nota, do PDF ou manual, ela só é gravada depois de o COIR mostrar a nota existente e os negócios iguais e de você confirmar.</li>
+</ul>
+
+<h3 id="alterado-4">Alterado</h3>
+
+<ul>
+<li><strong>Restituição de capital maior que o custo</strong>: em ação e unit, o custo e o preço médio vão a zero e o ativo continua no cálculo. Antes, o ativo inteiro saía da apuração. O excedente não entra na apuração mensal da bolsa: o COIR avisa que, na leitura dele, é ganho de capital fora de bolsa, a apurar no programa GCAP no mês em que o dinheiro foi creditado, isento até R$ 35 mil recebidos no mês. Não há norma expressa; o parâmetro <code>restituicao_capital_acima_do_custo</code> volta ao comportamento anterior. BDR e os demais tipos sem norma continuam fora do cálculo nesse caso, agora com o motivo explicado.</li>
+<li><strong>Amortização de cotas de FII e Fiagro</strong>: a tela Eventos passa a propor, pela movimentação da B3, a amortização como redução do custo das cotas. Antes ela era ignorada, e o custo ficava maior que o real, com imposto a menos na venda. Não há norma expressa; o COIR segue a analogia com os outros fundos (parâmetro <code>fii_amortizacao</code>). Confira no informe do administrador se o valor é devolução de capital.</li>
+<li><strong>Amortização de ETF de ações desde 2024</strong>: segue a regra do FIP. Só a parcela de custo que o informe do administrador mostra reduz o custo, e o COIR avisa para lançá-la (Lei 14.754/2023).</li>
+<li><strong>Telas mais rápidas</strong>: as telas passam a reaproveitar as notas já lidas do banco entre uma consulta e outra, em vez de ler e conferir todas as notas de novo a cada tela. Com cerca de 2 mil notas, o Painel abre em 2,4 s (antes, 8,7 s), e as propostas da tela Eventos saem em 3 s (antes, 7 s). Os resultados são os mesmos.</li>
+<li><strong>Importação de muitos PDFs mais rápida</strong>: com 8 notas novas ou mais, a leitura dos PDFs roda em paralelo, um processo por núcleo do computador (menos um). A gravação continua numa transação só e na mesma ordem, com o mesmo resultado da leitura um a um. Com 330 PDFs, a importação cai de 35 s para 11 s.</li>
+<li><strong>Tabelas de fundos da CVM</strong> atualizadas com os informes de outubro de 2026.</li>
+<li><strong>Ordem dos negócios no mesmo pregão</strong>: entre notas diferentes do mesmo dia, vale a ordem do número da nota e dos negócios impressos, e não a ordem em que as notas foram importadas. Muda só quem vendeu, em notas diferentes do mesmo dia, mais do que tinha.</li>
+</ul>
+
+<h3 id="corrigido-5">Corrigido</h3>
+
+<ul>
+<li><strong>Nota aberta pelo endereço</strong>: uma nota de um ano sem outras notas não aparecia na tela Notas.</li>
+<li><strong>Escolhas feitas depressa nas telas</strong>: trocar duas vezes seguidas a data ou a visão da tela Carteira podia deixar na tela a posição da primeira escolha, com o campo mostrando a segunda; o mesmo valia para a trilha do preço médio ao clicar em duas posições e para as páginas da nota na tela Notas. Agora vale sempre a última escolha.</li>
+<li><strong>Cliques seguidos que gravam</strong>: marcar e desmarcar depressa "lançado" na tela Declaração, ou trocar depressa a origem de um reembolso ou a data do crédito do JCP na tela Proventos, podia gravar a primeira escolha e mostrar a segunda. Agora as gravações seguem a ordem dos cliques.</li>
+<li><strong>Tabelas depois de atualizar o pacote de referências</strong>: o último negócio de cada ativo (usado para os ativos que saíram da bolsa) continuava o do pacote anterior até fechar o programa.</li>
+<li><strong>Resultado velho depois de gravar</strong>: um cálculo que começou antes de uma gravação e terminou depois dela podia continuar aparecendo nas telas até a gravação seguinte.</li>
+</ul>
+
+<h2 id="314-2026-11-18"><span id="v3.1.4"></span>[3.1.4] - 2026-11-18</h2>
+
+<h3 id="adicionado-5">Adicionado</h3>
+
+<ul>
+<li><strong>Tela Simulação</strong>: digite ordens de venda ou de compra à vista (várias, com preços diferentes) e veja o efeito no imposto antes de operar. O COIR apura as ordens com as mesmas regras da apuração mensal, sobre a carteira das notas importadas, e mostra lado a lado: sem as ordens, cenário A e cenário B. Cada ordem tem uma data em cada cenário; sem data, fica fora dele (execução parcial), e datas em meses diferentes comparam vender de uma vez ou aos poucos. Aparecem o imposto e a DARF de cada mês, o ganho isento e o limite de R$ 20 mil (que, estourado, tira a isenção de todas as vendas de ações do mês), o prejuízo a compensar que sobra, a quantidade e o custo que ficam na carteira e a parte que vira day trade com compra do mesmo dia na mesma corretora. O IRRF que a corretora reteria aparece como estimativa, sem reduzir o imposto. Nada é gravado, e a tela não sugere operações.</li>
+</ul>
+
+<h3 id="alterado-5">Alterado</h3>
+
+<ul>
+<li><strong>Versão só no título da janela</strong>: o número da versão deixa de aparecer também ao lado de "COIR" no topo; continua no título da janela.</li>
+<li><strong>Menu lateral mais compacto</strong>: os itens dos grupos ficam mais próximos, e o menu inteiro cabe numa tela de altura comum.</li>
+</ul>
+
+<h2 id="313-2026-11-18"><span id="v3.1.3"></span>[3.1.3] - 2026-11-18</h2>
+
+<h3 id="adicionado-6">Adicionado</h3>
+
+<ul>
+<li><strong>Versão no topo da janela</strong>: a versão instalada aparece ao lado de "COIR", no topo e na tela de erro do banco, e no título da janela. Ajuda no suporte: as capturas de tela passam a mostrar a versão.</li>
+<li><strong>Dados abertos da CVM no pacote de referências</strong>: duas tabelas novas vêm da CVM. Uma tem os códigos de negociação das companhias, com o CNPJ e a razão social do formulário cadastral. A outra tem as cotas de FII e Fiagro negociadas em bolsa, pelos informes mensais. Elas completam o CNPJ do Bens e Direitos e o tipo FII ou unit onde as tabelas da bolsa não dizem. Também dão o ticker de eventos de ativos que já saíram da bolsa, quando o ISIN não está em nenhuma tabela.</li>
+<li><strong>Escolha das fontes de dados</strong>: a chave <code>fontes.b3</code> do arquivo de configuração (<code>config.json</code>) desliga as tabelas da bolsa (<code>"desligada"</code>). Assim, o COIR usa só a curadoria do projeto e os dados abertos da CVM e do Banco Central. As telas Eventos e Proventos dizem o que fica sem cobertura. O padrão (<code>"pacote"</code>) não muda nada.</li>
+<li><strong>Termo liquidado antes do vencimento</strong>: o COIR passa a ler, na movimentação da B3 importada, a linha "Liquidação Termo" e usa a data dela quando a compra ou a venda a termo foi liquidada antes do vencimento, no todo ou em parte. Antes, valia sempre o vencimento, e o ganho, o preço médio e a soma do limite de R$ 20 mil podiam cair no mês errado. Sem a movimentação do período, o COIR continua usando o vencimento e avisa na Apuração: sempre na venda a termo e, na compra, quando houve venda do mesmo ativo antes do vencimento ou o vencimento cai em outro ano. Se essa venda deixou a posição vendida, a entrega exigiu a liquidação antecipada do termo, e o aviso fica mais forte: diz o resultado que o COIR pôs no mês do vencimento e o mês provável da liquidação, de 1 a 3 dias úteis depois da venda.</li>
+</ul>
+
+<h3 id="alterado-6">Alterado</h3>
+
+<ul>
+<li><strong>Pacote de referências no formato 3</strong>: cada origem tem os seus arquivos. Os eventos ficam em <code>eventos_cvm.csv</code> e <code>eventos_b3.csv</code>, e a tabela de saídas passa a se chamar <code>saidas.csv</code>. O <code>pacote.json</code> lista as fontes e as licenças. O COIR aceita pacotes dos formatos 2 e 3, com o mesmo resultado.</li>
+</ul>
+
+<h3 id="corrigido-6">Corrigido</h3>
+
+<ul>
+<li><strong>CNPJ de ticker antigo no Bens e Direitos</strong>: quando o código de um ativo antigo passou depois para outra empresa, a declaração saía com o CNPJ da empresa nova. Era o caso de EMBR3 (saía o CNPJ da Embrast, não o da Embraer), JBSS3, TRPL3 e TRPL4 (que ainda saíam como FII) e ENAT3. TUPY3 saía com o CNPJ de uma filial. Agora vale o CNPJ da companhia que declarou o ticker à CVM. Confira a declaração de quem teve esses ativos.</li>
+</ul>
+
+<h2 id="312-2026-11-17"><span id="v3.1.2"></span>[3.1.2] - 2026-11-17</h2>
+
+<h3 id="adicionado-7">Adicionado</h3>
+
+<ul>
+<li><strong>"Processando dados, aguarde"</strong>: enquanto o COIR importa notas ou planilhas da B3, confere os eventos, atualiza as tabelas ou restaura um backup, um aviso cobre a janela, mostra o que está sendo feito (na importação, quantos arquivos já foram) e some quando termina. Antes dava para trocar de tela no meio do processamento, e a operação terminava numa tela que já não existia.</li>
+<li><strong>Venda a termo</strong>: o COIR passa a apurar a venda a termo de ações. Antes, uma nota com venda a termo parava o cálculo do ativo. Agora o ganho entra no mês da liquidação, pelo preço a termo menos o preço médio da posição nesse dia, sem isenção. Até lá, as ações continuam na carteira, e a tela Carteira mostra a venda numa linha própria, com a data da entrega. Compra à vista e venda a termo do mesmo ativo no mesmo pregão geram um aviso de possível operação conjugada, que a Receita trata como renda fixa.</li>
+<li><strong>Cotas de FIP e de FIDC</strong>: o COIR passa a reconhecer, pela lista de fundos da B3, as cotas de FIP comum (que não é de infraestrutura) e de FIDC. A venda delas não entra mais na soma do limite de R$ 20 mil das ações, o que podia tirar a isenção de um mês sem motivo. O ganho na venda de FIP é apurado a 15%, sem isenção; a amortização reduz o custo pela parcela que o informe do administrador mostra, e a tela Eventos a propõe pela movimentação da B3. O FIDC continua fora do cálculo, agora com o motivo certo: não há norma expressa para a venda em bolsa por pessoa física. Esses tipos entram nas tabelas na próxima atualização delas; até lá, o fundo continua como "sem tipo".</li>
+<li><strong>Rendimentos de ETF na declaração</strong>: o rendimento distribuído por ETF de renda fixa, e por ETF de ações desde 2024, passa a aparecer na tela Proventos e na ficha de tributação exclusiva (código 06), pelo valor líquido. Antes ficava só como "fora da v3.0". O rendimento de ETF de ações de antes de 2024 continua só listado, com aviso.</li>
+<li><strong>Dividendo pago em bens</strong>: novo lançamento na tela Eventos (aba Lançados) para o dividendo pago com ações ou cotas de outra empresa. O ativo recebido entra na carteira, e o valor atribuído no aviso aos acionistas vai para os dividendos isentos. O custo fica pelo valor de mercado na data da entrega quando ele for menor que o valor atribuído, com aviso na Apuração.</li>
+<li><strong>Direito de subscrição recebido, na data do crédito</strong>: a tela Eventos propõe, pela movimentação da B3, o crédito do direito (custo zero), o exercício (pelo crédito do recibo) e a conversão do recibo em ação (pelo crédito das ações). Com o crédito lançado, os direitos recebidos e os comprados formam um custo médio só, como a norma pede. Sem ele, a venda do direito recebido continua com custo zero, e o COIR avisa quando havia direitos comprados. Direito e recibo que não estão nas tabelas têm o tipo reconhecido pelo final do código (1, 2, 9 e 10).</li>
+</ul>
+
+<h3 id="alterado-7">Alterado</h3>
+
+<ul>
+<li><strong>Nota na trilha do preço médio</strong>: a tela Carteira e preço médio explica que, em vendas do mesmo pregão que passam de zero, vale a ordem dos negócios da nota, e não o preço médio das vendas do dia que a corretora mostra. O cálculo não mudou; a soma dos resultados é a mesma.</li>
+<li><strong>Aviso do dividendo de BDR</strong>: o texto passa a explicar que é rendimento do exterior, que não é isento e que fica sujeito ao carnê-leão. O COIR continua sem calcular esse imposto.</li>
+<li><strong>IRRF de day trade e imposto de fundos imobiliários</strong>: o 1% retido em day trade deixa de abater o imposto de FII e Fiagro na DARF. A ficha de fundos imobiliários do programa da Receita não tem linha para esse IRRF, e a DARF ficava menor que o "a pagar" que o programa calcula. O 1% continua abatendo o imposto de operações comuns e de day trade; o que sobrar segue para os meses seguintes e, em dezembro, vira restituição. O imposto total do ano não muda, só a época. Um mês antigo com day trade de FII pode passar a mostrar DARF maior: confira a Apuração depois de atualizar. O parâmetro <code>irrf_day_trade_abate_fii</code> volta ao comportamento anterior.</li>
+<li><strong>IRRF de 0,005% em nota com opções e fundos imobiliários</strong>: a parte do IRRF que vai para a ficha de fundos imobiliários passa a considerar, nas opções, a soma dos prêmios recebidos e pagos no dia (IN RFB 1.585/2015 art. 63), e não o valor das vendas. Muda centavos entre as duas fichas; a DARF é a mesma.</li>
+<li><strong>Day trade entre corretoras antes de 28/07/2010</strong>: compra numa corretora e venda em outra no mesmo dia deixa de ser day trade também nesse período, como já era depois dele. Pela norma da época (IN SRF 25/2001 art. 31 §6º), a operação encerrada em outra instituição, com liquidação física, não era day trade. Só afeta meses já decaídos; pode mudar o prejuízo e o preço médio transportados de quem tem notas daquele tempo.</li>
+</ul>
+
+<h3 id="corrigido-7">Corrigido</h3>
+
+<ul>
+<li><strong>Direito de subscrição exercido</strong>: o custo pago pelo direito comprado em bolsa passa a entrar no custo das ações subscritas (antes ele se perdia, e a venda das ações pagava imposto a mais; o direito ficava para sempre na carteira). O direito usado sai sem resultado, o recibo de subscrição entra pelo valor pago mais o custo dos direitos e, quando as ações são creditadas, o recibo vira ação com o mesmo custo. O recibo vendido antes disso sai com o custo certo, e não mais com custo zero. As ações novas só entram no preço médio das antigas na data em que são creditadas.</li>
+<li><strong>Nome de pregão usado por dois códigos</strong>: quando o nome impresso na nota valia para mais de um código na data (dois BDR da mesma companhia, por exemplo), o COIR dizia só que o ativo não estava nas tabelas, e a nota não entrava. Agora ele acha o código pela planilha de negociação da B3 já importada (mesmo titular, dia, compra ou venda, quantidade e preço). Sem a planilha, a nota é recusada mostrando os códigos possíveis, e a tela Importar pergunta qual deles foi negociado, guarda a escolha para as notas da conta naquele pregão e importa a nota de novo. Uma nota já gravada não muda de código por uma escolha nova. O COIR continua sem escolher no palpite.</li>
+<li><strong>Venda de direito de subscrição com o preço no nome</strong>: a nota imprime o direito como "IRBBRASIL RE DO 6,93" ou "FII ... DM 86,50" (o número é o preço de subscrição), e o COIR dizia que o ativo não estava nas tabelas. Agora ele acha o direito daquela empresa ou fundo negociado na data (IRBR1, por exemplo). Se houver mais de um candidato e a letra da classe não decidir, a nota continua recusada, sem palpite.</li>
+<li><strong>Notas da Clear de 2018 a 2020 que eram recusadas</strong>: três formas do resumo financeiro passaram a ser lidas. A linha do I.R.R.F. com o seu D/C na coluna dos indicadores (a recusa dizia "6 rótulos para 6 valores soltos e 7 D/C"); a projeção do IRRF de day trade escrita com ponto decimal; e a taxa de transferência de ativos, que nessas notas fica fora do Total CBLC e é descontada no líquido (a recusa mostrava diferença de centavos no Total CBLC).</li>
+<li><strong>Valores em reais nos avisos no padrão brasileiro</strong>: alguns avisos mostravam "R$ 112626.22" em vez de "R$ 112.626,22". Valia para a obrigatoriedade da declaração e o IR mínimo (Declaração anual), o excedente da amortização de FI-Infra e FIP-IE, o rendimento de Fiagro antes da isenção, os dividendos perto do limite da Lei 15.270/2025, a diferença de centavos ao importar a nota e o dinheiro do resgate de ações. Os valores não mudam, só a forma de escrever.</li>
+</ul>
+
+<h2 id="311-2026-11-12"><span id="v3.1.1"></span>[3.1.1] - 2026-11-12</h2>
+
+<h3 id="adicionado-8">Adicionado</h3>
+
+<ul>
+<li><strong>Rótulos das notas escritos de outro jeito</strong>: o COIR passa a reconhecer os rótulos da nota em outras grafias, o que ajuda a ler notas de corretoras que ele ainda não conhece. Valem, por exemplo, "Data do pregão", "Data pregao", "D. pregão", "Dt pregão" e "Datapregão"; "Nº da nota" e "Número da nota"; "Fl."; "Cód. cliente"; e "Tx. liquidação". Também valem acentos e maiúsculas trocados, palavras coladas ou separadas e o rótulo quebrado em duas linhas. As formas aceitas ficam reunidas num só arquivo (<code>coir/parsing/rotulos.yaml</code>). Nenhuma delas casa com outro campo: "Data liquidação" não vira data do pregão, e "Taxas BM&amp;F (emol+f.gar)" não vira emolumentos. As notas que o COIR já lia saem iguais.</li>
+<li><strong>Restituição de capital pelo pacote público</strong>: a coleta guarda as restituições de capital em dinheiro do histórico da B3 (antes só JCP), e a tela Eventos as propõe como redução de capital, só com o valor, para quem não importou a movimentação.</li>
+<li><strong>Aviso de movimentação da B3 ausente</strong>: a tela Eventos avisa quando a movimentação importada não cobre o período das notas (sem ela, subscrições, restituições e ofertas não aparecem).</li>
+<li><strong>Eventos em abas:</strong> A conferir, Lançados, Subscrições, Transferências, Conversões e Ofertas (IPO), cada uma com um formulário curto e sem o C/V.</li>
+<li><strong>Lançar as seguras:</strong> lança de uma vez os desdobramentos e grupamentos das tabelas da B3 que não pedem nada do usuário, com lista para conferir antes e opção de desfazer.</li>
+<li><strong>Oferta pública (IPO e follow-on):</strong> a compra, que não aparece em nota, entra no preço médio, mesmo em ativo ainda sem nota.</li>
+<li><strong>Termo em aberto na Carteira:</strong> a compra a termo ainda não liquidada aparece numa linha própria, logo abaixo do ativo, com a data da liquidação; não entra na posição, no PM nem no total até liquidar, como na B3.</li>
+<li><strong>Direito de subscrição não exercido:</strong> o direito, recibo ou bônus comprado que vence sem ser exercido nem vendido vira perda em operações comuns, como a opção que vira pó, na data do fim do prazo de exercício. A tela Eventos propõe o evento "Direito não exercido" a partir da baixa na movimentação da B3, já com a data do prazo de subscrição das tabelas da B3; ele também pode ser lançado à mão. Os direitos recebidos sem custo não dão resultado.</li>
+<li><strong>Como faço?:</strong> em cada tela, um botão abre a página do manual ao lado, sem cobrir o que você está preenchendo.</li>
+<li><strong>Licença e código-fonte em Configurações:</strong> a tela mostra o copyright, a licença (AGPL-3.0-or-later), que o programa vem sem garantia e o link do código-fonte da versão instalada, como a AGPL pede.</li>
+<li><strong>Histórico de nomes de pregão da B3 desde 2008</strong> (<code>nomes_pregao_b3.csv</code>), pela data do negócio, e todos os ETFs de renda fixa listados.</li>
+<li><strong>RAIZ4 -> RAIZ55, PETZ3 -> AUAU3</strong> (com a repartição do custo do resgate em dinheiro, em Eventos), trocas de nome confirmadas pelo histórico (IMCH3, OGSA3, BRIT3, NINJ3, REAG3, FICT3) e tipo do NFTS11.</li>
+<li><strong>Aviso de ativo que parou de negociar:</strong> posição em ativo sem negócio há mais de 90 dias aparece no sino e na tela Eventos, com o que houve, quando se sabe.</li>
+<li>A coleta semanal lista no PR todo ativo que saiu do cadastro, para revisão.</li>
+<li><strong>Operações por ativo, mês a mês:</strong> em Operações finalizadas (também nos arquivos exportados) e na Apuração mensal, uma linha por dia e ativo, com custo médio, preço final, lucratividade e resultado, em blocos por mês e mercado. Clicar numa linha abre as operações dela.</li>
+<li><strong>Reprocessar notas já importadas</strong>: marque a opção na tela Importar (ou use
+<code>coir importar --reprocessar</code>) para ler os PDFs de novo e ficar com a releitura, quando o COIR
+leu algo errado ou a corretora corrigiu a nota. Há backup antes, a lista diz o que mudou e a nota
+que a releitura não confirma continua como está. A versão anterior fica guardada e aparece na
+tela Notas, e a lista avisa quando há DARF paga do mês da nota em diante.</li>
+<li><strong>Corretora ainda sem perfil</strong>: o COIR tenta ler a nota pelos layouts que já conhece. Se os totais
+da nota fecharem, ela entra com um aviso para você conferir; se não, ela é recusada dizendo o que
+não deu certo, e nada dela é gravado.</li>
+<li><strong>Registro de auditoria para o suporte</strong>: o COIR registra em <code>logs/auditoria.jsonl</code> o que faz
+(importações, notas rejeitadas, conciliação com a B3, propostas de eventos, apuração por mês, DARF
+e erros). Nem no seu computador ele tem CPF, nome, conta, endereço, e-mail, nomes de arquivos,
+textos ou valores exatos; mostra os códigos dos ativos e as datas dos problemas. Tela <strong>Suporte &gt;
+Enviar o registro ao suporte</strong>: grava o arquivo para você conferir e o <code>.zip</code>, depois de uma
+conferência de privacidade, e abre o e-mail; você anexa e envia.</li>
+<li><strong>Instagram e YouTube:</strong> o COIR tem perfil <strong>@coirapp</strong> nas duas redes, com dicas e vídeos de uso.
+Os links estão no alto da tela <strong>Suporte</strong>, no rodapé do site e no manual.</li>
+</ul>
+
+<h3 id="alterado-8">Alterado</h3>
+
+<ul>
+<li><strong>Limite de isenção de R$ 20 mil</strong>: a venda de ações em day trade passa a entrar na soma das vendas do mês, como já entravam a venda por exercício de opção e a do termo (Lei 11.033/2004 art. 3º I; IN RFB 1.585/2015 art. 59 I). O ganho do day trade continua sem isenção. Num mês em que só o day trade leva a soma acima de R$ 20 mil, o lucro das vendas comuns passa a ser tributado, e a apuração avisa. A memória de cálculo mostra a soma e as duas parcelas (operações comuns e day trade). É critério do COIR (a lei soma "o valor das alienações"; nenhuma norma diz expressamente se o day trade entra), com o parâmetro <code>day_trade_na_soma_limite</code>, e vale para todos os meses: um mês antigo tratado como isento pode passar a ter imposto e aparecer como DARF em atraso; confira a Apuração depois de atualizar.</li>
+<li><strong>Eventos entram sozinhos:</strong> desdobramento, grupamento e bonificação com custo publicado são lançados automaticamente para as ações em carteira na data, ao importar notas e ao abrir a tela Eventos. O que você apagar não volta. Subscrição, bonificação sem custo, cisão e incorporação continuam na conferência.</li>
+<li><strong>Eventos depois da última nota</strong> não aparecem como pendência: o COIR não sabe se você ainda tinha o ativo. Com as notas seguintes, eles passam a valer.</li>
+<li><strong>A janela abre maximizada</strong>, em vez do tamanho fixo que não cabia nas telas menores.</li>
+<li><strong>Centavos de arredondamento não recusam mais a nota.</strong> A diferença entre os valores impressos vira a linha de custo "Ajuste de arredondamento", e a nota fecha com o líquido impresso. Só o que passar do que o arredondamento explica consome a tolerância de R$ 0,05 por nota, com aviso; acima dela, a nota é recusada.</li>
+<li><strong>Endereço do site:</strong> o site e o manual passam a ficar em https://coir.com.br; o endereço antigo (marcelopcf.github.io/COIR) leva ao novo.</li>
+<li><strong>Manual:</strong> imagens de todas as telas refeitas com a versão atual, e as páginas de Eventos, Apuração, Carteira, Importar e Configurações descrevem o que entrou nesta versão (avisos e propostas da aba A conferir, soma do limite com o day trade, resultado por ativo, termo em aberto, corretora sem perfil, licença e o botão <strong>Como faço?</strong>).</li>
+</ul>
+
+<h3 id="corrigido-8">Corrigido</h3>
+
+<ul>
+<li><strong>Avisos de licença de terceiros completos no pacote</strong>: o <code>AVISOS-DE-TERCEIROS.txt</code> trazia só nome e licença das bibliotecas, incluía ferramentas de desenvolvimento que não vão no .zip e deixava de fora o que não é pacote Python. Agora traz o texto integral de cada licença, com os avisos de copyright, de tudo o que vai no .zip e só disso: bibliotecas Python, o próprio Python e as bibliotecas que ele incorpora (OpenSSL, SQLite, zlib...), o runtime da Microsoft, o carregador do PyInstaller, o WebView2, os JavaScript e as fontes da interface (Vue, Quasar, AG Grid, ECharts, Material Icons, Roboto...). A montagem do pacote falha se algum arquivo ficar sem licença declarada.</li>
+<li><strong>Pacote menor e sem o que não usa</strong>: saem do .zip as fontes do reportlab (o PDF usa a Helvetica embutida), os componentes JavaScript do NiceGUI que o COIR não usa (Mermaid, Plotly, three.js, Leaflet, CodeMirror e outros) e o PyInstaller, o pytest e o setuptools, que entravam por engano junto com o pywebview, o anyio e o cffi.</li>
+<li><strong>COIR parava de responder ("conexão perdida" sem volta) depois de trocar de tela rápido</strong>: quando o navegador derrubava uma conexão antes de o programa terminar de aceitá-la ("Accept failed on a socket", [WinError 64]), o Python 3.13 no Windows fechava a porta do servidor, e a janela não reconectava mais. É um defeito do Python (python/cpython#93821), corrigido só a partir do 3.14; o COIR agora aplica a mesma correção: nesses erros do navegador, o servidor aceita a próxima conexão. Qualquer outra falha no accept continua aparecendo no registro.</li>
+<li><strong>Erro "ConnectionResetError: [WinError 10054]" no registro de atividades</strong>: trocar de tela rápido faz o navegador derrubar a conexão, e o Windows registrava isso como erro do Sistema ("Exception in callback <em>ProactorBasePipeTransport.<em>call</em>connection</em>lost()"), assim como a conexão abandonada antes de ser aceita ("Task exception was never retrieved"). Não são erros do COIR: essas duas mensagens, e só elas, agora ficam fora do registro e da auditoria (aparecem no console com <code>--verbose</code>). Outros erros de conexão continuam aparecendo.</li>
+<li><strong>Varredura de erros da interface:</strong> valores errados em todos os campos, arquivos fora do padrão em todos os envios e cliques rápidos entre telas, titular e ano não mostram mais "Erro inesperado". Cada caso abaixo virou mensagem na própria tela:
+<ul>
+<li>planilha .xlsx vazia, corrompida ou de outro tipo enviada como planilha da B3: diz que o arquivo não é uma planilha do Excel válida;</li>
+<li>exportar os relatórios com a planilha do ano anterior aberta no Excel: pede para fechar o arquivo;</li>
+<li>exportar para uma unidade que não existe ou para um arquivo: diz qual pasta não pôde ser usada;</li>
+<li>Relatórios com o campo da pasta vazio volta à pasta padrão; caminho incompleto é recusado (antes os arquivos iam para a pasta onde o COIR foi aberto);</li>
+<li>Importar: "Usar esta pasta" com o campo vazio ou incompleto pede o caminho completo (antes passava a usar a pasta do programa);</li>
+<li>Carteira: data fora do intervalo (ex.: ano 1) é recusada (antes a exportação dava erro);</li>
+<li>números digitados em notação científica ("1e400"), "NaN" ou com 16 dígitos ou mais são recusados (antes o Salvar dos saldos iniciais dava erro);</li>
+<li>Eventos: ticker sem tipo de ativo não impede mais a tela de abrir; o aviso aparece no lugar da lista de ativos que saíram da bolsa;</li>
+<li>Configurações: aplicar as tabelas novas e trocar de tela antes de terminar não dá mais erro ao mostrar o aviso;</li>
+<li>PDF vazio, corrompido ou que não é PDF: a mensagem diz isso, além de "PDF ilegível".</li>
+</ul></li>
+<li><strong>Banco corrompido:</strong> se o <code>coir.db</code> estiver corrompido (ou outro arquivo tiver esse nome), o COIR abre a tela "o banco não abriu", com o caminho dos backups, em vez de não abrir.</li>
+<li><strong>Linha de comando:</strong> pasta ou arquivo inexistente, banco que não é do COIR e CSV de eventos fora do UTF-8 dão mensagem curta, sem o erro técnico do Python. <code>coir titular adicionar</code> recusa nome vazio, como a tela.</li>
+<li><strong>Aviso sobre o titular na importação:</strong> fala do titular escolhido na tela; a opção <code>--titular</code> aparece só como a forma da linha de comando.</li>
+<li><strong>Aviso "An element has been deleted but is still being used" no registro de atividades</strong>: trocar o titular ou o ano, ou gravar algo, enquanto o sino de pendências ainda contava fazia a contagem antiga terminar mexendo no sino já refeito. O mesmo podia acontecer em qualquer tela que grava, importa ou exporta numa thread (DARF, Eventos, Importar, Proventos, Configurações, Relatórios, Carteira, Notas, Suporte, Cadastros, Outros custos) quando a tela mudava antes de terminar. Agora o trabalho termina (o que foi gravado continua gravado), e só a parte que mostraria o resultado numa tela que não existe mais é deixada de lado.</li>
+<li><strong>Erro no Painel ao abrir</strong>: trocar o titular ou o ano, ou a tela se refazer, enquanto o Painel ainda calculava dava "ValueError: list.remove(x): x not in list" no registro de atividades. O cálculo antigo agora termina sem mexer na tela nova; o mesmo vale para Apuração, Conciliação, Futuros, Proventos e Declaração.</li>
+<li><strong>Restituição de capital e amortização propostas pela B3</strong>: a proposta vinha com a quantidade da linha da B3, que é a posição, e o evento tirava essas ações da carteira; a venda seguinte virava venda a descoberto. Agora a proposta leva só o valor.</li>
+<li><strong>Direito não exercido sem quantidade</strong>: a linha "não exercido" da B3 vem sem quantidade; o evento sem ela baixa todo o saldo.</li>
+<li><strong>Notas da Clear de 2018 a 2020:</strong> eram recusadas com "rótulo 'Data pregão' não encontrado". O COIR agora lê esse layout, com negócios "B3 RV LISTADO" e o resumo em blocos, em qualquer corretora.</li>
+<li><strong>Fundos imobiliários sem tipo:</strong> mais de 300 FII e Fiagro, como HGBS11 e BRCR11, estavam fora da tabela de tipos porque o nome abreviado não dizia "imobiliário". A tabela agora usa a lista oficial de fundos da B3 e o COTAHIST.</li>
+<li><strong>Direito, recibo e bônus de subscrição:</strong> ficavam sem tipo, e o ganho não era apurado; alguns direitos de FII (BRCR12, XPHT14) estavam como FII, a 20%. Agora são tributados a 15% (20% em day trade), sem isenção e fora do limite de R$ 20 mil (Soluções de Consulta Cosit 145 e 166/2021). O direito vendido sem nota de compra, recebido da empresa ou do fundo, entra com custo zero.</li>
+<li><strong>FI-Infra e FIP-IE:</strong> ficavam sem tipo. Agora são reconhecidos pela lista de fundos da B3 (41 FI-Infra e 21 FIP-IE) e têm alíquota zero para pessoa física (Lei 12.431/2011 art. 3º; Lei 11.478/2007 art. 2º): ficam fora da apuração mensal, do limite de R$ 20 mil e do DARF, e o prejuízo não compensa outros ganhos. Na declaração, o ganho vai em Tributação exclusiva (código 06) e as cotas em Bens e Direitos 07.10 (FI-Infra) e 07.07 (FIP-IE). O FIP comum continua isolado, porque paga 15%.</li>
+<li><strong>Rendimentos de FI-Infra e FIP-IE:</strong> desde que esses fundos ganharam tipo próprio, os rendimentos mensais saíam como "fora do escopo"; antes eram somados aos de FII, em isentos, o que também estava errado. Agora vão para Tributação exclusiva, código 06, pelo valor líquido, com aviso se a B3 mostrar imposto retido. A amortização dessas cotas reduz o custo e é proposta na tela Eventos como redução de capital.</li>
+<li><strong>Aviso de venda maior que a posição:</strong> só falava em evento corporativo; agora lembra também da nota de compra que falta (de outra corretora ou anterior às notas importadas) e da custódia inicial.</li>
+<li><strong>Ativo sem tipo não para mais o programa:</strong> ele sai do cálculo, com aviso e os meses marcados como incompletos, e o resto da carteira segue apurado. A venda dele conta no limite de R$ 20 mil como se fosse ação, o lado seguro, e o mês em que isso decide a isenção ganha um aviso.</li>
+<li><strong>Aluguel de ações (BTC):</strong> a tela Outros custos mandava deduzir a taxa de aluguel, que, segundo a Receita, pessoa física não pode abater (Solução de Consulta Cosit 42/2020). Se você lançou essa taxa, revise: ficam só a corretagem e as tarifas da B3 do empréstimo, no mês da recompra. A tela avisa quando a descrição fala em aluguel.</li>
+<li><strong>Custo em mês de ganho isento:</strong> reduz primeiro o ganho isento, em vez de virar prejuízo a compensar.</li>
+<li><strong>Subscrição com posição vendida:</strong> agora dá erro, em vez de zerar a posição e perder o ganho da venda.</li>
+<li><strong>Evento que entrega outra classe:</strong> subscrição e bonificação creditam a classe emitida, não a ação que você tem.</li>
+<li><strong>Marcas da coluna Obs.:</strong> qualquer combinação e ordem é aceita (<code>D@</code>, <code>D#@</code>, <code>@D</code>...), e vale também a legenda impressa na própria nota. Antes, <code>D@</code> e <code>D#@</code> travavam a nota.</li>
+<li><strong>Day trade perdido em silêncio:</strong> em notas com o código do ativo na linha, <code>PETR4 D@</code> entrava como operação comum. Quem importou notas desse tipo deve usar "Reprocessar notas já importadas".</li>
+<li><strong>Day trade parcial:</strong> 500 D x 200 D no mesmo dia são 200 de day trade e 300 comuns, sem aviso (IN RFB 1.585/2015 art. 65).</li>
+<li><strong>Lote de cotação diferente:</strong> RAIZ55 cota por 100; o valor de quantidade x preço agora aceita fator 1, 10, 100 e 1.000.</li>
+<li><strong>Coleta das tabelas públicas:</strong> feriado não trava mais a coleta, a falha abre uma issue e o dia seguinte tenta de novo.</li>
+<li><strong>Mensagem de ativo não encontrado:</strong> diz o que fazer e só sugere nome muito parecido.</li>
+<li><strong>Tela Importar:</strong> arquivo com parte das notas recusada mostra "N notas gravadas; outras recusadas".</li>
+<li><strong>Propostas de eventos sumiam:</strong> um ativo que o motor não consegue apurar parava a busca, e os eventos seguintes de toda a carteira deixavam de ser propostos. Agora só as propostas daquele ativo esperam.</li>
+<li><strong>Ações de PME na Apuração mensal:</strong> o resultado isento (e a perda) agora aparece na coluna própria e na memória de cálculo do mês.</li>
+<li><strong>Tabela de ações de PME incompleta:</strong> só tinha PRIO3 e AGRO3. Entraram SQIA3 (compras até 05/09/2019), CRDE3, FRTA3, GSHP3, NUTR3 e PRNR3, e a data de corte de AGRO3 passou a 04/02/2021. Vendas dessas ações até 31/12/2023 podem mudar de tributadas para isentas: reprocesse a apuração e confira.</li>
+<li><strong>Ações de PME com lote isento e tributado:</strong> o COIR agora controla os dois lotes em separado (IN RFB 1.585/2015 art. 69-A §4º), e a custódia inicial e os eventos entram no lote certo. Antes, o ativo saía do cálculo.</li>
+<li><strong>Ajuste de custo do fim da isenção de PME:</strong> em 01/01/2024, o lote isento sobe à média dos 30 pregões, quando maior que o custo pago (Lei 13.043/2014 art. 17 §6º). Muda o preço médio e o imposto de vendas depois de 2023.</li>
+<li><strong>Custódia inicial com código antigo:</strong> CNTO3 lançado em 31/12/2019 criava um ativo separado do SBFG3 das notas. Agora a custódia segue a tabela de trocas. Quem já lançou deve apagar a linha e lançar de novo.</li>
+<li><strong>PDF com senha</strong>: a mensagem agora também ensina o caminho da linha de comando,
+<code>coir importar --senha</code>, além do campo "Senha dos PDFs" da tela Importar.</li>
+<li><strong>Corretora não identificada</strong>: a mensagem mostra o código da B3 também quando ele vem na mesma
+linha do rótulo ("Número da Corretora 88-4 Cliente"), como na CM Capital.</li>
+<li><strong>Avisos da apuração por titular</strong>: o sino, o Painel e a tela Apuração mostram só os avisos do
+titular escolhido. Os arquivos com nota rejeitada continuam contados para todos, porque um
+arquivo rejeitado pode não ter titular conhecido.</li>
+</ul>
+
+<h2 id="310-2026-11-04"><span id="v3.1.0"></span>[3.1.0] - 2026-11-04</h2>
+
+<h3 id="adicionado-9">Adicionado</h3>
+
+<ul>
+<li><p><strong>Tela Suporte</strong>, para mandar uma nota que o COIR não lê ou lê errado (uma corretora nova,
+por exemplo) sem os seus dados pessoais:</p>
+
+<ul>
+<li><strong>Dados para ocultar</strong>, por titular: nome, CPF e contas vêm do cadastro; você completa com
+endereço, telefones, e-mail, assessor e dados bancários, como saem nas notas. Ficam só no seu
+computador. O COIR procura esses dados em qualquer corretora.</li>
+<li><strong>Enviar notas para suporte</strong>: o COIR grava numa pasta o texto de cada nota, com os dados
+pessoais trocados por fictícios do mesmo tamanho, e a imagem de cada página com tarja preta
+sobre eles, mostrando o progresso nota a nota. A cópia só sai se o COIR ler nela o mesmo que
+no original e não sobrar nenhum dado pessoal. Você confere as imagens, grava o <code>.zip</code> e o
+botão abre o seu e-mail com a mensagem para o suporte; você anexa e envia.</li>
+<li>Pela linha de comando: <code>coir notas anonimizar [--imagens]</code>.</li>
+</ul></li>
+<li><p><strong>Um evento que falta não trava mais a apuração</strong>: quando o cálculo de um ativo não fecha (em
+geral por um desdobramento, bonificação ou ajuste de série que não foi lançado), só esse ativo
+sai do cálculo a partir do dia do problema; os demais continuam. O Painel mostra quantos
+ativos estão fora, a Apuração diz qual, desde quando e por quê, e a DARF dos meses afetados sai
+como <strong>provisória</strong>, inclusive a dos meses seguintes cujo prejuízo a compensar depende dele. As
+vendas do ativo continuam contando no limite de isenção de R$ 20 mil. Lance o evento na tela
+Eventos e o ativo volta ao cálculo.</p></li>
+<li><strong>Aviso de evento possivelmente faltando</strong>: venda maior que a posição comprada que deixa o
+ativo vendido no fim do mês gera um aviso na Apuração (não muda o cálculo).</li>
+<li><strong>Notas em PDF com senha</strong> (como as enviadas por e-mail): o COIR tenta sozinho o começo do CPF
+dos titulares cadastrados. Para a primeira importação, ou se a senha for outra, informe-a no
+campo <strong>Senha dos PDFs</strong> da tela Importar (vale para todo o lote e fica só na memória até
+fechar o programa; nunca é gravada) ou com <code>coir importar --senha</code>. A tela Notas mostra a
+página do PDF protegido, e a tela Suporte também o aceita. Sem senha que sirva, a nota é
+recusada com "PDF protegido por senha", não mais "PDF ilegível".</li>
+<li><strong>Sino de pendências no topo da janela</strong>, com a quantidade e um atalho para cada uma: DARF em
+atraso, nota rejeitada, ativo fora do cálculo, avisos da apuração e a novidade <strong>propostas de
+evento para conferir</strong>. Vale para todos os anos, não só o escolhido: o atalho abre a tela já no
+ano do item (a DARF em atraso mais antiga, o ano mais recente com aviso). O cartão Pendências do
+Painel mostra a mesma lista.</li>
+</ul>
+
+<h3 id="corrigido-9">Corrigido</h3>
+
+<ul>
+<li><strong>Notas da Clear de 2026 recusadas</strong> com "página sem perfil de corretora conhecido": o
+cabeçalho traz "CLEAR CTVM S/A" em vez de "Clear Corretora". O COIR agora reconhece também
+esse nome e o CNPJ da Clear.</li>
+<li><strong>Corretora identificada também pelo código da B3</strong>: sem nome nem CNPJ conhecidos no
+cabeçalho, vale o código da corretora impresso antes da conta do cliente (3 = XP, 85 = BTG,
+308 = Clear, 386 = Rico). Se nada bater, a mensagem diz o código lido e o que foi tentado.</li>
+<li><strong>Evento lançado na conta errada era aceito</strong> quando já havia outra pendência no livro (por
+exemplo, uma bonificação que faltava em outro ativo): a conferência parava na visão por
+titular e não olhava a visão por conta. Com isso a tela Eventos deixava de propor os eventos
+seguintes. Agora vale a pendência mais antiga das duas visões.</li>
+<li><strong>Nota fotografada ou escaneada</strong>: a mensagem agora diz que o PDF é só imagem e pede o PDF
+baixado do site da corretora (o COIR lê o texto da nota, não faz OCR).</li>
+<li><strong>Bonificação proposta com custo zero</strong>: quando o pacote de eventos traz o custo atribuído pela
+companhia (aviso aos acionistas), a proposta da tela Eventos já vem com o custo total. Antes vinha
+zerada e, se o usuário não preenchesse, o preço médio das vendas seguintes ficava errado.</li>
+<li><strong>Motivo de um ativo fora do cálculo</strong>: uma série de opção que saiu do cálculo junto com o
+ativo-objeto mostrava o motivo de outro ativo do titular; agora mostra o do ativo que a puxou.</li>
+<li><strong>Ícone da janela</strong>: a barra de título e a barra de tarefas mostram o símbolo do COIR.</li>
+<li><strong>Nome do titular nas notas da XP e da Rico</strong>: nas notas Bovespa o COIR lia o rótulo
+"Cliente" como nome do cliente (e "Corretora" nas BM&amp;F novas da XP); o titular criado na
+importação ficava com esse nome. Agora lê o nome impresso.</li>
+<li><strong>Conta das notas BM&amp;F da BTG</strong>: o COIR lia como conta o último número da página, que nas
+notas BTG/Necton pode ser o telefone da ouvidoria. Com isso criava contas que não existem. Nas
+notas de 2025 em diante a última linha é o endereço do banco, e a nota era rejeitada ("conta
+do cliente não encontrada"). Agora a conta é lida depois de "Código cliente". Se em
+Cadastros aparecer uma conta BTG estranha (4 dígitos, como o fim de um telefone), importe as
+notas de novo numa pasta de dados nova. As notas já gravadas não são relidas.</li>
+<li><strong>Telas travadas por um evento que faltava</strong>: exercício de opção com a quantidade ajustada por
+uma bonificação não lançada (ex.: 1.000 opções vendidas e 1.050 exercidas) parava todas as
+telas. Também impedia lançar o próprio evento que resolveria o problema. Agora a tela de
+eventos propõe os eventos até a data em que o livro parou. Dá para lançar os eventos um por
+vez: um evento só é recusado se criar pendência nova.</li>
+<li>Erro no registro ao sair da tela de opções ou de eventos durante o cálculo.</li>
+</ul>
+
+<h2 id="301-2026-10-27"><span id="v3.0.1"></span>[3.0.1] - 2026-10-27</h2>
+
+<h3 id="corrigido-10">Corrigido</h3>
+
+<ul>
+<li><strong>A janela não abria</strong> depois de extrair o <code>.zip</code> baixado: o Windows marca cada arquivo
+extraído como "baixado da internet", e com essa marca a DLL da janela não carregava. O
+programa ficava rodando sem janela e sem nenhum aviso. Agora o COIR tira essa marca das próprias
+DLLs ao abrir. Na 3.0.0, o contorno é desbloquear o <code>.zip</code> (Propriedades › Desbloquear) antes
+de extrair.</li>
+</ul>
+
+<h3 id="adicionado-10">Adicionado</h3>
+
+<ul>
+<li>Página do manual <strong>Se o COIR não abrir</strong>: aviso do Windows, antivírus que põe o programa em
+quarentena e Controle Inteligente de Aplicativos. Link no LEIA-ME e no rodapé do site.</li>
+</ul>
+
+<h2 id="300-2026-10-26"><span id="v3.0.0"></span>[3.0.0] - 2026-10-26</h2>
+
+<p>Nova versão escrita do zero, sem dependência do Excel. É um programa para Windows que se baixa,
+extrai e abre (<code>COIR.exe</code>), sem instalar Python nem Java. Os dados ficam numa pasta sua
+(<code>COIR_DADOS</code>); nada sai do computador. O código da v2 (2.2.0) fica em <code>legacy/</code> como referência.</p>
+
+<h3 id="em-resumo">Em resumo</h3>
+
+<ul>
+<li><strong>Telas</strong>: painel do ano, importação de notas e planilhas da B3, notas com o PDF ao lado,
+operações, apuração mensal com memória de cálculo, DARF (com multa e juros de mora, pagamento e
+comprovante), proventos, outros custos, declaração anual ficha a ficha, relatórios, carteira e
+preço médio, eventos corporativos, opções, futuros, conciliação com a B3, cadastros e
+configurações. Tema claro e escuro.</li>
+<li><strong>Leitura das notas</strong>: um só extrator SINACOR (Bovespa e BM&amp;F) para Ágora, BTG/Necton, Clear,
+Rico e XP, com conciliação ao centavo: nota que não fecha não entra.</li>
+<li><strong>Imposto</strong>: preço médio por titular, day trade pela marcação da corretora, isenção de
+R$ 20 mil, compensação de prejuízo por categoria, FII, opções (exercício e pó), termo, futuros
+(inclusive em US$), IRRF por ficha, DARF com mínimo de R$ 10 e vencimento no último dia útil.</li>
+<li><strong>Declaração</strong>: Bens e Direitos (um item por ativo, CNPJ e discriminação prontos), rendimentos
+isentos e exclusivos por fonte pagadora, renda variável mês a mês, conferência com a declaração
+entregue.</li>
+<li><strong>Tabelas públicas</strong> (eventos, proventos, feriados, Selic) atualizadas pelo botão "Atualizar
+tabelas"; aviso de versão nova do programa (só avisa, não baixa).</li>
+<li><strong>Atualização segura</strong>: o banco é migrado automaticamente com backup; banco criado por versão
+mais nova é recusado com explicação.</li>
+<li>O que ficou para depois está em <a href="https://github.com/MarceloPCF/COIR/blob/main/docs/roteiro-pos-3.0.md"><code>docs/roteiro-pos-3.0.md</code></a>.</li>
+</ul>
+
+<h3 id="por-que-meus-numeros-mudaram-em-relacao-a-v2">Por que meus números mudaram em relação à v2</h3>
+
+<p>A v3 refaz o cálculo a partir das notas, pela norma. Diferenças esperadas em relação à planilha
+da v2 (todas são correções da v2):
+- <strong>Preço médio por titular</strong>, somando todas as corretoras (a v2 usava o PM por conta).
+- <strong>Custos da nota inteiros</strong>: a v3 usa o total que concilia com o resumo da nota; a v2 lançava
+  parte dos custos.
+- <strong>IRRF de day trade (1%) deduzido</strong> no mês; a v2 não o deduzia.
+- <strong>Saldo de IRRF transportado</strong> para os meses seguintes do ano; a v2 o perdia no próprio mês.
+- <strong>Isenção de R$ 20 mil pelo valor das vendas de ações à vista do mês</strong>; a v2 a inferia pelo IRRF,
+  o que falhava com duas ou mais corretoras e podia isentar ETF.
+- <strong>Prejuízo de mês isento compensável</strong>; a v2 o descartava.
+- <strong>FII como categoria própria</strong> (20%, prejuízo separado); a v2 não tinha FII.
+- <strong>DARF</strong>: mínimo de R$ 10 (abaixo disso acumula para o mês seguinte) e vencimento no último dia
+  útil do mês seguinte; a v2 não aplicava o mínimo e usava o último dia corrido.
+- <strong>Eventos corporativos</strong> (desdobramento, grupamento, bonificação, incorporação, cisão, troca de
+  ticker) aplicados pelas tabelas públicas da B3, sem ajuste manual.
+- <strong>Exercício de opção</strong> na linha do ativo-objeto, sem isenção; opção que virou pó apurada no
+  vencimento.
+- <strong>IRRF até R$ 1,00</strong> (dispensado, não retido) não vira crédito.</p>
+
+<h3 id="adicionado-11">Adicionado</h3>
+
+<ul>
+<li>Licença da v3: AGPL-3.0-or-later (a v2 em <code>legacy/</code> continua MIT).</li>
+<li>Fase F0 (fundação): projeto uv com Python 3.13, estrutura <code>coir/</code>, configuração da pasta de dados (<code>COIR_DADOS</code>), CLI mínima, verificador de dados pessoais (pre-commit, pre-push e CI) e testes automatizados em Windows e Linux.</li>
+<li>Fase F8 (declaração anual): fichas do programa IRPF por exercício (<code>data/irpf/&lt;exercício&gt;.yaml</code>) com Bens e Direitos (um item por ativo, CNPJ do pacote público da B3, discriminação pronta), Dívidas (posição vendida), rendimentos isentos e exclusivos por fonte pagadora, renda variável mês a mês e imposto pago; tela "Declaração anual" com botão de copiar e marcação do que já foi lançado; leitura e conferência da declaração entregue (PDF do programa); data do crédito do JCP (a mais tarde entre a aprovação e a data com) pela B3, inclusive pelo histórico público de JCP desde 2016 (<code>data/proventos_historico_b3.csv</code>), pela declaração entregue ou informada; JCP pago mais de um ano depois do crédito a receber em cada 31/12; origem dos reembolsos de BTC; venda no dia da liquidação do termo pelo preço a termo, com o excedente saindo das ações antigas pelo custo médio; lista gerada das fontes fiscais (<code>docs/fontes-fiscais.md</code>).</li>
+<li>Fase F9 (versão 3.0): programa para Windows em pasta (<code>COIR.exe</code> e <code>coir-cli.exe</code>, PyInstaller) com <code>tools/empacotar.py</code> e workflow que cria o release como rascunho; identidade visual da logomarca (topo marinho, menu retrátil); aviso de versão nova; banco mais novo que o programa recusado com tela de erro; day trade pela marcação D da corretora (parâmetro <code>day_trade_criterio</code>); saldos iniciais em 31/12 (custódia e prejuízo por categoria); origem do reembolso de BTC informada pelo usuário; leitura da DIRPF 2024; registro de atividades legível; gerador de notas fictícias (<code>tools/notas_ficticias.py</code>) e banco de demonstração; capturas de tela automáticas (<code>tools/capturas.py</code>); manual do usuário em <code>docs/manual/</code>, guia de como adicionar corretora e site novo.</li>
+</ul>
+
+<h2 id="220-2026-10-21"><span id="v2.2.0"></span>[2.2.0] - 2026-10-21</h2>
+
+<p>Versão da v2 (planilha), em <code>legacy/</code>.</p>
+
+<p>Atualização para o Python 3.15 e para as versões atuais das bibliotecas (pandas 3, numpy 2.5, tabula-py 2.10, xlwings 0.37, openpyxl 3.1). Compatibilidade com o pandas atual (<a href="https://github.com/MarceloPCF/COIR/issues/11">#11</a>), com base na contribuição de <a href="https://github.com/tommmdl">@tommmdl</a> (<a href="https://github.com/MarceloPCF/COIR/pull/34">#34</a>).</p>
+
+<p>Os resultados foram comparados com os da versão 2.1.1 em todas as notas de teste (XP, BTG e Rico), valor por valor, e no Excel em uma amostra de notas de todos os anos e corretoras.</p>
+
+<h3 id="corrigido-11">Corrigido</h3>
+
+<ul>
+<li>Preenchimento de células vazias com <code>fillna(..., inplace=True)</code> em uma coluna trocado por atribuição. No pandas 3 a forma antiga não altera nada e os valores vazios das taxas continuariam vazios. (@tommmdl)</li>
+<li>Agrupamentos (<code>agrupar</code>, <code>agrupar_btg</code>, <code>agrupar_bmf</code>) usam <code>'sum'</code> em vez da função <code>sum</code> do Python, depreciada no pandas 2. (@tommmdl)</li>
+<li><code>agrupar_operacoes</code> e <code>agrupar_operacoes_correcao</code>: no pandas 3, <code>groupby(Series)</code> seguido de <code>get_group</code> falha quando o grupo tem uma só linha, e o erro era engolido, descartando a operação sem aviso. Agora o agrupamento é feito pelo nome da coluna.</li>
+<li>Notas XP/Rico/Clear de várias páginas em que algumas linhas trazem só a quantidade (sem marca de observação) davam erro (<code>TypeError</code>) ou, no pandas 3, quantidade 0. Exemplo: XP 2024-11.</li>
+<li>Python 3.15 usa UTF-8 por padrão; a saída do <code>taskkill</code> (usado para fechar o Excel) é lida agora com tolerância a caracteres inválidos, em vez de interromper a gravação no Excel.</li>
+</ul>
+
+<h3 id="alterado-9">Alterado</h3>
+
+<ul>
+<li>Python mínimo: 3.12 (exigido pelo numpy 2.5). Pacote para Windows com Python 3.15.</li>
+<li><code>requirements.txt</code> com as versões atuais testadas.</li>
+<li><code>tools/montar_pacote.py</code> passou a calcular as dependências do pacote a partir das bibliotecas instaladas (arquivo <code>RECORD</code> de cada uma), em vez de uma lista fixa de arquivos, e aceita a versão do Python embutido informada pelo arquivo <code>.zip</code>.</li>
+</ul>
+
+<h2 id="211-2026-10-09"><span id="v2.1.1"></span>[2.1.1] - 2026-10-09</h2>
+
+<p>Correção de instalação: uma instalação nova da 2.1.0 falhava por incompatibilidade de bibliotecas. Nenhuma alteração no código do programa.</p>
+
+<h3 id="corrigido-12">Corrigido</h3>
+
+<ul>
+<li><code>requirements.txt</code> fixa <code>numpy==1.23.5</code> e <code>setuptools==69.5.1</code>. Sem isso o pip instalava o numpy 2.x, incompatível com o pandas 1.3.3, e o setuptools 81 ou superior, que não traz o <code>pkg_resources</code> usado pelo tabula-py 2.3.0.</li>
+</ul>
+
+<h3 id="alterado-10">Alterado</h3>
+
+<ul>
+<li>O pacote para Windows passa a levar o <strong>Python 3.9.7 e o Java 17 (Temurin) embutidos</strong>. Não é preciso instalar Python, bibliotecas nem Java: basta extrair o <code>.zip</code> e dar dois cliques em <code>COIR.bat</code>.</li>
+<li>Estrutura do pacote simplificada: na pasta principal ficam <code>COIR.bat</code>, <code>Entrada</code>, <code>Saida</code>, <code>Resultado</code>, <code>dados</code>, <code>modelos</code> e <code>sistema</code> (programa, Python e Java).</li>
+<li>A instalação manual (Python próprio, <code>pip install -r requirements.txt</code>) continua possível para quem usa o código-fonte.</li>
+<li>Novo <code>tools/montar_pacote.py</code>, que monta o pacote para Windows.</li>
+<li>Planilha-modelo <code>modelos/COIR.xlsb</code> revisada: uma linha que estava oculta foi corrigida.</li>
+</ul>
+
+<h2 id="210-2026-10-08"><span id="v2.1.0"></span>[2.1.0] - 2026-10-08</h2>
+
+<p>Primeira versão do repositório reorganizado. O histórico anterior foi reiniciado (veja "Removido").</p>
+
+<h3 id="alterado-11">Alterado</h3>
+
+<ul>
+<li>Pastas reorganizadas: código em <code>coir/</code> (antes <code>Utils/</code>), planilha-modelo em <code>modelos/</code>, tabelas auxiliares em <code>dados/</code> (antes <code>Utils/Tickets/</code>) e capturas de tela em <code>docs/imagens/</code> (antes <code>Utils/Screenshots/</code>).</li>
+<li><code>COIR.py</code> refatorado: despacho por corretora em uma tabela, validações em funções auxiliares e exigência explícita de Python 3.9.2 ou superior.</li>
+<li>A planilha de resultado passa a ser gravada uma única vez, ao final do processamento de todas as notas: os extratores das corretoras agora devolvem os dados em vez de gravar a cada nota.</li>
+<li>Ajustes nas áreas de leitura dos PDFs das corretoras BTG e XP/Rico/Clear e nas funções comuns (<code>coir/funcoes.py</code>).</li>
+<li><code>requirements.txt</code> convertido para UTF-8 (as versões das bibliotecas não foram alteradas).</li>
+</ul>
+
+<h3 id="adicionado-12">Adicionado</h3>
+
+<ul>
+<li>Leitura da conta do cliente por nota, quando um mesmo PDF reúne notas de contas diferentes.</li>
+<li>Correções manuais opcionais em <code>dados/ajustes_manuais.csv</code> (mudança de ticker, conta, corretora, quantidade ou preço); modelo em <code>dados/ajustes_manuais.modelo.csv</code>.</li>
+<li>Novos tickers em <code>dados/acoes.csv</code> (Lojas Renner, Moura Dubeux, PRIO, Porto Seguro).</li>
+<li>Número da versão exibido na abertura do programa (<code>VERSION</code> e <code>coir/__init__.py</code>).</li>
+<li><code>.gitignore</code> e <code>.gitattributes</code>.</li>
+<li>Verificação contra dados pessoais (<code>tools/verificar_dados_pessoais.py</code>) e hook de pre-commit em <code>.githooks/</code>.</li>
+<li>Este <code>CHANGELOG.md</code>.</li>
+</ul>
+
+<h3 id="removido">Removido</h3>
+
+<ul>
+<li>Executáveis e pacotes <code>.zip</code> das versões antigas, que existiam no histórico anterior do repositório.</li>
+<li>Link para um <code>style.css</code> inexistente em <code>index.html</code>.</li>
+</ul>
+
+<h2 id="versoes-anteriores-historico-reiniciado">Versões anteriores (histórico reiniciado)</h2>
+
+<p>Até 2.0.4 o repositório usava tags fora do padrão e sem Releases. Elas foram removidas quando o histórico foi reiniciado. A tabela abaixo é apenas um registro das datas; os detalhes técnicos de cada uma não foram reconstruídos.</p>
+
+<table>
+<thead>
+<tr>
+  <th>Tag antiga</th>
+  <th>Data</th>
+  <th>Equivale a</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>v1.0.0</td>
+  <td>2024-01-05</td>
+  <td>1.0.0</td>
+</tr>
+<tr>
+  <td>V1.0.1</td>
+  <td>2024-01-07</td>
+  <td>1.0.1</td>
+</tr>
+<tr>
+  <td>v1.0.2</td>
+  <td>2024-02-08</td>
+  <td>1.0.2</td>
+</tr>
+<tr>
+  <td>v1.0.3</td>
+  <td>2024-02-13</td>
+  <td>1.0.3</td>
+</tr>
+<tr>
+  <td>v1.0.4</td>
+  <td>2024-09-19</td>
+  <td>1.0.4</td>
+</tr>
+<tr>
+  <td>v.2.0</td>
+  <td>2024-11-13</td>
+  <td>2.0.0 (código dividido em pacote com um módulo por corretora)</td>
+</tr>
+<tr>
+  <td>v.2.01</td>
+  <td>2024-11-29</td>
+  <td>2.0.1 (página do projeto no GitHub Pages)</td>
+</tr>
+<tr>
+  <td>v.2.02</td>
+  <td>2024-12-25</td>
+  <td>2.0.2</td>
+</tr>
+<tr>
+  <td>v2.03</td>
+  <td>2025-04-05</td>
+  <td>2.0.3</td>
+</tr>
+<tr>
+  <td>v2.04</td>
+  <td>2025-04-05</td>
+  <td>2.0.4</td>
+</tr>
+</tbody>
+</table>
+
+<p>Entre abril de 2025 e junho de 2026 houve atualizações sem tag (<code>xp_rico_clear.py</code>, <code>acoes.csv</code>, <code>opcoes.csv</code> e a planilha-modelo); elas estão incorporadas à 2.1.0.</p>
+
+</main>
+<footer>COIR é gratuito e software livre (AGPL-3.0). Não substitui a orientação de um contador.</footer>
+</body>
+</html>

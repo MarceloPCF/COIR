@@ -4,6 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Declaração anual · COIR</title>
+<meta name="description" content="As fichas de renda variável do ano na ordem do programa da Receita: Bens e Direitos (um item por ativo, com código, CNPJ, situação em 31/12 dos dois anos e…">
+<link rel="canonical" href="https://coir.com.br/docs/manual/telas/declaracao.html">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta property="og:title" content="Declaração anual">
+<meta property="og:description" content="As fichas de renda variável do ano na ordem do programa da Receita: Bens e Direitos (um item por ativo, com código, CNPJ, situação em 31/12 dos dois anos e…">
+<meta property="og:url" content="https://coir.com.br/docs/manual/telas/declaracao.html">
+<meta property="og:site_name" content="COIR">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:type" content="article">
+<meta property="og:image" content="https://coir.com.br/docs/social-preview-v3.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#102a43">
 <link rel="icon" href="../../../favicon.svg" type="image/svg+xml">
 <style>
 :root{--marinho:#102a43;--verde:#2ea043;--azul-claro:#a8d4ff;--fundo:#f4f7fa;--tinta:#243b53;--linha:#d9e2ec}
@@ -29,16 +42,22 @@ footer{max-width:980px;margin:0 auto;padding:0 20px 40px;font-size:14px;color:#6
 </style>
 </head>
 <body>
-<header class="topo"><div><a class="marca" href="../../../index.html">COIR</a>
-<nav><a href="../../../index.html">Início</a> · <a href="../../../docs/manual/index.html">Manual</a> · <a href="../../../novidades.html">Novidades</a> · <a href="../../../fontes.html">Fontes fiscais</a></nav></div></header>
+<header class="topo"><div><a class="marca" href="../../../">COIR</a>
+<nav><a href="../../../">Início</a> · <a href="../../../docs/manual/">Manual</a> · <a href="../../../novidades.html">Novidades</a> · <a href="../../../fontes.html">Fontes fiscais</a></nav></div></header>
 <main>
 <h1 id="declaracao-anual">Declaração anual</h1>
 
 <p><img src="../imagens/declaracao.png" alt="Declaração anual (banco de demonstração)" /></p>
 
-<p>As fichas de renda variável do ano na ordem do programa da Receita: <strong>Bens e Direitos</strong> (um item por ativo, com código, CNPJ, situação em 31/12 dos dois anos e discriminação pronta), Dívidas e ônus reais (posição vendida), Rendimentos isentos, Tributação exclusiva, Renda variável (mês a mês, comuns/day trade e FII) e Imposto pago. Cada valor tem botão de copiar; marque <strong>lançado</strong> para acompanhar o que já passou para o programa. <strong>Conferir com a DIRPF</strong> lê o PDF da declaração entregue e aponta as diferenças.</p>
+<p>As fichas de renda variável do ano na ordem do programa da Receita: <strong>Bens e Direitos</strong> (um item por ativo, com código, CNPJ, situação em 31/12 dos dois anos e discriminação pronta), Dívidas e ônus reais (posição vendida), Rendimentos isentos, Tributação exclusiva, Renda variável (mês a mês, comuns/day trade e FII), <strong>Rendimentos de PF/Exterior</strong> (dividendo de BDR: coluna Exterior do mês do recebimento, em R$, e coluna Carnê-Leão com o principal da DARF 0190 que você registrou como paga) e Imposto pago (com o imposto pago no exterior sobre o dividendo de BDR; o programa da Receita aplica o limite anual). Cada valor tem botão de copiar; marque <strong>lançado</strong> para acompanhar o que já passou para o programa. <strong>Conferir com a DIRPF</strong> lê o PDF da declaração entregue e aponta as diferenças.</p>
 
-<p><a href="../index.html">Voltar ao índice do manual</a></p>
+<p><strong>Anos anteriores</strong>: as fichas saem desde o exercício 2018 (ano-calendário 2017), cada ano com os códigos do programa da Receita daquele exercício. Até o exercício 2021 a ficha Bens e Direitos tinha um código só, sem grupo: 31 para ações e units, 47 para opções, 73 para FII e 74 para ETF e FIP. Desde 2022 vale o grupo e o código, mas até 2024 o ETF fica no 07.09 e o FIP no 07.06. Nos rendimentos isentos, o "Outros" (rendimentos de FII, reembolso de aluguel de ações) era o 26 até o exercício 2022 e passou a ser o 99. Quando o programa daquele ano não tem código próprio para um ativo, a ficha não inventa: aparece um aviso, com os valores dos dois 31/12, para declarar à mão. Isso vale para BDR, direito de subscrição, ETF de renda fixa, FIP-IE, FI-Infra e JCP a receber até 2021, e para o FI-Infra até 2024. Para retificar uma declaração antiga, confira antes o prazo: depois de 5 anos o imposto decai.</p>
+
+<p><strong>Cotas de FIP desde o exercício 2025</strong>: saem no 07.06, o código do fundo que é entidade de investimento, com um aviso. A lista da B3 não diz se o fundo é desse tipo: se o informe do administrador mostrar tributação periódica (come-cotas, em maio e novembro), use o 07.01. O FIP de infraestrutura (FIP-IE) continua no 07.07.</p>
+
+<p>Os motivos já analisados das diferenças da conferência ficam em <code>gabarito/dirpf-explicadas.csv</code>, com o ano-calendário de cada linha (coluna <code>ano</code>), para que a explicação de um ano não esconda a diferença de outro. Se o seu arquivo é de uma versão anterior e não tem essa coluna, a conferência para e avisa: abra o arquivo, crie a coluna <code>ano</code> e ponha em cada linha o ano-calendário da declaração a que o motivo se refere.</p>
+
+<p><a href="../">Voltar ao índice do manual</a></p>
 
 </main>
 <footer>COIR é gratuito e software livre (AGPL-3.0). Não substitui a orientação de um contador.</footer>

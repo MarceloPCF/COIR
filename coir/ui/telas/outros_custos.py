@@ -6,20 +6,20 @@ from decimal import Decimal
 
 from nicegui import run, ui
 
-from coir.domain.fiscal import Categoria
+from coir.domain.fiscal import ZERO, Categoria
 from coir.erros import CoirError
 from coir.reports.fiscais import MESES
 from coir.reports.modelo import TipoColuna, formatar
 from coir.servicos import outros_custos
 from coir.servicos.estado import Estado
+from coir.ui import clique, mascara
 from coir.ui.entrada import valor_br
 
-ZERO = Decimal(0)
 NOMES = {Categoria.COMUM: "Comum", Categoria.DAY_TRADE: "Day trade"}
 
 
 def _r(v: Decimal) -> str:
-    return formatar(v, TipoColuna.DINHEIRO)
+    return mascara.dinheiro(v)
 
 
 def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
@@ -51,6 +51,7 @@ def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
         soma = sum((c.valor for c in atuais.values()), ZERO)
         total.set_text(f"Total do ano: {_r(soma)}")
 
+    @clique.unico
     async def gravar(mes: int, categoria: Categoria, texto: str, descricao: str) -> None:
         valor = valor_br(texto or "0")
         if valor is None:
@@ -90,8 +91,8 @@ def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
             campos = {}
             for categoria in (Categoria.COMUM, Categoria.DAY_TRADE):
                 atual = atuais.get((mes, categoria))
-                campos[categoria] = (
-                    ui.input(value=_r(atual.valor) if atual else "")
+                campos[categoria] = mascara.campo(
+                    ui.input(value=formatar(atual.valor, TipoColuna.DINHEIRO) if atual else "")
                     .props("outlined dense input-class=text-right")
                     .mark(f"custo-{mes}-{categoria.value}")
                 )

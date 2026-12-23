@@ -4,6 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Importar · COIR</title>
+<meta name="description" content="Como importar no COIR as notas de corretagem em PDF (inclusive com senha) e as planilhas da Área do Investidor da B3, com a conferência de cada nota.">
+<link rel="canonical" href="https://coir.com.br/docs/manual/telas/importar.html">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta property="og:title" content="Importar">
+<meta property="og:description" content="Como importar no COIR as notas de corretagem em PDF (inclusive com senha) e as planilhas da Área do Investidor da B3, com a conferência de cada nota.">
+<meta property="og:url" content="https://coir.com.br/docs/manual/telas/importar.html">
+<meta property="og:site_name" content="COIR">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:type" content="article">
+<meta property="og:image" content="https://coir.com.br/docs/social-preview-v3.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#102a43">
 <link rel="icon" href="../../../favicon.svg" type="image/svg+xml">
 <style>
 :root{--marinho:#102a43;--verde:#2ea043;--azul-claro:#a8d4ff;--fundo:#f4f7fa;--tinta:#243b53;--linha:#d9e2ec}
@@ -29,8 +42,8 @@ footer{max-width:980px;margin:0 auto;padding:0 20px 40px;font-size:14px;color:#6
 </style>
 </head>
 <body>
-<header class="topo"><div><a class="marca" href="../../../index.html">COIR</a>
-<nav><a href="../../../index.html">Início</a> · <a href="../../../docs/manual/index.html">Manual</a> · <a href="../../../novidades.html">Novidades</a> · <a href="../../../fontes.html">Fontes fiscais</a></nav></div></header>
+<header class="topo"><div><a class="marca" href="../../../">COIR</a>
+<nav><a href="../../../">Início</a> · <a href="../../../docs/manual/">Manual</a> · <a href="../../../novidades.html">Novidades</a> · <a href="../../../fontes.html">Fontes fiscais</a></nav></div></header>
 <main>
 <h1 id="importar">Importar</h1>
 
@@ -45,13 +58,55 @@ footer{max-width:980px;margin:0 auto;padding:0 20px 40px;font-size:14px;color:#6
 <li><strong>Planilhas da B3 (xlsx)</strong>: as planilhas da Área do Investidor (movimentação, negociação, posição/consolidado mensal). A movimentação traz os proventos e os eventos; o consolidado serve à conciliação com a B3.</li>
 </ul>
 
-<p>O titular sai do CPF impresso na nota; se ele não existir, é criado (confira o nome em Cadastros).</p>
+<p><strong>Importar a pasta:</strong> o botão não importa na hora. Primeiro o COIR mostra o caminho completo da pasta, quantos arquivos são novos e quantos já foram importados. Confira se a pasta é a certa e clique em <strong>Importar</strong>, em <strong>Trocar a pasta</strong> ou em <strong>Cancelar</strong>. Se não houver nada novo, ele só avisa. Com <strong>Reprocessar notas já importadas</strong> marcado, ele diz quantos arquivos serão lidos de novo. Na aba das planilhas da B3, a pergunta mostra também o titular escolhido no topo da janela, porque a planilha não traz o CPF.</p>
 
-<p><strong>Corretora que o COIR ainda não conhece:</strong> ele tenta ler a nota pelos layouts padrão. Se os totais fecharem, a nota entra com um aviso para você conferir as operações (se algo estiver errado, mande a nota pela tela <a href="suporte.html">Suporte</a>); se não fecharem, ela é recusada com o motivo, e nada dela é gravado.</p>
+<p><strong>Titular novo:</strong> o titular sai do CPF impresso na nota. Se esse CPF não estiver cadastrado, o COIR lê as notas, não grava nada e pergunta, mostrando o nome, parte do CPF e quantas notas são dele:</p>
+
+<ul>
+<li><strong>Criar o titular e importar as notas dele</strong>: depois, confira o nome em Cadastros.</li>
+<li><strong>Deixar as notas dele de fora</strong>: as outras notas entram normalmente. Se os mesmos arquivos forem importados de novo, o COIR pergunta outra vez.</li>
+<li><strong>Cancelar a importação</strong>: nada é gravado, nem as notas dos outros titulares.</li>
+</ul>
+
+<p>Isso vale para a pasta e para os PDFs escolhidos ou arrastados. No primeiro uso, sem nenhum titular cadastrado e com notas de uma pessoa só, o COIR cria o titular sem perguntar.</p>
+
+<p><strong>Nota que já está em outra conta:</strong> a corretora pode imprimir o número da conta de outro jeito (com ou sem o dígito, uma conta nova depois de uma fusão), e a mesma nota entraria de novo, com as operações contadas duas vezes na carteira e no imposto. Antes de gravar, o COIR procura, entre as notas do mesmo titular, as que têm a mesma corretora, o mesmo número, a mesma data e as mesmas operações, mas em outra conta. Se achar, ele mostra quantas são, o período, a conta em que já estão e a conta em que entrariam, e pergunta para cada conta:</p>
+
+<ul>
+<li><strong>Não importar as repetidas</strong> (já vem marcado): as outras notas entram normalmente. O COIR lembra da escolha e não pergunta de novo por esses arquivos. Se mudar de ideia, marque <strong>Reprocessar notas já importadas</strong> e importe outra vez.</li>
+<li><strong>Importar mesmo assim</strong>: as notas entram também na outra conta, e as operações contam duas vezes. Use só se forem mesmo duas operações diferentes.</li>
+<li><strong>Cancelar a importação</strong>: nada é gravado.</li>
+</ul>
+
+<p>A mesma pergunta aparece quando a nota já está gravada com um nome genérico de corretora, como "CORRETORA 077": é a nota de uma corretora que o COIR ainda não conhecia e leu pelo layout padrão. Quando uma versão nova passa a conhecer essa corretora, a nota lida de novo chega com o nome certo. Para trocar a gravada pela nova, importe de novo o mesmo PDF com <strong>Reprocessar notas já importadas</strong> marcado.</p>
+
+<p>A conferência também acha a repetição entre os arquivos do mesmo lote. Ela não mexe no que já está gravado: se a mesma nota já entrou em duas contas antes, o COIR não apaga nenhuma.</p>
+
+<p><strong>Desfazer esta importação:</strong> depois de importar notas ou planilhas, uma faixa na tela diz o que entrou e traz o botão <strong>Desfazer esta importação</strong>. Ele pede confirmação e volta o banco a como estava antes: saem as notas, o titular criado e os eventos lançados sozinhos por causa dessa importação. Só o banco muda: os PDFs e as planilhas continuam na pasta, e tudo entra outra vez se você importar a pasta de novo. Por isso, se a pasta estava errada, troque a pasta antes de importar outra vez.</p>
+
+<p>O botão vale para a última importação e some quando você grava qualquer outra coisa (um evento, um pagamento, um titular), para não apagar o que veio depois, e quando você fecha o COIR. Nesses casos, use o backup feito antes da importação, em <a href="configuracoes.html">Configurações</a>, sabendo que tudo o que foi gravado depois dele se perde.</p>
+
+<p><strong>Corretora que o COIR ainda não conhece:</strong> ele tenta ler a nota pelos layouts padrão. Se os totais fecharem, a nota entra com um aviso para você conferir as operações, gravada com um nome provisório ("CORRETORA 308", pelo código da corretora na B3, ou "CORRETORA CNPJ ...", pelo CNPJ). Se algo estiver errado, mande a nota pela tela <a href="suporte.html">Suporte</a>. Se os totais não fecharem, a nota é recusada com o motivo, e nada dela é gravado.</p>
+
+<p>Depois de gravar, o bloco <strong>Corretora não identificada</strong> mostra o código ou o CNPJ impresso e o botão <strong>Dizer qual é</strong>. Escolha uma das corretoras que o COIR conhece ou <strong>Outra (nenhuma destas)</strong>. A escolha fica guardada e vale a partir da próxima importação: as notas dessa corretora passam a ser lidas pelo jeito dela, e a conferência dos totais continua a mesma. Notas já gravadas ficam como entraram. Se já houver notas gravadas com o nome provisório, o COIR não aceita uma corretora conhecida, porque, lidas de novo com outro nome, elas ficariam em dobro: desfaça a importação que as gravou e escolha de novo, ou deixe como <strong>Outra</strong>. Pelo mesmo motivo, depois que a escolha de uma corretora conhecida grava notas, ela não pode mais ser trocada nem esquecida. Para ver ou esquecer as escolhas, use <a href="configuracoes.html">Configurações</a>.</p>
+
+<p><strong>Notas não lidas, por corretora e layout:</strong> as notas recusadas na leitura aparecem numa tabela, uma linha para cada grupo de notas do mesmo jeito (mesma corretora, mesmo segmento e o layout que mais se aproxima), com o que faltou. Clique na linha para ver o detalhe: cada campo da primeira nota (corretora, número, data do pregão, folha, conta e CPF, negócios, cada custo e o líquido) aparece como lido, não lido ou "lido, mas não fecha". Das outras notas do grupo aparece só o que muda. A conta, o CPF e o CNPJ nunca são mostrados, só se foram lidos (o CNPJ impresso pode ser o de um cliente pessoa jurídica). Página que não tem cara de nota, como um informe de rendimentos ou um extrato, aparece só com o motivo, sem o detalhe, e não faz o COIR perguntar a corretora. O detalhe não muda nada na gravação: a nota que não fecha continua recusada.</p>
+
+<p>No detalhe, <strong>Preparar esqueleto para o suporte</strong> monta um arquivo pequeno com só as linhas dos campos com problema e algumas vizinhas. Nele ficam apenas os rótulos das notas (como "Data pregão" ou "Valor líquido das operações"); cada dígito vira 9 e qualquer outra palavra vira x. Nome, CPF, conta, endereço, e-mail e telefone não saem, nem as palavras dos dados que você cadastrou para o titular. O COIR mostra o arquivo inteiro antes; <strong>Gravar e abrir o e-mail</strong> grava o arquivo na pasta <code>suporte</code>, dentro da pasta de dados, e abre a mensagem para o suporte no seu programa de e-mail. Você anexa o arquivo e envia: nada sai sozinho.</p>
+
+<p><strong>Nome de pregão que vale para dois códigos:</strong> a nota traz o nome do ativo, não o código, e às vezes o mesmo nome valia para dois códigos na data (dois BDR da mesma companhia, por exemplo). O COIR não escolhe no palpite. Se a planilha de negociação da B3 do período já estiver importada, ele acha o código pelo negócio (mesmo dia, compra ou venda, quantidade e preço). Se não, a nota é recusada e a tela pergunta <strong>Qual é o código do ativo?</strong>: confira no extrato da corretora ou na Área do Investidor, marque o código e clique em <strong>Gravar a escolha e importar de novo</strong>. A escolha fica guardada para as notas dessa conta naquele pregão (os dois códigos podem ter sido negociados em dias diferentes, por isso a pergunta vem uma vez por dia). Nota já gravada fica com o código com que entrou; se mais tarde a planilha da B3 mostrar outro código, vale a planilha.</p>
+
+<p><strong>Código do ativo impresso na nota:</strong> algumas corretoras (a BB, desde 2026) imprimem o código depois do nome do ativo, como em "AMBEV S/A ON - ABEV3". O COIR usa esse código e confere com o nome: o código tem de estar nas tabelas do COIR e, se o nome também estiver, os dois têm de ser do mesmo ativo naquela data. Se o código não estiver nas tabelas, ou se nome e código forem de ativos diferentes, a nota é recusada com o motivo. Atualize as tabelas em <a href="configuracoes.html">Configurações</a> e importe de novo; se continuar, mande a nota pela tela <a href="suporte.html">Suporte</a>. Quando o nome valia para dois códigos na data, o código impresso decide, sem a pergunta acima.</p>
+
+<p><strong>Nota de Tesouro Direto:</strong> a "Nota de Negociação de Títulos Públicos" fica fora do COIR, de qualquer corretora. O arquivo aparece na lista como <strong>não se aplica</strong>, com o aviso "nota de Tesouro Direto (títulos públicos): fora do escopo do COIR; não é preciso importar". Nada é gravado, e ela não entra nas notas não lidas. Se o mesmo PDF tiver notas de ações, elas são lidas normalmente.</p>
 
 <p>Depois de importar notas, os desdobramentos, grupamentos e bonificações com custo publicado das ações em carteira entram sozinhos, e um aviso diz quantos; veja a tela <a href="eventos.html">Eventos</a>.</p>
 
-<p><a href="../index.html">Voltar ao índice do manual</a></p>
+<p><strong>Pela linha de comando:</strong> <code>coir importar</code> pergunta antes de criar um titular novo. Com <code>--titular-novo criar</code> ele cria sem perguntar, e com <code>--titular-novo recusar</code> deixa essas notas de fora. Num script, sem essa opção, as notas do titular novo ficam de fora e o comando termina com o código 1. Para as notas que já estão em outra conta, a opção é <code>--nota-repetida importar</code> ou <code>--nota-repetida recusar</code>. Num script, sem ela, essas notas ficam de fora, o comando termina com o código 1 e o COIR volta a conferir na próxima importação.</p>
+
+<p>Também na linha de comando, as notas recusadas na leitura aparecem agrupadas por corretora e layout, com os campos que faltaram. A corretora não identificada é perguntada depois de gravar (num script, o comando só diz como responder). Para dizer antes de ler: <code>coir importar --corretora 308=XP</code> (pelo código da B3) ou <code>--corretora 00000000000191=OUTRA</code> (pelo CNPJ); repita a opção para várias.</p>
+
+<p><a href="../">Voltar ao índice do manual</a></p>
 
 </main>
 <footer>COIR é gratuito e software livre (AGPL-3.0). Não substitui a orientação de um contador.</footer>

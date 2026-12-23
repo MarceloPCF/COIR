@@ -4,6 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Manual do COIR · COIR</title>
+<meta name="description" content="O COIR lê as suas notas de corretagem e as planilhas da B3 e calcula, no seu computador, o preço médio, o imposto de renda mensal, a DARF e as fichas da…">
+<link rel="canonical" href="https://coir.com.br/docs/manual/">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta property="og:title" content="Manual do COIR">
+<meta property="og:description" content="O COIR lê as suas notas de corretagem e as planilhas da B3 e calcula, no seu computador, o preço médio, o imposto de renda mensal, a DARF e as fichas da…">
+<meta property="og:url" content="https://coir.com.br/docs/manual/">
+<meta property="og:site_name" content="COIR">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:type" content="article">
+<meta property="og:image" content="https://coir.com.br/docs/social-preview-v3.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#102a43">
 <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
 <style>
 :root{--marinho:#102a43;--verde:#2ea043;--azul-claro:#a8d4ff;--fundo:#f4f7fa;--tinta:#243b53;--linha:#d9e2ec}
@@ -29,8 +42,8 @@ footer{max-width:980px;margin:0 auto;padding:0 20px 40px;font-size:14px;color:#6
 </style>
 </head>
 <body>
-<header class="topo"><div><a class="marca" href="../../index.html">COIR</a>
-<nav><a href="../../index.html">Início</a> · <a href="../../docs/manual/index.html">Manual</a> · <a href="../../novidades.html">Novidades</a> · <a href="../../fontes.html">Fontes fiscais</a></nav></div></header>
+<header class="topo"><div><a class="marca" href="../../">COIR</a>
+<nav><a href="../../">Início</a> · <a href="../../docs/manual/">Manual</a> · <a href="../../novidades.html">Novidades</a> · <a href="../../fontes.html">Fontes fiscais</a></nav></div></header>
 <main>
 <h1 id="manual-do-coir">Manual do COIR</h1>
 
@@ -51,8 +64,20 @@ importar as primeiras notas.</li>
 <h2 id="telas">Telas</h2>
 
 <p>O menu à esquerda agrupa as telas. O topo traz o titular e o ano em uso (valem para todas as
-telas), o tema claro/escuro e o botão de recolher o menu. Em cada tela, o botão <strong>Como faço?</strong> abre a
-página deste manual ao lado, sem cobrir o que você está preenchendo.</p>
+telas), o <strong>olho</strong> que esconde os valores, o sino das pendências, o tema claro/escuro e o botão de
+recolher o menu. Em cada tela, o botão <strong>Como faço?</strong> abre a página deste manual ao lado, sem cobrir
+o que você está preenchendo.</p>
+
+<p><strong>Esconder os valores (olho do topo):</strong> para mostrar a tela a alguém ou gravar um vídeo, clique no
+olho. Os valores em R$ de todas as telas viram <code>•••••</code>: cartões, tabelas, totais, avisos e os
+números dos gráficos (as barras continuam). Quantidades, preço médio, preços e percentuais
+continuam à mostra. Outro clique mostra os valores de novo. A escolha fica gravada: o COIR abre do
+jeito que você deixou. É só na tela: o cálculo, os relatórios exportados, o PDF da DARF e o que os
+botões de copiar da Declaração copiam continuam com o valor real. Os campos que já vêm com um valor
+(valor pago da DARF, outros custos, saldos iniciais) mostram pontos até você clicar neles para
+digitar; a nota manual, que você digita inteira, fica à mostra. As tabelas continuam ordenando
+pelo valor e pintando de vermelho o negativo, e as mensagens de erro de uma nota que não fecha
+mostram os números lidos, para achar o problema.</p>
 
 <table>
 <thead>
@@ -66,7 +91,7 @@ página deste manual ao lado, sem cobrir o que você está preenchendo.</p>
 <tr>
   <td></td>
   <td><a href="telas/painel.html">Painel</a></td>
-  <td>resumo do ano: imposto, DARFs, pendências</td>
+  <td>resumo do ano: imposto, DARFs, pendências, resultado acumulado</td>
 </tr>
 <tr>
   <td>Lançamentos</td>
@@ -84,6 +109,11 @@ página deste manual ao lado, sem cobrir o que você está preenchendo.</p>
   <td>o livro de operações, com filtros</td>
 </tr>
 <tr>
+  <td></td>
+  <td><a href="telas/simulacao.html">Simulação</a></td>
+  <td>o efeito no imposto de vendas e compras antes de operar</td>
+</tr>
+<tr>
   <td>Imposto</td>
   <td><a href="telas/apuracao.html">Apuração mensal</a></td>
   <td>o imposto mês a mês, com a memória de cálculo</td>
@@ -96,7 +126,7 @@ página deste manual ao lado, sem cobrir o que você está preenchendo.</p>
 <tr>
   <td></td>
   <td><a href="telas/proventos.html">Proventos</a></td>
-  <td>dividendos, JCP e rendimentos de FII</td>
+  <td>dividendos, JCP, rendimentos de FII e o carnê-leão do dividendo de BDR</td>
 </tr>
 <tr>
   <td></td>
@@ -106,7 +136,7 @@ página deste manual ao lado, sem cobrir o que você está preenchendo.</p>
 <tr>
   <td></td>
   <td><a href="telas/declaracao.html">Declaração anual</a></td>
-  <td>as fichas do programa IRPF, prontas para copiar</td>
+  <td>as fichas do programa IRPF desde o exercício 2018, prontas para copiar</td>
 </tr>
 <tr>
   <td></td>
@@ -116,7 +146,7 @@ página deste manual ao lado, sem cobrir o que você está preenchendo.</p>
 <tr>
   <td>Carteira</td>
   <td><a href="telas/carteira.html">Carteira e preço médio</a></td>
-  <td>posições e a trilha do preço médio</td>
+  <td>posições, distribuição pelo custo e a trilha do preço médio</td>
 </tr>
 <tr>
   <td></td>

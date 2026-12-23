@@ -9,7 +9,7 @@ from coir.erros import CoirError
 from coir.reports.modelo import Coluna, TipoColuna, Valor
 from coir.servicos.conciliacao import Conciliacao
 from coir.servicos.estado import Estado
-from coir.ui import tabela
+from coir.ui import mascara, tabela
 
 T = TipoColuna
 COLUNAS = (
@@ -54,8 +54,6 @@ def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
         if espera.is_deleted:
             return  # a tela foi refeita (titular, ano) ou fechada durante o cálculo
         espera.delete()
-        if lista is None:
-            return
         with corpo:
             if not lista:
                 ui.label(
@@ -107,7 +105,7 @@ def _conteudo(lista: list[Conciliacao]) -> None:
             else:
                 ui.label("Tudo confere nesta data.").classes("coir-positivo")
             for aviso in c.avisos:
-                ui.label(aviso).classes("coir-carimbo text-sm")
+                ui.label(mascara.texto(aviso)).classes("coir-carimbo text-sm")
             if c.divergentes:
                 ui.label(
                     "Ajuste de série de opção (desdobramento, grupamento ou bonificação do "

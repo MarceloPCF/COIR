@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DARF, IRRF e declaração do IRPF no COIR: telas e relatórios</title>
+<meta name="description" content="Onde o COIR mostra a apuração mensal, a DARF, o IRRF, os proventos e as fichas da declaração do IRPF, e quais relatórios em Excel, CSV e PDF ele exporta. Inclui a correspondência com as planilhas da versão 2.">
+<link rel="canonical" href="https://coir.com.br/guias/planilhas-darf-irrf-irpf/">
+<meta property="og:title" content="DARF, IRRF e declaração do IRPF no COIR">
+<meta property="og:description" content="Apuração mensal, DARF, IRRF, proventos e fichas da declaração do IRPF nas telas e relatórios do COIR.">
+<meta property="og:url" content="https://coir.com.br/guias/planilhas-darf-irrf-irpf/">
+<meta property="og:site_name" content="COIR">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:type" content="article">
+<meta property="og:image" content="https://coir.com.br/docs/social-preview-v3.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="COIR versão 3: o Painel do programa com a DARF da vez e o resultado mês a mês">
+<meta name="twitter:card" content="summary_large_image">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="theme-color" content="#102a43">
+<link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+<link rel="stylesheet" href="../guias.css">
+<script type="application/ld+json">
+{
+	"@context":"https://schema.org",
+	"@type":"TechArticle",
+	"headline":"DARF, IRRF e declaração do IRPF no COIR: telas e relatórios",
+	"description":"Apuração mensal, DARF, IRRF, proventos e fichas da declaração do IRPF nas telas e relatórios do COIR.",
+	"inLanguage":"pt-BR",
+	"mainEntityOfPage":"https://coir.com.br/guias/planilhas-darf-irrf-irpf/",
+	"dateModified":"2026-10-26",
+	"isPartOf":{"@type":"WebSite","name":"COIR","url":"https://coir.com.br/"}
+}
+</script>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <nav aria-label="Navegação">
+      <a href="../../">COIR</a>
+      <a href="../extrair-notas-de-corretagem-sinacor-para-excel/">Como extrair as notas</a>
+      <a href="../corretoras-e-mercados-compativeis/">Corretoras e mercados</a>
+      <a href="../../docs/manual/">Manual</a>
+    </nav>
+    <h1>DARF, IRRF e declaração do IRPF no COIR</h1>
+    <p class="sub">Onde ficam a apuração de cada mês, a DARF, o IRRF e as fichas da declaração anual, e o que cada relatório exportado traz.</p>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+
+    <h2>De onde vêm os números</h2>
+    <p>Depois de <a href="../extrair-notas-de-corretagem-sinacor-para-excel/">importar as notas de corretagem</a> (e, de preferência, a movimentação da Área do Investidor da B3), o COIR calcula tudo no seu computador, por titular: o preço médio somando todas as corretoras e contas, o resultado de cada mês separado em operações comuns, day trade e FII, e o imposto. O titular e o ano escolhidos no topo valem para todas as telas.</p>
+    <div class="aviso">
+      <p>Cada valor mostra as operações e a regra aplicada, com a norma da Receita. Ainda assim, o COIR não substitui a orientação de um contador: confira antes de pagar uma DARF ou entregar a declaração. As <a href="../../fontes.html">fontes fiscais</a> usadas estão listadas.</p>
+    </div>
+
+    <h2>Apuração mensal</h2>
+    <p>A tela <strong>Imposto › Apuração mensal</strong> mostra o imposto mês a mês por categoria (comum, day trade, FII): vendas de ações no mês (limite de R$ 20 mil), ganho isento, resultado, prejuízo anterior, base de cálculo, imposto, IRRF deduzido e DARF. Ao escolher um mês, aparece a <strong>memória de cálculo</strong>, com cada movimento e a regra aplicada; um clique no movimento abre a nota.</p>
+    <figure>
+      <span class="moldura"><img src="../../docs/manual/imagens/apuracao.png" width="1440" height="900" loading="lazy" alt="Apuração mensal por categoria com a memória de cálculo"></span>
+      <figcaption>Apuração mensal (banco de demonstração, sem dados reais).</figcaption>
+    </figure>
+
+    <h2>DARF mensal</h2>
+    <p>A tela <strong>Imposto › DARF</strong> lista as DARFs do ano (código 6015 da renda variável e 0190 do carnê-leão do dividendo de BDR) com vencimento no último dia útil do mês seguinte, principal, multa, total e situação: a pagar, em atraso, paga, acumulada abaixo de R$ 10 ou em apuração. Ao escolher uma, os campos aparecem como no próprio DARF, com a explicação da multa e dos juros de mora. Em <strong>Registrar o pagamento</strong> você informa a data e o valor pagos e pode anexar o comprovante em PDF. O <strong>Painel</strong> mostra sempre a DARF da vez e as pendências.</p>
+    <figure>
+      <span class="moldura"><img src="../../docs/manual/imagens/darf.png" width="1440" height="900" loading="lazy" alt="DARFs do ano com vencimento, multa, juros e situação"></span>
+      <figcaption>DARF.</figcaption>
+    </figure>
+
+    <h2>IRRF</h2>
+    <p>O imposto retido na fonte que aparece nas notas é deduzido na apuração do mês, e o saldo que sobra é transportado para os meses seguintes. O relatório <em>IRRF e exclusiva</em> reúne esses valores no ano, e a ficha de imposto pago aparece na declaração anual.</p>
+
+    <h2>Proventos</h2>
+    <p>A tela <strong>Imposto › Proventos</strong> traz dividendos, JCP, rendimentos de FII, reembolsos de aluguel de ações (BTC) e atualizações pela Selic, lidos da movimentação da B3 e separados como no IRPF: rendimentos isentos e tributação exclusiva. Para o dividendo de BDR, que não é isento, você digita o valor bruto e o imposto retido em US$ do informe do banco depositário, e o COIR calcula o carnê-leão do mês.</p>
+
+    <h2>Declaração anual (DIRPF)</h2>
+    <p>A tela <strong>Imposto › Declaração anual</strong> apresenta as fichas de renda variável do ano na ordem do programa da Receita: Bens e Direitos (um item por ativo, com código, CNPJ, situação em 31/12 dos dois anos e discriminação pronta), Dívidas e ônus reais, Rendimentos isentos, Tributação exclusiva, Renda variável (mês a mês), Rendimentos de PF/Exterior (dividendo de BDR) e Imposto pago. As fichas saem desde o exercício 2018, com os códigos do programa de cada ano. Cada valor tem botão de copiar, e você marca o que já foi lançado. <strong>Conferir com a DIRPF</strong> lê o PDF da declaração entregue e aponta as diferenças.</p>
+    <figure>
+      <span class="moldura"><img src="../../docs/manual/imagens/declaracao.png" width="1440" height="900" loading="lazy" alt="Fichas da declaração anual prontas para copiar"></span>
+      <figcaption>Declaração anual.</figcaption>
+    </figure>
+
+    <h2>Relatórios em Excel, CSV e PDF</h2>
+    <p>A tela <strong>Imposto › Relatórios</strong> exporta, sem precisar do Excel instalado, para a pasta <code>relatorios\&lt;ano&gt;</code> dentro da pasta de dados:</p>
+    <dl class="dl-planilhas">
+      <div><dt>Resumo fiscal</dt><dd>O ano inteiro: resultado por categoria e o imposto, o IRRF e a DARF de cada mês.</dd></div>
+      <div><dt>DARFs</dt><dd>As DARFs do ano e os meses operados.</dd></div>
+      <div><dt>IRPF mês a mês</dt><dd>A ficha de renda variável, mês a mês.</dd></div>
+      <div><dt>IRRF e exclusiva</dt><dd>O IRRF das notas e os rendimentos de tributação exclusiva.</dd></div>
+      <div><dt>Operações finalizadas</dt><dd>Cada venda (ou recompra) com o custo pelo preço médio e o resultado.</dd></div>
+      <div><dt>Evolução e Prejuízos</dt><dd>O resultado ao longo do ano e o prejuízo a compensar por categoria.</dd></div>
+      <div><dt>Conferência do PM e Carteira</dt><dd>A trilha do preço médio e a posição em 31/12.</dd></div>
+      <div><dt>Bens e Direitos e Declaração IRPF</dt><dd>As fichas da declaração anual.</dd></div>
+      <div><dt>Livro de notas e Proventos</dt><dd>As notas importadas e os proventos do ano.</dd></div>
+    </dl>
+
+    <h2>Vindo da versão 2 (planilha)</h2>
+    <p>Até a versão 2, o COIR gravava o resultado num arquivo <code>CPF.xlsb</code> com várias planilhas. Na versão 3 elas viraram telas do programa:</p>
+    <table>
+      <thead><tr><th scope="col">Planilha da v2</th><th scope="col">Onde fica na v3</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Normais_Op, DayTrade_Op e _Dados</th><td>Lançamentos › Notas e Operações</td></tr>
+        <tr><th scope="row">Normais_Cont e DayTrade_Cont</th><td>Imposto › Apuração mensal</td></tr>
+        <tr><th scope="row">DARF</th><td>Imposto › DARF</td></tr>
+        <tr><th scope="row">Isentos</th><td>Imposto › Proventos e Declaração anual</td></tr>
+        <tr><th scope="row">Eventos B3</th><td>Carteira › Eventos (propostos a partir das tabelas públicas da B3)</td></tr>
+        <tr><th scope="row">Custodia inicial</th><td>Sistema › Cadastros › Saldos iniciais</td></tr>
+        <tr><th scope="row">Alocação, Balanceamento, Patrimônio, Rendimento e Manejo</th><td>Fora da versão 3, previstos para uma fase futura</td></tr>
+      </tbody>
+    </table>
+    <p>A versão 3 não lê o arquivo da v2: ela refaz tudo a partir dos PDFs das notas. Alguns números podem mudar, porque a versão 3 corrige pontos da versão 2; as <a href="../../novidades.html">notas da versão</a> explicam cada caso. A <a href="../../legacy/">versão 2</a> continua disponível.</p>
+
+    <p><a class="cta" href="https://github.com/MarceloPCF/COIR/releases/latest/download/COIR-windows.zip">Baixar o COIR para Windows</a></p>
+
+    <nav class="relacionados" aria-label="Guias relacionados">
+      <h2>Veja também</h2>
+      <ul>
+        <li><a href="../extrair-notas-de-corretagem-sinacor-para-excel/">Como extrair notas de corretagem SINACOR para Excel</a></li>
+        <li><a href="../corretoras-e-mercados-compativeis/">Corretoras e mercados compatíveis com o COIR</a></li>
+        <li><a href="../../docs/manual/">Manual do COIR</a></li>
+        <li><a href="../../">Página inicial do COIR</a></li>
+      </ul>
+    </nav>
+
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>Corretora não lida? <a href="../../#corretora">Pedido de corretora</a></span>
+    <span>COIR é gratuito e software livre (licença AGPL-3.0). <a href="https://github.com/MarceloPCF/COIR">Código-fonte no GitHub</a></span>
+  </div>
+</footer>
+
+</body>
+</html>

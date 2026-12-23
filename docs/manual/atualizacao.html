@@ -4,6 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Atualizar o COIR para uma versão nova · COIR</title>
+<meta name="description" content="O programa e os seus dados ficam em pastas separadas. Trocar de versão é trocar só a pasta do programa; os dados continuam onde estão.">
+<link rel="canonical" href="https://coir.com.br/docs/manual/atualizacao.html">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta property="og:title" content="Atualizar o COIR para uma versão nova">
+<meta property="og:description" content="O programa e os seus dados ficam em pastas separadas. Trocar de versão é trocar só a pasta do programa; os dados continuam onde estão.">
+<meta property="og:url" content="https://coir.com.br/docs/manual/atualizacao.html">
+<meta property="og:site_name" content="COIR">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:type" content="article">
+<meta property="og:image" content="https://coir.com.br/docs/social-preview-v3.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#102a43">
 <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
 <style>
 :root{--marinho:#102a43;--verde:#2ea043;--azul-claro:#a8d4ff;--fundo:#f4f7fa;--tinta:#243b53;--linha:#d9e2ec}
@@ -29,8 +42,8 @@ footer{max-width:980px;margin:0 auto;padding:0 20px 40px;font-size:14px;color:#6
 </style>
 </head>
 <body>
-<header class="topo"><div><a class="marca" href="../../index.html">COIR</a>
-<nav><a href="../../index.html">Início</a> · <a href="../../docs/manual/index.html">Manual</a> · <a href="../../novidades.html">Novidades</a> · <a href="../../fontes.html">Fontes fiscais</a></nav></div></header>
+<header class="topo"><div><a class="marca" href="../../">COIR</a>
+<nav><a href="../../">Início</a> · <a href="../../docs/manual/">Manual</a> · <a href="../../novidades.html">Novidades</a> · <a href="../../fontes.html">Fontes fiscais</a></nav></div></header>
 <main>
 <h1 id="atualizar-o-coir-para-uma-versao-nova">Atualizar o COIR para uma versão nova</h1>
 
@@ -82,11 +95,16 @@ programa; os dados continuam onde estão.</p>
 
 <ol>
 <li>Feche o COIR.</li>
-<li>Baixe o <code>.zip</code> da versão nova na página de versões (o COIR avisa no Painel quando há uma, se a
-opção estiver ligada em Configurações).</li>
+<li>Baixe o <code>.zip</code> da versão nova pelo botão <strong>Baixar para Windows</strong> do
+<a href="https://coir.com.br/">site do COIR</a>. O COIR avisa quando há uma versão nova: no Painel, se a
+opção estiver ligada em Configurações, e em <strong>Configurações › Versão do programa</strong>, no botão
+<strong>Verificar nova versão</strong>. O aviso traz dois links: <strong>Ver o que mudou</strong> abre as
+<a href="https://coir.com.br/novidades.html">novidades</a> na versão nova, e <strong>Como atualizar sem perder os
+dados</strong> abre esta página.</li>
 <li>Extraia numa pasta nova (ex.: <code>Documentos\COIR-3.1.0</code>) ou apague o conteúdo da pasta antiga e
 extraia por cima. <strong>Não apague a pasta de dados.</strong></li>
-<li>Abra o <code>COIR.exe</code> novo. Ele acha a pasta de dados pelo <code>config.json</code>.</li>
+<li>Abra o <code>COIR.exe</code> novo. Ele acha a pasta de dados pelo <code>config.json</code> ou, se você a definiu no
+Windows, pela <a href="telas/configuracoes.html">variável <code>COIR_DADOS</code></a>, que vale mais.</li>
 <li>Se o banco for de uma versão anterior, o COIR faz um <strong>backup</strong> em <code>COIR_DADOS\backups\</code> e
 <strong>migra</strong> o banco sozinho antes de abrir as telas.</li>
 </ol>
@@ -94,6 +112,9 @@ extraia por cima. <strong>Não apague a pasta de dados.</strong></li>
 <p>Depois de conferir que tudo abriu bem, a pasta do programa antigo pode ser apagada.</p>
 
 <h2 id="voltar-um-backup">Voltar um backup</h2>
+
+<p>Para voltar atrás só na última importação, use o botão <strong>Desfazer esta importação</strong> da tela
+<a href="telas/importar.html">Importar</a>, enquanto ele aparecer.</p>
 
 <p>Em <strong>Configurações › Backups</strong>, escolha o backup e clique em restaurar. O COIR guarda uma cópia do
 banco atual antes de restaurar. Use isso se algo der errado depois de uma importação ou de uma

@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Dúvida de uso
+    url: https://github.com/MarceloPCF/COIR/discussions/categories/q-a
+    about: Perguntas sobre como usar o COIR ficam nas Discussions (Q&A).
+  - name: Manual do COIR
+    url: https://coir.com.br/docs/manual/index.html
+    about: Primeiro uso, atualização e uma página por tela.
+  - name: Suporte por e-mail (suporte.coir@gmail.com)
+    url: https://coir.com.br/#corretora
+    about: Para mandar o registro ou uma nota sem os seus dados pessoais, use a tela Suporte do COIR; ela prepara o e-mail para suporte.coir@gmail.com.

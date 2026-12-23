@@ -2,24 +2,31 @@
 importação das planilhas da B3, sem navegador e sem dados reais."""
 
 import asyncio
+import json
+import threading
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
+from typing import Any
 
 import pytest
 from nicegui import ui
 from nicegui.elements.upload_files import SmallFileUpload
+from nicegui.testing import User
 from nicegui.testing.user_simulation import user_simulation
 
 from coir.domain.fiscal import Categoria, TipoEvento
+from coir.domain.proventos import TipoProvento
 from coir.servicos import eventos, outros_custos
 from coir.servicos.b3 import importar_planilhas
 from coir.servicos.cadastros import adicionar_titular
+from coir.ui import mascara, tema
 from coir.ui.app import montar
 from coir.ui.telas.opcoes import do_ano
+from coir.ui.telas.proventos import CARTOES, SERIES
 from tests.apoio import cpf_de_teste
 from tests.unit.test_importador_b3 import CAB_ACOES, CAB_MOV, CAB_OPCOES, movimentacao, planilha
-from tests.unit.ui.test_telas import AGORA, ESPERA, _estado
+from tests.unit.ui.test_telas import AGORA, ESPERA, _cores_fixas, _estado
 from tools.banco_demo import criar
 
 
@@ -90,6 +97,87 @@ async def test_proventos_cartoes_grafico_e_tabela(tmp_path: Path) -> None:
         assert [r["c1"] for r in grade.options["rowData"]] == ["PETR4", "PETR4"]
         grafico = user.find(marker="grafico-proventos").elements.pop()
         assert isinstance(grafico, ui.echart)
+
+
+@pytest.mark.asyncio
+async def test_proventos_grafico_segue_o_tema_da_janela(
+    tmp_path: Path, configuracao_temporaria: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Como no Painel e na Carteira: textos, eixos, dica e séries com a cor do tema que a janela
+    mostra (tema.cor_js), e trocar o tema no topo redesenha o gráfico. Toda espécie de provento
+    dos cartões tem a sua série, inclusive os ETFs, e a legenda só lista as que o ano tem."""
+    assert {tipo for tipo, _ in CARTOES} <= {tipo for tipo, _ in SERIES}
+    assert all(":color" in cor or cor["color"] in tema.CORES_GRAFICO for _, cor in SERIES)
+    estado = _estado(tmp_path / "coir.db")
+    estado.preparar(AGORA)
+    adicionar_titular(estado.banco, cpf_de_teste(), "Titular")
+    importar_planilhas(estado.banco, [movimentacao(tmp_path)], 1, AGORA)
+    proventos = estado.proventos
+
+    def com_etf() -> tuple[list[Any], list[str]]:
+        """O ano da planilha de teste só tem dividendo (o JCP sem valor vira aviso): entra um
+        rendimento de ETF, que antes ficava fora das barras."""
+        lista, avisos = proventos()
+        dividendo = next(p for p in lista if p.tipo is TipoProvento.DIVIDENDO)
+        etf = dividendo.model_copy(update={"tipo": TipoProvento.RENDIMENTO_ETF,
+                                           "codigo": "ZZZZ11", "origem": "teste"})  # fmt: skip
+        return [*lista, etf], avisos
+
+    estado.proventos = com_etf  # type: ignore[method-assign]
+    redesenhados: list[ui.echart] = []
+    atualizar = ui.echart.update
+
+    def espiar(self: ui.echart) -> None:
+        redesenhados.append(self)
+        atualizar(self)
+
+    monkeypatch.setattr(ui.echart, "update", espiar)
+    async with user_simulation(lambda: montar(estado)) as user:
+        await user.open("/proventos")
+        await user.should_see("Dividendos · isentos (09)", retries=ESPERA)
+        grafico = user.find(marker="grafico-proventos").elements.pop()
+        assert isinstance(grafico, ui.echart)
+        o = grafico.options
+        eixo = tema.cor_js("eixo")
+        assert o["legend"]["textStyle"][":color"] == eixo
+        assert o["xAxis"]["axisLabel"][":color"] == o["yAxis"]["axisLabel"][":color"] == eixo
+        assert o["yAxis"]["splitLine"]["lineStyle"][":color"] == tema.cor_js("linha")
+        assert o["tooltip"][":backgroundColor"] == tema.cor_js("superficie")
+        assert o["tooltip"]["textStyle"][":color"] == tema.cor_js("tinta")
+        # uma série por espécie que o ano tem; o ETF, sem par na paleta, com a cor da série de
+        # gráficos do tema
+        assert [s["name"] for s in o["series"]] == ["Dividendo", "Rendimento de ETF"]
+        dividendo, etf = (s["itemStyle"] for s in o["series"])
+        assert dividendo == {":color": tema.cor_js("caneta")}
+        assert etf["color"] in tema.CORES_GRAFICO
+        assert sum(o["series"][1]["data"]) == 50.0  # o dividendo copiado
+        assert not _cores_fixas({k: v for k, v in o.items() if k != "series"})
+        redesenhados.clear()
+        user.find(marker="alternar-tema").click()
+        assert grafico in redesenhados
+    assert json.loads(configuracao_temporaria.read_text(encoding="utf-8"))["tema"] == "escuro"
+
+
+@pytest.mark.asyncio
+async def test_proventos_grafico_esconde_o_dinheiro(
+    tmp_path: Path, configuracao_temporaria: Path
+) -> None:
+    """Olho fechado: eixo de valores e dica com a máscara, sem perder as cores do tema."""
+    configuracao_temporaria.write_text(json.dumps({mascara.CHAVE: "sim"}), encoding="utf-8")
+    estado = _estado(tmp_path / "coir.db")
+    estado.preparar(AGORA)
+    adicionar_titular(estado.banco, cpf_de_teste(), "Titular")
+    importar_planilhas(estado.banco, [movimentacao(tmp_path)], 1, AGORA)
+    async with user_simulation(lambda: montar(estado)) as user:
+        await user.open("/proventos")
+        await user.should_see("Dividendos · isentos (09)", retries=ESPERA)
+        grafico = user.find(marker="grafico-proventos").elements.pop()
+        assert isinstance(grafico, ui.echart)
+        o = grafico.options
+        assert o["yAxis"]["axisLabel"][":formatter"] == f"() => '{mascara.MASCARA}'"
+        assert o["tooltip"][":valueFormatter"] == f"() => '{mascara.MASCARA}'"
+        assert o["yAxis"]["axisLabel"][":color"] == tema.cor_js("eixo")
+        assert o["tooltip"][":backgroundColor"] == tema.cor_js("superficie")
 
 
 @pytest.mark.asyncio
@@ -222,6 +310,16 @@ async def test_carteira_exporta_a_posicao_da_data(demo: Path) -> None:
     assert nomes and all(n.startswith(prefixo) for n in nomes)
 
 
+AVISO_NO_SITE = ("https://coir.com.br/novidades.html#v99.0.0",
+                 "https://coir.com.br/docs/manual/atualizacao.html")  # fmt: skip
+
+
+def _links_da_versao(user: User) -> tuple[str, ...]:
+    """O aviso de versão nova leva ao site (novidades da versão e manual), não ao GitHub."""
+    return tuple(str(user.find(marker=m).elements.pop().props["href"])
+                 for m in ("versao-novidades", "versao-como-atualizar"))  # fmt: skip
+
+
 @pytest.mark.asyncio
 async def test_configuracoes_atualiza_as_tabelas_e_o_painel_avisa(
     tmp_path: Path, configuracao_temporaria: Path
@@ -240,9 +338,11 @@ async def test_configuracoes_atualiza_as_tabelas_e_o_painel_avisa(
         await user.open("/")
         await user.should_see("Há tabelas de referência novas (01/01/2099).", retries=ESPERA)
         await user.should_see("Há uma versão nova do COIR: 99.0.0.")
+        assert _links_da_versao(user) == AVISO_NO_SITE
         await user.open("/configuracoes")
         user.find(marker="verificar-versao").click()
         await user.should_see("Versão nova: 99.0.0.", retries=ESPERA)
+        assert _links_da_versao(user) == AVISO_NO_SITE
         await user.should_see("o da instalação")
         user.find(marker="verificar-tabelas").click()
         await user.should_see("Novo: 01/01/2099", retries=ESPERA)
@@ -279,6 +379,35 @@ async def test_proventos_data_do_credito_do_jcp_muda_o_ano(tmp_path: Path) -> No
         user.find(marker=f"credito-{chave[:12]}").type("15/12/2025")
         user.find(marker=f"salvar-credito-{chave[:12]}").click()
         await user.should_see("declarado em 2025 · informada", retries=ESPERA)
+
+
+@pytest.mark.asyncio
+async def test_proventos_fundo_marcado_sem_isencao_vai_para_a_exclusiva(tmp_path: Path) -> None:
+    """Rendimento de KNRI11 em 14/03/2026 (100 x 0,80 = 80,00, sem retenção): isento. O usuário
+    marca o fundo desde 01/01/2026 (10% das cotas) e o rendimento passa para a exclusiva (06)."""
+    estado = _estado(tmp_path / "coir.db")
+    estado.preparar(AGORA)
+    adicionar_titular(estado.banco, cpf_de_teste(), "Titular")
+    mov = planilha(tmp_path / "movimentacao-2026-10-16.xlsx", {"Movimentação": [
+        CAB_MOV,
+        ["Credito", "14/03/2026", "Rendimento", "KNRI11 - KINEA RENDA IMOBILIARIA",
+         "XP INVESTIMENTOS CCTVM S/A", 100, "0,8", "80,00"],
+    ]})  # fmt: skip
+    importar_planilhas(estado.banco, [mov], 1, AGORA)
+    async with user_simulation(lambda: montar(estado)) as user:
+        await user.open("/proventos")
+        await user.should_see("Fundos sem isenção dos rendimentos", retries=ESPERA)
+        await user.should_see("Rendimentos de FII · isentos")
+        fundo = user.find(marker="fundo-nao-isento").elements.pop()
+        motivo = user.find(marker="motivo-nao-isento").elements.pop()
+        assert isinstance(fundo, ui.select) and isinstance(motivo, ui.select)
+        fundo.set_value("KNRI11")
+        user.find(marker="desde-nao-isento").type("01/01/2026")
+        motivo.set_value("DEZ_POR_CENTO")
+        user.find(marker="salvar-nao-isento").click()
+        await user.should_see("FII e Fiagro sem isenção · exclusiva (06)", retries=ESPERA)
+        await user.should_see("KNRI11: 01/01/2026 a em aberto")
+        await user.should_not_see("Rendimentos de FII · isentos")
 
 
 @pytest.mark.asyncio
@@ -319,8 +448,8 @@ async def test_proventos_origem_do_reembolso_informada(tmp_path: Path) -> None:
 @pytest.mark.asyncio
 async def test_declaracao_anual_ficha_a_ficha_e_lancado(demo: Path) -> None:
     """F8, tela 14: na demonstração, 2025 tem mapeamento (exercício 2026): Bens e Direitos com o
-    item em carteira, renda variável por mês e a marcação "lançado" gravada no banco; 2023 não
-    tem mapeamento e a tela avisa."""
+    item em carteira, renda variável por mês e a marcação "lançado" gravada no banco; 2023
+    usa o mapeamento do exercício 2024, e 2016 não tem mapeamento e a tela avisa."""
     estado = _estado(demo)
     estado.titular, estado.ano = 1, 2025
     async with user_simulation(lambda: montar(estado)) as user:
@@ -341,5 +470,101 @@ async def test_declaracao_anual_ficha_a_ficha_e_lancado(demo: Path) -> None:
     estado.ano = 2023
     async with user_simulation(lambda: montar(estado)) as user:
         await user.open("/declaracao")
-        await user.should_see("Sem o mapeamento das fichas do programa IRPF 2024",
+        await user.should_see("Exercício 2024, ano-calendário 2023", retries=ESPERA)
+    estado.ano = 2016
+    async with user_simulation(lambda: montar(estado)) as user:
+        await user.open("/declaracao")
+        await user.should_see("Sem o mapeamento das fichas do programa IRPF 2017",
                               retries=ESPERA)  # fmt: skip
+
+
+@pytest.mark.asyncio
+async def test_declaracao_marcar_e_desmarcar_depressa_grava_o_ultimo(demo: Path) -> None:
+    """Marcar e logo desmarcar "lançado": as duas gravações rodam em threads e a primeira, se
+    terminar por último, deixava o item lançado no banco com a caixa desmarcada na tela."""
+    estado = _estado(demo)
+    estado.titular, estado.ano = 1, 2025
+    liberar, terminou = threading.Event(), threading.Event()
+    marcar = estado.marcar_lancado
+
+    def marcar_lento(chave: str, lancado: bool) -> None:
+        if lancado:
+            liberar.wait(10)
+        marcar(chave, lancado)
+        if lancado:
+            terminou.set()
+
+    estado.marcar_lancado = marcar_lento  # type: ignore[method-assign]
+    async with user_simulation(lambda: montar(estado)) as user:
+        await user.open("/declaracao")
+        await user.should_see("Exercício 2026, ano-calendário 2025", retries=ESPERA)
+        await user.should_see("03.01", retries=ESPERA)  # a ficha inicial (bens) já aberta
+        user.find(marker="ficha-rv").click()
+        await user.should_see("Mercado à Vista - Ações", retries=ESPERA)
+        [caixa] = user.find(marker="lancado-rv:01").elements
+        assert isinstance(caixa, ui.checkbox)
+        caixa.set_value(True)
+        await asyncio.sleep(0.3)  # a marcação começa a gravar (e espera)
+        caixa.set_value(False)
+        await asyncio.sleep(0.3)
+        liberar.set()
+        for _ in range(ESPERA):
+            if terminou.is_set():
+                break
+            await asyncio.sleep(0.1)
+        await asyncio.sleep(0.5)  # a desmarcação, se esperava a vez, grava agora
+        assert caixa.value is False
+        assert "rv:01" not in estado.lancados()
+
+
+@pytest.mark.asyncio
+async def test_proventos_trocar_a_origem_depressa_grava_a_ultima(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Escolher JCP e logo Dividendos na origem do reembolso: as duas gravações rodam em threads
+    e a primeira, se terminar por último, deixava JCP no banco com Dividendos escolhido."""
+    from sqlalchemy import select
+
+    from coir.db.modelos import MovimentacaoB3, OrigemReembolso
+    from coir.db.sessao import conectar
+    from coir.ui.telas import proventos as tela
+
+    estado = _estado(tmp_path / "coir.db")
+    estado.preparar(AGORA)
+    adicionar_titular(estado.banco, cpf_de_teste(), "Titular")
+    mov = planilha(tmp_path / "movimentacao-2026-10-16.xlsx", {"Movimentação": [
+        CAB_MOV,
+        ["Credito", "10/03/2026", "Reembolso", "ITSA4 - ITAUSA",
+         "XP INVESTIMENTOS CCTVM S/A", 0, "-", "37,15"],
+    ]})  # fmt: skip
+    importar_planilhas(estado.banco, [mov], 1, AGORA)
+    with conectar(estado.banco) as fabrica, fabrica() as s:
+        chave = s.scalars(select(MovimentacaoB3.chave)).one()
+    liberar, terminou = threading.Event(), threading.Event()
+    informar = tela.informar_origem_reembolso
+
+    def informar_lento(banco: Path, ch: str, origem: str | None, agora: object) -> None:
+        if origem == "JCP":
+            liberar.wait(10)
+        informar(banco, ch, origem, agora)  # type: ignore[arg-type]
+        if origem == "JCP":
+            terminou.set()
+
+    monkeypatch.setattr(tela, "informar_origem_reembolso", informar_lento)
+    async with user_simulation(lambda: montar(estado)) as user:
+        await user.open("/proventos")
+        await user.should_see("Origem dos reembolsos de BTC", retries=ESPERA)
+        seletor = user.find(marker=f"origem-{chave[:12]}").elements.pop()
+        assert isinstance(seletor, ui.select)
+        seletor.set_value("JCP")
+        await asyncio.sleep(0.3)  # a gravação de JCP começa (e espera)
+        seletor.set_value("DIVIDENDO")
+        await asyncio.sleep(0.3)
+        liberar.set()
+        for _ in range(ESPERA):
+            if terminou.is_set():
+                break
+            await asyncio.sleep(0.1)
+        await asyncio.sleep(1)  # a escolha de Dividendos, se esperava a vez, grava agora
+    with conectar(estado.banco) as fabrica, fabrica() as s:
+        assert [o.origem for o in s.scalars(select(OrigemReembolso))] == ["DIVIDENDO"]

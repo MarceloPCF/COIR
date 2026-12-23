@@ -1,0 +1,72 @@
+Inter DTVM Ltda.
+Av. do Contorno 7.777 – Belo Horizonte / MG
+3003 4070
+Internet: https://www.bancointer.com.br/
+C.N.P.J.: 18.945.670/0001-46
+Ouvidoria
+0800 940 7772
+Data pregão: 03/02/2020 Nº Nota: 1000012 Folha: 1
+Cliente Nome C.P.F./C.N.P.J./C.V.M./C.O.B.
+ 000123456-7 FULANO DE TAL 000.000.000-00
+ RUA EXEMPLO - 0 - APTO 0 - BLOCO A
+ 00000-000 CIDADE - UF
+Banco Agência Conta Corrente
+ 077 00001 0000000-0
+ Praça C/V Tipo Mercado Especificação do Título OBS(*) Quantidade Preço Liquidação (R$) Compra/Venda (R$) D/C
+ 1-Bovespa V VIS CYRE3F ON NM 1 31,93 31,93 C
+ SubTotal : 1 31,9300 31,93
+ 1-Bovespa C VIS EGIE3F ON NM 1 52,07 52,07 D
+ SubTotal : 1 52,0700 52,07
+ 1-Bovespa V VIS EZTC3F ON NM 1 55,72 55,72 C
+ SubTotal : 1 55,7200 55,72
+ 1-Bovespa C VIS KLBN11F UNT N2 1 20,82 20,82 D
+ SubTotal : 1 20,8200 20,82
+ 1-Bovespa V VIS SULA11F UNT N2 1 62,68 62,68 C
+ SubTotal : 1 62,6800 62,68
+ 1-Bovespa V VIS VALE3F ON NM 1 49,90 49,90 C
+ SubTotal : 1 49,9000 49,90
+ 1-Bovespa C VIS VIVT4F PN 1 59,80 59,80 D
+ SubTotal : 1 59,8000 59,80
+ 1-Bovespa C VIS WEGE3F ON NM 1 39,71 39,71 D
+ SubTotal : 1 39,7100 39,71
+Resumo dos Negócios
+Debêntures 0,00
+Vendas à Vista 200,23
+Compras à Vista 172,40
+Opções - Compras 0,00
+Opções - Vendas 0,00
+Operações a Termo 0,00
+Operações a Futuro 0,00
+Valor das Oper. com Tit. Publ. 0,00
+Valor das Operações 372,63
+Valor do Ajuste p/Futuro 0,00
+IR Sobre Corretagem 0,00
+IRRF Sobre Day Trade 0,00
+Resumo Financeiro
+Valor Líquido das Operações(1) 27,83 C
+Taxa de Liquidação(2) 0,10 D
+Taxa de Registro(3) 0,00 D
+Total(1+2+3) A 27,73 C
+Taxa de Termo/Opções/Futuro 0,00 D
+Taxa A.N.A 0,00 D
+Emolumentos 0,01 D
+Total Bolsa B -0,01 D
+Corretagem 0,00 D
+ISS 0,00 D
+I.R.R.F. s/ operações, base 200,23 0,01 D
+Outras 0,00 D
+Liquido (A+B) para 05/02/2020 27,72 C
+(*) Observações:
+2 - Corretora ou pessoa vinculada atuou na contra parte B - Debêntures X - Box
+# - Negócio Direto A - Posição Futuro Y - Desmanche de Box
+8 - Liquidação Institucional C - Clubes e Fundos de Ações L - Precatório
+D - Day-Trade P - Carteira Própria T - Liquidaçâo pelo Bruto
+F - Cobertura H - Home Broker 1 - POP
+Especificações diversas
+A coluna Q indica liquidação no Agente do Qualificado
+Observação: (1) As operaçoes a futuro não são computadas no líquido da fatura.
+________________________________________
+Inter DTVM Ltda.
+Custo Tributário nos termos da Lei nº 12.741/12 - PIS: 0,65% - COFINS: 4,00%, sendo isentas do PIS e da COFINS as receitas decorrentes da prestação de
+serviços a residentes no exterior que representem ingresso de divisas - ISS: de 2% a 5% a depender da alíquota aplicável no Município do estabelecimento
+prestador. Há contribuições previdenciárias indiretamente alocadas no preço dos serviços discriminados.

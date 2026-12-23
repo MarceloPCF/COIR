@@ -1,0 +1,335 @@
+"""Comandos de importação: notas, eventos e planilhas da B3."""
+
+import sys
+from collections.abc import Sequence
+from enum import StrEnum
+from pathlib import Path
+from typing import TYPE_CHECKING
+
+import typer
+
+from coir.config import dados_dir
+
+if TYPE_CHECKING:
+    from datetime import datetime
+
+    from coir.parsing.extrair import Rejeitada
+    from coir.servicos.lote import LoteLido, TitularNovo
+    from coir.servicos.repetidas import Repetidas
+from coir.cli.comum import ARQUIVO_EVENTOS, OpcaoBanco, _agora, _banco, _refs, app
+
+
+class TitularNovoOpcao(StrEnum):
+    PERGUNTAR = "perguntar"
+    CRIAR = "criar"
+    RECUSAR = "recusar"
+
+
+class NotaRepetidaOpcao(StrEnum):
+    PERGUNTAR = "perguntar"
+    IMPORTAR = "importar"
+    RECUSAR = "recusar"
+
+
+def _sim(pergunta: str) -> bool:
+    """Só "s" ou "sim" confirma; Enter vale não."""
+    resposta = typer.prompt(f"{pergunta} [s/N]", default="n", show_default=False)
+    return str(resposta).strip().lower() in ("s", "sim")
+
+
+def _recusados(lote: "LoteLido", opcao: TitularNovoOpcao | None) -> Sequence["TitularNovo"]:
+    """Quem a importação não deve criar. Sem a opção: pergunta no terminal; num script (entrada que
+    não é terminal) nunca espera resposta e recusa."""
+    if not lote.perguntar or opcao is TitularNovoOpcao.CRIAR:
+        return ()
+    if opcao is None:
+        terminal = sys.stdin.isatty()
+        opcao = TitularNovoOpcao.PERGUNTAR if terminal else TitularNovoOpcao.RECUSAR
+    recusados: list[TitularNovo] = []
+    for t in lote.novos:
+        quem = (f"{t.nome or 'sem nome na nota'}, CPF {t.cpf}: {t.notas} nota(s) em "
+                f"{t.arquivos} arquivo(s)")  # fmt: skip
+        if opcao is TitularNovoOpcao.PERGUNTAR and _sim(
+            f"Titular não cadastrado: {quem}. Criar e importar as notas dele?"
+        ):
+            continue
+        recusados.append(t)
+        print(f"Titular não cadastrado, notas deixadas de fora: {quem}")
+    return recusados
+
+
+def _aceitas(
+    lote: "LoteLido", recusados: Sequence["TitularNovo"], opcao: NotaRepetidaOpcao | None
+) -> "tuple[list[Repetidas], int]":
+    """As notas já gravadas em outra conta que entram mesmo assim, e quantas ficam de fora. Sem a
+    opção: pergunta no terminal; num script nunca espera resposta e recusa."""
+    if opcao is None:
+        terminal = sys.stdin.isatty()
+        opcao = NotaRepetidaOpcao.PERGUNTAR if terminal else NotaRepetidaOpcao.RECUSAR
+    aceitas: list[Repetidas] = []
+    de_fora = 0
+    for r in lote.repetidas_sem(recusados):
+        onde = f"já na conta {r.conta}{'' if r.no_banco else ' (neste lote)'}"
+        if r.lida_como:
+            onde = f"já gravada(s) como {r.lida_como}, conta {r.conta}"
+        quais = (f"{r.notas} nota(s) da {r.corretora} de {r.de:%d/%m/%Y} a {r.ate:%d/%m/%Y}, "
+                 f"{onde}, entrariam na conta {r.conta_nova} com as mesmas operações")  # fmt: skip
+        if opcao is NotaRepetidaOpcao.IMPORTAR or (
+            opcao is NotaRepetidaOpcao.PERGUNTAR
+            and _sim(f"Nota repetida em outra conta: {quais}. Importar mesmo assim?")
+        ):
+            aceitas.append(r)
+            continue
+        de_fora += r.notas
+        print(f"Nota repetida em outra conta, não importada: {quais}")
+    return aceitas, de_fora
+
+
+def _chave_corretora(texto: str) -> str:
+    """ "308" -> "codigo:308"; um CNPJ, com ou sem pontuação -> "cnpj:<14 dígitos>". O código
+    fica como foi digitado, zeros à esquerda inclusive: é como a nota o imprime e como a pergunta
+    o mostra ("0088" e "88" seriam chaves diferentes)."""
+    digitos = "".join(c for c in texto if c.isdigit())
+    if digitos and len(digitos) <= 4 and digitos == texto.strip():
+        return f"codigo:{digitos}"
+    if len(digitos) == 14:
+        return f"cnpj:{digitos}"
+    raise typer.BadParameter(
+        f"{texto!r}: use o código da corretora na B3 (até 4 dígitos) ou o CNPJ (14 dígitos)"
+    )
+
+
+def _gravar_corretoras(caminho: Path, opcoes: Sequence[str], agora: "datetime") -> None:
+    """``--corretora 308=XP``: guarda a escolha antes de ler, como a resposta à pergunta."""
+    from coir.servicos.importacao import escolher_corretora
+
+    for opcao in opcoes:
+        chave, sinal, nome = opcao.partition("=")
+        if not sinal or not nome.strip():
+            raise typer.BadParameter(f"{opcao!r}: use CHAVE=CORRETORA (ex.: 308=XP ou 308=OUTRA)")
+        escolher_corretora(caminho, _chave_corretora(chave), nome.strip().upper(), agora)
+
+
+def _perguntar_corretoras(caminho: Path, lote: "LoteLido", agora: "datetime") -> None:
+    """Depois de gravar, a corretora que o COIR não identificou: no terminal, pergunta qual é e
+    guarda para as próximas leituras; num script só avisa como responder."""
+    from coir.erros import ImportacaoError
+    from coir.parsing.paginas import OUTRA
+    from coir.servicos.importacao import corretoras_conhecidas, escolher_corretora
+
+    conhecidas = corretoras_conhecidas()
+    for c in lote.corretoras:
+        quem = f"{c.impresso}: {c.paginas} página(s) em {c.arquivos} arquivo(s)"
+        valor = c.chave.split(":", 1)[1]
+        print(f"Corretora não identificada ({quem}). Notas lidas pelo layout padrão entram como "
+              f"{c.nome}.")  # fmt: skip
+        if not sys.stdin.isatty():
+            print(f"  Para dizer qual é (vale nas próximas leituras): coir importar "
+                  f"--corretora {valor}=<{'|'.join(conhecidas)}|OUTRA>")  # fmt: skip
+            continue
+        opcoes = "  ".join(f"[{i}] {n}" for i, n in enumerate(conhecidas, start=1))
+        print(f"Qual é? (vale nas próximas leituras)\n  {opcoes}  [0] outra")
+        resposta = str(typer.prompt("Número (Enter: decidir depois)", default="",
+                                    show_default=False)).strip()  # fmt: skip
+        if not resposta:
+            continue
+        if not resposta.isdigit() or int(resposta) > len(conhecidas):
+            print("Resposta não reconhecida: nada gravado para esta corretora")
+            continue
+        numero = int(resposta)  # "00" é zero: nunca o índice -1 da lista
+        escolha = OUTRA if numero == 0 else conhecidas[numero - 1]
+        try:
+            escolher_corretora(caminho, c.chave, escolha, agora)
+        except ImportacaoError as erro:
+            print(f"Não guardado: {erro}")
+            continue
+        print(f"Guardado: {c.impresso} = {escolha}")
+
+
+def _grupos(rejeitadas: Sequence["Rejeitada"]) -> None:
+    """As notas não lidas por corretora e layout: a primeira de cada grupo campo a campo e, das
+    outras, só o que muda."""
+    from coir.servicos import diagnostico
+
+    grupos = diagnostico.grupos(rejeitadas)
+    if not grupos:
+        return
+    print("Notas não lidas, por corretora e layout:")
+    for g in grupos:
+        print(f"  {g.titulo()}")
+        for c in g.primeiro.problemas:
+            print(f"    - {diagnostico.detalhe(c)}")
+        for r, d in g.itens[1:]:
+            novos = [c for c in g.novidades(d) if c.problema]
+            if novos:
+                print(f"    {r.arquivo} p. {list(r.paginas)}: "
+                      + "; ".join(diagnostico.detalhe(c) for c in novos))  # fmt: skip
+
+
+@app.command("importar")
+def importar(
+    pasta: Path | None = typer.Argument(None, help="Pasta dos PDFs (padrão: _notas-corretagens)."),
+    titular: str | None = typer.Option(
+        None,
+        help="CPF do titular (opcional: cada nota vai para o CPF impresso nela; só confere "
+        "e cobre notas sem CPF válido).",
+    ),
+    banco: Path | None = OpcaoBanco,
+    explicacoes: Path | None = typer.Option(
+        None, help="CSV de divergências conhecidas (padrão: na pasta do gabarito)."
+    ),
+    senha: list[str] | None = typer.Option(
+        None,
+        help="Senha dos PDFs protegidos (repita a opção para várias); o começo do CPF dos "
+        "titulares cadastrados é tentado sem precisar informar.",
+    ),
+    reprocessar: bool = typer.Option(
+        False,
+        "--reprocessar",
+        help="Relê também as notas já importadas: a releitura vale sobre o que está gravado. "
+        "Faz backup antes; nota que a releitura não confirma continua gravada.",
+    ),
+    corretora: list[str] | None = typer.Option(
+        None,
+        help="Corretora de notas que o COIR não identifica, pelo código da B3 ou pelo CNPJ "
+        "impresso: 308=XP, 24933830000130=BTG ou 308=OUTRA (nenhuma das conhecidas). Fica "
+        "guardada; repita a opção para várias. Sem ela, pergunta no terminal.",
+    ),
+    titular_novo: TitularNovoOpcao | None = typer.Option(
+        None,
+        "--titular-novo",
+        help="Nota de CPF que não está cadastrado: criar o titular, recusar (deixa essas notas de "
+        "fora) ou perguntar. Sem a opção, pergunta no terminal e, num script, recusa e sai com "
+        "código 1. Banco sem titular e notas de um CPF só: cria sem perguntar.",
+    ),
+    nota_repetida: NotaRepetidaOpcao | None = typer.Option(
+        None,
+        "--nota-repetida",
+        help="Nota que já está no banco em outra conta do mesmo titular (mesma corretora, número, "
+        "data e operações): importar mesmo assim (as operações contam duas vezes), recusar ou "
+        "perguntar. Sem a opção, pergunta no terminal e, num script, recusa, sai com código 1 e "
+        "volta a conferir na próxima importação.",
+    ),
+) -> None:
+    """Importa as notas da pasta para o banco, numa transação e sem duplicar.
+
+    Sai com código 1 se alguma nota for rejeitada sem estar no CSV de divergências conhecidas, ou
+    se, num script, ficarem de fora notas de titular não cadastrado sem --titular-novo recusar ou
+    notas repetidas em outra conta sem --nota-repetida recusar.
+    """
+    from coir.gabarito.comparar import carregar_explicacoes
+    from coir.servicos import lote as servico
+
+    dados = dados_dir(exigir=True)
+    caminho, refs, agora = _banco(banco), _refs(), _agora()
+    _gravar_corretoras(caminho, corretora or (), agora)
+    lote = servico.ler_pasta(caminho, pasta or dados / "_notas-corretagens", refs, agora, titular,
+                             senhas=senha or (), reprocessar=reprocessar)  # fmt: skip
+    recusados = _recusados(lote, titular_novo)
+    aceitas, repetidas_fora = _aceitas(lote, recusados, nota_repetida)
+    sem_resposta = nota_repetida is None and not sys.stdin.isatty()
+    rel = servico.importar(caminho, lote, refs, agora, recusados, aceitas, not sem_resposta)
+    print(
+        f"Arquivos lidos: {len(rel.arquivos_lidos)}; já importados: {len(rel.arquivos_ignorados)}"
+    )
+    print(f"Notas gravadas: {rel.notas_gravadas} ({rel.operacoes_gravadas} operações); "
+          f"já no banco: {rel.notas_ja_no_banco}; rejeitadas: {len(rel.rejeitadas)}")  # fmt: skip
+    if rel.notas_renormalizadas:
+        print(f"Notas já gravadas com operações regravadas: {rel.notas_renormalizadas}")
+    if reprocessar:
+        print(f"Reprocessamento: {rel.notas_substituidas} substituída(s), "
+              f"{rel.notas_removidas} removida(s)")  # fmt: skip
+    for criado in rel.titulares_criados:
+        print(f"Titular criado: {criado} (coir titular listar / renomear)")
+    arquivo_exp = explicacoes or dados / "gabarito" / "divergencias-conhecidas.csv"
+    conhecidas = {(e.nota, e.data) for e in carregar_explicacoes(arquivo_exp) if e.explica_rejeicao}
+    novas = [r for r in rel.rejeitadas if (r.nota, r.data) not in conhecidas]
+    for r in rel.rejeitadas:
+        marca = "" if r in novas else " (conhecida)"
+        print(f"  rejeitada{marca}: {r.arquivo} p. {list(r.paginas)}: {r.motivo}")
+    _grupos(rel.rejeitadas)
+    for aviso in rel.avisos:
+        print(f"  aviso: {aviso}")
+    if recusados:
+        print(f"Notas deixadas de fora: {rel.notas_fora} (para criar o titular: coir importar "
+              "--titular-novo criar)")  # fmt: skip
+    if repetidas_fora:
+        depois = "--nota-repetida importar" + ("" if sem_resposta else " --reprocessar")
+        print(f"Notas já em outra conta, não importadas: {repetidas_fora} (para importar mesmo "
+              f"assim: coir importar {depois})")  # fmt: skip
+    if lote.corretoras:
+        _perguntar_corretoras(caminho, lote, agora)
+    if (
+        novas
+        or (recusados and titular_novo is None and not sys.stdin.isatty())
+        or (repetidas_fora and sem_resposta)
+    ):
+        raise typer.Exit(1)
+
+
+eventos_app = typer.Typer(help="Eventos corporativos e de custódia.", no_args_is_help=True)
+app.add_typer(eventos_app, name="eventos")
+
+
+@eventos_app.command("importar")
+def eventos_importar(
+    arquivo: Path | None = typer.Argument(
+        None, help="CSV (padrão: eventos.csv na pasta de dados)."
+    ),
+    banco: Path | None = OpcaoBanco,
+    substituir: bool = typer.Option(
+        False, help="Remove do banco os eventos que não estão mais no CSV."
+    ),
+) -> None:
+    """Grava no banco os eventos novos do CSV (reimportar não duplica)."""
+    from coir.db.sessao import conectar, fazer_backup, migrar
+    from coir.servicos.eventos import importar_eventos, ler_csv
+
+    caminho = _banco(banco)
+    agora = _agora()
+    migrar(caminho, agora)
+    linhas = ler_csv(arquivo or dados_dir(exigir=True) / ARQUIVO_EVENTOS)
+    fazer_backup(caminho, agora)  # regra 8: backup antes de importar
+    with conectar(caminho) as fabrica, fabrica() as sessao:
+        rel = importar_eventos(sessao, linhas, substituir)
+    print(f"Eventos novos: {rel.novos}; já no banco: {rel.ja_no_banco}; removidos: {rel.removidos}")
+    if rel.fora_do_csv:
+        print(
+            f"Aviso: {rel.fora_do_csv} evento(s) no banco que não estão no CSV "
+            "(linha corrigida ou apagada); use --substituir para o banco seguir o CSV"
+        )
+
+
+b3_app = typer.Typer(help="Planilhas da Área do Investidor da B3.", no_args_is_help=True)
+app.add_typer(b3_app, name="b3")
+
+
+PASTA_B3 = "_relatorios-b3"
+
+
+@b3_app.command("importar")
+def b3_importar(
+    pasta: Path | None = typer.Argument(None, help="Pasta dos xlsx (padrão: _relatorios-b3)."),
+    titular: int | None = typer.Option(None, help="Id do titular (coir titular listar)."),
+    banco: Path | None = OpcaoBanco,
+) -> None:
+    """Grava movimentação, negociação e posição (consolidado) da B3; reimportar não duplica."""
+    from coir.db import repositorio as repo
+    from coir.db.sessao import conectar, migrar
+    from coir.servicos.b3 import importar_planilhas
+
+    caminho, agora = _banco(banco), _agora()
+    origem = pasta or dados_dir(exigir=True) / PASTA_B3
+    arquivos = sorted(p for p in origem.glob("*.xlsx") if not p.name.startswith("~$"))
+    migrar(caminho, agora)
+    if titular is None:
+        with conectar(caminho) as fabrica, fabrica() as s:
+            ids = [t.id for t in repo.titulares(s)]
+        if len(ids) != 1:
+            raise typer.BadParameter(f"escolha o titular com --titular ({ids or 'nenhum'})")
+        titular = ids[0]
+    rel = importar_planilhas(caminho, arquivos, titular, agora)
+    for a in rel.arquivos:
+        tipo = a.tipo.value if a.tipo else "ignorado"
+        print(f"  {a.arquivo}: {tipo}, {a.novas} nova(s) de {a.linhas} ({a.detalhe})")
+    print(f"Linhas novas: {rel.novas}")

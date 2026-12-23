@@ -139,6 +139,12 @@ Uma ficha aparece em todos os temas que trata. Confiança e tipo de leitura vêm
 
 ### BDR
 
+- [Ato Declaratório SRF nº 25, de 18 de abril de 2000](ad-srf-25-2000.md) — leitura íntegra; confiança alta
+- [Ato Declaratório SRF nº 28, de 26 de abril de 2000](ad-srf-28-2000.md) — leitura íntegra; confiança alta
+- [Instrução Normativa SRF nº 208, de 27 de setembro de 2002](in-srf-208-2002.md) — leitura parcial; confiança média
+- [Instrução Normativa RFB nº 1.500, de 29 de outubro de 2014](in-rfb-1500-2014.md) — leitura íntegra; confiança alta
+- [Lei nº 11.482, de 31 de maio de 2007](lei-11482-2007.md) — leitura parcial; confiança alta
+- [Lei nº 14.754, de 12 de dezembro de 2023](lei-14754-2023.md) — leitura íntegra; confiança alta
 - [Instrução Normativa RFB nº 1.585, de 31 de agosto de 2015](in-rfb-1585-2015.md) — leitura íntegra; confiança alta
 - [Instrução Normativa RFB nº 2.164, de 25 de outubro de 2023](in-rfb-2164-2023.md) — leitura íntegra; confiança alta
 - [Instrução Normativa RFB nº 2.180, de 11 de março de 2024](in-rfb-2180-2024.md) — leitura parcial; confiança média
@@ -198,6 +204,10 @@ Uma ficha aparece em todos os temas que trata. Confiança e tipo de leitura vêm
 
 ### Proventos e JCP
 
+- [Ato Declaratório SRF nº 25, de 18 de abril de 2000](ad-srf-25-2000.md) — leitura íntegra; confiança alta
+- [Ato Declaratório SRF nº 28, de 26 de abril de 2000](ad-srf-28-2000.md) — leitura íntegra; confiança alta
+- [Instrução Normativa SRF nº 208, de 27 de setembro de 2002](in-srf-208-2002.md) — leitura parcial; confiança média
+- [Lei nº 11.482, de 31 de maio de 2007](lei-11482-2007.md) — leitura parcial; confiança alta
 - [Decreto nº 9.580, de 22 de novembro de 2018 (Regulamento do Imposto sobre a Renda — RIR/2018)](decreto-9580-2018-rir.md) — leitura parcial; confiança alta
 - [Instrução Normativa RFB nº 1.500, de 29 de outubro de 2014](in-rfb-1500-2014.md) — leitura íntegra; confiança alta
 - [Instrução Normativa RFB nº 1.585, de 31 de agosto de 2015](in-rfb-1585-2015.md) — leitura íntegra; confiança alta
@@ -288,6 +298,7 @@ Uma ficha aparece em todos os temas que trata. Confiança e tipo de leitura vêm
 - [Lei nº 9.959, de 27 de janeiro de 2000](lei-9959-2000.md) — leitura íntegra; confiança alta
 - [Manual do Meu Imposto de Renda (MIR) — páginas da RFB](manual-mir.md) — leitura íntegra; confiança média
 - [Medida Provisória nº 497, de 27 de julho de 2010](mp-497-2010.md) — leitura parcial; confiança alta
+- [Parecer Normativo Cosit nº 1, de 24 de setembro de 2002](pn-cosit-1-2002.md) — leitura parcial; confiança média
 - [Perguntas e Respostas — Tributação de Altas Rendas: lucros e dividendos (RFB, versão de 19/12/2025)](pr-altas-rendas-2025.md) — leitura íntegra; confiança alta
 - [Perguntas e Respostas IRPF 2016 a 2020 — renda variável (por edição)](pr-irpf-2016-2020.md) — leitura íntegra; confiança alta
 - [Perguntas e Respostas IRPF 2021 a 2026 — renda variável (por edição)](pr-irpf-2021-2026.md) — leitura íntegra; confiança alta
@@ -303,6 +314,7 @@ Uma ficha aparece em todos os temas que trata. Confiança e tipo de leitura vêm
 - [Instrução Normativa RFB nº 1.585, de 31 de agosto de 2015](in-rfb-1585-2015.md) — leitura íntegra; confiança alta
 - [Instrução Normativa RFB nº 2.164, de 25 de outubro de 2023](in-rfb-2164-2023.md) — leitura íntegra; confiança alta
 - [Lei nº 14.759, de 21 de dezembro de 2023](lei-14759-2023.md) — leitura íntegra; confiança alta
+- [Lei nº 9.093, de 12 de setembro de 1995](lei-9093-1995.md) — leitura íntegra; confiança alta
 - [Lei nº 5.172, de 25 de outubro de 1966 (Código Tributário Nacional)](lei-5172-1966-ctn.md) — leitura parcial; confiança alta
 - [Lei nº 9.430, de 27 de dezembro de 1996](lei-9430-1996.md) — leitura parcial; confiança alta
 - [Manual do Meu Imposto de Renda (MIR) — páginas da RFB](manual-mir.md) — leitura íntegra; confiança média
@@ -342,6 +354,10 @@ Uma ficha aparece em todos os temas que trata. Confiança e tipo de leitura vêm
 
 | Ficha | Leitura | Confiança |
 |---|---|---|
+| [Ato Declaratório SRF nº 25, de 18 de abril de 2000](ad-srf-25-2000.md) | íntegra | alta |
+| [Ato Declaratório SRF nº 28, de 26 de abril de 2000](ad-srf-28-2000.md) | íntegra | alta |
+| [Instrução Normativa SRF nº 208, de 27 de setembro de 2002](in-srf-208-2002.md) | parcial | média |
+| [Lei nº 11.482, de 31 de maio de 2007](lei-11482-2007.md) | parcial | alta |
 | [Decreto nº 9.580, de 22 de novembro de 2018 (Regulamento do Imposto sobre a Renda — RIR/2018)](decreto-9580-2018-rir.md) | parcial | alta |
 | [Instrução Normativa RFB nº 1.022, de 5 de abril de 2010 (revogada)](in-rfb-1022-2010.md) | parcial | alta |
 | [Instrução Normativa RFB nº 1.500, de 29 de outubro de 2014](in-rfb-1500-2014.md) | íntegra | alta |
@@ -372,6 +388,7 @@ Uma ficha aparece em todos os temas que trata. Confiança e tipo de leitura vêm
 | [Lei nº 14.754, de 12 de dezembro de 2023](lei-14754-2023.md) | íntegra | alta |
 | [Lei Complementar nº 236, de 4 de setembro de 2026](lc-236-2026.md) | íntegra | alta |
 | [Lei nº 14.759, de 21 de dezembro de 2023](lei-14759-2023.md) | íntegra | alta |
+| [Lei nº 9.093, de 12 de setembro de 1995](lei-9093-1995.md) | íntegra | alta |
 | [Lei nº 15.265, de 21 de novembro de 2025](lei-15265-2025.md) | íntegra | alta |
 | [Lei nº 15.270, de 26 de novembro de 2025](lei-15270-2025.md) | íntegra | alta |
 | [Lei nº 5.172, de 25 de outubro de 1966 (Código Tributário Nacional)](lei-5172-1966-ctn.md) | parcial | alta |
@@ -387,6 +404,7 @@ Uma ficha aparece em todos os temas que trata. Confiança e tipo de leitura vêm
 | [Manual do Meu Imposto de Renda (MIR) — páginas da RFB](manual-mir.md) | íntegra | média |
 | [Medida Provisória nº 1.303, de 11 de junho de 2025 (perdeu a eficácia; não vale)](mp-1303-2025.md) | íntegra | alta |
 | [Medida Provisória nº 497, de 27 de julho de 2010](mp-497-2010.md) | parcial | alta |
+| [Parecer Normativo Cosit nº 1, de 24 de setembro de 2002](pn-cosit-1-2002.md) | parcial | média |
 | [Perguntas e Respostas — Tributação de Altas Rendas: lucros e dividendos (RFB, versão de 19/12/2025)](pr-altas-rendas-2025.md) | íntegra | alta |
 | [Perguntas e Respostas IRPF 2016 a 2020 — renda variável (por edição)](pr-irpf-2016-2020.md) | íntegra | alta |
 | [Perguntas e Respostas IRPF 2021 a 2026 — renda variável (por edição)](pr-irpf-2021-2026.md) | íntegra | alta |

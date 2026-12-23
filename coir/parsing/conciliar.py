@@ -16,6 +16,8 @@ from dataclasses import dataclass
 from decimal import Decimal
 from itertools import product
 
+from coir.domain.fiscal import ZERO
+from coir.domain.formato import reais
 from coir.domain.nota import (
     ROTULO_AJUSTE,
     CategoriaCusto,
@@ -31,7 +33,6 @@ from coir.parsing.observacoes import MARCAS_COM_AVISO
 
 TOLERANCIA_NOTA = Decimal("0.05")  # além do arredondamento explicado, por nota
 MEIO_CENTAVO = Decimal("0.005")  # erro máximo de cada valor impresso, arredondado ao centavo
-ZERO = Decimal(0)
 
 
 @dataclass(frozen=True)
@@ -78,9 +79,10 @@ def _parcelas(custos: Iterable[Custo], grupo: GrupoCusto) -> int:
     return sum(1 for c in custos if c.grupo == grupo and c.valor != 0) + 1
 
 
-def _parcelas_liquido(*subtotais: Montante) -> int:
-    """Subtotais não zerados mais o próprio líquido impresso."""
-    return sum(1 for s in subtotais if s.valor != 0) + 1
+def _parcelas_liquido(custos: Iterable[Custo], *subtotais: Montante) -> int:
+    """Subtotais não zerados, custos impressos fora deles e o próprio líquido impresso."""
+    fora = sum(1 for c in custos if c.grupo == "liquido" and c.valor != 0)
+    return sum(1 for s in subtotais if s.valor != 0) + fora + 1
 
 
 def _outros_custos(nota: NotaExtraida) -> Decimal:
@@ -121,9 +123,9 @@ def _fechar(
         campos = ", ".join(d.campo for d in diferencas if d.nao_explicado > 0)
         avisos = (
             *avisos,
-            f"nota {nota.numero} de {nota.arquivo}: diferença de R$ {nao_explicado} em {campos}, "
-            "além do arredondamento e dentro da tolerância de R$ 0,05; a nota entrou, com o valor "
-            "impresso no líquido. Confira o total da nota",
+            f"nota {nota.numero} de {nota.arquivo}: diferença de {reais(nao_explicado)} em "
+            f"{campos}, além do arredondamento e dentro da tolerância de R$ 0,05; a nota entrou, "
+            "com o valor impresso no líquido. Confira o total da nota",
         )
     return custos + extras, avisos
 
@@ -193,7 +195,8 @@ def _bovespa(nota: NotaExtraida) -> NotaExtraida:
         and (r.irrf > 2 * folga or despesas + r.irrf == lido_despesas)
     )
     com_despesas = despesas + (r.irrf if irrf_nas_despesas else ZERO)
-    base = r.total_cblc.assinado - lido_bolsa - lido_despesas
+    # custo impresso fora dos subtotais (taxa de transferência do layout b3rv): só no líquido
+    base = r.total_cblc.assinado - lido_bolsa - lido_despesas - _soma(custos, "liquido")
     # IRRF fora das despesas: algumas corretoras descontam do líquido, outras só no mês (BTG, Ágora)
     tentativas = [
         (com_irrf, base - (r.irrf if com_irrf and not irrf_nas_despesas else ZERO)
@@ -209,7 +212,7 @@ def _bovespa(nota: NotaExtraida) -> NotaExtraida:
         _Diferenca("Total de despesas", lido_despesas - com_despesas,
                    _parcelas(custos, "despesas") + int(irrf_nas_despesas), "despesas",
                    com_despesas, lido_despesas),
-        _Diferenca("líquido", sobra, _parcelas_liquido(r.total_cblc, r.total_bovespa,
+        _Diferenca("líquido", sobra, _parcelas_liquido(custos, r.total_cblc, r.total_bovespa,
                                                        r.total_despesas), "despesas",
                    r.liquido.assinado + sobra, r.liquido.assinado),
     ]  # fmt: skip

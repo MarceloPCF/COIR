@@ -1,24 +1,29 @@
 """Escolha da pasta das notas e da pasta das planilhas da B3 (tela Importar)."""
 
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from pathlib import Path
 
 from nicegui import ui
 
 from coir.erros import ConfiguracaoError
 from coir.servicos.estado import Estado
+from coir.ui import clique
 from coir.ui.dialogos import escolher_pasta
 
 
 def seletor(estado: Estado, chave: str, rotulo: str, atual: Path,
-            recarregar: Callable[[], object]) -> None:  # fmt: skip
+            recarregar: Callable[[], object]) -> Callable[[], Awaitable[None]]:  # fmt: skip
     """Mostra a pasta em uso e permite trocar por outra (ex.: a pasta onde você já guarda as
-    notas) ou voltar à padrão, dentro da pasta de dados."""
+    notas) ou voltar à padrão, dentro da pasta de dados. Devolve a ação do "Trocar a pasta" da
+    confirmação: abre esta parte da tela e a janela de escolha."""
     with ui.row().classes("items-center gap-2"):
         ui.label(f"{rotulo}: {atual}").classes("coir-subtitulo text-xs").mark(f"{chave}-atual")
-        with ui.expansion("Trocar", icon="drive_folder_upload").props("dense").classes(
-            "text-xs"
-        ):  # fmt: skip
+        with (
+            ui.expansion("Trocar", icon="drive_folder_upload")
+            .props("dense")
+            .classes("text-xs")
+            .mark(f"{chave}-trocar") as troca
+        ):
             campo = ui.input("Caminho da pasta", value=str(atual)).props(
                 "outlined dense").classes("w-[460px]").mark(f"{chave}-campo")  # fmt: skip
 
@@ -41,11 +46,16 @@ def seletor(estado: Estado, chave: str, rotulo: str, atual: Path,
                     return
                 usar(Path(texto))
 
+            @clique.longo
             async def procurar() -> None:
                 escolhida = await escolher_pasta(Path(campo.value or str(atual)))
                 if escolhida is not None and not campo.is_deleted:
                     campo.set_value(str(escolhida))
                     usar(escolhida)
+
+            async def trocar() -> None:
+                troca.open()  # sem a janela do Windows, resta digitar o caminho
+                await procurar()
 
             with ui.row().classes("gap-2"):
                 ui.button("Procurar...", icon="folder_open", on_click=procurar).props(
@@ -54,3 +64,4 @@ def seletor(estado: Estado, chave: str, rotulo: str, atual: Path,
                           ).props("flat dense").mark(f"{chave}-usar")  # fmt: skip
                 ui.button("Voltar à padrão", icon="undo", on_click=lambda: usar(None)).props(
                     "flat dense")  # fmt: skip
+    return trocar
