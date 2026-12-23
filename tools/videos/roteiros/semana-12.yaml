@@ -1,0 +1,168 @@
+# Semana 12 — Seus dados não saem do seu PC: vários titulares, backups e privacidade.
+# Sem afirmação fiscal: só o que o COIR faz (pasta de dados local, tabelas públicas, backups,
+# titulares separados por CPF, registro sem dados pessoais, notas tarjadas para o suporte).
+titulo: Privacidade, titulares e backups
+
+capturas:
+  inicio: {rota: /inicio, esperar: 2000}
+  configuracoes: {rota: /configuracoes, altura: 2200, esperar: 3000}
+  cadastros: {rota: /cadastros, esperar: 3000}
+  titular: {rota: /, acoes: [{esperar: 4000}, {clicar: "Titular de Demonstração"}, {esperar: 1000}]}
+  suporte: {rota: /suporte, altura: 2000, esperar: 3000}
+
+reel:
+  - tipo: abertura
+    titulo: "Seus dados\n*não saem do seu PC*"
+    sub: "Sem cadastro, sem nuvem, sem mensalidade"
+  - tipo: tela
+    captura: inicio
+    legenda: "Tudo fica numa *pasta*, no seu computador"
+    foco: ["Onde ficam os seus dados?", "Continuar"]
+  - tipo: tela
+    captura: configuracoes
+    legenda: "Da internet, só *tabelas públicas* da B3 e da Receita"
+    sub: "Nada da sua carteira sai do computador"
+    foco: ["Tabelas da B3 e da Receita", "Verificar e atualizar"]
+    destaque: "Só baixa dados públicos"
+  - tipo: tela
+    captura: configuracoes
+    legenda: "*Backup* antes de importar e de atualizar"
+    foco: ["=Backups", "Fazer backup agora"]
+    destaque: "Fazer backup agora"
+  - tipo: tela
+    captura: cadastros
+    legenda: "Vários titulares, *cada CPF separado*"
+    foco: ["=Titulares", "Contas: XP"]
+  - tipo: tela
+    captura: suporte
+    legenda: "Precisa de ajuda? O COIR *tira seus dados* antes do envio"
+    foco: ["Dados para ocultar", "O COIR troca por fictícios"]
+  - tipo: texto
+    titulo: "Privacidade\n*de verdade*"
+    itens: ["Roda no seu computador", "Sem cadastro e sem nuvem", "Código aberto: qualquer um confere"]
+  - tipo: final
+    texto: "Baixe *grátis*"
+    aviso: "Telas com dados fictícios. Não é recomendação de investimento nem consultoria tributária."
+
+tutorial:
+  - tipo: abertura
+    capitulo: Abertura
+    titulo: "Vários titulares,\n*backups e privacidade*"
+    sub: "Onde ficam os seus dados e como protegê-los"
+  - tipo: tela
+    capitulo: Onde ficam os dados
+    captura: inicio
+    legenda: "Na primeira vez, você escolhe a *pasta dos dados*"
+    foco: ["Onde ficam os seus dados?", "Continuar"]
+  - tipo: tela
+    captura: configuracoes
+    legenda: "Notas, banco, backups e relatórios: tudo nessa pasta"
+    foco: ["=Pasta de dados", "Trocar a pasta"]
+  - tipo: tela
+    captura: configuracoes
+    legenda: "Para atualizar, troque a pasta do programa: *os dados ficam*"
+    sub: "Na primeira abertura, o banco é atualizado com backup antes"
+    foco: ["Versão do programa", "Verificar nova versão"]
+  - tipo: tela
+    captura: configuracoes
+    legenda: "Da internet, só tabelas *públicas* da B3 e da Receita"
+    sub: "Ativos, eventos e Selic; nada da sua carteira sai do computador"
+    foco: ["Tabelas da B3 e da Receita", "Verificar e atualizar"]
+    destaque: "Só baixa dados públicos"
+  - tipo: tela
+    capitulo: Vários titulares
+    captura: titular
+    legenda: "Troque o titular no alto da tela"
+    foco: ["=Titular", "=Ano"]
+  - tipo: tela
+    captura: cadastros
+    legenda: "Cada titular com o seu CPF e as suas contas"
+    foco: ["=Titulares", "Contas: XP"]
+  - tipo: tela
+    captura: cadastros
+    legenda: "Cadastre outro titular aqui"
+    foco: ["=Titulares", "Novo titular"]
+    cursor: "Novo titular"
+  - tipo: texto
+    titulo: "Cada titular separado"
+    itens:
+      - "Notas, carteira e apuração por CPF"
+      - "A DARF e a declaração de cada um"
+      - "Tudo no mesmo programa"
+  - tipo: tela
+    capitulo: Backups
+    captura: configuracoes
+    legenda: "O COIR copia o banco *antes de importar e de atualizar*"
+    sub: "Os 10 backups mais recentes ficam guardados"
+    foco: ["=Backups", "Restaurar"]
+  - tipo: tela
+    captura: configuracoes
+    legenda: "Faça um backup quando quiser"
+    foco: ["=Backups", "Restaurar"]
+    cursor: "Fazer backup agora"
+  - tipo: tela
+    captura: configuracoes
+    legenda: "Restaurar volta o banco àquele momento"
+    sub: "E o banco atual vira um backup antes, para poder desfazer"
+    foco: ["=Backups", "Restaurar"]
+    destaque: "Restaurar"
+  - tipo: tela
+    capitulo: Privacidade no suporte
+    captura: configuracoes
+    legenda: "O registro de atividades *mascara o CPF*"
+    foco: ["Registro de atividades", "Abrir a pasta"]
+  - tipo: tela
+    captura: suporte
+    legenda: "Registro para o suporte: sem nome, CPF, conta ou valores exatos"
+    foco: ["Enviar o registro ao suporte", "Preparar o registro"]
+  - tipo: tela
+    captura: suporte
+    legenda: "Nota com problema? O COIR troca seus dados por *fictícios*"
+    sub: "Você confere as imagens antes de enviar"
+    foco: ["Dados para ocultar", "Gravar"]
+  - tipo: texto
+    capitulo: Resumo
+    titulo: "Para não esquecer"
+    itens:
+      - "Seus dados ficam na pasta que você escolheu"
+      - "Backup antes de importar e de atualizar"
+      - "Vários titulares, cada um com o seu CPF"
+      - "Código aberto (AGPL): qualquer um confere"
+  - tipo: final
+    texto: "Baixe *grátis*"
+    aviso: "Telas com dados fictícios. Não é recomendação de investimento nem consultoria tributária."
+
+post:
+  instagram: |
+    Seus dados não saem do seu PC 🔒
+
+    O COIR roda no seu computador: as notas, o banco e os relatórios ficam numa pasta que você
+    escolhe. Da internet ele só baixa tabelas públicas da B3 e da Receita. Faz backup antes de
+    importar e de atualizar, separa vários titulares pelo CPF e, se você precisar de suporte,
+    troca seus dados por fictícios antes do envio.
+    Sem cadastro, sem nuvem, sem mensalidade, e com o código aberto para qualquer um conferir.
+
+    ✅ Grátis e código aberto
+    ✅ Roda no seu computador
+
+    Baixe pelo link na bio.
+    Telas com dados fictícios. Não é recomendação de investimento nem consultoria tributária.
+  hashtags: ["#privacidade", "#impostoderenda", "#bolsadevalores", "#investimentos", "#irpf",
+             "#codigoaberto", "#b3", "#acoes", "#seguranca", "#financaspessoais"]
+  shorts: "Imposto de renda da bolsa sem mandar seus dados para a nuvem #shorts"
+  youtube:
+    titulo: "COIR: vários titulares, backups e privacidade (seus dados não saem do seu PC)"
+    descricao: |
+      Onde o COIR guarda os seus dados e como protegê-los: a pasta de dados escolhida na primeira
+      abertura, a atualização do programa sem mexer nos dados, as tabelas públicas da B3 e da
+      Receita (o único download), vários titulares separados pelo CPF, os backups automáticos e
+      manuais, a restauração e a privacidade no suporte (registro sem dados pessoais e notas com
+      os dados trocados por fictícios).
+
+      O COIR é gratuito, de código aberto (AGPL) e roda no seu computador: nenhum dado da sua
+      carteira sai dele.
+
+      Baixe: https://coir.com.br
+      Suporte: suporte.coir@gmail.com
+
+      As telas usam dados fictícios. Este vídeo não é recomendação de investimento nem consultoria tributária.

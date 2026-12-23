@@ -1,0 +1,188 @@
+# Semana 11 — Declaração anual: fichas prontas para copiar (exercício 2026, ano-calendário 2025).
+# Revisado pelo especialista fiscal (13/11/2026). Fichas e códigos: programa IRPF 2026 (mapa
+# data/irpf/2026.yaml, conferido com a DIRPF entregue). Números do banco de demonstração:
+#   ITSA4 510 ações, custo 5.715,38; MXRF11 1.200 cotas, 11.503,46; PETR4 200, 6.401,92
+#   março: 2.627,49 no mercado à vista (exercício); agosto: prejuízo anterior de maio (-1.557,69)
+#   julho FII 690,49; dividendos 625,00; bonificação 113,70; ganho até R$ 20 mil 1.077,66;
+#   FII 650,00; JCP líquido 145,61; IR fonte (Lei 11.033) 0,50
+# Fora do vídeo: posição vendida em Dívidas e ônus reais e o código 20 só com meses positivos
+# (critérios do COIR); multa e juros na ficha de imposto pago (sem instrução lida).
+titulo: Declaração anual
+
+capturas:
+  declaracao: {rota: /declaracao, altura: 1600, esperar: 8000}
+  declaracao_isentos: {rota: /declaracao, altura: 1600, acoes: [{esperar: 6000}, {clicar: "=Rendimentos isentos"}, {esperar: 1500}]}
+  declaracao_exclusiva: {rota: /declaracao, altura: 1600, acoes: [{esperar: 6000}, {clicar: "=Tributação exclusiva"}, {esperar: 1500}]}
+  declaracao_rv_mar: {rota: /declaracao, altura: 2000, acoes: [{esperar: 6000}, {clicar: "=Renda variável"}, {esperar: 1500}, {clicar: "=Mar"}, {esperar: 1000}]}
+  declaracao_rv_ago: {rota: /declaracao, altura: 2000, acoes: [{esperar: 6000}, {clicar: "=Renda variável"}, {esperar: 1500}, {clicar: "=Ago"}, {esperar: 1000}]}
+  declaracao_fii_jul: {rota: /declaracao, altura: 1600, acoes: [{esperar: 6000}, {clicar: "=FII e Fiagro"}, {esperar: 1500}, {clicar: "=Jul"}, {esperar: 1000}]}
+  declaracao_pago: {rota: /declaracao, altura: 1600, acoes: [{esperar: 6000}, {clicar: "=Imposto pago/retido"}, {esperar: 1500}]}
+  relatorios: {rota: /relatorios, esperar: 3000}
+
+reel:
+  - tipo: abertura
+    titulo: "Declaração anual:\n*fichas prontas*"
+    sub: "Na ordem do programa da Receita"
+  - tipo: tela
+    captura: declaracao
+    legenda: "Bens e Direitos pelo *custo de aquisição*"
+    sub: "Não pelo valor de mercado"
+    foco: ["código ITSA4", "11,20662745"]
+  - tipo: tela
+    captura: declaracao_isentos
+    legenda: "Rendimentos isentos com o *código* de cada um"
+    sub: "Dividendos 09 · bonificação 18 · FII 99"
+    foco: ["PETROLEO BRASILEIRO S.A. PETROBRAS", "ITAUSA S.A."]
+  - tipo: tela
+    captura: declaracao_isentos
+    legenda: "Copie o valor e *marque* o que já lançou"
+    foco: ["625,00", "lançado"]
+    cursor: "625,00"
+  - tipo: texto
+    titulo: "Quem precisa\n*declarar*"
+    itens: ["Vendas em bolsa acima de R$ 40 mil no ano", "Ou ganho sujeito ao imposto em algum mês"]
+    nota: "IN RFB 2.312/2026 art. 2º IV; P&R IRPF 2026 pergunta 001."
+  - tipo: final
+    texto: "Baixe *grátis*"
+    aviso: "Telas com dados fictícios. Não é recomendação de investimento nem consultoria tributária."
+
+tutorial:
+  - tipo: abertura
+    capitulo: Abertura
+    titulo: "Declaração anual\n*ficha a ficha*"
+    sub: "Exercício 2026, ano-calendário 2025"
+  - tipo: texto
+    capitulo: Quem precisa declarar
+    titulo: "Quem precisa declarar (pela bolsa)"
+    itens:
+      - "Vendas em bolsa acima de *R$ 40 mil* no ano"
+      - "Ou ganho sujeito ao imposto em algum mês"
+    nota: "IN RFB 2.312/2026 art. 2º IV a e b; P&R IRPF 2026 pergunta 001."
+  - tipo: tela
+    captura: declaracao
+    legenda: "As fichas de renda variável, na ordem do programa"
+    foco: ["Bens e Direitos", "Conferir com a DIRPF"]
+  - tipo: tela
+    capitulo: Bens e Direitos
+    captura: declaracao
+    legenda: "Cada ativo com o código, o CNPJ e o custo em 31/12"
+    foco: ["código ITSA4", "11,20662745"]
+  - tipo: tela
+    captura: declaracao
+    legenda: "Pelo *custo de aquisição*, não pelo valor de mercado"
+    sub: "Ações: 03.01; cotas de FII: 07.03 (programa IRPF 2026)"
+    foco: ["código MXRF11", "9,58621667"]
+  - tipo: texto
+    titulo: "Bens e Direitos"
+    itens:
+      - "O custo médio de cada ativo, somando corretoras e contas"
+      - "Pelo custo de aquisição, não pelo valor de mercado"
+    nota: "IN RFB 1.500/2014 art. 74 §3º; IN RFB 1.585/2015 art. 58; P&R IRPF 2026 pergunta 720."
+  - tipo: tela
+    capitulo: Isentos e exclusiva
+    captura: declaracao_isentos
+    legenda: "Rendimentos isentos, com o código de cada um"
+    sub: "Dividendos 09 · bonificação 18 · ganho até R$ 20 mil no mês 20 · FII 99"
+    foco: ["PETROLEO BRASILEIRO S.A. PETROBRAS", "PÁTRIA LOG"]
+  - tipo: tela
+    captura: declaracao_isentos
+    legenda: "Copie o valor e marque o que já lançou"
+    foco: ["625,00", "lançado"]
+    cursor: "625,00"
+  - tipo: tela
+    captura: declaracao_exclusiva
+    legenda: "Tributação exclusiva: JCP (10), pelo valor líquido"
+    foco: ["BCO BRASIL S.A.", "145,61"]
+  - tipo: tela
+    capitulo: Renda variável
+    captura: declaracao_rv_mar
+    legenda: "Renda variável: mês a mês, comum e day trade lado a lado"
+    foco: ["Mercado à Vista - Ações", "BASE DE CÁLCULO DO IMPOSTO"]
+  - tipo: tela
+    captura: declaracao_rv_mar
+    legenda: "Março: R$ 2.627,49 no mercado à vista"
+    foco: ["Mercado à Vista - Ações", "BASE DE CÁLCULO DO IMPOSTO"]
+    destaque: "=2627,49"
+  - tipo: tela
+    captura: declaracao_rv_ago
+    legenda: "Agosto: o prejuízo de maio em *Resultado negativo até o mês anterior*"
+    foco: ["RESULTADO LÍQUIDO DO MÊS", "IMPOSTO DEVIDO"]
+    destaque: "=Resultado negativo até o mês anterior"
+  - tipo: texto
+    titulo: "E o prejuízo de dezembro?"
+    itens:
+      - "O que sobrou continua valendo"
+      - "Entra em janeiro do ano seguinte, em 'Resultado negativo até o mês anterior'"
+    nota: "IN RFB 1.585/2015 art. 64; P&R IRPF 2026 pergunta 711."
+  - tipo: tela
+    captura: declaracao_fii_jul
+    legenda: "FII e Fiagro: demonstrativo próprio, também mês a mês"
+    foco: ["RESULTADO LÍQUIDO DO MÊS", "=Imposto pago"]
+  - tipo: tela
+    capitulo: Imposto pago e retido
+    captura: declaracao_pago
+    legenda: "O 0,005% retido que sobrou em dezembro"
+    sub: "Imposto pago/retido, linha 03"
+    foco: ["Imposto sobre a renda na fonte (Lei 11.033/2004)", "0,50"]
+  - tipo: texto
+    titulo: "Imposto pago e retido"
+    itens:
+      - "Imposto pago: o imposto de cada mês pago em DARF 6015"
+      - "O 0,005% que sobrou em dezembro é compensado na declaração"
+      - "O 1% do day trade, não: só pedido de restituição"
+    nota: "Lei 11.033/2004 art. 2º §7º III; IN RFB 1.585/2015 art. 63 §8º III; Lei 9.959/2000 art. 8º §5º; programa IRPF 2026."
+  - tipo: tela
+    capitulo: Exportar
+    captura: relatorios
+    legenda: "Ou exporte tudo em xlsx, csv e pdf"
+    foco: ["Exportar todos", "Abrir a pasta"]
+  - tipo: texto
+    capitulo: Resumo
+    titulo: "Para não esquecer"
+    itens:
+      - "Bens pelo custo de aquisição"
+      - "Isentos e exclusiva com o código de cada um"
+      - "Renda variável mês a mês, com o prejuízo"
+      - "Confira cada rótulo no programa da Receita"
+    nota: "Programa IRPF 2026; IN RFB 1.500/2014 art. 74 §3º; IN RFB 1.585/2015 art. 64."
+  - tipo: final
+    texto: "Baixe *grátis*"
+    aviso: "Telas com dados fictícios. Não é recomendação de investimento nem consultoria tributária."
+
+post:
+  instagram: |
+    Declaração anual: as fichas da bolsa prontas para copiar 📋
+
+    Quem vendeu mais de R$ 40 mil em bolsa no ano, ou teve ganho sujeito ao imposto em algum
+    mês, precisa declarar. No COIR, as fichas saem na ordem do programa da Receita: Bens e
+    Direitos pelo custo de aquisição, rendimentos isentos e tributação exclusiva com o código de
+    cada um, e a renda variável mês a mês, com o prejuízo a compensar. É só copiar e marcar o que
+    já lançou.
+
+    ✅ Grátis e código aberto
+    ✅ Roda no seu computador
+
+    Baixe pelo link na bio.
+    Telas com dados fictícios. Não é recomendação de investimento nem consultoria tributária.
+  hashtags: ["#irpf", "#declaracao", "#impostoderenda", "#bolsadevalores", "#investimentos",
+             "#acoes", "#fii", "#dividendos", "#b3", "#codigoaberto"]
+  shorts: "Declaração do imposto de renda da bolsa: as fichas prontas para copiar #shorts"
+  youtube:
+    titulo: "Declaração anual do IRPF com ações, FII e day trade: as fichas prontas no COIR"
+    descricao: |
+      A declaração anual de quem investe em bolsa, ficha a ficha, no COIR: quem precisa declarar,
+      Bens e Direitos pelo custo de aquisição, rendimentos isentos e tributação exclusiva com o
+      código de cada um, a renda variável mês a mês (comum e day trade), o prejuízo a compensar,
+      FII e Fiagro, o imposto pago e retido e a exportação dos relatórios.
+
+      Base: IN RFB 2.312/2026 art. 2º IV; IN RFB 1.500/2014 art. 74 §3º; IN RFB 1.585/2015 arts.
+      58, 63 e 64; Lei 11.033/2004 arts. 2º e 3º; Lei 9.959/2000 art. 8º; P&R IRPF 2026 perguntas
+      001, 711 e 720; programa IRPF 2026.
+
+      O COIR é gratuito, de código aberto (AGPL) e roda no seu computador: nenhum dado da sua
+      carteira sai dele.
+
+      Baixe: https://coir.com.br
+      Suporte: suporte.coir@gmail.com
+
+      As telas usam dados fictícios. Este vídeo não é recomendação de investimento nem consultoria tributária.

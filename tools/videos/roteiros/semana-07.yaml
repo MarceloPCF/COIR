@@ -1,0 +1,170 @@
+# Semana 7 — Opções: séries, exercício e o preço médio do ativo-objeto.
+# Números do banco de demonstração (2025), conferidos à mão:
+#   PETRC380 (call de PETR4) lançada em 07/02: 1.000 a 0,85 = 850,00 - 0,25 = prêmio 849,75
+#   exercida em 21/03: venda de 1.000 PETR4 a 38,00 = 38.000,00 - 11,40 + 849,75 = 38.838,35
+#   (IN 1.585 art. 60 II b); custo 36.210,86; ganho 2.627,49, nunca isento (art. 59 §2º IV);
+#   15% = 394,1235 -> 394,12
+#   VALEQ550 (put de VALE3) comprada em 06/05: 1.000 a 0,40 + 0,12 = 400,12; vencida sem exercício
+#   em 16/05: perda de 400,12 (art. 60 §3º); maio comum: -1.157,57 (BBAS3) - 400,12 = -1.557,69
+# Fora do vídeo: exercício na soma dos R$ 20 mil, prêmio médio em exercício parcial, rateio do
+# prêmio entre exercício e pó (critérios do COIR).
+titulo: Opções e exercício
+
+capturas:
+  opcoes: {rota: /opcoes, esperar: 3000}
+  opcoes_exerc: {rota: /opcoes, acoes: [{esperar: 3000}, {clicar: "Exercidas"}, {esperar: 1000}, {clicar: "PETRC380"}, {esperar: 1500}]}
+  opcoes_po: {rota: /opcoes, acoes: [{esperar: 3000}, {clicar: "VALEQ550"}, {esperar: 1500}]}
+  carteira: {rota: /carteira, acoes: [{linha: PETR4}]}
+  apuracao_mar: {rota: /apuracao, altura: 1560, acoes: [{linha: Março}]}
+  apuracao_mai: {rota: /apuracao, altura: 1560, acoes: [{linha: Maio}]}
+
+reel:
+  - tipo: abertura
+    titulo: "Opções\n*sem dor de cabeça*"
+    sub: "Prêmio, exercício e opção que vira pó"
+  - tipo: tela
+    captura: opcoes_exerc
+    legenda: "Lançou uma call e foi *exercido*?"
+    sub: "O prêmio sai da opção e vai para a venda das ações"
+    foco: "opção exercida"
+  - tipo: tela
+    captura: carteira
+    legenda: "Venda das ações = exercício + *prêmio*"
+    sub: "R$ 38.000 + R$ 849,75 − custos = R$ 38.838,35"
+    foco: ["=PM após", "21/03/2025"]
+    destaque: "38.838,35"
+  - tipo: tela
+    captura: opcoes_po
+    legenda: "Comprou e *virou pó*: o prêmio é perda"
+    sub: "Put de VALE3: −R$ 400,12 no vencimento"
+    foco: "titular perde o prêmio"
+    destaque: "titular perde o prêmio"
+  - tipo: texto
+    titulo: "Opções no IR"
+    itens: ["15% sobre o ganho (20% em day trade)", "Sem a isenção de R$ 20 mil", "Venda por exercício: ganho nunca isento"]
+    nota: "Lei 11.033/2004 arts. 2º e 3º I; IN RFB 1.585/2015 arts. 59 §2º IV e 60."
+  - tipo: final
+    texto: "Baixe *grátis*"
+    aviso: "Telas com dados fictícios. Não é recomendação de investimento nem consultoria tributária."
+
+tutorial:
+  - tipo: abertura
+    capitulo: Abertura
+    titulo: "Opções\n*no COIR*"
+    sub: "Séries, exercício e o preço médio do ativo-objeto"
+  - tipo: tela
+    capitulo: A tela Opções
+    captura: opcoes
+    legenda: "O ciclo de cada série, da abertura até zerar"
+    foco: ["Resultado de 2025", "Prêmio das abertas"]
+  - tipo: tela
+    captura: opcoes
+    legenda: "Abertas, vencidas, exercidas e encerradas"
+    foco: ["Abertas (0)", "Encerradas (0)"]
+  - tipo: texto
+    titulo: "Quando sai o resultado"
+    itens:
+      - "Comprou e vendeu a mesma série: no encerramento"
+      - "Lançou: quando recompra, é exercido ou vence"
+      - "Exercício: o prêmio vai para as *ações*"
+    nota: "IN RFB 1.585/2015 art. 60; P&R IRPF 2026 pergunta 724."
+  - tipo: tela
+    capitulo: Exercício
+    captura: opcoes_exerc
+    legenda: "Call de PETR4 lançada: prêmio de R$ 849,75"
+    foco: ["PETRC380", "849,75"]
+  - tipo: tela
+    captura: opcoes_exerc
+    legenda: "Exercida em 21/03: o prêmio sai da opção"
+    sub: "Sem resultado na opção"
+    foco: ["Trilha de PETRC380", "opção exercida"]
+  - tipo: tela
+    captura: carteira
+    legenda: "Na venda das ações: exercício + *prêmio recebido*"
+    sub: "R$ 38.000 + R$ 849,75 − R$ 11,40 de custos = R$ 38.838,35"
+    foco: ["=PM após", "21/03/2025"]
+    destaque: "38.838,35"
+  - tipo: tela
+    captura: apuracao_mar
+    legenda: "Ganho de R$ 2.627,49, *nunca isento*"
+    sub: "Venda por exercício: 15% = R$ 394,12"
+    foco: ["2. Operações comuns", "Base de cálculo", "15,00%"]
+  - tipo: texto
+    titulo: "Os quatro casos do exercício"
+    itens:
+      - "Titular de call: custo = exercício + prêmio"
+      - "Lançador de call: venda = exercício + prêmio"
+      - "Titular de put: ganho = exercício − (custo + prêmio)"
+      - "Lançador de put: custo = exercício − prêmio"
+    nota: "IN RFB 1.585/2015 art. 60 II e §1º; P&R IRPF 2026 perguntas 725 e 726."
+  - tipo: tela
+    capitulo: Opção que vira pó
+    captura: opcoes_po
+    legenda: "Put de VALE3 comprada por R$ 400,12"
+    foco: ["VALEQ550", "-400,12"]
+  - tipo: tela
+    captura: opcoes_po
+    legenda: "Não exercida no vencimento: o prêmio é *perda*"
+    sub: "−R$ 400,12 em 16/05/2025 (para quem lançou, o prêmio seria ganho)"
+    foco: ["Trilha de VALEQ550", "titular perde o prêmio"]
+    destaque: "titular perde o prêmio"
+  - tipo: tela
+    captura: apuracao_mai
+    legenda: "A perda entra no resultado comum do mês"
+    sub: "Maio: −R$ 400,12 da put e −R$ 1.157,57 da venda de BBAS3"
+    foco: ["2. Operações comuns", "Resultado do mês", "15,00%"]
+  - tipo: texto
+    titulo: "E o prejuízo em opções?"
+    itens:
+      - "Abate ganhos de operações comuns: ações, opções, termo e futuros"
+      - "No mês ou nos seguintes, mesmo em outro ano"
+      - "Não abate ganho de day trade"
+    nota: "IN RFB 1.585/2015 art. 64 caput e parágrafo único; P&R IRPF 2026 pergunta 709."
+  - tipo: texto
+    capitulo: Resumo
+    titulo: "Para não errar"
+    itens:
+      - "Opção: 15% (20% em day trade), sem isenção"
+      - "Exercício: o prêmio vai para as ações"
+      - "Virou pó: perda de quem comprou, ganho de quem lançou"
+    nota: "Lei 11.033/2004 arts. 2º e 3º I; IN RFB 1.585/2015 arts. 59 e 60."
+  - tipo: final
+    texto: "Baixe *grátis*"
+    aviso: "Telas com dados fictícios. Não é recomendação de investimento nem consultoria tributária."
+
+post:
+  instagram: |
+    Opções e exercício sem dor de cabeça 🎯
+
+    No exercício, o prêmio da opção vai para as ações: quem lançou a call soma o prêmio à venda;
+    quem comprou a call soma ao custo das ações. Opção que vira pó: o prêmio é perda de quem comprou e ganho de
+    quem lançou. Opções pagam 15% (20% em day trade), sem a isenção de R$ 20 mil, e a venda por
+    exercício nunca é isenta.
+    No COIR, cada série tem a sua trilha, do lançamento ao exercício ou ao vencimento.
+
+    ✅ Grátis e código aberto
+    ✅ Roda no seu computador
+
+    Baixe pelo link na bio.
+    Telas com dados fictícios. Não é recomendação de investimento nem consultoria tributária.
+  hashtags: ["#opcoes", "#impostoderenda", "#bolsadevalores", "#investimentos", "#acoes",
+             "#exercicio", "#irpf", "#darf", "#b3", "#codigoaberto"]
+  shorts: "Opções no imposto de renda: prêmio no exercício e opção que vira pó #shorts"
+  youtube:
+    titulo: "Opções no imposto de renda: exercício, prêmio, opção que vira pó e preço médio"
+    descricao: |
+      Como o COIR trata as opções: a tela com o ciclo de cada série, quando sai o resultado, o
+      exercício de uma call lançada (o prêmio vai para a venda das ações), os quatro casos do
+      exercício, a put que vira pó (perda do prêmio) e o prejuízo em opções, com exemplos
+      conferidos à mão.
+
+      Base: Lei 11.033/2004 arts. 2º e 3º I; IN RFB 1.585/2015 arts. 59, 60 e 64; P&R IRPF 2026
+      perguntas 709, 724, 725 e 726.
+
+      O COIR é gratuito, de código aberto (AGPL) e roda no seu computador: nenhum dado da sua
+      carteira sai dele.
+
+      Baixe: https://coir.com.br
+      Suporte: suporte.coir@gmail.com
+
+      As telas usam dados fictícios. Este vídeo não é recomendação de investimento nem consultoria tributária.
