@@ -24,6 +24,9 @@ imposto.
   - `instituicoes_b3.csv` fica: é curadoria e só tem "b3" no nome;
   - o pacote público passa a ter só CVM, Banco Central e curadoria, e o pipeline
     (`tools/referencias`) e os workflows geram só esses arquivos;
+  - o pacote passa ao formato 4 (o 3 sem as tabelas da bolsa). As versões até a 3.1.9 liam essas
+    tabelas do pacote e, com ele, ficariam sem nenhuma: o número novo faz com que o recusem ("atualize
+    o COIR") e continuem com as tabelas que têm. Esta versão lê os formatos 2, 3 e 4;
   - os testes usam uma pasta sintética (`tests/fixtures/b3_local`), com só as linhas que usam.
 - **Cada computador coleta o que usa (`fontes.b3 = "local"`, o padrão):**
   - o coletor fica no programa (`coir/coleta/`, só biblioteca padrão) e grava em
@@ -126,8 +129,10 @@ imposto.
   As telas de DARF e IRPF mostram de quando são os dados da B3 em uso.
 
 ## Situação da coleta pública
-O workflow `referencias.yml` continua desligado nas configurações do GitHub. Religá-lo, já só
-para CVM e Banco Central, depende do mantenedor.
+O workflow `referencias.yml` foi religado em 23/12/2026, só para CVM e Banco Central. O
+`publicar-referencias.yml` continua desligado: religá-lo depende do mantenedor, e só depois de o
+formato 4 estar na `main` e de `python -m tools.referencias atualizar` dar ao pacote uma data nova (já
+existe release com a data de 2026-11-11, e release publicado não é trocado).
 
 ## Consequências
 - Quem atualiza para esta versão sem ter aberto a 3.1.9 nem baixado um pacote perde o histórico que

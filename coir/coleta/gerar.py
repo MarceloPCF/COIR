@@ -58,9 +58,11 @@ from fractions import Fraction
 from pathlib import Path
 from typing import Any
 
-FORMATO = 3  # esquema dos arquivos de data/; o app só aceita pacote de formato que conhece
+FORMATO = 4  # esquema dos arquivos de data/; o app só aceita pacote de formato que conhece
 # formato 3: eventos divididos por origem (eventos_cvm.csv e eventos_b3.csv), saidas.csv e a lista
 # de arquivos por fonte e licença em pacote.json
+# formato 4: o 3 sem as tabelas da bolsa (ADR 0006). O número mudou para as versões até a 3.1.9
+# recusarem o pacote: elas liam essas tabelas dali e ficariam sem nenhuma
 CAIXA = "CASH"
 CATEGORIAS = {"SHARES", "UNIT", "BDR", "FUNDS", "ETF EQUITIES", "ETF FOREIGN INDEX"}
 # ETF de renda fixa: a B3 os publica fora do segmento à vista, sem especificação nem razão social

@@ -36,10 +36,10 @@ from coir.fontes.provedores import b3, bcb, cvm
 from coir.parsing.numeros import compactar
 from coir.recursos import pasta_data
 
-FORMATO = 3  # esquema de data/ desta versão (igual ao de tools/referencias/gerar.py)
-FORMATOS_ACEITOS = frozenset(
-    {2, 3}
-)  # o 2 tem os eventos juntos e saidas_b3.csv; os provedores leem
+FORMATO = 4  # esquema de data/ desta versão (igual ao de coir/coleta/gerar.py)
+# 2: eventos juntos e saidas_b3.csv; 3: um arquivo por origem, com as tabelas da bolsa; 4: sem elas
+# (ADR 0006). A 3.1.x não lê o 4: ficaria sem as tabelas da bolsa, que só vinham no pacote
+FORMATOS_ACEITOS = frozenset({2, 3, 4})
 # chave fontes.b3 da configuração; "pacote" (versões até a 3.1.8) vale como "local" (ADR 0006)
 MODOS_B3 = ("local", "desligada", "pacote")
 PASTA_B3_LOCAL = Path("b3_local") / "atual"  # dentro da pasta de dados

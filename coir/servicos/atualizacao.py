@@ -160,7 +160,8 @@ def _conferir(bruto: bytes) -> dict[str, bytes]:
     if not isinstance(manifesto, dict) or not isinstance(manifesto.get("arquivos"), dict):
         raise AtualizacaoError("manifesto fora do formato")
     if manifesto.get("formato") not in referencias.FORMATOS_ACEITOS:
-        aceitos = " e ".join(str(f) for f in sorted(referencias.FORMATOS_ACEITOS))
+        *antes, ultimo = (str(f) for f in sorted(referencias.FORMATOS_ACEITOS))
+        aceitos = f"{', '.join(antes)} e {ultimo}"
         raise AtualizacaoError(f"pacote no formato {manifesto.get('formato')}; esta versão lê os "
                                f"formatos {aceitos} (atualize o COIR)")  # fmt: skip
     esperados = {str(k): str(v) for k, v in manifesto["arquivos"].items()}

@@ -1,14 +1,15 @@
-"""Formato 3 do pacote: eventos divididos por origem, ``saidas.csv``, lista de fontes em
-``pacote.json`` e a chave ``fontes.b3`` (fonte da bolsa ligada ou desligada).
+"""Formatos 3 e 4 do pacote: eventos divididos por origem, ``saidas.csv``, lista de fontes em
+``pacote.json`` (o 4 é o 3 sem as tabelas da bolsa) e a chave ``fontes.b3`` (fonte da bolsa ligada
+ou desligada).
 
 - a união dos arquivos divididos é a tabela de antes (uma linha por evento, origens somadas);
-- o app lê os formatos 2 e 3 com o mesmo resultado;
+- o app lê os formatos 2, 3 e 4 com o mesmo resultado;
 - com a fonte da bolsa desligada, nenhum arquivo da bolsa é aberto.
 """
 
 import json
 import shutil
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from datetime import date
 from pathlib import Path
 
@@ -77,7 +78,7 @@ def test_arquivos_do_data_sao_os_da_divisao() -> None:
 
 def test_pacote_json_lista_os_arquivos_por_fonte() -> None:
     info = json.loads((pasta_data() / "pacote.json").read_text(encoding="utf-8"))
-    assert info["formato"] == referencias.FORMATO == gerar.FORMATO == 3
+    assert info["formato"] == referencias.FORMATO == gerar.FORMATO == 4
     fontes_ = info["fontes"]
     assert "b3" not in fontes_  # coletadas em cada computador (ADR 0006)
     assert not {a for f in fontes_.values() for a in f["arquivos"]} & ARQUIVOS_B3
@@ -89,18 +90,35 @@ def test_pacote_json_lista_os_arquivos_por_fonte() -> None:
     assert gerado == (pasta_data() / "pacote.json").read_text(encoding="utf-8")
 
 
-def test_formatos_2_e_3_dao_o_mesmo_resultado(tmp_path: Path) -> None:
-    antigo = _formato_2(tmp_path / "data2")
+def _formato_3(destino: Path) -> Path:
+    """O data/ de hoje como era no formato 3: com as tabelas da bolsa junto."""
+    shutil.copytree(pasta_data(), destino)
+    local = provedor_b3.pasta()
+    assert local is not None
+    for nome in ARQUIVOS_B3:
+        shutil.copyfile(local / nome, destino / nome)
+    # linha que só este pacote tem: não pode aparecer em lugar nenhum
+    with (destino / "ativos_b3.csv").open("a", encoding="utf-8") as f:
+        f.write("SO DO PACOTE ON,ZZZZ3\n")
+    (destino / "pacote.json").write_text('{"formato": 3, "data": "2026-11-11"}', "utf-8")
+    return destino
+
+
+@pytest.mark.parametrize("como_era", [_formato_2, _formato_3])
+def test_pacote_antigo_da_o_mesmo_resultado(
+    tmp_path: Path, como_era: Callable[[Path], Path]
+) -> None:
+    antigo = como_era(tmp_path / "data-antigo")
     novo = pasta_data()
     assert fontes.eventos(antigo) == fontes.eventos(novo)
     assert fontes.saidas.__wrapped__(antigo) == fontes.saidas.__wrapped__(novo)
     assert referencias.carregar(antigo) == referencias.carregar(novo)
 
 
-def test_pasta_efetiva_aceita_formatos_2_e_3(tmp_path: Path) -> None:
+def test_pasta_efetiva_aceita_os_formatos_de_2_a_4(tmp_path: Path) -> None:
     baixada = tmp_path / referencias.PASTA_BAIXADA
     baixada.mkdir(parents=True)
-    for formato, aceita in ((2, True), (3, True), (4, False)):
+    for formato, aceita in ((1, False), (2, True), (3, True), (4, True), (5, False)):
         (baixada / "pacote.json").write_text(
             json.dumps({"formato": formato, "data": "2099-01-01"}), "utf-8")  # fmt: skip
         assert (referencias.pasta_efetiva(tmp_path) == baixada) is aceita, formato

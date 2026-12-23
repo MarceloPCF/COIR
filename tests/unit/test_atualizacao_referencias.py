@@ -145,7 +145,8 @@ def test_formato_de_outra_versao_e_recusado(tmp_path: Path) -> None:
     obter = _github(_pacote(tmp_path, formato=outro))
     remoto = atualizacao.verificar(obter)
     assert remoto is not None
-    with pytest.raises(AtualizacaoError, match=f"formato {outro}"):
+    recusa = rf"formato {outro}; esta versão lê os formatos 2, 3 e 4 \(atualize o COIR\)"
+    with pytest.raises(AtualizacaoError, match=recusa):
         atualizacao.preparar(dados, remoto, obter)
 
 
