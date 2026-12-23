@@ -13,6 +13,10 @@ O formato deste arquivo segue o [Keep a Changelog](https://keepachangelog.com/pt
 ### Corrigido
 - **Notas da Clear de 2020 com FII recusadas com "ativo não encontrado"**: nessas notas o código do fundo vem no meio da especificação, entre o nome e a classe ("FII BCFFII BCFF11 CI", "FII KINEA KNRI11 CI ER"), e o COIR procurava o nome com o código junto. Agora, em qualquer corretora, um código no meio da especificação é usado e conferido como o código impresso depois de " - ": ele tem de estar nas tabelas e, se o nome sem ele também estiver, ser o do mesmo ativo na data. Se não estiver nas tabelas, se nome e código forem de ativos diferentes ou se houver mais de um pedaço com forma de código sem que exatamente um deles esteja nas tabelas, a nota é recusada com o motivo. Nomes de pregão que já trazem um pedaço parecido com código ("ISHARE SP500 CI", "BB FIXA11 CI") continuam lidos pelo nome.
 
+### Segurança
+- **Biblioteca orjson retirada do programa**: ela vinha junto com a interface e tem quatro falhas de segurança divulgadas em dezembro de 2026, uma delas crítica, sem versão corrigida pelo autor. O COIR passa a usar no lugar dela o leitor de JSON do próprio Python. As telas recebem os mesmos dados, e nada muda nos cálculos.
+- **Parte do Pillow com falha fora do pacote**: a biblioteca de imagens tem uma falha na função ImageMath, que o COIR nunca usou. O módulo deixa de ir no programa até sair a versão corrigida.
+
 ## [3.1.9] - 2026-12-23
 
 ### Adicionado

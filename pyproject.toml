@@ -49,6 +49,12 @@ videos = [
 requires = ["uv_build>=0.9,<0.14"]
 build-backend = "uv_build"
 
+[tool.uv]
+# O orjson vem pelo NiceGUI e tem falhas de segurança sem versão corrigida (GHSA-x24x-6cph-g679,
+# GHSA-gxwc-9pfr-x84p, GHSA-8w9h-qcf8-jg86 e GHSA-xx49-6mph-j9xm, até a 3.13.0). Sem ele, o NiceGUI
+# usa o json do próprio Python. tests/unit/test_empacotamento.py trava a volta.
+exclude-dependencies = ["orjson"]
+
 [tool.uv.build-backend]
 module-root = ""
 

@@ -43,9 +43,12 @@ ocultos = [
 ]
 # Ferramentas de desenvolvimento nunca vão no pacote: _pytest entraria pelo anyio (só para rodar
 # testes) e setuptools pelo cffi (só para compilar extensões).
+# ImageMath do Pillow: o COIR não usa, e a divisão dele derruba o programa com imagem forjada até a
+# 13.0.0 (GHSA-rr9w-vmjp-9cg9).
 excluir = [
     "tkinter", "pytest", "_pytest", "hypothesis", "pyright", "ruff", "tests", "tools",
     "PyInstaller", "setuptools", "_distutils_hack", "pkg_resources",
+    "PIL.ImageMath", "PIL._imagingmath",
 ]  # fmt: skip
 
 
