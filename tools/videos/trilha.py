@@ -1,3 +1,5 @@
+# pyright: reportMissingImports=false, reportInvalidTypeForm=false
+# o grupo videos (numpy, imageio-ffmpeg) é opcional: sem ele, o pyright não acusa a falta
 """Trilha sonora original dos vídeos, composta por síntese (sem amostras nem músicas de terceiros).
 
 Perfil do COIR: sóbrio, tecnológico e confiável. Piano elétrico (FM) em arpejo, colchão de

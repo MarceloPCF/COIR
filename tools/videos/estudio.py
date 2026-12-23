@@ -1,8 +1,10 @@
+# pyright: reportMissingImports=false
+# o grupo videos (numpy, imageio-ffmpeg) é opcional: sem ele, o pyright não acusa a falta
 """Estúdio de vídeos de divulgação do COIR: Reels/Shorts verticais e tutoriais horizontais.
 
 Sem voz e sem rosto: legendas animadas sobre capturas do COIR com o banco de demonstração fictício
-(o mesmo das capturas do manual; nunca a pasta de dados do usuário). A música é escolhida na
-biblioteca da plataforma ao postar; o MP4 sai com uma faixa de áudio muda.
+(o mesmo das capturas do manual; nunca a pasta de dados do usuário). A trilha sonora
+é original, composta por trilha.py, e já sai no MP4.
 
 Etapas:
 1. captura: abre o COIR de demonstração (tools.capturas.app_demonstracao) e fotografa as telas do
