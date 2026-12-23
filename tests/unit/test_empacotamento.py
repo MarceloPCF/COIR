@@ -3,12 +3,16 @@ nenhum elemento JavaScript do NiceGUI usado pelo COIR fora do pacote."""
 
 import ast
 import re
+import tomllib
 from collections.abc import Callable
+from datetime import date
 from importlib.metadata import files
+from importlib.util import find_spec
 from pathlib import Path
 from typing import cast
 
 import nicegui
+import nicegui.json
 import pytest
 from nicegui import ui
 
@@ -130,6 +134,28 @@ def test_filtro_do_spec(destino: str, fora: bool) -> None:
     exec(compile(ast.Module([funcao], []), str(SPEC), "exec"), escopo)
     fora_do_pacote = cast(Callable[[str], bool], escopo["_fora_do_pacote"])
     assert fora_do_pacote(destino) is fora
+
+
+def test_orjson_fica_fora_e_o_nicegui_usa_o_json_do_python() -> None:
+    """O orjson (dependência do NiceGUI) tem falhas de segurança sem versão corrigida
+    (GHSA-x24x-6cph-g679 e outras três). Se voltar ao uv.lock, o alerta e o risco voltam junto."""
+    travas = tomllib.loads((RAIZ / "uv.lock").read_text(encoding="utf-8"))
+    assert "orjson" not in {p["name"] for p in travas["package"]}
+    assert find_spec("orjson") is None
+    assert nicegui.json.dumps.__module__ == "nicegui.json.builtin_wrapper"
+    texto = nicegui.json.dumps({"nome": "ação", "data": date(2026, 12, 23), "valor": 1.5})
+    assert texto == '{"nome":"ação","data":"2026-12-23","valor":1.5}'
+
+
+def test_imagemath_do_pillow_fica_fora_do_pacote() -> None:
+    """GHSA-rr9w-vmjp-9cg9: a divisão do ImageMath derruba o programa. O COIR não a usa."""
+    arvore = ast.parse(SPEC.read_text(encoding="utf-8"))
+    [excluir] = [ast.literal_eval(n.value) for n in arvore.body if isinstance(n, ast.Assign)
+                 and getattr(n.targets[0], "id", "") == "excluir"]  # fmt: skip
+    assert {"PIL.ImageMath", "PIL._imagingmath"} <= set(excluir)
+    usos = [p for pasta in ("coir", "empacotamento") for p in (RAIZ / pasta).rglob("*.py")
+            if "ImageMath" in p.read_text(encoding="utf-8")]  # fmt: skip
+    assert usos == []
 
 
 def test_padroes_de_caminho() -> None:
