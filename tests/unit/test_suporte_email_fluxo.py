@@ -88,7 +88,14 @@ class FakeImap:
         return "OK", [b""]
 
     def append(self, pasta: str, flags: str, data: float, msg: bytes) -> tuple[str, list[bytes]]:
-        assert decodificar_mutf7(pasta.strip('"')) == PASTAS["\\Drafts"]
+        destino = decodificar_mutf7(pasta.strip('"'))
+        if destino == "Redes sociais":
+            assert flags == ""  # não lida e não é rascunho
+            uid = str(9000 + len(self.msgs))
+            self.adicionar(uid, uid, msg, destino)
+            self.msgs[uid]["rotulos"].discard("\\Inbox")
+            return "OK", [b""]
+        assert destino == PASTAS["\\Drafts"]
         assert flags == "(\\Draft)"
         self.rascunhos.append(msg)
         return "OK", [b""]
@@ -116,6 +123,9 @@ class FakeImap:
                 achados = [u for u, m in vis.items() if m["msgid"] == args[1]]
             elif args[0] == "X-GM-THRID":
                 achados = [u for u, m in vis.items() if m["thrid"] == args[1]]
+            elif args[0] == "HEADER":
+                alvo = f"{args[1]}: {args[2].strip(chr(34))}".encode()
+                achados = [u for u, m in vis.items() if alvo in m["raw"]]
             else:
                 achados = list(vis)
             return "OK", [" ".join(achados).encode()]
@@ -620,3 +630,37 @@ def test_fontes_da_base_de_conhecimento_existem() -> None:
     )
     assert len(citados) > 20
     assert sorted(c for c in citados if not (RAIZ / c).is_file()) == []
+
+
+def test_redes_sociais_fora_da_entrada_e_sem_duplicar(ambiente: FakeImap, tmp_path: Path) -> None:
+    texto = tmp_path / "semana.md"
+    texto.write_text("# Redes: semana de teste\n\nStory: prazo da DARF ⏰\n", encoding="utf-8")
+    codigo, saida, erro = _rodar("redes-sociais", str(texto))
+    assert codigo == 0, erro
+    assert "Guardado" in saida
+    codigo, saida, erro = _rodar("redes-sociais", str(texto))
+    assert codigo == 0, erro
+    assert "Já estava" in saida
+
+    guardadas = [m for m in ambiente.msgs.values() if "Redes sociais" in m["rotulos"]]
+    assert len(guardadas) == 1
+    assert "\\Inbox" not in guardadas[0]["rotulos"]
+    assert ambiente.rascunhos == []
+    # O agente do suporte continua vendo só o que está na caixa de entrada.
+    _, saida, _ = _rodar("novos")
+    assert [n["id"] for n in json.loads(saida)["novos"]] == ["1001", "1002", "1003"]
+
+
+@pytest.mark.parametrize(("nome", "conteudo"), [("a.md", "# Só o assunto\n"), ("a.exe", "x\ny")])
+def test_redes_sociais_recusa_arquivo_invalido(
+    ambiente: FakeImap, tmp_path: Path, nome: str, conteudo: str
+) -> None:
+    arquivo = tmp_path / nome
+    arquivo.write_text(conteudo, encoding="utf-8")
+    codigo, _, erro = _rodar("redes-sociais", str(arquivo))
+    assert codigo != 0 and "rquivo" in erro
+    assert not any("Redes sociais" in m["rotulos"] for m in ambiente.msgs.values())
+
+
+def test_agente_do_suporte_nao_roda_redes_sociais() -> None:
+    assert motivo_bash("uv run python -m tools.suporte_email redes-sociais x.md") is not None

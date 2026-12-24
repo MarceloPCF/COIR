@@ -374,6 +374,20 @@ class Gmail:
         if tipo != "OK" and "[ALREADYEXISTS]" not in repr(dados).upper():
             raise ErroSuporteEmail(f"Não consegui criar o rótulo {rotulo!r}: {dados!r}")
 
+    def uid_do_message_id(self, message_id: str) -> str | None:
+        """UID (na pasta selecionada) da mensagem com este cabeçalho Message-ID."""
+        uids = self.buscar_bruto("HEADER", "Message-ID", citar(message_id))
+        return uids[0] if uids else None
+
+    def gravar_no_rotulo(self, rotulo: str, mensagem: bytes) -> None:
+        """Guarda a mensagem, não lida, só no rótulo (fora da caixa de entrada). Não envia."""
+        self._ok(
+            self._imap.append(  # type: ignore[arg-type]
+                citar(codificar_mutf7(rotulo)), "", time.time(), mensagem
+            ),
+            f"APPEND no rótulo {rotulo}",
+        )
+
     def gravar_rascunho(self, mensagem: bytes) -> None:
         self._ok(
             self._imap.append(  # type: ignore[arg-type]

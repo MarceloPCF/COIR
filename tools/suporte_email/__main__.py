@@ -20,6 +20,7 @@ from tools.suporte_email.mensagens import (
     Assinatura,
     Mensagem,
     ler,
+    montar_aviso_interno,
     montar_rascunho,
     visao_mascarada,
 )
@@ -36,6 +37,7 @@ from tools.suporte_email.regras import (
     CATEGORIAS_DE_USUARIO,
     ROTULO_PARA_VOCE,
     ROTULO_RASCUNHO,
+    ROTULO_REDES,
     ROTULO_RESPONDIDO,
     ROTULOS_ESTADO,
     dicas,
@@ -128,7 +130,7 @@ def rotulos() -> None:
     """Cria (se faltarem) todos os rótulos do agente no Gmail."""
     config = cfg.carregar_config(cfg.pasta_suporte())
     with _conectar(config) as gmail:
-        for rotulo in (*CATEGORIAS.values(), *ROTULOS_ESTADO):
+        for rotulo in (*CATEGORIAS.values(), *ROTULOS_ESTADO, ROTULO_REDES):
             gmail.criar_rotulo(rotulo)
     typer.echo("Rótulos conferidos.")
 
@@ -766,6 +768,32 @@ def rodada_concluida() -> None:
     agora = datetime.now().isoformat(timespec="seconds")
     (pasta / "rodada.json").write_text(json.dumps({"concluida_em": agora}), encoding="utf-8")
     typer.echo(f"Rodada concluída em {agora}.")
+
+
+@app.command("redes-sociais")
+def redes_sociais(
+    arquivo: Path = typer.Argument(..., help="Texto (.md ou .txt); a 1ª linha é o assunto."),
+) -> None:
+    """Guarda os rascunhos das redes no marcador "Redes sociais" do Gmail (não envia nada).
+
+    Fica fora da caixa de entrada, então ``novos`` não a vê. Repetir o mesmo texto não duplica.
+    """
+    if arquivo.suffix.lower() not in (".md", ".txt") or not arquivo.is_file():
+        raise ErroSuporteEmail(f"Arquivo .md ou .txt não encontrado: {arquivo}")
+    primeira, _, texto = arquivo.read_text(encoding="utf-8-sig").strip().partition("\n")
+    assunto = primeira.lstrip("# ").strip()
+    if not assunto or not texto.strip():
+        raise ErroSuporteEmail("O arquivo precisa do assunto na 1ª linha e do texto depois.")
+    config = cfg.carregar_config(cfg.pasta_suporte())
+    message_id, mensagem = montar_aviso_interno(conta=config.conta, assunto=assunto, texto=texto)
+    with _conectar(config) as gmail:
+        gmail.selecionar("\\All")
+        if gmail.uid_do_message_id(message_id):
+            typer.echo(f"Já estava em {ROTULO_REDES!r}: {assunto}")
+            return
+        gmail.criar_rotulo(ROTULO_REDES)
+        gmail.gravar_no_rotulo(ROTULO_REDES, mensagem)
+    typer.echo(f"Guardado em {ROTULO_REDES!r}: {assunto}")
 
 
 def _saida_utf8() -> None:
