@@ -92,6 +92,7 @@ strict = ["coir/engine", "coir/domain"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = ["-ra", "--strict-markers"]
+asyncio_default_fixture_loop_scope = "function"
 markers = [
     "golden: compara com o gabarito real em COIR_DADOS (pulado sem a pasta)",
     "slow: testes demorados",

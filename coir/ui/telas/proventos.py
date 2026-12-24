@@ -25,6 +25,7 @@ from coir.servicos.proventos import (
     marcar_fundo_nao_isento,
 )
 from coir.ui import clique, mascara, tabela, tema
+from coir.ui.aviso import aviso
 from coir.ui.telas import carne_leao
 
 T = TipoColuna
@@ -77,8 +78,7 @@ def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
     ui.label("Proventos").classes("coir-titulo-pagina")
     ui.label(
         f"Os proventos de {estado.ano} pela movimentação da B3 (Importar > Planilhas da B3), "
-        "separados como no IRPF. O JCP creditado num ano e pago no seguinte entra no ano do "
-        "crédito. Bruto e IRRF do JCP são estimados: vale o informe de rendimentos da empresa."
+        "separados como no IRPF. Bruto e IRRF do JCP são estimados: vale o informe da empresa."
     ).classes("coir-subtitulo")
     if aviso_b3 := estado.sem_fonte_b3("proventos"):
         ui.label(aviso_b3).classes("coir-carimbo text-sm").mark("sem-fonte-b3")
@@ -122,8 +122,8 @@ def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
                          ).classes("coir-vazio w-full")  # fmt: skip
             else:
                 _conteudo(do_ano)
-            for aviso in (a for a in avisos if str(estado.ano) in a[:10]):
-                ui.label(mascara.texto(aviso)).classes("coir-carimbo text-sm")
+            for texto in (a for a in avisos if str(estado.ano) in a[:10]):
+                aviso(mascara.texto(texto))
             jcp = [p for p in todos if p.tipo is TipoProvento.JCP and estado.ano in (
                 p.ano_declaracao, p.data.year)]  # fmt: skip
             if jcp:
@@ -231,13 +231,9 @@ def _fundos_nao_isentos(estado: Estado, fundos: list[str], marcados: list[FundoN
     with ui.column().classes("coir-folha w-full gap-2").mark("fundos-nao-isentos"):
         ui.label("Fundos sem isenção dos rendimentos").classes("coir-titulo text-base")
         ui.label(
-            "O rendimento de FII e Fiagro é isento só se o fundo tem o mínimo de cotistas, as "
-            "cotas são negociadas só em bolsa e você (com as pessoas ligadas, desde 2024) não "
-            "passa dos limites de cotas e rendimentos. O rendimento com imposto retido na B3 já "
-            "vai sozinho para a tributação exclusiva (código 06). Se você sabe que não cumpre um "
-            "requisito, marque o fundo e o período, a partir do primeiro rendimento anunciado "
-            "quando o requisito já não era cumprido: o rendimento sai dos isentos e vai para a "
-            "exclusiva, pelo valor líquido. O ganho na venda das cotas não muda."
+            "Só para FII ou Fiagro que não cumpre algum requisito da isenção (os requisitos estão "
+            "em Como faço?). Marque o fundo e o período, e o rendimento vai para a tributação "
+            "exclusiva (06). O que a B3 mostra com imposto retido já vai sozinho."
         ).classes("coir-subtitulo text-xs")
         for f in marcados:
             with ui.row().classes("items-center gap-3 w-full"):
@@ -343,8 +339,8 @@ def _creditos(estado: Estado, jcp: list[Provento],
             ui.notify(f"Não foi possível ler as declarações: {erro}", type="negative")
             return
         propostas, avisos = resultado
-        for aviso in avisos:
-            ui.notify(mascara.texto(aviso), type="warning", multi_line=True)
+        for texto in avisos:
+            ui.notify(mascara.texto(texto), type="warning", multi_line=True)
         if not propostas:
             pasta = estado.dados / "_dirpf"
             tem_pdf = pasta.is_dir() and any(pasta.glob("*.pdf"))
@@ -353,11 +349,11 @@ def _creditos(estado: Estado, jcp: list[Provento],
                       f"Nenhuma declaração em PDF em {pasta}. Salve lá o PDF da declaração "
                       "entregue (programa IRPF: Imprimir > Declaração) e clique de novo."
                       )  # fmt: skip
-            with ui.dialog() as aviso, ui.card().classes("max-w-[560px]").mark("sem-propostas"):
+            with ui.dialog() as janela, ui.card().classes("max-w-[560px]").mark("sem-propostas"):
                 ui.label("Nada a propor pela DIRPF").classes("coir-titulo text-base")
                 ui.label(mascara.texto(motivo)).classes("text-sm")
-                ui.button("OK", on_click=aviso.close).props("flat").classes("self-end")
-            aviso.open()
+                ui.button("OK", on_click=janela.close).props("flat").classes("self-end")
+            janela.open()
             return
         with ui.dialog() as janela, ui.card().classes("min-w-[560px]").mark("propostas-credito"):
             ui.label("Créditos propostos pela DIRPF entregue").classes("coir-titulo text-base")
@@ -397,10 +393,8 @@ def _creditos(estado: Estado, jcp: list[Provento],
             ui.button("Propor pela DIRPF", icon="auto_fix_high", on_click=propor).props(
                 "flat dense").mark("propor-dirpf")  # fmt: skip
         ui.label(
-            "O JCP é declarado no ano do crédito. A data vem do pacote público da B3 (aprovação) "
-            "quando ele cobre o pagamento; sem ela, o COIR só percebe o crédito no ano anterior "
-            "pela mudança de alíquota. Corrija pelo informe de rendimentos da empresa, ou use a "
-            "DIRPF entregue (99.07) em _dirpf na pasta de dados."
+            "O JCP é declarado no ano do crédito, que pode ser o anterior ao do pagamento. Sem a "
+            "data da B3, informe aqui a do informe de rendimentos da empresa."
         ).classes("coir-subtitulo text-xs")
         ordenados = sorted(jcp, key=lambda p: (p.data, p.codigo))
         atencao = [p for p in ordenados if not (p.credito_origem or "").startswith("B3")]
@@ -411,8 +405,12 @@ def _creditos(estado: Estado, jcp: list[Provento],
         for p in atencao:
             _linha_credito(p, ao_salvar)
         if pela_b3:
-            titulo = f"Ver os {len(pela_b3)} JCP com a data da B3 (para corrigir algum)"
-            with ui.expansion(titulo, icon="expand_more").props("dense").classes("w-full text-sm"):
+            titulo = (
+                "Ver o JCP com a data da B3 (para corrigir)"
+                if len(pela_b3) == 1
+                else f"Ver os {len(pela_b3)} JCP com a data da B3 (para corrigir algum)"
+            )
+            with ui.expansion(titulo).props("dense").classes("w-full text-sm"):
                 for p in pela_b3:
                     _linha_credito(p, ao_salvar)
 

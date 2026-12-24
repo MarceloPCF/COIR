@@ -36,6 +36,7 @@ Valor = str | Decimal | date | int | None
 class Coluna:
     nome: str
     tipo: TipoColuna = TipoColuna.TEXTO
+    sempre: bool = False  # na tela, aparece mesmo zerada: o zero é o que se digita na declaração
 
 
 @dataclass(frozen=True)

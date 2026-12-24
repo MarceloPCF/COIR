@@ -25,12 +25,10 @@ def _r(v: Decimal) -> str:
 def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
     ui.label("Outros custos dedutíveis").classes("coir-titulo-pagina")
     ui.label(
-        f"Custos de {estado.ano} que não estão nas notas e reduzem o resultado. Para quem tomou "
-        "ações emprestadas (BTC) e vendeu: lance a corretagem e as tarifas da B3 do empréstimo, no "
-        "mês da recompra. Não lance a taxa de aluguel paga ao doador: segundo a Receita, pessoa "
-        "física não pode deduzi-la (Solução de Consulta Cosit 42/2020). Quem empresta as ações "
-        "não lança nada aqui. Digite o total do mês em cada categoria; zero apaga. A apuração e a "
-        "DARF são refeitas."
+        f"Custos de {estado.ano} que não estão nas notas e reduzem o resultado, como a corretagem "
+        "e as tarifas da B3 de ações que você tomou emprestadas (BTC), no mês da recompra. Digite "
+        "o total do mês; zero apaga. Não lance a taxa de aluguel paga ao doador: a Receita não "
+        "aceita a dedução."
     ).classes("coir-subtitulo")
     if not estado.existe or estado.titular is None or estado.ano is None:
         ui.label("Cadastre o titular primeiro.").classes("coir-vazio w-full")

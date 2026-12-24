@@ -159,8 +159,43 @@ async def test_configuracoes_ficou_sem_programa_nem_tabelas(tmp_path: Path) -> N
     async with user_simulation(lambda: montar(estado)) as user:
         await user.open("/configuracoes")
         await user.should_see("Pasta de dados")
-        for marca in ("verificar-versao", "verificar-tabelas", "coletar-b3", "trazer-historico"):
+        for marca in ("atualizar-tudo", "voltar-tabelas", "coletar-b3", "trazer-historico"):
             await user.should_not_see(marker=marca)
+
+
+@pytest.mark.asyncio
+async def test_atualizar_tudo_faz_cada_parte_mesmo_que_outra_falhe(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Sem internet para o pacote e para o programa, a B3 ainda é coletada; no segundo clique do
+    dia ela não é consultada de novo. Sem autorização, nada vai para a B3."""
+    from coir.config import salvar_autorizacao_b3
+    from coir.erros import AtualizacaoError
+    from tests.unit.test_coleta_b3 import BolsaFalsa
+
+    def sem_rede(_url: str) -> bytes:
+        raise AtualizacaoError("sem internet")
+
+    estado = _pronto(tmp_path)
+    bolsa = BolsaFalsa()
+    estado.baixar, estado.baixar_b3 = sem_rede, bolsa
+    salvar_autorizacao_b3(False)
+    async with user_simulation(lambda: montar(estado)) as user:
+        await user.open("/atualizacoes")
+        user.find(marker="atualizar-tudo").click()
+        await user.should_see("Programa: não foi possível verificar: sem internet", retries=ESPERA)
+        await user.should_see("CVM e Banco Central: tabelas não atualizadas: sem internet")
+        await user.should_see("B3: nada foi consultado, falta a sua autorização")
+        assert not bolsa.pedidos
+        salvar_autorizacao_b3(True)
+        user.find(marker="atualizar-tudo").click()
+        await user.should_see("B3: tabelas da B3 atualizadas", retries=ESPERA)
+        assert _texto(user, "selo-b3") == "Em dia"
+        pedidos = len(bolsa.pedidos)
+        assert pedidos
+        user.find(marker="atualizar-tudo").click()
+        await user.should_see("B3: já coletada hoje", retries=ESPERA)
+        assert len(bolsa.pedidos) == pedidos
 
 
 def test_a_verificacao_guarda_o_dia_e_a_falha_nao_o_perde(tmp_path: Path) -> None:

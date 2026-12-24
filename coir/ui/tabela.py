@@ -6,7 +6,7 @@ valor bruto vai junto, escondido, para ordenar números e datas e pintar negativ
 Qualquer `Secao` de relatório vira tabela sem código próprio.
 """
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from datetime import date
 from decimal import Decimal
 from typing import Any
@@ -33,6 +33,8 @@ def _bruto(valor: Valor) -> str | None:
 def _coluna(i: int, c: Coluna, largura: int | None) -> dict[str, Any]:
     definicao: dict[str, Any] = {
         "headerName": c.nome,
+        "wrapHeaderText": True,  # título maior que a coluna quebra a linha, não é cortado
+        "autoHeaderHeight": True,
         "field": f"c{i}",
         "tooltipField": f"c{i}",
         "sortable": True,
@@ -111,6 +113,12 @@ def grade(
     return tabela
 
 
+def esconder(tabela: ui.aggrid, colunas: Iterable[int]) -> None:
+    """Tira da tela as colunas nessas posições (antes de a grade ser desenhada)."""
+    for i in colunas:
+        tabela.options["columnDefs"][i]["hide"] = True
+
+
 def atualizar(
     tabela: ui.aggrid,
     colunas: Sequence[Coluna],
@@ -127,20 +135,38 @@ def atualizar(
 MUITAS_COLUNAS = 6  # acima disso, a seção ganha o botão para esconder colunas
 
 
+def _sem_valor(s: Secao) -> set[int]:
+    """As colunas de número ou texto vazias ou zeradas em todas as linhas e no total (ex.: as dos
+    futuros para quem só opera ações). Tabela sem linhas ou toda zerada mostra tudo."""
+    linhas = [*s.linhas, *([s.total] if s.total else [])]
+    vazias = {i for i, c in enumerate(s.colunas)
+              if s.linhas and not c.sempre and all(not x[i] for x in linhas)}  # fmt: skip
+    com_numero = [i for i, c in enumerate(s.colunas) if c.tipo in NUMERICAS]
+    return set() if vazias.issuperset(com_numero) else vazias
+
+
 def secao(s: Secao, altura: str = "h-[520px]") -> ui.aggrid:
     """Uma seção de relatório (reports.modelo) na tela; com muitas colunas, um menu para
-    escolher quais mostrar (só na tela: os arquivos exportados continuam completos)."""
+    escolher quais mostrar (só na tela: os arquivos exportados continuam completos). As colunas
+    sem valor no ano começam escondidas, e a tela diz quantas são."""
+    muitas = len(s.colunas) > MUITAS_COLUNAS
+    vazias = _sem_valor(s) if muitas else set[int]()
     with ui.row().classes("w-full items-center gap-2"):
         if s.titulo:
             ui.label(s.titulo).classes("coir-titulo text-base")
         ui.space()
+        if vazias:
+            ui.label(f"{len(vazias)} coluna(s) sem valor escondida(s)").classes(
+                "coir-subtitulo text-xs").mark("colunas-escondidas")  # fmt: skip
         botao = ui.button("Colunas", icon="view_column").props("flat dense")
-        botao.set_visibility(len(s.colunas) > MUITAS_COLUNAS)
+        botao.set_visibility(muitas)
     tabela = grade(s.colunas, s.linhas, total=s.total, altura=altura, pelo_conteudo=True)
-    if len(s.colunas) > MUITAS_COLUNAS:
+    if muitas:
+        esconder(tabela, vazias)
         with botao, ui.menu().props("auto-close=false"), ui.column().classes("gap-0 p-2"):
             for i, c in enumerate(s.colunas):
-                ui.checkbox(c.nome, value=True, on_change=lambda e, i=i: tabela.run_grid_method(
+                caixa = ui.checkbox(c.nome, value=i not in vazias)
+                caixa.on_value_change(lambda e, i=i: tabela.run_grid_method(
                     "setColumnsVisible", [f"c{i}"], bool(e.value)))  # fmt: skip
     if s.nota:
         ui.label(s.nota).classes("coir-subtitulo text-xs")

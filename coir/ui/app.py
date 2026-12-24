@@ -231,8 +231,12 @@ def montar(estado: Estado) -> None:
     def sino() -> None:
         """Sino com as pendências do titular (as mesmas do Painel); calcula depois de desenhar,
         sem travar a janela."""
-        botao = ui.button(icon="notifications_none").props("flat round color=white").tooltip(
-            "Pendências").mark("sino")  # fmt: skip
+        botao = (
+            ui.button(icon="notifications_none")
+            .props('flat round color=white aria-label="Pendências"')
+            .tooltip("Pendências")
+            .mark("sino")
+        )
         with botao:
             selo = ui.badge("", color="negative").props("floating").mark("sino-quantidade")
             selo.set_visibility(False)
@@ -290,7 +294,7 @@ def montar(estado: Estado) -> None:
         oculto = mascara.ocultos()
         dica = "Mostrar os valores" if oculto else "Ocultar os valores em R$"
         ui.button(icon="visibility_off" if oculto else "visibility", on_click=alternar_olho).props(
-            "flat round color=white").tooltip(dica).mark("olho")  # fmt: skip
+            f'flat round color=white aria-label="{dica}"').tooltip(dica).mark("olho")  # fmt: skip
 
     def alternar_olho() -> None:
         mascara.alternar()
@@ -299,7 +303,8 @@ def montar(estado: Estado) -> None:
 
     with ui.header().classes("coir-topo items-center gap-4 pl-6 pr-4 py-2"):
         ui.button(icon="menu", on_click=lambda: gaveta.toggle()).props(
-            "flat round dense color=white").tooltip("Mostrar ou ocultar o menu").mark(
+            'flat round dense color=white aria-label="Mostrar ou ocultar o menu"'
+        ).tooltip("Mostrar ou ocultar o menu").mark(
             "alternar-menu")  # fmt: skip
         _marca()
         ui.space()
@@ -308,7 +313,8 @@ def montar(estado: Estado) -> None:
         olho()
         sino()
         ui.button(icon="contrast", on_click=preferencias.alternar_tema).props(
-            "flat round color=white").tooltip("Tema claro ou escuro").mark(
+            'flat round color=white aria-label="Tema claro ou escuro"'
+        ).tooltip("Tema claro ou escuro").mark(
             "alternar-tema")  # fmt: skip
 
     with (

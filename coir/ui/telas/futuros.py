@@ -12,6 +12,7 @@ from coir.reports.modelo import Coluna, TipoColuna, Valor
 from coir.servicos.derivativos import Futuros, resultado_mensal
 from coir.servicos.estado import Estado
 from coir.ui import mascara, tabela
+from coir.ui.aviso import aviso
 
 T = TipoColuna
 GRUPOS = {Grupo.INDICE: "Índice", Grupo.DOLAR: "Dólar", Grupo.JUROS: "Juros",
@@ -44,8 +45,7 @@ def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
     ui.label("Futuros").classes("coir-titulo-pagina")
     ui.label(
         "O resultado de cada contrato sai no encerramento ou no vencimento: a soma dos ajustes "
-        "diários desde a abertura, menos os custos (Lei 11.051/2004 art. 32). Enquanto a posição "
-        "está aberta, os ajustes ficam acumulados. Day trade tem resultado no dia."
+        "diários, menos os custos. O de day trade sai no dia."
     ).classes("coir-subtitulo")
     corpo = ui.column().classes("w-full gap-3")
 
@@ -140,8 +140,8 @@ def _conteudo(dados: Futuros, ano: int | None) -> None:
         ).mark("grade-futuros-mes")
     else:
         ui.label("Nenhum resultado realizado neste ano.").classes("coir-vazio w-full")
-    for aviso in dados.avisos:
-        ui.label(mascara.texto(aviso)).classes("coir-carimbo text-sm")
+    for texto in dados.avisos:
+        aviso(mascara.texto(texto))
     ajustes = ui.column().classes("w-full gap-2")  # abrir() a preenche
     with ajustes:
         ui.label("Escolha um contrato para ver os ajustes dia a dia.").classes("coir-vazio w-full")

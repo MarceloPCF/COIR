@@ -27,8 +27,6 @@ from coir.engine.obrigatoriedade import aviso_irpf_minimo, aviso_obrigatoriedade
 from coir.erros import ConfiguracaoError, ExportacaoError, MotorError
 from coir.reports.fiscais import TODOS, relatorios
 from coir.reports.saida_csv import escrever_csv
-from coir.reports.saida_pdf import escrever_pdf
-from coir.reports.saida_xlsx import escrever_xlsx
 from coir.servicos import carne_leao as servico_carne_leao
 from coir.servicos import darf as servico_darf
 from coir.servicos import outros_custos, saldos_iniciais
@@ -199,11 +197,15 @@ def exportar(
     saida: list[Path] = []
     try:
         if "xlsx" in formatos:
+            from coir.reports.saida_xlsx import escrever_xlsx  # pesado: só ao exportar
+
             saida.append(escrever_xlsx(rels, destino / f"{prefixo}.xlsx", dados.gerado_em))
         if "csv" in formatos:
             for r in rels:
                 saida += escrever_csv(r, destino, prefixo)
         if "pdf" in formatos:
+            from coir.reports.saida_pdf import escrever_pdf  # pesado: só ao exportar
+
             saida += [escrever_pdf(r, destino / f"{prefixo}-{r.chave}.pdf") for r in rels
                       if r.pdf]  # fmt: skip
     except OSError as erro:  # o xlsx, o csv e o pdf chegam aqui como OSError

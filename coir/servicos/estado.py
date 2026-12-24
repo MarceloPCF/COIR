@@ -43,7 +43,7 @@ from coir.domain.parametros import ReferenciasFiscais
 from coir.domain.proventos import Provento
 from coir.domain.referencias import Referencias, codigo_atual
 from coir.domain.relatorio import DadosRelatorio
-from coir.erros import CoirError, ConfiguracaoError, ExportacaoError
+from coir.erros import AtualizacaoError, CoirError, ConfiguracaoError, ExportacaoError
 from coir.parsing.texto_pdf import senhas_do_cpf
 from coir.reports.irpf import fichas
 from coir.servicos import (
@@ -159,6 +159,8 @@ class Estado:
         self.perguntou_b3 = False  # a autorização da bolsa já foi pedida nesta abertura
         self.remoto: atualizacao.PacoteRemoto | None = None  # última verificação do pacote
         self.verificado = False
+        self.trocou_tabelas = False  # a troca ao abrir já foi tentada nesta execução
+        self._trava_tabelas = Lock()  # o Painel e a tela Atualizações podem baixar ao mesmo tempo
         self.versao_nova: VersaoRemota | None = None  # última verificação do programa
         self.versao_verificada = False
         self.darf_escolhida: tuple[int, int] | None = None  # o Painel abre a DARF desta competência
@@ -373,6 +375,36 @@ class Estado:
             return date.fromisoformat(ler_preferencia(CHAVE_VERSAO_VERIFICADA) or "")
         except (ConfiguracaoError, ValueError):
             return None
+
+    def verificar_tabelas(self) -> bool:
+        """Consulta o pacote público (CVM e Banco Central): há um mais novo que o em uso? Sem
+        resposta: AtualizacaoError, e nada muda."""
+        try:
+            self.remoto = atualizacao.verificar(self.baixar)
+        finally:
+            self.verificado = True
+        return atualizacao.mais_novo(self.dados, self.remoto)
+
+    def baixar_tabelas(self) -> atualizacao.Mudancas:
+        """Baixa e confere o pacote que ``verificar_tabelas`` achou, ainda sem usar: demora o que a
+        internet demorar, e o programa segue com as tabelas de antes."""
+        if self.remoto is None:
+            raise AtualizacaoError("nenhum pacote para baixar (verifique de novo)")
+        with self._trava_tabelas:
+            return atualizacao.preparar(self.dados, self.remoto, self.baixar)
+
+    def usar_tabelas(self) -> None:
+        """Passa a usar o pacote baixado e refaz os cálculos; o anterior fica guardado."""
+        with self._trava_tabelas:
+            atualizacao.aplicar(self.dados)
+        self.recarregar_referencias()
+        self.preparar(self.agora())  # renormaliza as notas, se preciso
+
+    def voltar_tabelas(self) -> None:
+        with self._trava_tabelas:
+            atualizacao.voltar(self.dados)
+        self.recarregar_referencias()
+        self.preparar(self.agora())
 
     def atualizacoes(self) -> em_dia.Atualizacoes:
         """O que está em dia e o que está velho (tela Atualizações, sino e Painel)."""

@@ -23,15 +23,17 @@ from coir.ui.entrada import valor_br
 
 T = TipoColuna
 CENARIOS = ("A", "B")
+# sempre à vista; o resto do aviso é a primeira das hipóteses, no fim da tela
 AVISO_GERAL = (
-    "Simulação informativa. Mostra o efeito no imposto de renda das ordens que você digitou, com "
-    "as regras fiscais vigentes hoje e as notas já importadas. Nada é gravado na apuração. Não é "
-    "recomendação de compra, venda ou manutenção de valores mobiliários, nem consultoria de "
-    "investimento ou análise de valores mobiliários, e o COIR não sugere operações. O imposto real "
-    "depende dos preços, quantidades, custos e retenções das notas de corretagem e das regras em "
-    "vigor na data de cada venda. Não substitui um profissional habilitado."
+    "Simulação informativa: nada é gravado na apuração. Não é recomendação de compra, venda ou "
+    "manutenção de valores mobiliários, nem consultoria de investimento ou análise de valores "
+    "mobiliários, e o COIR não sugere operações."
 )
 HIPOTESES = (
+    "A simulação mostra o efeito no imposto de renda das ordens que você digitou, com as regras "
+    "fiscais vigentes hoje e as notas já importadas. O imposto real depende dos preços, "
+    "quantidades, custos e retenções das notas de corretagem e das regras em vigor na data de "
+    "cada venda. Não substitui um profissional habilitado.",
     "Preços e quantidades são os que você digitou. A ordem pode não ser executada, ou ser "
     "executada em parte ou a outro preço.",
     "O preço médio é o da carteira apurada com as notas importadas até {ultima}. Compras, vendas, "
@@ -321,7 +323,8 @@ def _linha_ordem(k: int, o: _Ordem, contas: dict[int, str], remover: Callable[[i
                  ).props("outlined dense type=date clearable").mark(
             f"sim-data-{c.lower()}-{n}")  # fmt: skip
     ui.button(icon="close", on_click=partial(remover, k)).props(
-        "flat round dense").tooltip("Tirar a ordem").mark(f"sim-remover-{n}")  # fmt: skip
+        'flat round dense aria-label="Tirar a ordem"'
+    ).tooltip("Tirar a ordem").mark(f"sim-remover-{n}")
 
 
 def _carteira(ctx: Contexto, nomes: dict[int, str], de_posicao: Callable[[object], None]) -> None:
@@ -370,10 +373,8 @@ def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
     v = valores(simulacao.regras(estado.fiscais, hoje))
     ui.label("Simulação").classes("coir-titulo-pagina")
     ui.label(
-        "Digite ordens de venda ou de compra à vista e veja o efeito no imposto, no limite de "
-        f"isenção de {v['limite']}, no prejuízo a compensar e no day trade. Os cenários A e B "
-        "usam as mesmas ordens com datas próprias: deixe a data em branco para a ordem ficar fora "
-        "do cenário, ou use meses diferentes para comparar."
+        "Digite ordens de venda ou de compra à vista e veja o efeito no imposto. Os cenários A e B "
+        "usam as mesmas ordens com datas próprias; ordem sem data fica fora do cenário."
     ).classes("coir-subtitulo")
     ui.label(AVISO_GERAL).classes("coir-carimbo text-sm").mark("sim-aviso")
     if not estado.existe or estado.titular is None:

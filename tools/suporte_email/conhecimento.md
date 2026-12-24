@@ -114,9 +114,10 @@ Depois de conferir, a pasta do programa antigo pode ser apagada. [fonte: docs/ma
 ### 1.8 O que acessa a internet
 - Só duas consultas: tabelas públicas (B3 e Receita) e versão nova do programa, quando o usuário pede
   ou ao abrir, se ligar a opção. [fonte: site/index.html#duvidas "Meus dados saem do computador?"]
-- Opção em Configurações: "Verificar ao abrir o app se há tabelas ou versão do COIR novas (só
-  consulta)". As consultas vão à área de downloads (páginas de versões do GitHub) do COIR; só baixam
-  dados públicos; sem internet vale o pacote em uso. [fonte: coir/ui/telas/configuracoes.py; coir/servicos/versao.py; coir/servicos/atualizacao.py]
+- Opção na tela Atualizações: até a 3.2.1, "Verificar ao abrir" (só consulta); depois dela,
+  "Programa, CVM e Banco Central ao abrir": não consultar (padrão), só avisar ou atualizar as tabelas
+  sozinho (o programa nunca é trocado sozinho). As consultas vão à área de downloads (páginas de versões do GitHub) do COIR; só baixam
+  dados públicos; sem internet vale o pacote em uso. [fonte: coir/ui/telas/atualizacoes.py; coir/servicos/versao.py; coir/servicos/atualizacao.py]
 - O botão "Como faço?" abre o manual que vem dentro do programa (funciona sem internet).
   [fonte: coir/ui/ajuda.py]
 - Suporte: "Escrever e-mail" só abre o programa de e-mail do usuário; nada sai sem ação dele.
@@ -390,13 +391,14 @@ Ofertas (IPO). [fonte: docs/manual/telas/eventos.md]
 
 ### 2.17 Configurações — https://coir.com.br/docs/manual/telas/configuracoes.html
 - Pasta de dados ("Trocar a pasta"), aparência (tema do Windows, claro, escuro), **backups** ("Fazer
-  backup agora", "Restaurar"), **tabelas de referência** (versão em uso; botão "Verificar e
-  atualizar", depois "Aplicar"; "Voltar à anterior"), **versão do programa** ("Verificar nova
-  versão"), opção de verificar ao abrir (vale para tabelas e programa) e **registro de atividades**
+  backup agora", "Restaurar") e **registro de atividades**
   (importações, backups, migrações, erros; filtro "Só avisos e erros", "Ler de novo", "Abrir a pasta").
   [fonte: docs/manual/telas/configuracoes.md; coir/ui/telas/configuracoes.py]
-- Aplicar tabelas novas refaz carteira e apuração ("Tabelas atualizadas. Carteira e apuração
-  refeitas."). [fonte: coir/ui/telas/configuracoes.py]
+- A versão do programa e as tabelas ficam na tela **Atualizações** (menu Sistema, desde a 3.2.0). Até a
+  3.2.1: "Verificar agora" (programa), "Atualizar tabelas" e depois "Aplicar" (CVM e Banco Central) e
+  "Coletar agora" (B3). Depois dela, **Atualizar tudo** faz as três coisas num clique. "Voltar à
+  anterior" desfaz a troca das tabelas. Tabelas novas refazem a carteira e a apuração.
+  [fonte: docs/manual/telas/atualizacoes.md; coir/ui/telas/atualizacoes.py]
 - **Variável COIR_DADOS** (só quem a criou no Windows): vale mais que a pasta escolhida no programa. Se
   o COIR abrir em outra pasta, uma faixa no topo oferece **Usar a pasta escolhida** ou **Continuar na
   pasta em uso**; para resolver, corrigir ou apagar a variável no Windows.

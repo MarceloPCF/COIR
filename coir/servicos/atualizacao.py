@@ -1,4 +1,4 @@
-"""Atualização das tabelas de referência pelo pacote público (F7b, "Atualizar tabelas").
+"""Atualização das tabelas de referência pelo pacote público (F7b, "Atualizar tudo").
 
 Só download de dados públicos: o app consulta os releases ``referencias-AAAA.MM.DD`` do repositório
 oficial no GitHub e baixa o zip; nada da carteira sai do PC. O zip só é usado se cada arquivo bater

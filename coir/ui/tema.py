@@ -199,6 +199,9 @@ h1, h2, h3, .coir-titulo {{ font-family: {FONTE_TITULO}; font-weight: 600; lette
   border-radius: 6px; padding: 16px 20px; }}
 .coir-campo-rotulo {{ font-family: {FONTE_TITULO}; font-size: 12px;
   color: var(--coir-tinta-suave); }}
+/* aviso longo: uma linha até "Ler tudo" (aviso.aviso) */
+.coir-recolhido {{ display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1;
+  overflow: hidden; }}
 .coir-numero {{ font-family: {FONTE_TITULO}; font-variant-numeric: tabular-nums; }}
 .coir-positivo {{ color: var(--coir-positivo); }}
 .coir-negativo {{ color: var(--coir-negativo); }}
@@ -239,6 +242,7 @@ h1, h2, h3, .coir-titulo {{ font-family: {FONTE_TITULO}; font-weight: 600; lette
   --ag-row-hover-color: var(--coir-caneta-fundo); --ag-selected-row-background-color:
   var(--coir-caneta-fundo); --ag-pinned-row-border: 2px solid var(--coir-linha);
   --ag-auto-height-min-body-height: 0px; }}
+.coir-grade .ag-header-cell-text {{ line-height: 1.2; overflow-wrap: normal; word-break: normal; }}
 .coir-grade .ag-row-pinned {{ font-weight: 600; background: var(--coir-fundo); }}
 .ag-right-aligned-cell {{ font-variant-numeric: tabular-nums; }}
 .coir-item-ativo {{ background: var(--coir-caneta-fundo); color: var(--coir-caneta);

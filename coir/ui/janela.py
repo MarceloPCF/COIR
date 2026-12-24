@@ -10,6 +10,7 @@ from datetime import datetime
 from pathlib import Path
 
 from nicegui import app, native, ui
+from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from coir.config import VERSAO, configurar_registro
 from coir.erros import CoirError
@@ -18,6 +19,7 @@ from coir.ui import conexao, tema
 from coir.ui.app import montar, montar_erro
 
 log = logging.getLogger(__name__)
+ENDERECOS = ("127.0.0.1", "localhost")  # os únicos nomes pelos quais a janela responde
 WEBVIEW2 = (
     r"SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients"
     r"\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"
@@ -57,6 +59,13 @@ def desbloquear_dlls(pasta: Path) -> int:
     return tiradas
 
 
+def so_este_computador() -> None:
+    """Recusa pedido que chegue com outro nome de servidor. Escutar só em 127.0.0.1 não basta: um
+    site aberto no navegador pode fazer o próprio nome apontar para cá (DNS rebinding) e ler as
+    telas como se fossem páginas dele; o cabeçalho Host continua com o nome do site."""
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=list(ENDERECOS))
+
+
 def iniciar(estado: Estado, *, navegador: bool = False, porta: int | None = None,
             abrir: bool = True) -> None:  # fmt: skip
     conexao.instalar_filtro()
@@ -83,6 +92,7 @@ def iniciar(estado: Estado, *, navegador: bool = False, porta: int | None = None
     # abre ocupando a tela: o tamanho fixo não cabia nas telas menores; 1440 x 900 fica como o
     # tamanho ao restaurar a janela
     app.native.window_args["maximized"] = True
+    so_este_computador()
     ui.run(
         (lambda: montar_erro(estado, erro)) if erro else (lambda: montar(estado)),
         title=f"COIR {VERSAO}", favicon=tema.ICONE, host="127.0.0.1",

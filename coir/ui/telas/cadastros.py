@@ -125,7 +125,7 @@ def _custodia(estado: Estado, titular: int, ano: ui.select, ao_mudar: Callable[[
                 ui.label(f"{formatar(d.quantidade, T.INTEIRO)} ações · custo "
                          f"{mascara.dinheiro(d.valor)}").classes("coir-numero")  # fmt: skip
                 ui.button(icon="delete_outline", on_click=lambda _, i=e.id: excluir(i)).props(
-                    "flat dense round").tooltip("Excluir")  # fmt: skip
+                    'flat dense round aria-label="Excluir"').tooltip("Excluir")  # fmt: skip
 
     @clique.unico
     async def excluir(evento_id: int) -> None:

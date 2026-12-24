@@ -324,8 +324,8 @@ def _links_da_versao(user: User) -> tuple[str, ...]:
 async def test_atualizacoes_troca_as_tabelas_e_o_painel_avisa(
     tmp_path: Path, configuracao_temporaria: Path
 ) -> None:
-    """F7b: com a opção "verificar ao abrir", o Painel avisa do pacote novo; em Atualizações,
-    verificar mostra o resumo e aplicar passa o pacote (conferido) a ser o em uso."""
+    """F7b: com a opção "só avisar", o Painel avisa do pacote novo; em Atualizações, "Atualizar
+    tudo" verifica o programa e passa o pacote (conferido) a ser o em uso, sem outro clique."""
     from coir.ui import preferencias
     from tests.unit.test_atualizacao_referencias import _github, _pacote
 
@@ -333,23 +333,127 @@ async def test_atualizacoes_troca_as_tabelas_e_o_painel_avisa(
     estado.preparar(AGORA)
     adicionar_titular(estado.banco, cpf_de_teste(), "Titular")
     estado.baixar = _github(_pacote(tmp_path))
-    preferencias.escolher_verificar_tabelas(True)
+    preferencias.escolher_ao_abrir(preferencias.AoAbrir.AVISAR)
     async with user_simulation(lambda: montar(estado)) as user:
         await user.open("/")
         await user.should_see("Há tabelas de referência novas (01/01/2099).", retries=ESPERA)
         await user.should_see("Há uma versão nova do COIR: 99.0.0.")
         assert _links_da_versao(user) == AVISO_NO_SITE
         await user.open("/atualizacoes")
-        user.find(marker="verificar-versao").click()
-        await user.should_see("Versão nova: 99.0.0.", retries=ESPERA)
-        assert _links_da_versao(user) == AVISO_NO_SITE
-        await user.should_see("o da instalação")
-        user.find(marker="verificar-tabelas").click()
-        await user.should_see("Novo: 01/01/2099", retries=ESPERA)
-        user.find(marker="aplicar-tabelas").click()
-        await user.should_see("Tabelas atualizadas", retries=ESPERA)
+        await user.should_see("Versão nova: 99.0.0.")  # já achada pelo Painel
+        await user.should_see("(o da instalação)")
+        user.find(marker="atualizar-tudo").click()
+        await user.should_see("Programa: há a versão 99.0.0", retries=ESPERA)
+        await user.should_see("CVM e Banco Central: tabelas atualizadas")
         await user.should_see("Em uso: pacote de 01/01/2099 (baixado)")
+        assert _links_da_versao(user) == AVISO_NO_SITE
+        user.find(marker="atualizar-tudo").click()
+        await user.should_see("as tabelas em uso já são as mais novas", retries=ESPERA)
     assert estado.refs.ativos  # relidas do pacote baixado
+
+
+@pytest.mark.asyncio
+async def test_painel_atualiza_as_tabelas_sozinho_e_voltar_desliga(
+    tmp_path: Path, configuracao_temporaria: Path
+) -> None:
+    """Com "Atualizar as tabelas sozinho", abrir o Painel baixa e usa o pacote novo. Voltar à
+    anterior muda a opção para "só avisar": senão a próxima abertura traria as tabelas de volta."""
+    from coir.servicos import atualizacao
+    from coir.ui import preferencias
+    from tests.unit.test_atualizacao_referencias import _github, _pacote
+
+    estado = _estado(tmp_path / "dados" / "coir.db")
+    estado.preparar(AGORA)
+    adicionar_titular(estado.banco, cpf_de_teste(), "Titular")
+    estado.baixar = _github(_pacote(tmp_path))
+    preferencias.escolher_ao_abrir(preferencias.AoAbrir.ATUALIZAR)
+    async with user_simulation(lambda: montar(estado)) as user:
+        await user.open("/")
+        await user.should_see("Tabelas da CVM e do Banco Central atualizadas (01/01/2099).",
+                              retries=ESPERA)  # fmt: skip
+        await user.should_see("DARF da vez", retries=ESPERA)  # refeito com as tabelas novas
+        assert atualizacao.situacao(estado.dados).baixado
+        estado.baixar_tabelas()
+        estado.usar_tabelas()  # outro pacote: o primeiro vira o anterior
+        await user.open("/atualizacoes")
+        user.find(marker="voltar-tabelas").click()
+        await user.should_see("Ao abrir, o COIR agora só avisa", retries=ESPERA)
+        [escolha] = user.find(marker="ao-abrir").elements
+        assert isinstance(escolha, ui.select)
+        assert escolha.value is preferencias.AoAbrir.AVISAR
+    assert preferencias.ao_abrir() is preferencias.AoAbrir.AVISAR
+
+
+@pytest.mark.asyncio
+async def test_painel_sem_rede_continua_com_as_tabelas_de_antes(
+    tmp_path: Path, configuracao_temporaria: Path
+) -> None:
+    """O pacote aparece na consulta mas não baixa: o Painel avisa e nada muda."""
+    from coir.erros import AtualizacaoError
+    from coir.servicos import atualizacao
+    from coir.ui import preferencias
+    from tests.unit.test_atualizacao_referencias import _github, _pacote
+
+    estado = _estado(tmp_path / "dados" / "coir.db")
+    estado.preparar(AGORA)
+    adicionar_titular(estado.banco, cpf_de_teste(), "Titular")
+    responder = _github(_pacote(tmp_path))
+
+    downloads: list[str] = []
+
+    def baixar(url: str) -> bytes:
+        if url.endswith(".zip"):
+            downloads.append(url)
+            raise AtualizacaoError("sem conexão")
+        return responder(url)
+
+    estado.baixar = baixar
+    preferencias.escolher_ao_abrir(preferencias.AoAbrir.ATUALIZAR)
+    async with user_simulation(lambda: montar(estado)) as user:
+        await user.open("/")
+        await user.should_see("Há tabelas de referência novas (01/01/2099).", retries=ESPERA)
+        await user.open("/darf")
+        await user.open("/")  # não insiste a cada visita ao Painel
+        await user.should_see("Há tabelas de referência novas (01/01/2099).", retries=ESPERA)
+    assert len(downloads) == 1
+    assert not atualizacao.situacao(estado.dados).baixado
+
+
+@pytest.mark.asyncio
+async def test_sair_do_painel_no_meio_do_download_deixa_para_a_proxima_visita(
+    tmp_path: Path, configuracao_temporaria: Path
+) -> None:
+    """Trocar de tela cancela o temporizador do Painel com o pacote ainda baixando: nada é
+    aplicado pela metade, e a volta ao Painel atualiza."""
+    from coir.servicos import atualizacao
+    from coir.ui import preferencias
+    from tests.unit.test_atualizacao_referencias import _github, _pacote
+
+    estado = _estado(tmp_path / "dados" / "coir.db")
+    estado.preparar(AGORA)
+    adicionar_titular(estado.banco, cpf_de_teste(), "Titular")
+    responder = _github(_pacote(tmp_path))
+    baixando, liberar = threading.Event(), threading.Event()
+
+    def baixar(url: str) -> bytes:
+        if url.endswith(".zip"):
+            baixando.set()
+            liberar.wait(20)
+        return responder(url)
+
+    estado.baixar = baixar
+    preferencias.escolher_ao_abrir(preferencias.AoAbrir.ATUALIZAR)
+    async with user_simulation(lambda: montar(estado)) as user:
+        await user.open("/")
+        assert await asyncio.to_thread(baixando.wait, 20)
+        user.find(marker="menu/darf").click()
+        await user.should_not_see("Painel de", retries=ESPERA)
+        liberar.set()
+        assert not atualizacao.situacao(estado.dados).baixado
+        user.find(marker="menu/").click()
+        await user.should_see("Tabelas da CVM e do Banco Central atualizadas (01/01/2099).",
+                              retries=ESPERA)  # fmt: skip
+    assert atualizacao.situacao(estado.dados).baixado
 
 
 @pytest.mark.asyncio

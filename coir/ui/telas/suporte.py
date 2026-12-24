@@ -62,10 +62,8 @@ def _contatos() -> None:
 def _registro(estado: Estado) -> None:
     with _secao(
         "Enviar o registro ao suporte",
-        "O COIR registra o que faz: importações, notas rejeitadas, propostas de eventos, cálculos "
-        "e erros. O registro não tem CPF, nome, conta, endereço, e-mail, nomes de arquivo, textos "
-        "nem valores exatos (só a ordem de grandeza); mostra os códigos dos ativos e as datas dos "
-        "problemas. Se não bastar para corrigir, o suporte pede a nota anonimizada.",
+        "O que o COIR fez nos últimos 30 dias, sem CPF, nome, conta, e-mail, nomes de arquivo nem "
+        "valores exatos. Mostra os códigos dos ativos e as datas dos problemas.",
     ):
         ui.button("Preparar o registro", icon="description",
                   on_click=lambda: preparar()).mark("registro-preparar")  # fmt: skip
@@ -101,10 +99,8 @@ def _registro(estado: Estado) -> None:
 def _dados(estado: Estado) -> None:
     with _secao(
         "Dados para ocultar",
-        "O COIR troca por fictícios, nas notas enviadas, os dados de cada titular informados "
-        "aqui, onde quer que apareçam, em qualquer corretora. Nome, CPF e contas vêm do cadastro; "
-        "complete com o resto, como sai nas notas. Ficam só neste computador (pasta de dados, "
-        "_privado) e não vão no envio.",
+        "O que o COIR troca por fictícios nas notas enviadas. Nome, CPF e contas vêm do cadastro; "
+        "complete com o resto, como sai nas notas. Ficam só neste computador.",
     ):
         escolha = ui.select({}, label="Titular").props("outlined dense").classes("w-[360px]")
         escolha.mark("ocultar-titular")
@@ -161,12 +157,9 @@ def _dados(estado: Estado) -> None:
 def _envio(estado: Estado) -> None:
     with _secao(
         "Enviar notas para suporte",
-        "Escolha os PDFs das notas. O COIR grava numa pasta o texto delas e a imagem de cada "
-        "página, com nome, CPF, conta, endereço, telefone, e-mail, assessor e dados bancários "
-        "trocados por fictícios (nas imagens, cobertos por tarja preta). A cópia só sai se o "
-        "COIR ler nela o mesmo que lê no original e não sobrar nenhum dado pessoal. Atenção: as "
-        "notas continuam mostrando as operações (ativos, datas, quantidades e valores). Confira "
-        "as imagens antes de enviar; os PDFs não são guardados.",
+        "O COIR grava uma cópia do texto e das imagens com os seus dados pessoais trocados ou "
+        "cobertos. Atenção: as operações (ativos, datas, quantidades e valores) continuam à "
+        "mostra. Confira as imagens antes de enviar.",
     ):
         with ui.row().classes("items-center gap-3"):
             envio = (

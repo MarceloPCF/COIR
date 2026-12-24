@@ -7,17 +7,35 @@ Mostra se o programa e as tabelas usadas nos cálculos estão em dia. Cada parte
 | Aviso | Quando aparece |
 |---|---|
 | Versão nova do COIR | há uma versão mais nova, ou faz mais de 30 dias que o COIR não consegue verificar |
-| Falta a Selic | falta a Selic de um mês já encerrado (ela entra nos juros da DARF em atraso) |
+| Falta a Selic | falta a Selic de um mês encerrado há mais de 10 dias (ela entra nos juros da DARF em atraso) |
 | Tabelas da B3 | não há coleta, ou os dados em uso têm mais de 30 dias |
 | Histórico antigo da B3 | as tabelas de uma versão anterior ainda não foram trazidas |
 
+## Atualizar tudo
+
+Um clique em **Atualizar tudo** faz três coisas e mostra o resultado de cada uma:
+
+1. consulta se há versão nova do programa;
+2. baixa as tabelas da CVM e do Banco Central, se houver mais novas, passa a usá-las e refaz a carteira e a apuração;
+3. consulta a B3, se você autorizou e ela ainda não foi consultada hoje.
+
+Se uma parte não responde, as outras seguem, e nela valem os dados de antes.
+
+Em **Programa, CVM e Banco Central ao abrir**, escolha o que o COIR faz sozinho, uma vez a cada abertura:
+
+- **Não consultar** (o padrão);
+- **Só avisar se houver novidade**: o aviso aparece no Painel;
+- **Atualizar as tabelas sozinho**: baixa, confere e passa a usar as tabelas novas, e o Painel diz que mudaram. A versão nova do programa é só avisada.
+
+Com a última opção, a única coisa que ainda depende de você é trocar o programa quando sair uma versão nova. A consulta à B3 ao abrir tem a sua própria opção, mais abaixo.
+
 ## Programa
 
-**Verificar agora** consulta se há versão nova e guarda o dia da consulta. Nada é baixado nem instalado sozinho: o aviso traz os links para ver o que mudou e [como atualizar](../atualizacao.md). Com **Verificar ao abrir** ligado, o COIR consulta sozinho, uma vez a cada abertura, a versão do programa e as tabelas públicas.
+A versão em uso e o dia da última consulta. Nada é instalado sozinho: quando há versão nova, aparecem os links para ver o que mudou e [como atualizar](../atualizacao.md).
 
 ## CVM e Banco Central
 
-Eventos dos documentos da CVM, CNPJ das companhias e dos fundos, setores, Selic e dólar, do pacote público do COIR. **Atualizar tabelas** mostra o que há de novo antes de aplicar, e **Voltar à anterior** desfaz.
+Eventos dos documentos da CVM, CNPJ das companhias e dos fundos, setores, Selic e dólar, do pacote público do COIR. **Voltar à anterior** desfaz a última troca, quando há um pacote anterior guardado. Se o COIR estava atualizando as tabelas sozinho, ele passa a só avisar, para não trazer de volta o que você acabou de tirar.
 
 ## B3, coletada neste computador
 

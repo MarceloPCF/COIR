@@ -10,11 +10,27 @@ O formato deste arquivo segue o [Keep a Changelog](https://keepachangelog.com/pt
 
 ## [Não lançado]
 
+### Adicionado
+- **"Atualizar tudo" na tela Atualizações**: um clique consulta a versão do programa, baixa e passa a usar as tabelas novas da CVM e do Banco Central e, com a sua autorização, consulta a B3. O resultado de cada parte aparece ali mesmo, e uma que falha não impede as outras. Antes eram três botões, e as tabelas pediam um segundo clique para valer.
+- **Tabelas em dia sem intervenção**: na mesma tela, escolha se, ao abrir, o COIR não consulta nada (o padrão), só avisa ou atualiza sozinho as tabelas da CVM e do Banco Central. O programa continua só avisando que há versão nova. Se você voltar às tabelas anteriores, a opção passa a "só avisar", para não trazê-las de novo na próxima abertura. Quem já tinha ligado "Verificar ao abrir" continua como estava: só avisa.
+
 ### Alterado
+- **Textos mais curtos nas telas**: as explicações do alto das telas ficaram com o essencial, e o detalhe está no manual, no botão **Como faço?**. Os avisos longos do cálculo (Declaração anual, Apuração, Proventos, Futuros, Conciliação e Importar) aparecem em uma linha, com **Ler tudo**.
+- **Relatórios sem colunas vazias**: nas tabelas largas, as colunas sem valor no ano começam escondidas, a tela diz quantas são e o botão **Colunas** as mostra. Os arquivos exportados não mudam. Na Apuração mensal, a coluna "PME (isento)" só aparece para quem tem esse resultado.
+- **O programa abre mais rápido**: as bibliotecas de Excel e de PDF só são carregadas ao importar planilhas ou exportar.
 - **Menu lateral mais compacto**: a altura das linhas acompanha a da janela, e todas as telas aparecem sem rolar o menu, também em notebooks com tela de 1366 × 768. "Carteira e preço médio" fica numa linha só, as setas dos grupos ficam alinhadas e a linha inteira responde ao clique.
 
 ### Corrigido
+- **Títulos de coluna cortados**: o título maior que a coluna agora quebra a linha. Em telas de 1366 × 768, a Apuração mensal mostrava "Vendas de ações…" e "Imposto dev…".
+- **"Falta a Selic" nos primeiros dias do mês**: a Selic do mês que acabou só chega às tabelas alguns dias depois, e o sino avisava já no dia 1º. Agora só avisa depois do dia 10.
+- **Selo do histórico antigo da B3**: para quem marcou que não tem versão anterior, o selo dizia "Falta" em verde. Agora diz "Dispensado".
+- **Leitor de tela**: os botões que só têm ícone (menu, olho, sino, tema, copiar, excluir) ganharam nome.
+- **Registro de atividades**: um erro nas telas Eventos, Simulação, Suporte ou no carnê-leão aparecia sem o nome da tela.
+- **PDF cortado na pasta das notas**: se o computador desligasse durante a cópia, o arquivo podia ficar pela metade. Agora ele só aparece na pasta depois de gravado inteiro.
 - **"Acesso negado" ao atualizar as tabelas da B3 com a pasta de dados no Dropbox ou no OneDrive**: esses programas, e às vezes o antivírus, seguram por instantes cada arquivo que o COIR acabou de gravar, e a coleta parava com "Erro inesperado: PermissionError: [WinError 5]". O COIR agora insiste por alguns segundos até o arquivo ser solto. Se ninguém soltar, a tela diz o motivo, as tabelas em uso continuam e a coleta segue de onde parou na próxima tentativa. Vale também para as tabelas da CVM e do Banco Central, as configurações e a limpeza dos backups antigos.
+
+### Segurança
+- **A janela só responde ao próprio computador, também pelo nome**: ela já aceitava conexão só deste computador. Agora recusa o pedido que chega com o nome de um site, um truque (DNS rebinding) que uma página maliciosa aberta no navegador poderia usar para ler as telas do COIR.
 
 ## [3.2.1] - 2026-12-24
 

@@ -582,8 +582,8 @@ def declaracao(d: DadosRelatorio) -> Relatorio:
                                 f"data/irpf/{d.ano + 1}.yaml.",))  # fmt: skip
     colunas = (Coluna("Grupo"), Coluna("Código"), Coluna("Código de negociação"),
                Coluna("CNPJ"), Coluna("Discriminação"),
-               Coluna(f"Situação em 31/12/{d.ano - 1}", T.DINHEIRO),
-               Coluna(f"Situação em 31/12/{d.ano}", T.DINHEIRO))  # fmt: skip
+               Coluna(f"Situação em 31/12/{d.ano - 1}", T.DINHEIRO, sempre=True),
+               Coluna(f"Situação em 31/12/{d.ano}", T.DINHEIRO, sempre=True))  # fmt: skip
     linhas: list[tuple[Valor, ...]] = [
         (b.grupo, b.codigo, b.ticker or "", _cnpj(b.cnpj), b.discriminacao, b.anterior, b.atual)
         for b in f.bens
@@ -594,8 +594,8 @@ def declaracao(d: DadosRelatorio) -> Relatorio:
                     nota="Um item por ativo, custo médio do titular somando as corretoras "
                     "(P&R IRPF 2026 pergunta 720). Posição vendida vai para Dívidas.")]  # fmt: skip
     colunas = (Coluna("Código"), Coluna("Código de negociação"), Coluna("Discriminação"),
-               Coluna(f"Situação em 31/12/{d.ano - 1}", T.DINHEIRO),
-               Coluna(f"Situação em 31/12/{d.ano}", T.DINHEIRO))  # fmt: skip
+               Coluna(f"Situação em 31/12/{d.ano - 1}", T.DINHEIRO, sempre=True),
+               Coluna(f"Situação em 31/12/{d.ano}", T.DINHEIRO, sempre=True))  # fmt: skip
     linhas = [(x.codigo, x.ticker, x.discriminacao, x.anterior, x.atual) for x in f.dividas]
     total = ("Total", None, None, sum((x.anterior for x in f.dividas), ZERO),
              sum((x.atual for x in f.dividas), ZERO))  # fmt: skip

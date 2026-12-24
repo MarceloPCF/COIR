@@ -10,6 +10,7 @@ from coir.reports.modelo import Coluna, TipoColuna, Valor
 from coir.servicos.conciliacao import Conciliacao
 from coir.servicos.estado import Estado
 from coir.ui import mascara, tabela
+from coir.ui.aviso import aviso
 
 T = TipoColuna
 COLUNAS = (
@@ -32,10 +33,8 @@ def _valores(c: Conciliacao, so_divergencias: bool) -> list[tuple[Valor, ...]]:
 def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
     ui.label("Conciliação com a B3").classes("coir-titulo-pagina")
     ui.label(
-        "A posição calculada pelo COIR contra a posição da B3 (relatórios consolidados importados "
-        "em Importar > Planilhas da B3), por corretora e ativo. A B3 mostra a custódia já "
-        "liquidada: as ações negociadas nos últimos pregões antes da data entram depois (D+2); as "
-        "ações emprestadas (BTC) continuam suas."
+        "A posição calculada pelo COIR contra a da B3 (Importar > Planilhas da B3), por corretora "
+        "e ativo. O que foi negociado nos dois últimos pregões ainda não aparece na B3."
     ).classes("coir-subtitulo")
     corpo = ui.column().classes("w-full gap-3")
 
@@ -104,8 +103,8 @@ def _conteudo(lista: list[Conciliacao]) -> None:
                 )
             else:
                 ui.label("Tudo confere nesta data.").classes("coir-positivo")
-            for aviso in c.avisos:
-                ui.label(mascara.texto(aviso)).classes("coir-carimbo text-sm")
+            for texto in c.avisos:
+                aviso(mascara.texto(texto))
             if c.divergentes:
                 ui.label(
                     "Ajuste de série de opção (desdobramento, grupamento ou bonificação do "

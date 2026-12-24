@@ -1,5 +1,6 @@
 """Tema da janela (sistema, claro ou escuro), gravado na configuração e aplicado em cada página."""
 
+from enum import StrEnum
 from weakref import WeakKeyDictionary
 
 from nicegui import Client, ui
@@ -61,17 +62,25 @@ def escolher_coletar_b3_ao_abrir(sim: bool) -> None:
         ui.notify(f"A opção vale só nesta janela: {erro}", type="warning")
 
 
-def verificar_tabelas() -> bool:
-    """Opção "verificar ao abrir o app" das tabelas de referência (desligada por padrão)."""
-    try:
-        return ler_preferencia("verificar_tabelas") == "sim"
-    except ConfiguracaoError:
-        return False
+class AoAbrir(StrEnum):
+    """O que o COIR faz ao abrir com a versão do programa e as tabelas da CVM e do Banco Central
+    (o programa nunca é trocado sozinho)."""
+
+    NADA = "nao"
+    AVISAR = "sim"  # só consulta: o texto gravado é o da opção "verificar ao abrir" de antes
+    ATUALIZAR = "aplicar"
 
 
-def escolher_verificar_tabelas(sim: bool) -> None:
+def ao_abrir() -> AoAbrir:
     try:
-        salvar_preferencia("verificar_tabelas", "sim" if sim else "nao")
+        return AoAbrir(ler_preferencia("verificar_tabelas") or AoAbrir.NADA)
+    except (ConfiguracaoError, ValueError):  # ValueError: escrito à mão no config.json
+        return AoAbrir.NADA
+
+
+def escolher_ao_abrir(modo: AoAbrir) -> None:
+    try:
+        salvar_preferencia("verificar_tabelas", modo.value)
     except ConfiguracaoError as erro:
         ui.notify(f"A opção vale só nesta janela: {erro}", type="warning")
 
