@@ -1,5 +1,5 @@
-# Semana 13 — O COIR em dia: a tela Atualizações (só na 3.2.0).
-# Gravada com a 3.2.0 publicada. Sem afirmação fiscal.
+# Semana 13 — O COIR em dia: a tela Atualizações (desde a 3.2.0).
+# Gravada com a 3.2.1 publicada: a 3.2.0 recusa o arquivo atual do cadastro da B3. Sem afirmação fiscal.
 # O que vai e o que não vai à B3 segue coir/servicos/coleta_b3.py (EXPLICACAO).
 titulo: O COIR em dia
 
@@ -93,10 +93,11 @@ tutorial:
   - tipo: texto
     titulo: "Como trazer o cadastro"
     itens:
-      - "No site da B3, abra o Boletim Diário do Mercado"
-      - "Baixe o CSV *Cadastro de Instrumentos (Listado)*"
+      - "No site da B3, abra o *Boletim Diário do Mercado*"
+      - "Vá em Renda variável › *Resumo de ações*"
+      - "Baixe em CSV a tabela *Cadastro de instrumentos*"
       - "Escolha o arquivo na tela Atualizações"
-      - "Sem abrir nem salvar no Excel"
+    nota: "Não abra no Excel nem mude o nome do arquivo. A tabela de mesmo nome em Derivativos não serve."
   - tipo: tela
     capitulo: Avisos
     captura: declaracao
@@ -133,10 +134,12 @@ post:
   youtube:
     titulo: "O COIR em dia: tela Atualizações, dados da B3 e cadastro de ativos"
     descricao: |
-      A tela Atualizações do COIR 3.2.0: a versão do programa, as tabelas da CVM e do Banco Central,
+      A tela Atualizações do COIR: a versão do programa, as tabelas da CVM e do Banco Central,
       os dados da B3 coletados no seu computador, a autorização antes da primeira consulta (o que
       vai e o que não vai para a B3), como trazer o cadastro de ativos baixado pelo navegador e os
       avisos do sino quando algo fica desatualizado.
+
+      Para importar o cadastro de ativos, use o COIR 3.2.1 ou mais novo.
 
       O COIR é gratuito, de código aberto (AGPL) e roda no seu computador: seu CPF, suas notas,
       quantidades e valores não saem dele.
