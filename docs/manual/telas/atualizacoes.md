@@ -26,7 +26,18 @@ Os eventos, os proventos e os nomes de pregão que o COIR consulta nas páginas 
 - **Autorização**: o COIR só consulta a B3 se você autorizar. Ele pergunta uma vez, e aqui dá para **Autorizar** ou **Retirar a autorização** quando quiser. Vão para a B3 os códigos das empresas e dos fundos das suas notas e planilhas (de todos os titulares, inclusive os já vendidos, com o código antigo ou novo de quem trocou), o nome de pregão das empresas e, quando uma nota traz um nome desconhecido, o ano dela; nesse caso o COIR também consulta todos os ETFs de renda fixa da B3, seus ou não. Como em qualquer site, a B3 vê o endereço de internet do computador. Não vão CPF, nome, corretora, conta, quantidades, preços nem valores.
 - **Sem autorização**, o COIR usa os dados que já tem e mostra de quando são; eventos mais novos podem faltar.
 - **Coletar agora** faz a consulta na hora, e **Voltar à anterior** desfaz a última mudança. Se a B3 não responde a uma parte, o COIR avisa qual foi e nela valem os dados de antes.
-- **Importar cadastro de ativos (.csv)**: o arquivo que diz de que ativo é cada evento. Você baixa no site da B3 e escolhe aqui; não depende da autorização.
+- **Importar cadastro de ativos (.csv)**: o arquivo que diz de que ativo é cada evento. Você baixa no site da B3 e escolhe aqui; não depende da autorização. Veja como abaixo.
+
+### Como baixar o cadastro de ativos
+
+A B3 não entrega esse arquivo a programas, só pelo navegador. Você precisa dele quando o COIR avisar que há ativos das suas notas fora do cadastro. Numa instalação nova, sem versão anterior, isso acontece uma vez no começo.
+
+1. Abra o [Boletim Diário do Mercado](https://www.b3.com.br/pt_br/market-data-e-indices/servicos-de-dados/market-data/consultas/boletim-diario/boletim-diario-do-mercado/), no site da B3.
+2. Vá em **Renda variável › Resumo de ações**.
+3. Na tabela **Cadastro de instrumentos**, baixe o arquivo em CSV. A tabela de mesmo nome em Derivativos não serve.
+4. Nesta tela, clique em **Importar cadastro de ativos (.csv)** e escolha o arquivo.
+
+Não abra o arquivo no Excel nem mude o nome dele: a data do cadastro só está no nome. Se já tiver mudado, baixe de novo. Arquivo cortado, sem data ou mais antigo que o em uso é recusado, e o cadastro anterior continua valendo.
 
 ## Histórico antigo da B3
 

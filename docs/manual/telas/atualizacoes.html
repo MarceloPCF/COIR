@@ -94,8 +94,21 @@ footer{max-width:980px;margin:0 auto;padding:0 20px 40px;font-size:14px;color:#6
 <li><strong>Autorização</strong>: o COIR só consulta a B3 se você autorizar. Ele pergunta uma vez, e aqui dá para <strong>Autorizar</strong> ou <strong>Retirar a autorização</strong> quando quiser. Vão para a B3 os códigos das empresas e dos fundos das suas notas e planilhas (de todos os titulares, inclusive os já vendidos, com o código antigo ou novo de quem trocou), o nome de pregão das empresas e, quando uma nota traz um nome desconhecido, o ano dela; nesse caso o COIR também consulta todos os ETFs de renda fixa da B3, seus ou não. Como em qualquer site, a B3 vê o endereço de internet do computador. Não vão CPF, nome, corretora, conta, quantidades, preços nem valores.</li>
 <li><strong>Sem autorização</strong>, o COIR usa os dados que já tem e mostra de quando são; eventos mais novos podem faltar.</li>
 <li><strong>Coletar agora</strong> faz a consulta na hora, e <strong>Voltar à anterior</strong> desfaz a última mudança. Se a B3 não responde a uma parte, o COIR avisa qual foi e nela valem os dados de antes.</li>
-<li><strong>Importar cadastro de ativos (.csv)</strong>: o arquivo que diz de que ativo é cada evento. Você baixa no site da B3 e escolhe aqui; não depende da autorização.</li>
+<li><strong>Importar cadastro de ativos (.csv)</strong>: o arquivo que diz de que ativo é cada evento. Você baixa no site da B3 e escolhe aqui; não depende da autorização. Veja como abaixo.</li>
 </ul>
+
+<h3 id="como-baixar-o-cadastro-de-ativos">Como baixar o cadastro de ativos</h3>
+
+<p>A B3 não entrega esse arquivo a programas, só pelo navegador. Você precisa dele quando o COIR avisar que há ativos das suas notas fora do cadastro. Numa instalação nova, sem versão anterior, isso acontece uma vez no começo.</p>
+
+<ol>
+<li>Abra o <a href="https://www.b3.com.br/pt_br/market-data-e-indices/servicos-de-dados/market-data/consultas/boletim-diario/boletim-diario-do-mercado/">Boletim Diário do Mercado</a>, no site da B3.</li>
+<li>Vá em <strong>Renda variável › Resumo de ações</strong>.</li>
+<li>Na tabela <strong>Cadastro de instrumentos</strong>, baixe o arquivo em CSV. A tabela de mesmo nome em Derivativos não serve.</li>
+<li>Nesta tela, clique em <strong>Importar cadastro de ativos (.csv)</strong> e escolha o arquivo.</li>
+</ol>
+
+<p>Não abra o arquivo no Excel nem mude o nome dele: a data do cadastro só está no nome. Se já tiver mudado, baixe de novo. Arquivo cortado, sem data ou mais antigo que o em uso é recusado, e o cadastro anterior continua valendo.</p>
 
 <h2 id="historico-antigo-da-b3">Histórico antigo da B3</h2>
 
