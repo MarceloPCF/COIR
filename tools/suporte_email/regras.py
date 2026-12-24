@@ -39,7 +39,7 @@ ROTULO_PARA_VOCE = "Agente/Para você"
 ROTULO_RESPONDIDO = "Agente/Respondido"
 ROTULOS_ESTADO = (ROTULO_RASCUNHO, ROTULO_PARA_VOCE, ROTULO_RESPONDIDO)
 
-#: Rascunhos semanais do Instagram e do YouTube, para o mantenedor copiar no celular.
+#: Rascunhos semanais do Instagram, para o mantenedor copiar no celular.
 ROTULO_REDES = "Redes sociais"
 
 #: Domínios de serviços do próprio projeto: nunca lixeira nem spam (avisos de segurança,

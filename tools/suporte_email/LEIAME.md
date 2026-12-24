@@ -106,7 +106,7 @@ numa sessão normal e publica pelo fluxo de sempre.
 - `Outros`
 - `Agente/` **Rascunho pronto** (revise e envie) · **Para você** (decisão sua, sem rascunho) ·
   Respondido (o agente percebe sozinho quando você envia)
-- `Redes sociais`: rascunhos semanais do Instagram e do YouTube para copiar e postar. Não passam
+- `Redes sociais`: rascunhos semanais do Instagram para copiar e postar. Não passam
   pela caixa de entrada, e a aprovação é no Claude, nunca respondendo ao e-mail
 
 ## Comandos
