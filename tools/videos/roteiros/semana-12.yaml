@@ -1,6 +1,7 @@
-# Semana 12 — Seus dados não saem do seu PC: vários titulares, backups e privacidade.
-# Sem afirmação fiscal: só o que o COIR faz (pasta de dados local, tabelas públicas, backups,
-# titulares separados por CPF, registro sem dados pessoais, notas tarjadas para o suporte).
+# Semana 12 — Seu CPF e seus valores não saem do seu PC: titulares, backups e privacidade.
+# Sem afirmação fiscal. O texto vale para a 3.1.9 e para a 3.2.0: nesta, com autorização, os
+# códigos das empresas e dos fundos vão à B3 (nunca CPF, nome, corretora, conta, quantidades,
+# preços ou valores). Por isso nada de "nenhum dado sai" nem de telas de tabelas e versão.
 titulo: Privacidade, titulares e backups
 
 capturas:
@@ -12,35 +13,28 @@ capturas:
 
 reel:
   - tipo: abertura
-    titulo: "Seus dados\n*não saem do seu PC*"
-    sub: "Sem cadastro, sem nuvem, sem mensalidade"
+    titulo: "Onde ficam\nos seus dados\n*do IR da bolsa?*"
+    sub: "No COIR, seu CPF e seus valores não saem do seu PC"
   - tipo: tela
     captura: inicio
     legenda: "Tudo fica numa *pasta*, no seu computador"
     foco: ["Onde ficam os seus dados?", "Continuar"]
-  - tipo: tela
-    captura: configuracoes
-    legenda: "Da internet, só *tabelas públicas* da B3 e da Receita"
-    sub: "Nada da sua carteira sai do computador"
-    foco: ["Tabelas da B3 e da Receita", "Verificar e atualizar"]
-    destaque: "Só baixa dados públicos"
+  - tipo: texto
+    dur: 6.5
+    titulo: "O que fica\n*no seu computador*"
+    itens: ["CPF, nome e contas", "Suas notas de corretagem", "Quantidades, preços e valores"]
   - tipo: tela
     captura: configuracoes
     legenda: "*Backup* antes de importar e de atualizar"
     foco: ["=Backups", "Fazer backup agora"]
+    de: ["=Backups", "Restaurar"]
     destaque: "Fazer backup agora"
-  - tipo: tela
-    captura: cadastros
-    legenda: "Vários titulares, *cada CPF separado*"
-    foco: ["=Titulares", "Contas: XP"]
   - tipo: tela
     captura: suporte
     legenda: "Precisa de ajuda? O COIR *tira seus dados* antes do envio"
     foco: ["Dados para ocultar", "O COIR troca por fictícios"]
-  - tipo: texto
-    titulo: "Privacidade\n*de verdade*"
-    itens: ["Roda no seu computador", "Sem cadastro e sem nuvem", "Código aberto: qualquer um confere"]
   - tipo: final
+    dur: 3.8
     texto: "Baixe *grátis*"
     aviso: "Telas com dados fictícios. Não é recomendação de investimento nem consultoria tributária."
 
@@ -58,17 +52,18 @@ tutorial:
     captura: configuracoes
     legenda: "Notas, banco, backups e relatórios: tudo nessa pasta"
     foco: ["=Pasta de dados", "Trocar a pasta"]
-  - tipo: tela
-    captura: configuracoes
-    legenda: "Para atualizar, troque a pasta do programa: *os dados ficam*"
-    sub: "Na primeira abertura, o banco é atualizado com backup antes"
-    foco: ["Versão do programa", "Verificar nova versão"]
-  - tipo: tela
-    captura: configuracoes
-    legenda: "Da internet, só tabelas *públicas* da B3 e da Receita"
-    sub: "Ativos, eventos e Selic; nada da sua carteira sai do computador"
-    foco: ["Tabelas da B3 e da Receita", "Verificar e atualizar"]
-    destaque: "Só baixa dados públicos"
+  - tipo: texto
+    titulo: "Para atualizar o COIR"
+    itens:
+      - "Baixe a versão nova e troque a pasta do programa"
+      - "A *pasta de dados* continua onde está"
+      - "Na primeira abertura, o banco é atualizado com backup antes"
+  - tipo: texto
+    titulo: "O que não sai do seu computador"
+    itens:
+      - "CPF, nome, corretoras e contas"
+      - "Suas notas de corretagem"
+      - "Quantidades, preços e valores"
   - tipo: tela
     capitulo: Vários titulares
     captura: titular
@@ -94,6 +89,7 @@ tutorial:
     captura: configuracoes
     legenda: "O COIR copia o banco *antes de importar e de atualizar*"
     sub: "Os 10 backups mais recentes ficam guardados"
+    de: ["=Backups", "Restaurar"]
     foco: ["=Backups", "Restaurar"]
   - tipo: tela
     captura: configuracoes
@@ -134,33 +130,31 @@ tutorial:
 
 post:
   instagram: |
-    Seus dados não saem do seu PC 🔒
+    Onde ficam os seus dados do IR da bolsa? 🔒
 
     O COIR roda no seu computador: as notas, o banco e os relatórios ficam numa pasta que você
-    escolhe. Da internet ele só baixa tabelas públicas da B3 e da Receita. Faz backup antes de
+    escolhe. CPF, contas, quantidades, preços e valores não saem dela. Ele faz backup antes de
     importar e de atualizar, separa vários titulares pelo CPF e, se você precisar de suporte,
     troca seus dados por fictícios antes do envio.
-    Sem cadastro, sem nuvem, sem mensalidade, e com o código aberto para qualquer um conferir.
+    Sem cadastro, sem mensalidade e com o código aberto para qualquer um conferir.
 
     ✅ Grátis e código aberto
     ✅ Roda no seu computador
 
     Baixe pelo link na bio.
     Telas com dados fictícios. Não é recomendação de investimento nem consultoria tributária.
-  hashtags: ["#privacidade", "#impostoderenda", "#bolsadevalores", "#investimentos", "#irpf",
-             "#codigoaberto", "#b3", "#acoes", "#seguranca", "#financaspessoais"]
-  shorts: "Imposto de renda da bolsa sem mandar seus dados para a nuvem #shorts"
+  hashtags: ["#impostoderenda", "#irpf", "#privacidade", "#codigoaberto", "#bolsadevalores"]
+  shorts: "Imposto de renda da bolsa: seu CPF e seus valores não saem do seu PC #shorts"
   youtube:
-    titulo: "COIR: vários titulares, backups e privacidade (seus dados não saem do seu PC)"
+    titulo: "COIR: vários titulares, backups e privacidade (seu CPF e seus valores ficam no seu PC)"
     descricao: |
       Onde o COIR guarda os seus dados e como protegê-los: a pasta de dados escolhida na primeira
-      abertura, a atualização do programa sem mexer nos dados, as tabelas públicas da B3 e da
-      Receita (o único download), vários titulares separados pelo CPF, os backups automáticos e
-      manuais, a restauração e a privacidade no suporte (registro sem dados pessoais e notas com
-      os dados trocados por fictícios).
+      abertura, a atualização do programa sem mexer nos dados, o que não sai do seu computador
+      (CPF, nome, contas, notas, quantidades, preços e valores), vários titulares separados pelo
+      CPF, os backups automáticos e manuais, a restauração e a privacidade no suporte.
 
-      O COIR é gratuito, de código aberto (AGPL) e roda no seu computador: nenhum dado da sua
-      carteira sai dele.
+      O COIR é gratuito, de código aberto (AGPL) e roda no seu computador: seu CPF, suas notas,
+      quantidades e valores não saem dele.
 
       Baixe: https://coir.com.br
       Suporte: suporte.coir@gmail.com

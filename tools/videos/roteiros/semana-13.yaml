@@ -1,0 +1,147 @@
+# Semana 13 — O COIR em dia: a tela Atualizações (só na 3.2.0).
+# Gravada com a 3.2.0 publicada. Sem afirmação fiscal.
+# O que vai e o que não vai à B3 segue coir/servicos/coleta_b3.py (EXPLICACAO).
+titulo: O COIR em dia
+
+capturas:
+  atualizacoes: {rota: /atualizacoes, altura: 1700, acoes: [{esperar: 6000}], esperar: 2000}
+  autorizacao: {rota: /atualizacoes, altura: 1000, acoes: [{esperar: 4000}, {clicar: "Retirar a autorização"}, {esperar: 2000}, {clicar: "Autorizar…"}], esperar: 7000}
+  declaracao: {rota: /declaracao, altura: 1000, esperar: 12000}
+
+reel:
+  - tipo: abertura
+    titulo: "As tabelas do seu\nIR da bolsa\n*estão em dia?*"
+    sub: "A nova tela Atualizações do COIR"
+  - tipo: tela
+    captura: atualizacoes
+    legenda: "Eventos e proventos da *B3*, para o preço médio e o imposto"
+    foco: ["=B3, coletada neste computador", "Coletar agora"]
+  - tipo: tela
+    captura: autorizacao
+    legenda: "Consulta à B3 *só com a sua autorização*"
+    foco: ["Consultar a B3 para atualizar", "=O que vai para a B3"]
+  - tipo: texto
+    titulo: "O que *não vai*\npara a B3"
+    itens: ["CPF e nome", "Corretora e conta", "Quantidades, preços e valores"]
+    nota: "Vão os códigos das empresas e dos fundos das suas notas (PETR, por exemplo) e o nome de pregão das empresas."
+  - tipo: final
+    dur: 3.8
+    texto: "Baixe *grátis*"
+    aviso: "Telas com dados fictícios. Não é recomendação de investimento nem consultoria tributária."
+
+tutorial:
+  - tipo: abertura
+    capitulo: Abertura
+    titulo: "O COIR em dia:\n*a tela Atualizações*"
+    sub: "Programa, tabelas públicas e dados da B3"
+  - tipo: texto
+    capitulo: Por que atualizar
+    titulo: "Por que atualizar"
+    itens:
+      - "Desdobramentos e bonificações mudam o *preço médio*"
+      - "A Selic entra nos juros da DARF em atraso"
+      - "Nomes de pregão ajudam a ler as notas"
+  - tipo: tela
+    capitulo: Programa e tabelas
+    captura: atualizacoes
+    legenda: "*Programa*: verifica se há versão nova e só avisa"
+    sub: "Nada é baixado nem instalado sozinho"
+    foco: ["=Programa", "Verificar agora"]
+    cursor: "Verificar agora"
+  - tipo: tela
+    captura: atualizacoes
+    legenda: "*CVM e Banco Central*: eventos, CNPJ, setores, Selic e dólar"
+    foco: ["=CVM e Banco Central", "Em uso: pacote", "Atualizar tabelas"]
+    cursor: "Atualizar tabelas"
+  - tipo: tela
+    capitulo: Dados da B3
+    captura: atualizacoes
+    legenda: "*B3*: coletada no seu computador, com a data em uso"
+    foco: ["=B3, coletada neste computador", "Coletar agora"]
+    destaque: "Em uso: coleta de"
+  - tipo: tela
+    captura: autorizacao
+    legenda: "Antes da primeira consulta, o COIR *pergunta*"
+    sub: "Fechar sem responder não autoriza"
+    foco: ["Consultar a B3 para atualizar", "=O que vai para a B3"]
+  - tipo: texto
+    titulo: "O que vai para a B3"
+    itens:
+      - "Os *códigos* das empresas e dos fundos das suas notas e planilhas"
+      - "De todos os titulares, também os já vendidos"
+      - "O nome de pregão dessas empresas"
+      - "Com nome desconhecido, o ano da nota"
+    nota: "Como em qualquer site, a B3 vê o endereço de internet do computador."
+  - tipo: texto
+    titulo: "O que *não vai*"
+    itens:
+      - "CPF e nome"
+      - "Corretora e conta"
+      - "Quantidades, preços e valores"
+  - tipo: tela
+    captura: atualizacoes
+    legenda: "Mudou de ideia? *Retire a autorização* quando quiser"
+    sub: "O COIR continua com os dados que já tem"
+    foco: ["Consulta à B3: autorizada", "Retirar a autorização"]
+    cursor: "Retirar a autorização"
+  - tipo: tela
+    capitulo: Cadastro de ativos
+    captura: atualizacoes
+    legenda: "O *cadastro de ativos* diz de que ativo é cada evento"
+    sub: "Só é preciso trazer um novo quando o COIR avisar que falta um ativo seu"
+    foco: ["Cadastro de ativos:", "Importar cadastro de ativos"]
+  - tipo: texto
+    titulo: "Como trazer o cadastro"
+    itens:
+      - "No site da B3, abra o Boletim Diário do Mercado"
+      - "Baixe o CSV *Cadastro de Instrumentos (Listado)*"
+      - "Escolha o arquivo na tela Atualizações"
+      - "Sem abrir nem salvar no Excel"
+  - tipo: tela
+    capitulo: Avisos
+    captura: declaracao
+    legenda: "A Declaração mostra *de quando são* os dados da B3"
+    foco: ["css:.coir-titulo-pagina", "Dados da B3 de"]
+    destaque: "Dados da B3 de"
+  - tipo: texto
+    capitulo: Resumo
+    titulo: "O sino avisa quando"
+    itens:
+      - "Os dados da B3 têm mais de 30 dias"
+      - "Falta a Selic de um mês encerrado"
+      - "Há versão nova do COIR"
+  - tipo: final
+    texto: "Baixe *grátis*"
+    aviso: "Telas com dados fictícios. Não é recomendação de investimento nem consultoria tributária."
+
+post:
+  instagram: |
+    As tabelas do seu IR da bolsa estão em dia? 🔄
+
+    A nova tela Atualizações mostra, com um selo, se o programa, as tabelas da CVM e do Banco
+    Central e os dados da B3 estão em dia. A consulta à B3 só acontece com a sua autorização: vão
+    os códigos das empresas e dos fundos das suas notas. CPF, nome, corretora, conta, quantidades,
+    preços e valores não vão.
+
+    ✅ Grátis e código aberto
+    ✅ Roda no seu computador
+
+    Baixe pelo link na bio.
+    Telas com dados fictícios. Não é recomendação de investimento nem consultoria tributária.
+  hashtags: ["#impostoderenda", "#irpf", "#bolsadevalores", "#privacidade", "#codigoaberto"]
+  shorts: "Seu programa de IR da bolsa está em dia? A nova tela Atualizações do COIR #shorts"
+  youtube:
+    titulo: "O COIR em dia: tela Atualizações, dados da B3 e cadastro de ativos"
+    descricao: |
+      A tela Atualizações do COIR 3.2.0: a versão do programa, as tabelas da CVM e do Banco Central,
+      os dados da B3 coletados no seu computador, a autorização antes da primeira consulta (o que
+      vai e o que não vai para a B3), como trazer o cadastro de ativos baixado pelo navegador e os
+      avisos do sino quando algo fica desatualizado.
+
+      O COIR é gratuito, de código aberto (AGPL) e roda no seu computador: seu CPF, suas notas,
+      quantidades e valores não saem dele.
+
+      Baixe: https://coir.com.br
+      Suporte: suporte.coir@gmail.com
+
+      As telas usam dados fictícios. Este vídeo não é recomendação de investimento nem consultoria tributária.

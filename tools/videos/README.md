@@ -49,14 +49,16 @@ quadro (câmera, cursor, moldura, legendas) e o Playwright fotografa quadro a qu
 
 ## Roteiro (`roteiros/semana-NN.yaml`)
 
-- `capturas`: nome → `rota` do app (ou `pagina` do site), `acoes` (`linha`, `clicar`, `rolar`, `esperar`), `altura`.
+- `capturas`: nome → `rota` do app (ou `pagina` do site), `acoes` (`linha`, `clicar`, `preencher` + `valor`, `rolar`, `esperar`; `depois`: mais ações, para
+  reaproveitar uma lista com âncora do YAML), `altura`.
 - `reel` e `tutorial`: listas de cenas.
   - `abertura`: `titulo` (use `\n` para quebrar linha), `sub`.
   - `tela`: `captura`, `legenda`, `sub`, `foco` (onde a câmera chega), `de` (de onde parte),
     `zoom`, `cursor` (clique animado), `destaque` (moldura), `capitulo` (só no tutorial), `dur`.
   - `texto`: `titulo`, `itens`, `nota`.
   - `final`: `texto`, `sub`, `aviso`.
-- Alvos: texto contido na tela, `=texto exato` ou `css:seletor`. Se o alvo não aparecer, a captura falha
+- Alvos: texto contido na tela, `=texto exato` ou `css:seletor`. Para enquadrar só uma parte
+  (gráfico largo), acrescente ` @ x,y,largura,altura` em frações do alvo. Se o alvo não aparecer, a captura falha
   com a mensagem.
 - `*palavra*` fica em verde.
 
@@ -65,6 +67,8 @@ quadro (câmera, cursor, moldura, legendas) e o Playwright fotografa quadro a qu
 - Só dados fictícios; nada de nomes de outros sistemas de IR.
 - Afirmação fiscal nas legendas: conferir em `docs/regras-fiscais.md` (e com o especialista fiscal) antes
   de gerar. Toda capa final traz "Telas com dados fictícios. Não é recomendação de investimento."
+- Reel (desde a semana 10): de 20 a 30 s, abertura com uma pergunta ou o erro comum (não o nome do
+  recurso), a mesma frase na primeira linha da legenda e no máximo 5 hashtags.
 - Publicação é sempre feita pelo mantenedor.
 
 ## Pauta
@@ -82,6 +86,9 @@ quadro (câmera, cursor, moldura, legendas) e o Playwright fotografa quadro a qu
 | 9 | Dividendos, JCP e rendimentos de FII | Proventos e a declaração anual |
 | 10 | Desdobramento, grupamento e bonificação | Eventos corporativos e o preço médio |
 | 11 | Declaração anual: fichas prontas para copiar | Declaração anual ficha a ficha |
-| 12 | Seus dados não saem do seu PC | Vários titulares, backups e privacidade |
+| 12 | Seu CPF e seus valores não saem do seu PC | Vários titulares, backups e privacidade |
+| 13 | Seu COIR está em dia? (gravada com a 3.2.0) | Tela Atualizações, dados da B3 e cadastro de ativos |
+| 14 | Quanto de imposto antes de vender? | Simulação: comparar duas datas |
+| 15 | Seu ano na bolsa numa tela só | Painel, resultado acumulado e distribuição da carteira |
 
 Os temas fiscais (semanas 4 a 11) passam pelo especialista fiscal antes da gravação.
