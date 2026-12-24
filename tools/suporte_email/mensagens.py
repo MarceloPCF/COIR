@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import html
 import re
 from dataclasses import dataclass
@@ -261,3 +262,18 @@ def montar_rascunho(original: Mensagem, *, conta: str, texto: str, assinatura: A
         subtype="html",
     )
     return resposta.as_bytes(policy=policy.SMTP)
+
+
+def montar_aviso_interno(*, conta: str, assunto: str, texto: str) -> tuple[str, bytes]:
+    """(Message-ID, mensagem) da conta para ela mesma; o mesmo conteúdo dá o mesmo Message-ID."""
+    resumo = hashlib.sha256(f"{assunto}\n{texto}".encode()).hexdigest()[:32]
+    message_id = f"<redes-{resumo}@{conta.rsplit('@', 1)[-1]}>"
+    aviso = EmailMessage()
+    aviso["From"] = f"COIR <{conta}>"
+    aviso["To"] = conta
+    aviso["Subject"] = assunto
+    aviso["Date"] = formatdate(localtime=True)
+    aviso["Message-ID"] = message_id
+    aviso.set_content(texto.strip() + "\n")
+    aviso.add_alternative(f"<div>{paragrafos_html(texto)}</div>", subtype="html")
+    return message_id, aviso.as_bytes(policy=policy.SMTP)

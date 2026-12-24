@@ -106,6 +106,8 @@ numa sessão normal e publica pelo fluxo de sempre.
 - `Outros`
 - `Agente/` **Rascunho pronto** (revise e envie) · **Para você** (decisão sua, sem rascunho) ·
   Respondido (o agente percebe sozinho quando você envia)
+- `Redes sociais`: rascunhos semanais do Instagram para copiar e postar. Não passam
+  pela caixa de entrada, e a aprovação é no Claude, nunca respondendo ao e-mail
 
 ## Comandos
 
@@ -123,6 +125,7 @@ numa sessão normal e publica pelo fluxo de sempre.
 | `duvidas [--tema x]` | memória de dúvidas |
 | `duvidas-site` | sugestões para as "Dúvidas frequentes" do site |
 | `anunciar-versao` | rascunho do aviso se houver versão nova |
+| `redes-sociais <arquivo>` | guarda o texto no marcador `Redes sociais` (1ª linha = assunto); não envia nem duplica |
 | `precisa-rodar` / `rodada-concluida` | diz se a rodada do horário já foi feita / marca como feita (decide a nova tentativa) |
 
 ## Travas
