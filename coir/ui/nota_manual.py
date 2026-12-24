@@ -242,7 +242,7 @@ def _dialogo(
                             "outlined dense"
                         ).classes("w-[64px]")
                     ui.button(icon="delete", on_click=lambda _, i=i: remover_linha(i)).props(
-                        "flat round dense"
+                        'flat round dense aria-label="Tirar a operação"'
                     ).tooltip("Tirar a operação")
             ui.button("Operação", icon="add", on_click=nova_linha).props("flat dense").mark(
                 "manual-nova-linha"

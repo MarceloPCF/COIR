@@ -273,7 +273,9 @@ def test_programa_em_dia_velho_e_com_versao_nova() -> None:
         "Versão nova do COIR não verificada há 42 dias"
     )
     # nunca verificou: só avisa quando o programa instalado já não é novo
-    assert em_dia.programa(HOJE, novo, None, None) == em_dia.EmDia("Ainda não verificada", True)
+    assert em_dia.programa(HOJE, novo, None, None) == em_dia.EmDia(
+        "Ainda não verificada", True, neutro=True
+    )
     assert em_dia.programa(HOJE, velho, None, None).aviso == (
         "Versão nova do COIR ainda não verificada neste computador"
     )
@@ -287,8 +289,13 @@ def test_programa_em_dia_velho_e_com_versao_nova() -> None:
     [
         (date(2026, 12, 23), (2026, 11), ""),
         (date(2026, 12, 23), (2026, 10), "Falta a Selic de 11/2026"),
-        (date(2027, 1, 2), (2026, 11), "Falta a Selic de 12/2026"),
-        (date(2027, 2, 2), (2026, 11), "Falta a Selic de 12/2026 a 01/2027"),
+        # até o dia 10 a Selic do mês que acabou ainda não é cobrada (sai no começo do mês
+        # seguinte e chega no pacote semanal)
+        (date(2027, 1, 2), (2026, 11), ""),
+        (date(2027, 1, 10), (2026, 11), ""),
+        (date(2027, 1, 11), (2026, 11), "Falta a Selic de 12/2026"),
+        (date(2027, 2, 2), (2026, 11), "Falta a Selic de 12/2026"),
+        (date(2027, 2, 11), (2026, 11), "Falta a Selic de 12/2026 a 01/2027"),
     ],
 )
 def test_selic_que_falta_de_mes_encerrado(hoje: date, ultimo: tuple[int, int], aviso: str) -> None:
@@ -317,5 +324,5 @@ def test_tabelas_da_bolsa_velhas_com_a_data_e_os_dias() -> None:
 
 def test_historico_que_falta_avisa_ate_o_usuario_dispensar() -> None:
     assert em_dia.historico("", dispensado=False).aviso == "Falta o histórico antigo da B3"
-    assert em_dia.historico("", dispensado=True).aviso == ""
+    assert em_dia.historico("", dispensado=True) == em_dia.EmDia("Dispensado", True, neutro=True)
     assert em_dia.historico("pacote de 11/11/2026", dispensado=False).ok

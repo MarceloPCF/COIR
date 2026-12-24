@@ -43,7 +43,7 @@ from coir.domain.parametros import ReferenciasFiscais
 from coir.domain.proventos import Provento
 from coir.domain.referencias import Referencias, codigo_atual
 from coir.domain.relatorio import DadosRelatorio
-from coir.erros import CoirError, ConfiguracaoError, ExportacaoError
+from coir.erros import AtualizacaoError, CoirError, ConfiguracaoError, ExportacaoError
 from coir.parsing.texto_pdf import senhas_do_cpf
 from coir.reports.irpf import fichas
 from coir.servicos import (
@@ -77,6 +77,7 @@ from coir.servicos.b3 import PASTA_B3
 from coir.servicos.importacao import Extrator, aplicar_tabelas
 from coir.servicos.proventos import informar_creditos, proventos_banco
 from coir.servicos.relatorios import dados_banco, info_ativos
+from coir.servicos.segundo_plano import SegundoPlano
 from coir.servicos.versao import VersaoRemota
 from coir.servicos.versao import nova as versao_nova
 
@@ -159,6 +160,9 @@ class Estado:
         self.perguntou_b3 = False  # a autorização da bolsa já foi pedida nesta abertura
         self.remoto: atualizacao.PacoteRemoto | None = None  # última verificação do pacote
         self.verificado = False
+        self.segundo_plano = SegundoPlano()  # o que a barra do topo mostra em andamento
+        self.trocou_tabelas = False  # a troca ao abrir já foi tentada nesta execução
+        self._trava_tabelas = Lock()  # o Painel e a tela Atualizações podem baixar ao mesmo tempo
         self.versao_nova: VersaoRemota | None = None  # última verificação do programa
         self.versao_verificada = False
         self.darf_escolhida: tuple[int, int] | None = None  # o Painel abre a DARF desta competência
@@ -317,14 +321,18 @@ class Estado:
 
     # ------------------------------------------------------------- coleta da bolsa (ADR 0006)
     def coletar_b3(
-        self, anos_nomes: Iterable[int] = (), avisar: Callable[[str], None] | None = None
+        self,
+        anos_nomes: Iterable[int] = (),
+        avisar: Callable[[str], None] | None = None,
+        avancar: coleta_b3.Avancar | None = None,
     ) -> coleta_b3.Resultado | None:
         """Coleta as tabelas da bolsa dos emissores do banco (None com a fonte desligada) e relê as
         tabelas se mudaram. Sem internet ou resposta ruim: ColetaB3Error, e nada muda."""
         if not self.fonte_b3:
             return None
         resultado = coleta_b3.coletar(self.dados, self.banco, self.agora(), obter=self.baixar_b3,
-                                      anos_nomes=anos_nomes, avisar=avisar)  # fmt: skip
+                                      anos_nomes=anos_nomes, avisar=avisar,
+                                      avancar=avancar)  # fmt: skip
         if resultado.mudou:
             self.recarregar_referencias()
         return resultado
@@ -374,6 +382,36 @@ class Estado:
         except (ConfiguracaoError, ValueError):
             return None
 
+    def verificar_tabelas(self) -> bool:
+        """Consulta o pacote público (CVM e Banco Central): há um mais novo que o em uso? Sem
+        resposta: AtualizacaoError, e nada muda."""
+        try:
+            self.remoto = atualizacao.verificar(self.baixar)
+        finally:
+            self.verificado = True
+        return atualizacao.mais_novo(self.dados, self.remoto)
+
+    def baixar_tabelas(self) -> atualizacao.Mudancas:
+        """Baixa e confere o pacote que ``verificar_tabelas`` achou, ainda sem usar: demora o que a
+        internet demorar, e o programa segue com as tabelas de antes."""
+        if self.remoto is None:
+            raise AtualizacaoError("nenhum pacote para baixar (verifique de novo)")
+        with self._trava_tabelas:
+            return atualizacao.preparar(self.dados, self.remoto, self.baixar)
+
+    def usar_tabelas(self) -> None:
+        """Passa a usar o pacote baixado e refaz os cálculos; o anterior fica guardado."""
+        with self._trava_tabelas:
+            atualizacao.aplicar(self.dados)
+        self.recarregar_referencias()
+        self.preparar(self.agora())  # renormaliza as notas, se preciso
+
+    def voltar_tabelas(self) -> None:
+        with self._trava_tabelas:
+            atualizacao.voltar(self.dados)
+        self.recarregar_referencias()
+        self.preparar(self.agora())
+
     def atualizacoes(self) -> em_dia.Atualizacoes:
         """O que está em dia e o que está velho (tela Atualizações, sino e Painel)."""
         hoje = self.agora().date()
@@ -400,7 +438,20 @@ class Estado:
 
         def rodar() -> None:
             try:
-                self.coletar_b3()
+                with self.segundo_plano.tarefa("Atualizando os dados da B3") as t:
+                    # se cair num erro, é este o aviso
+                    t.terminar("A consulta à B3 não terminou: valem os dados de antes, e o COIR "
+                               "tenta de novo na próxima abertura.", deu_certo=False)  # fmt: skip
+                    r = self.coletar_b3(avancar=t.avancar)
+                    if r is not None and r.fontes:
+                        faltou = coleta_b3.aviso_fontes(r.fontes)
+                        t.terminar(f"Dados da B3 atualizados em parte. Não vieram: {faltou}",
+                                   deu_certo=False)  # fmt: skip
+                    elif r is not None and r.mudou:
+                        t.terminar("Dados da B3 atualizados. A próxima tela que você abrir já usa "
+                                   "os novos.")  # fmt: skip
+                    else:
+                        t.terminar("Dados da B3 conferidos: nada mudou.")
             except CoirError as erro:  # sem rede, bolsa fora do ar: tenta na próxima abertura
                 log.info("coleta da bolsa ao abrir não terminou: %s", erro)
             except Exception:  # defeito: ao registro, com a pilha (a thread não avisa ninguém)

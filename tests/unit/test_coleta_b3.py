@@ -8,8 +8,10 @@ import gzip
 import http.client
 import io
 import json
+import os
 import shutil
 import ssl
+import threading
 import urllib.error
 import zipfile
 from datetime import date, datetime
@@ -19,6 +21,7 @@ from pathlib import Path
 
 import pytest
 
+from coir import arquivos
 from coir.coleta import b3
 from coir.coleta.b3 import baixar as BAIXAR_DE_VERDADE  # antes do conftest trocar por sem rede
 from coir.coleta.local import _com_tipos_de_fundo  # pyright: ignore[reportPrivateUsage]
@@ -380,6 +383,16 @@ def test_sem_internet_o_app_abre_com_a_ultima_coleta_boa(tmp_path: Path) -> None
     assert estado.refs.ativos  # as tabelas em uso continuam carregadas
     assert coleta_b3.situacao(tmp_path).data is None
     assert "ainda não coletados" in (estado.situacao_b3() or "")
+    assert estado.segundo_plano.atual is None
+    [fim] = estado.segundo_plano.terminadas
+    assert not fim.deu_certo and "valem os dados de antes" in fim.fim
+
+
+def test_coleta_informa_quantos_emissores_ja_foram(tmp_path: Path) -> None:
+    andou: list[tuple[int, int]] = []
+    r = _coletar(tmp_path, BolsaFalsa(), avancar=lambda n, total: andou.append((n, total)))
+    assert andou == [(n, r.consultados) for n in range(1, r.consultados + 1)]
+    assert len(andou) > 1
 
 
 def test_coleta_ao_abrir_respeita_a_chave_e_a_data(
@@ -414,6 +427,7 @@ def test_troca_com_pasta_presa_tenta_de_novo_e_sem_sucesso_mantem_a_em_uso(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     _coletar(tmp_path, BolsaFalsa())
+    monkeypatch.setattr(arquivos, "ESPERAS", (0.01, 0.01, 0.01))
     renomear = Path.rename
     presas = {"vezes": 2}
 
@@ -431,6 +445,50 @@ def test_troca_com_pasta_presa_tenta_de_novo_e_sem_sucesso_mantem_a_em_uso(
         _coletar(tmp_path, BolsaFalsa(), datetime(2026, 11, 2, 10, 0))
     assert coleta_b3.situacao(tmp_path).data == date(2026, 10, 26)  # a em uso, inteira
     assert (tmp_path / "b3_local" / "anterior").is_dir()
+
+
+def _prender_como_o_dropbox(monkeypatch: pytest.MonkeyPatch, segundos: float) -> list[str]:
+    """Cada arquivo trocado fica aberto por outro programa logo em seguida, como na sincronização
+    do Dropbox e do OneDrive: no Windows, a troca seguinte dele dá "Acesso negado"."""
+    trocar = os.replace
+    presos: list[str] = []
+
+    def troca(origem: Path, destino: Path) -> None:
+        trocar(origem, destino)
+        presos.append(Path(destino).name)
+        aberto = Path(destino).open("rb")  # noqa: SIM115 (o relógio fecha)
+        threading.Timer(segundos, aberto.close).start()
+
+    monkeypatch.setattr(os, "replace", troca)
+    return presos
+
+
+def test_coleta_termina_com_a_pasta_sincronizada_por_outro_programa(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    presos = _prender_como_o_dropbox(monkeypatch, 0.15)
+    _coletar(tmp_path, BolsaFalsa())
+    assert presos.count("indice.json") > 3
+    assert coleta_b3.situacao(tmp_path).data == date(2026, 10, 19)
+
+
+def test_gravacao_negada_ate_o_fim_e_erro_claro_e_a_proxima_coleta_continua(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(arquivos, "ESPERAS", (0.0,))
+    trocar = os.replace
+
+    def presa(origem: Path, destino: Path) -> None:
+        if Path(destino).name == "indice.json" and Path(destino).exists():
+            raise PermissionError(5, "Acesso negado")
+        trocar(origem, destino)
+
+    with monkeypatch.context() as m:
+        m.setattr(os, "replace", presa)
+        with pytest.raises(ColetaB3Error, match="outro programa"):
+            _coletar(tmp_path, BolsaFalsa())
+    _coletar(tmp_path, BolsaFalsa())
+    assert coleta_b3.situacao(tmp_path).data == date(2026, 10, 19)
 
 
 def test_voltar_recusa_coleta_anterior_incompleta(tmp_path: Path) -> None:

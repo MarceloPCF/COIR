@@ -117,6 +117,8 @@ def test_contornos_e_icones_do_tema(paleta: Paleta) -> None:
     pares["contorno do envio"] = (paleta.caneta, paleta.caneta_fundo)
     # o topo é escuro nos dois temas: o contador usa o vermelho cheio do tema escuro
     pares["contador do sino"] = (ESCURO.cheio_negativo, paleta.topo)
+    pares["andamento no topo"] = (paleta.destaque, paleta.topo)
+    assert re.search(r"coir-andamento-barra \{[^}]*color: var\(--coir-destaque\)", tema.CSS)
     _conferir(pares, CONTORNO)
 
 
@@ -137,4 +139,5 @@ def test_telas_so_usam_cores_conferidas() -> None:
         for cor in (re.findall(r"'([\w#-]+)'", grupo) if grupo.startswith("{") else [grupo])
     }  # fmt: skip
     assert {"negative", "warning", "positive"} <= usadas  # o padrão de busca ainda acha os usos
-    assert usadas <= {*DO_QUASAR, "white"}  # branco: os ícones do topo, sempre escuro
+    # branco: os ícones do topo, sempre escuro; None: a cor vem do tema (o andamento, acima)
+    assert usadas <= {*DO_QUASAR, "white", "None"}

@@ -33,8 +33,10 @@ from coir.servicos import carteira
 from coir.servicos.apuracao import ParteDaRecompra, conta_na_isencao, partes_das_recompras
 from coir.servicos.estado import Estado
 from coir.ui import mascara, tabela
+from coir.ui.aviso import aviso
 
 T = TipoColuna
+COLUNA_PME = Coluna("PME (isento)", T.DINHEIRO)
 COLUNAS_ANO = (
     Coluna("Mês"),
     Coluna("Comum", T.DINHEIRO),
@@ -42,7 +44,7 @@ COLUNAS_ANO = (
     Coluna("FII", T.DINHEIRO),
     Coluna("Vendas de ações (soma do limite)", T.DINHEIRO),
     Coluna("Isento", T.DINHEIRO),
-    Coluna("PME (isento)", T.DINHEIRO),
+    COLUNA_PME,
     Coluna("Imposto", T.DINHEIRO),
     Coluna("IRRF deduzido", T.DINHEIRO),
     Coluna("Imposto devido", T.DINHEIRO),
@@ -181,17 +183,21 @@ def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
             ui.label(f"Apurado até {ate:%d/%m/%Y}. Clique num mês para ver a memória.").classes(
                 "coir-subtitulo text-sm"
             )
-            tabela.grade(
+            grade = tabela.grade(
                 COLUNAS_ANO,
                 [_linha_ano(m) for m in meses],
                 chaves=list(range(len(meses))),
                 total=_total_ano(meses),
                 ao_clicar=lambda i: abrir(int(str(i)), mapa),
             ).mark("grade-apuracao")
-            for aviso in apuracao.avisos_de(estado.titular):
-                ano_aviso = Apuracao.ano_do_aviso(aviso)
+            if not any(
+                m.isento_pme or m.perda_pme for m in meses
+            ):  # poucos têm: dá lugar às outras
+                tabela.esconder(grade, [COLUNAS_ANO.index(COLUNA_PME)])
+            for texto in apuracao.avisos_de(estado.titular):
+                ano_aviso = Apuracao.ano_do_aviso(texto)
                 if ano_aviso is None or ano_aviso == estado.ano:  # avisos do ano (ou sem data)
-                    ui.label(f"Atenção: {mascara.texto(aviso)}").classes("coir-carimbo text-sm")
+                    aviso(f"Atenção: {mascara.texto(texto)}")
 
     def abrir(indice: int, mapa: dict[int, int]) -> None:
         m = meses[indice]

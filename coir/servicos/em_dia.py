@@ -4,11 +4,14 @@ aviso do sino e do Painel. Puro: quem lê a data de hoje e a configuração é o
 
 from collections.abc import Collection
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 
 from coir.servicos.coleta_b3 import Situacao
 
 DIAS_VELHA = 30  # tabelas da bolsa e verificação da versão mais velhas que isto viram aviso
+# o Banco Central fecha a Selic do mês no começo do seguinte, e o pacote do COIR sai uma vez por
+# semana: antes disso, a falta dela é normal e não vira aviso
+CARENCIA_SELIC = timedelta(days=10)
 
 
 @dataclass(frozen=True)
@@ -16,6 +19,7 @@ class EmDia:
     selo: str  # o texto curto da tela Atualizações
     ok: bool
     aviso: str = ""  # o do sino e do Painel ("" sem nada a resolver)
+    neutro: bool = False  # nem em dia nem em falta: o selo sai sem cor
 
 
 @dataclass(frozen=True)
@@ -40,7 +44,7 @@ def programa(hoje: date, instalada: date | None, verificada: date | None,
     if verificada is None:
         velha = instalada is not None and (hoje - instalada).days > DIAS_VELHA
         aviso = "Versão nova do COIR ainda não verificada neste computador" if velha else ""
-        return EmDia("Ainda não verificada", not velha, aviso)
+        return EmDia("Ainda não verificada", not velha, aviso, neutro=not velha)
     if (dias := (hoje - verificada).days) > DIAS_VELHA:
         return EmDia(f"Sem verificar há {dias} dias", False,
                      f"Versão nova do COIR não verificada há {dias} dias")  # fmt: skip
@@ -50,7 +54,8 @@ def programa(hoje: date, instalada: date | None, verificada: date | None,
 def publicas(hoje: date, selic: Collection[tuple[int, int]], novas: date | None = None) -> EmDia:
     """A Selic de cada mês encerrado entra nos juros da DARF em atraso. ``novas``: a data de um
     pacote mais novo que o em uso, se a verificação achou um."""
-    encerrado = hoje.year * 12 + hoje.month - 2  # o mês passado, em meses corridos
+    corte = hoje - CARENCIA_SELIC
+    encerrado = corte.year * 12 + corte.month - 2  # o mês anterior ao do corte, em meses corridos
     ultimo = max((ano * 12 + mes - 1 for ano, mes in selic), default=None)
     if ultimo is None:
         return EmDia("Falta a Selic", False, "Falta a tabela da Selic do Banco Central")
@@ -79,4 +84,6 @@ def historico(semente: str, dispensado: bool) -> EmDia:
     """``dispensado``: o usuário disse que não tem versão anterior; o aviso não volta."""
     if semente:
         return EmDia("Em uso", True)
-    return EmDia("Falta", dispensado, "" if dispensado else "Falta o histórico antigo da B3")
+    if dispensado:
+        return EmDia("Dispensado", True, neutro=True)
+    return EmDia("Falta", False, "Falta o histórico antigo da B3")

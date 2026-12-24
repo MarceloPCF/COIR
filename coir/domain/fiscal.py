@@ -267,13 +267,14 @@ class Evento(Modelo):
     tipo_ativo_destino: TipoAtivo | None = None
     quantidade_destino: Decimal | None = None
     natureza: NaturezaEvento | None = None
-    pme_ate: date | None = None  # ações recebidas no lote isento de PME: vendas isentas até a data
+    # oferta de PME, ou ações recebidas no lote isento: vendas isentas até a data (Lei 13.043/2014
+    # art. 16)
+    pme_ate: date | None = None
     pme_media_fim: Decimal | None = None  # média dos 30 pregões do fim da isenção (art. 17 §6º)
     aviso: str = ""  # o que a apuração mostra sobre o evento (presunção da custódia de PME)
     percentual_custo: Decimal | None = None  # cisão: fração do custo de A que vai para B (0..1)
     valor_corrente: Decimal | None = None  # dividendo em bens: valor de mercado na entrega
     observacao: str = ""
-    pme_ate: date | None = None  # oferta de PME: vendas isentas até a data (Lei 13.043 art. 16)
 
 
 # --------------------------------------------------------------------------------------- saídas

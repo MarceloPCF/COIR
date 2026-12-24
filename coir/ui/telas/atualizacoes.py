@@ -4,6 +4,7 @@ antigo da B3, que só uma versão anterior do COIR tem. Os mesmos avisos vão ao
 
 from collections.abc import Callable
 from pathlib import Path
+from typing import Literal
 
 from nicegui import events, run, ui
 
@@ -11,10 +12,17 @@ from coir.config import VERSAO, AutorizacaoB3, autorizacao_b3
 from coir.erros import CoirError
 from coir.servicos import atualizacao, coleta_b3, historico_b3
 from coir.servicos.estado import Estado
-from coir.servicos.versao import VersaoRemota
 from coir.ui import autorizacao_b3 as pergunta_b3
 from coir.ui import clique, dialogos, ocupado, preferencias
+from coir.ui.preferencias import AoAbrir
 from coir.ui.secao import Selo, secao_com_selo
+
+Linha = tuple[str, str]  # a classe da cor e o texto de uma linha do resultado
+AO_ABRIR = {
+    AoAbrir.NADA: "Não consultar",
+    AoAbrir.AVISAR: "Só avisar se houver novidade",
+    AoAbrir.ATUALIZAR: "Atualizar as tabelas sozinho",
+}
 
 
 def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
@@ -23,197 +31,224 @@ def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
         "coir-subtitulo"
     )
     selos: dict[str, Selo] = {}
+    redesenhar: list[Callable[[], None]] = []  # o que cada seção mostra, relido depois de mudar
 
-    def mudou() -> None:
-        """Os selos desta tela, o sino e o topo mostram a situação nova."""
+    def mostrar_selos() -> None:
         situacao = estado.atualizacoes()
         for nome, selo in selos.items():
             if (item := getattr(situacao, nome)) is not None:
                 selo.mostrar(item)
+
+    def mudou() -> None:
+        """Os selos e as seções desta tela, o sino e o topo mostram a situação nova."""
+        mostrar_selos()
+        for mostrar in redesenhar:
+            mostrar()
         ao_mudar()
 
-    selos["programa"] = _programa(estado, mudou)
-    selos["publicas"] = _publicas(estado, mudou)
+    _tudo(estado, mudou, redesenhar)
+    selos["programa"] = _programa(estado, redesenhar)
+    selos["publicas"] = _publicas(estado, mudou, redesenhar)
     if estado.fonte_b3:  # desligada em fontes.b3, a tela não fala da B3
-        redesenhar: list[Callable[[], None]] = []
-
-        def mudou_a_b3() -> None:
-            mudou()
-            for mostrar in redesenhar:
-                mostrar()
-
-        selos["bolsa"] = _bolsa(estado, mudou_a_b3, redesenhar)
-        selos["historico"] = _historico(estado, mudou_a_b3, redesenhar)
-    situacao = estado.atualizacoes()
-    for nome, selo in selos.items():
-        if (item := getattr(situacao, nome)) is not None:
-            selo.mostrar(item)
+        selos["bolsa"] = _bolsa(estado, mudou, redesenhar)
+        selos["historico"] = _historico(estado, mudou, redesenhar)
+    for mostrar in redesenhar:
+        mostrar()
+    mostrar_selos()
 
 
 def _data(d: object) -> str:
     return f"{d:%d/%m/%Y}" if d is not None else "sem data"
 
 
-def _programa(estado: Estado, mudou: Callable[[], object]) -> Selo:
-    folha, selo = secao_com_selo(
-        "Programa",
-        "Consulta a área de downloads do site do COIR e só avisa: nada é baixado nem instalado "
-        "sozinho. Para atualizar, baixe o .zip novo e troque a pasta do programa; os dados ficam "
-        "na pasta de dados e o banco é migrado com backup na primeira abertura.",
-        "selo-programa",
-    )
-    with folha:
-        instalada = ui.label("").classes("coir-numero").mark("versao-instalada")
-        with ui.row().classes("items-center gap-3"):
-            botao = ui.button("Verificar agora", icon="update").mark("verificar-versao")
-            ui.checkbox(
-                "Verificar ao abrir se há versão do COIR ou tabelas novas (só consulta)",
-                value=preferencias.verificar_tabelas(),
-                on_change=lambda e: preferencias.escolher_verificar_tabelas(bool(e.value)),
-            ).mark("verificar-ao-abrir")
-        resultado = ui.row().classes("items-center gap-3").mark("versao-resultado")
+# ------------------------------------------------------------------------------- atualizar tudo
+def _tudo(estado: Estado, mudou: Callable[[], object],
+          redesenhar: list[Callable[[], None]]) -> None:  # fmt: skip
+    """Um botão para tudo o que dá para atualizar sozinho e a escolha do que fazer ao abrir."""
+    with ui.column().classes("coir-folha w-full gap-3"):
+        with ui.row().classes("w-full items-center gap-4"):
+            botao = ui.button("Atualizar tudo", icon="sync").mark("atualizar-tudo")
+            escolha = (
+                ui.select(
+                    AO_ABRIR,
+                    label="Programa, CVM e Banco Central ao abrir",
+                    value=preferencias.ao_abrir(),
+                    on_change=lambda e: preferencias.escolher_ao_abrir(e.value),
+                )
+                .props("outlined dense options-dense")
+                .classes("w-[340px]")
+                .mark("ao-abrir")
+            )
+        ui.label(
+            "O programa não se instala sozinho: quando há versão nova, o COIR avisa. A B3 só é "
+            "consultada com a sua autorização."
+        ).classes("coir-subtitulo text-sm")
+        resultado = ui.column().classes("w-full gap-1").mark("resultado-atualizacao")
 
-    def mostrar() -> None:
-        dia = estado.versao_verificada_em()
-        quando = f"verificada em {_data(dia)}" if dia else "ainda não verificada neste computador"
-        instalada.set_text(f"Versão {VERSAO} · {quando}")
-
-    def novidade(nova: VersaoRemota) -> None:
-        ui.label(f"Versão nova: {nova.versao}.").classes("coir-carimbo text-sm")
-        ui.link("Ver o que mudou", nova.novidades, new_tab=True).mark("versao-novidades")
-        ui.link("Como atualizar sem perder os dados", nova.como_atualizar, new_tab=True).mark(
-            "versao-como-atualizar"
-        )
-
-    async def verificar() -> None:
+    @clique.unico
+    async def atualizar() -> None:
         botao.set_enabled(False)
         resultado.clear()
         try:
-            nova = await run.io_bound(estado.verificar_versao)
-        except CoirError as erro:
-            if not resultado.is_deleted:
-                with resultado:
-                    ui.label(f"Não foi possível verificar: {erro}").classes(
-                        "coir-negativo text-sm")  # fmt: skip
-            return
+            # a cortina cobre também as consultas: uma importação começada no meio delas gravaria
+            # no banco junto com a troca das tabelas
+            with ocupado.processando("Consultando o que há de novo"):
+                # uma parte sem resposta não impede as outras
+                linhas = [await _verificar_programa(estado), await _atualizar_publicas(estado)]
+                if estado.fonte_b3:
+                    linhas.append(await _atualizar_b3(estado))
         finally:
             if not botao.is_deleted:  # a tela pode ter sido refeita durante a consulta
                 botao.set_enabled(True)
         mudou()
         if resultado.is_deleted:
             return
-        mostrar()
         with resultado:
-            if nova is None:
-                ui.label("Você já tem a versão mais nova.").classes("coir-positivo text-sm")
-            else:
-                novidade(nova)
+            for cor, texto in linhas:
+                ui.label(texto).classes(f"{cor} text-sm")
 
-    if estado.versao_nova is not None:  # já achada ao abrir o programa
+    def mostrar() -> None:
+        if not escolha.is_deleted:  # voltar às tabelas de antes muda a escolha
+            escolha.set_value(preferencias.ao_abrir())
+
+    botao.on_click(atualizar)
+    redesenhar.append(mostrar)
+
+
+async def _verificar_programa(estado: Estado) -> Linha:
+    try:
+        nova = await run.io_bound(estado.verificar_versao)
+    except CoirError as erro:
+        return "coir-negativo", f"Programa: não foi possível verificar: {erro}"
+    if nova is None:
+        return "coir-positivo", "Programa: você já tem a versão mais nova."
+    return "coir-carimbo", f"Programa: há a versão {nova.versao}. Veja abaixo como atualizar."
+
+
+async def _atualizar_publicas(estado: Estado) -> Linha:
+    try:
+        if not await run.io_bound(estado.verificar_tabelas):
+            return "coir-positivo", "CVM e Banco Central: as tabelas em uso já são as mais novas."
+        with ocupado.processando("Atualizando as tabelas e refazendo os cálculos"):
+            m = await run.io_bound(estado.baixar_tabelas)
+            await run.io_bound(estado.usar_tabelas)
+    except (CoirError, OSError) as erro:  # OSError: pasta de dados sem permissão, disco
+        return "coir-negativo", f"CVM e Banco Central: tabelas não atualizadas: {erro}"
+    selic = f" · Selic de {', '.join(m.selic_nova)}" if m.selic_nova else ""
+    return "coir-positivo", (f"CVM e Banco Central: tabelas atualizadas · {m.eventos_novos} "
+                             f"evento(s) novo(s){selic}. Cálculos refeitos.")  # fmt: skip
+
+
+async def _atualizar_b3(estado: Estado) -> Linha:
+    if autorizacao_b3() is not AutorizacaoB3.AUTORIZADO:
+        return "coir-subtitulo", "B3: nada foi consultado, falta a sua autorização (abaixo)."
+    s = coleta_b3.situacao(estado.dados)
+    if s.data == estado.agora().date() and not s.falhas and not s.fontes:
+        return "coir-positivo", "B3: já coletada hoje (Coletar agora consulta de novo)."
+    cor, texto = await _coletar(estado)
+    return cor, f"B3: {texto[:1].lower()}{texto[1:]}"
+
+
+async def _coletar(estado: Estado) -> Linha:
+    """A coleta da B3, com a cortina; quem chama mostra o resultado."""
+    try:
+        with ocupado.processando("Consultando as tabelas públicas da B3"):
+            r = await run.io_bound(estado.coletar_b3, (), ocupado.detalhar)
+            if r is not None and r.mudou:
+                await run.io_bound(estado.preparar, estado.agora())  # renormaliza as notas
+    except CoirError as erro:
+        return "coir-negativo", f"Tabelas da B3 não atualizadas (seguem as de antes): {erro}"
+    novos = f", {r.eventos_novos} evento(s) novo(s)" if r and r.eventos_novos else ""
+    if r is not None and r.fontes:
+        faltou = coleta_b3.aviso_fontes(r.fontes)
+        return "coir-carimbo", f"Tabelas da B3 atualizadas em parte{novos}. Não vieram: {faltou}"
+    return "coir-positivo", f"Tabelas da B3 atualizadas{novos}."
+
+
+# -------------------------------------------------------------------------------------- seções
+def _programa(estado: Estado, redesenhar: list[Callable[[], None]]) -> Selo:
+    folha, selo = secao_com_selo(
+        "Programa",
+        "Para atualizar, baixe o .zip novo e troque a pasta do programa. Os seus dados ficam em "
+        "outra pasta e não se perdem.",
+        "selo-programa",
+    )
+    with folha:
+        instalada = ui.label("").classes("coir-numero").mark("versao-instalada")
+        resultado = ui.row().classes("items-center gap-3").mark("versao-resultado")
+
+    def mostrar() -> None:
+        if instalada.is_deleted:
+            return
+        dia = estado.versao_verificada_em()
+        quando = f"verificada em {_data(dia)}" if dia else "ainda não verificada neste computador"
+        instalada.set_text(f"Versão {VERSAO} · {quando}")
+        resultado.clear()
+        if (nova := estado.versao_nova) is None:
+            return
         with resultado:
-            novidade(estado.versao_nova)
-    botao.on_click(verificar)
-    mostrar()
+            ui.label(f"Versão nova: {nova.versao}.").classes("coir-carimbo text-sm")
+            ui.link("Ver o que mudou", nova.novidades, new_tab=True).mark("versao-novidades")
+            ui.link("Como atualizar sem perder os dados", nova.como_atualizar, new_tab=True).mark(
+                "versao-como-atualizar"
+            )
+
+    redesenhar.append(mostrar)
     return selo
 
 
-def _publicas(estado: Estado, ao_mudar: Callable[[], object]) -> Selo:
+def _publicas(estado: Estado, ao_mudar: Callable[[], object],
+              redesenhar: list[Callable[[], None]]) -> Selo:  # fmt: skip
     folha, selo = secao_com_selo(
         "CVM e Banco Central",
-        "Eventos dos documentos da CVM, CNPJ das companhias e dos fundos, setores, Selic e dólar, "
-        "do pacote público do COIR (área de downloads do site do COIR). Só baixa dados públicos: "
-        "nada da sua carteira sai do computador. Sem internet, vale o pacote que já está em uso.",
+        "Eventos dos documentos da CVM, CNPJ das companhias e dos fundos, setores, Selic e dólar.",
         "selo-publicas",
     )
-    with folha:
+    with folha, ui.row().classes("items-center gap-3"):
         em_uso = ui.label("").classes("coir-numero").mark("tabelas-em-uso")
-        with ui.row().classes("items-center gap-3"):
-            botao = ui.button("Atualizar tabelas", icon="sync").mark("verificar-tabelas")
-            voltar = (
-                ui.button("Voltar à anterior", icon="undo").props("flat").mark("voltar-tabelas")
-            )
-        novo = ui.column().classes("w-full gap-1").mark("pacote-novo")
+        voltar = (
+            ui.button("Voltar à anterior", icon="undo").props("flat dense").mark("voltar-tabelas")
+        )
 
     def mostrar() -> None:
+        if em_uso.is_deleted:
+            return
         s = atualizacao.situacao(estado.dados)
         origem = "baixado" if s.baixado else "o da instalação"
-        em_uso.set_text(f"Em uso: pacote de {_data(s.em_uso)} ({origem}) · instalação: "
-                        f"{_data(s.instalacao)}")  # fmt: skip
+        em_uso.set_text(f"Em uso: pacote de {_data(s.em_uso)} ({origem})")
         voltar.set_visibility(s.anterior is not None)
-
-    @clique.longo
-    async def verificar() -> None:
-        botao.set_enabled(False)
-        novo.clear()
-        try:
-            remoto = await run.io_bound(atualizacao.verificar, estado.baixar)
-            estado.remoto, estado.verificado = remoto, True
-            if remoto is None or not atualizacao.mais_novo(estado.dados, remoto):
-                if novo.is_deleted:
-                    return
-                with novo:
-                    ui.label("As tabelas em uso já são as mais novas.").classes("coir-subtitulo")
-                return
-            mudancas = await run.io_bound(atualizacao.preparar, estado.dados, remoto,
-                                          estado.baixar)  # fmt: skip
-        except CoirError as erro:
-            ui.notify(str(erro), type="negative", multi_line=True)
-            return
-        finally:
-            if not botao.is_deleted:  # a tela pode ter sido refeita durante a consulta
-                botao.set_enabled(True)
-        if novo.is_deleted:  # a tela foi refeita durante a consulta
-            return
-        selic = f" · Selic de {', '.join(mudancas.selic_nova)}" if mudancas.selic_nova else ""
-        with novo, ui.row().classes("items-center gap-3"):
-            texto = f"Novo: {_data(remoto.data)} · {mudancas.eventos_novos} evento(s){selic}"
-            ui.label(texto).classes("coir-numero")
-            ui.button("Aplicar", icon="download_done", on_click=aplicar).props("unelevated").mark(
-                "aplicar-tabelas")  # fmt: skip
-
-    @clique.unico
-    async def aplicar() -> None:
-        # o aviso sai na página, não no botão: a tela pode ser refeita (ou trocada) durante a
-        # aplicação, e avisar pelo botão apagado dava RuntimeError (registro de 11/2026)
-        pagina = ui.context.client
-        try:
-            with ocupado.processando("Atualizando as tabelas e refazendo os cálculos"):
-                await run.io_bound(atualizacao.aplicar, estado.dados)
-                estado.recarregar_referencias()
-                # renormaliza as notas, se preciso
-                await run.io_bound(estado.preparar, estado.agora())
-        except (CoirError, OSError) as erro:  # OSError: pasta de dados sem permissão, disco
-            with pagina:
-                ui.notify(f"Tabelas não aplicadas: {erro}", type="negative", multi_line=True)
-            return
-        ao_mudar()
-        with pagina:
-            ui.notify("Tabelas atualizadas. Carteira e apuração refeitas.", type="positive")
-        if not novo.is_deleted:  # a tela pode ter sido refeita durante a aplicação
-            novo.clear()
-            mostrar()
 
     @clique.unico
     async def desfazer() -> None:
+        # o aviso sai na página, não no botão: a tela pode ser refeita (ou trocada) enquanto as
+        # tabelas voltam, e avisar pelo botão apagado dava RuntimeError (registro de 11/2026)
+        pagina = ui.context.client
         try:
             with ocupado.processando("Voltando às tabelas anteriores"):
-                await run.io_bound(atualizacao.voltar, estado.dados)
-                estado.recarregar_referencias()
-                await run.io_bound(estado.preparar, estado.agora())
+                await run.io_bound(estado.voltar_tabelas)
         except CoirError as erro:
-            ui.notify(str(erro), type="negative")
+            with pagina:
+                ui.notify(str(erro), type="negative")
             return
+        texto = "Voltou ao pacote anterior."
+        with pagina:
+            if preferencias.ao_abrir() is AoAbrir.ATUALIZAR:
+                # senão a próxima abertura traria de novo as tabelas que acabaram de sair
+                preferencias.escolher_ao_abrir(AoAbrir.AVISAR)
+                texto += " Ao abrir, o COIR agora só avisa quando houver tabelas novas."
+            ui.notify(texto, type="positive", multi_line=True)
         ao_mudar()
-        ui.notify("Voltou ao pacote anterior.", type="positive")
-        if not em_uso.is_deleted:
-            mostrar()
 
-    botao.on_click(verificar)
     voltar.on_click(desfazer)
-    mostrar()
+    redesenhar.append(mostrar)
     return selo
 
 
+TIPO_DO_AVISO: dict[str, Literal["negative", "warning", "positive"]] = {
+    "coir-negativo": "negative",
+    "coir-carimbo": "warning",
+    "coir-positivo": "positive",
+}
 ESCOLHA_B3 = {
     AutorizacaoB3.AUTORIZADO: "Consulta à B3: autorizada por você",
     AutorizacaoB3.RECUSADO: "Consulta à B3: não autorizada",
@@ -228,10 +263,9 @@ def _bolsa(estado: Estado, ao_mudar: Callable[[], object],
     arquivo."""
     folha, selo = secao_com_selo(
         "B3, coletada neste computador",
-        "Ativos, nomes de pregão, eventos e proventos, das páginas públicas da B3. Só com a sua "
-        "autorização, vão à B3 os códigos das empresas e dos fundos das suas notas e planilhas "
-        "(PETR, por exemplo). Nenhum CPF, conta, quantidade ou valor sai do computador. Sem "
-        "internet, valem as da última coleta.",
+        "Ativos, eventos e proventos das páginas públicas da B3. Só com a sua autorização, vão à "
+        "B3 os códigos das empresas e dos fundos das suas notas e planilhas. CPF, conta, "
+        "quantidades e valores não saem do computador.",
         "selo-b3",
     )
     with folha:
@@ -243,7 +277,7 @@ def _bolsa(estado: Estado, ao_mudar: Callable[[], object],
         em_uso = ui.label("").classes("coir-numero").mark("b3-em-uso")
         faltas = ui.label("").classes("coir-subtitulo text-sm").mark("b3-sem-resposta")
         with ui.row().classes("items-center gap-3"):
-            botao = ui.button("Coletar agora", icon="sync").mark("coletar-b3")
+            botao = ui.button("Coletar agora", icon="sync").props("outline").mark("coletar-b3")
             voltar = ui.button("Voltar à anterior", icon="undo").props("flat").mark("voltar-b3")
         ui.checkbox(
             f"Coletar ao abrir o app, se a última coleta tiver mais de {coleta_b3.DIAS_AO_ABRIR} "
@@ -252,13 +286,17 @@ def _bolsa(estado: Estado, ao_mudar: Callable[[], object],
             on_change=lambda e: preferencias.escolher_coletar_b3_ao_abrir(bool(e.value)),
         ).mark("coletar-b3-ao-abrir")
         cadastro = ui.label("").classes("coir-numero").mark("cadastro-b3")
-        ui.label(
-            "O cadastro diz de que ativo é cada evento. A B3 não o entrega ao COIR: quando faltar "
-            "um ativo das suas notas, abra o Boletim Diário do Mercado no site da B3, vá em Renda "
-            "variável > Resumo de ações, baixe em CSV a tabela Cadastro de instrumentos e escolha "
-            "o arquivo aqui, sem abrir no Excel nem mudar o nome."
-        ).classes("coir-subtitulo text-sm")
         fora = ui.label("").classes("coir-negativo text-sm").mark("cadastro-b3-faltam")
+        # o passo a passo só aparece quando há o que fazer; o manual da tela o tem sempre
+        como = (
+            ui.label(
+                "No site da B3, abra o Boletim Diário do Mercado, vá em Renda variável > Resumo de "
+                "ações, baixe em CSV a tabela Cadastro de instrumentos e escolha o arquivo aqui, "
+                "sem abrir no Excel nem mudar o nome."
+            )
+            .classes("coir-subtitulo text-sm")
+            .mark("cadastro-b3-como")
+        )
         envio = (
             ui.upload(label="Importar cadastro de ativos (.csv)", auto_upload=True)
             .props('accept=".csv,text/csv" flat')
@@ -293,6 +331,7 @@ def _bolsa(estado: Estado, ao_mudar: Callable[[], object],
         fora.set_text(f"Ativos das suas notas fora do cadastro: {', '.join(c.faltam)}. Eventos "
                       "deles podem faltar.")  # fmt: skip
         fora.set_visibility(bool(c.faltam))
+        como.set_visibility(bool(c.faltam) or c.data is None)
 
     recusa: list[ui.notification] = []  # a da última tentativa, enquanto não for fechada
 
@@ -347,28 +386,11 @@ def _bolsa(estado: Estado, ao_mudar: Callable[[], object],
     @clique.unico
     async def coletar() -> None:
         pagina = ui.context.client
-        try:
-            with ocupado.processando("Consultando as tabelas públicas da B3"):
-                r = await run.io_bound(estado.coletar_b3, (), ocupado.detalhar)
-                if r is not None and r.mudou:
-                    await run.io_bound(estado.preparar, estado.agora())  # renormaliza as notas
-        except CoirError as erro:
-            with pagina:
-                ui.notify(f"Tabelas da B3 não atualizadas (seguem as de antes): {erro}",
-                          type="negative", multi_line=True)  # fmt: skip
-            return
-        if r is not None and r.mudou:
-            ao_mudar()
+        cor, texto = await _coletar(estado)
         with pagina:
-            novos = f", {r.eventos_novos} evento(s) novo(s)" if r and r.eventos_novos else ""
-            if r is not None and r.fontes:
-                ui.notify(f"Tabelas da B3 atualizadas em parte{novos}. Não vieram: "
-                          f"{coleta_b3.aviso_fontes(r.fontes)}",
-                          type="warning", multi_line=True)  # fmt: skip
-            else:
-                ui.notify(f"Tabelas da B3 atualizadas{novos}.", type="positive")
-        if not em_uso.is_deleted:
-            mostrar()
+            ui.notify(texto, type=TIPO_DO_AVISO[cor], multi_line=True)
+        if cor != "coir-negativo":
+            ao_mudar()
 
     @clique.unico
     async def desfazer() -> None:
@@ -391,7 +413,6 @@ def _bolsa(estado: Estado, ao_mudar: Callable[[], object],
     voltar.on_click(desfazer)
     envio.on_upload(importar_cadastro)
     redesenhar.append(mostrar)
-    mostrar()
     return selo
 
 
@@ -405,9 +426,8 @@ def _historico(estado: Estado, ao_mudar: Callable[[], object],
     ainda tem. A tela não manda baixar versão antiga: seria distribuir de novo dados da B3."""
     folha, selo = secao_com_selo(
         "Histórico antigo da B3",
-        "Eventos, proventos e nomes de pregão que a B3 não lista mais. Sem eles, um desdobramento "
-        "ou grupamento antigo pode faltar no preço médio. Se uma versão anterior do COIR (da 3.1.1 "
-        "à 3.1.9) ainda está neste computador, as tabelas dela completam o que falta.",
+        "Sem ele, um desdobramento ou grupamento antigo pode faltar no preço médio. A B3 não o "
+        "lista mais: vem de uma versão do COIR da 3.1.1 à 3.1.9 que ainda esteja neste computador.",
         "selo-historico",
     )
     with folha:
@@ -417,7 +437,7 @@ def _historico(estado: Estado, ao_mudar: Callable[[], object],
                 "Escolher a pasta ou o zip…",
                 icon="folder_open",
                 on_click=lambda: _trazer(estado, ao_mudar),
-            ).mark("trazer-historico")
+            ).props("outline").mark("trazer-historico")
             nao_tenho = ui.checkbox(
                 "Não tenho versão anterior (não avisar mais)",
                 value=estado.sem_versao_anterior(),
@@ -441,7 +461,6 @@ def _historico(estado: Estado, ao_mudar: Callable[[], object],
         nao_tenho.set_visibility(not semente)
 
     redesenhar.append(mostrar)
-    mostrar()
     return selo
 
 

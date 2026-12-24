@@ -118,7 +118,8 @@ def secao(estado: Estado, ano: int, bdr: list[Provento], meses: list[MesCarneLea
                     "flat dense")  # fmt: skip
                 if informe is not None:
                     ui.button(icon="delete", on_click=lambda _, p=p: apagar_informe(p)).props(
-                        "flat dense round").tooltip("Apagar o informe")  # fmt: skip
+                        'flat dense round aria-label="Apagar o informe"'
+                    ).tooltip("Apagar o informe")
                 else:
                     ui.label("sem informe").classes("coir-carimbo text-xs")
         for m in meses:

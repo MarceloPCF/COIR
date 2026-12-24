@@ -35,7 +35,7 @@ INTERNOS_PERMITIDOS = {
     "servicos": (
         "coir.servicos", "coir.db", "coir.domain", "coir.engine", "coir.erros", "coir.parsing",
         "coir.reports", "coir.config", "coir.referencias", "coir.fontes", "coir.importers",
-        "coir.gabarito", "coir.auditoria", "coir.coleta",
+        "coir.gabarito", "coir.auditoria", "coir.coleta", "coir.arquivos",
     ),
     # coleta da bolsa no computador do usuário (ADR 0006): só biblioteca padrão, sem banco,
     # motor nem UI; quem decide o que consultar e grava o estado é coir/servicos/coleta_b3.py

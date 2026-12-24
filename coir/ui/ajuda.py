@@ -39,7 +39,8 @@ def botao(rota: str) -> None:
             titulo = ui.label("").classes("coir-titulo text-lg").mark("ajuda-titulo")
             ui.space()
             ui.button(icon="close", on_click=janela.close).props(
-                "flat round dense").tooltip("Fechar").mark("ajuda-fechar")  # fmt: skip
+                'flat round dense aria-label="Fechar"'
+            ).tooltip("Fechar").mark("ajuda-fechar")
         corpo = ui.markdown("").classes("w-full overflow-auto").mark("ajuda-texto")
 
     def abrir() -> None:

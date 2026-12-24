@@ -88,9 +88,8 @@ class _Escolha:
 def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
     ui.label("Carteira e preço médio").classes("coir-titulo-pagina")
     ui.label(
-        "A posição numa data e a trilha do preço médio de cada ativo. O PM fiscal é o da visão "
-        "por titular: um custo médio por ativo, somando todas as corretoras e contas (IN RFB "
-        "1.585/2015 art. 58). As visões por corretora e conta servem para conferir a custódia."
+        "A posição numa data e a trilha do preço médio de cada ativo. O PM que vale para o imposto "
+        "é o da visão por titular; as visões por corretora e conta conferem a custódia."
     ).classes("coir-subtitulo")
     escolha = _Escolha(estado.fim_do_ano(), Visao.TITULAR)
 

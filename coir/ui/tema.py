@@ -124,6 +124,7 @@ def dica_grafico() -> dict[str, object]:
 
 
 FONTE_TITULO = "Bahnschrift, 'DIN Alternate', 'Segoe UI Variable Display', 'Segoe UI', sans-serif"
+LINHAS_DO_MENU = 24  # telas e grupos da barra lateral (app.GRUPOS): a altura delas sai daqui
 FONTE_TEXTO = "'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif"
 
 
@@ -173,27 +174,41 @@ h1, h2, h3, .coir-titulo {{ font-family: {FONTE_TITULO}; font-weight: 600; lette
 .coir-topo .q-field__label, .coir-topo .q-field__native, .coir-topo .q-field__append,
 .coir-topo .q-field__control {{ color: var(--coir-topo-tinta) !important; }}
 .coir-topo .q-field--outlined .q-field__control:before {{ border-color: rgba(255,255,255,.36); }}
+/* atualização em segundo plano: texto no topo e barra fina na borda de baixo dele */
+.coir-andamento {{ min-width: 0; color: var(--coir-topo-tinta); }}
+.coir-andamento-texto {{ max-width: 380px; white-space: nowrap; overflow: hidden;
+  text-overflow: ellipsis; font-variant-numeric: tabular-nums; }}
+.coir-topo .coir-andamento-barra {{ position: absolute; left: 0; right: 0; bottom: 0;
+  color: var(--coir-destaque); }}
+@media (max-width: 1100px) {{ .coir-andamento-texto {{ display: none; }} }}
 .coir-simbolo svg {{ width: 34px; height: 34px; display: block; }}
 .coir-marca {{ font-family: {FONTE_TITULO}; font-size: 28px; font-weight: 700; line-height: 1;
   letter-spacing: .03em; color: var(--coir-topo-tinta); }}
 .coir-marca-nome {{ font-size: 12px; line-height: 1.2; color: #A8D4FF; max-width: 150px; }}
-.coir-lateral {{ background: var(--coir-lateral); color: var(--coir-lateral-tinta); }}
-.coir-lateral.nicegui-drawer {{ gap: 0; }}
-.coir-lateral .nicegui-expansion-content {{ gap: 0; padding: 4px 0; }}
+/* menu: a altura de cada linha acompanha a da janela, para todas (telas e grupos) caberem sem
+   rolar; menos que 24px seria ruim de clicar, e aí a barra rola */
+.coir-lateral {{ background: var(--coir-lateral); color: var(--coir-lateral-tinta);
+  --coir-linha-menu: clamp(24px, calc((100vh - 108px) / {LINHAS_DO_MENU}), 32px); }}
+.coir-lateral.nicegui-drawer {{ gap: 0; align-items: stretch; }}
+.coir-lateral .nicegui-expansion-content {{ gap: 0; padding: 0; align-items: stretch; }}
 .coir-lateral, .coir-lateral * {{ scrollbar-color: rgba(255,255,255,.22) transparent; }}
-.coir-lateral .q-item {{ color: var(--coir-lateral-tinta); border-radius: 4px; min-height: 36px;
-  margin: 1px 8px; }}
+.coir-lateral .q-item {{ color: var(--coir-lateral-tinta); border-radius: 4px;
+  min-height: var(--coir-linha-menu); margin: 0 8px; padding: 0 12px; line-height: 1.3;
+  white-space: nowrap; }}
 .coir-lateral .q-item--active, .coir-lateral .coir-ativo {{ background: rgba(168,212,255,.14);
   color: #FFFFFF; box-shadow: inset 4px 0 0 var(--coir-destaque); }}
 .coir-grupo {{ font-family: {FONTE_TITULO}; font-size: 14px; font-weight: 600;
   letter-spacing: .04em; text-transform: uppercase; color: var(--coir-tinta-suave); }}
-.coir-lateral .coir-grupo {{ color: #A8D4FF; min-height: 40px; margin: 8px 8px 0;
-  padding: 0 12px; border-top: 1px solid rgba(255,255,255,.08); }}
+.coir-lateral .coir-grupo {{ color: #A8D4FF; font-size: 13px; margin-top: 4px;
+  border-top: 1px solid rgba(255,255,255,.08); }}
 .coir-lateral .q-expansion-item__toggle-icon {{ color: #A8D4FF; }}
 .coir-folha {{ background: var(--coir-superficie); border: 1px solid var(--coir-linha);
   border-radius: 6px; padding: 16px 20px; }}
 .coir-campo-rotulo {{ font-family: {FONTE_TITULO}; font-size: 12px;
   color: var(--coir-tinta-suave); }}
+/* aviso longo: uma linha até "Ler tudo" (aviso.aviso) */
+.coir-recolhido {{ display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1;
+  overflow: hidden; }}
 .coir-numero {{ font-family: {FONTE_TITULO}; font-variant-numeric: tabular-nums; }}
 .coir-positivo {{ color: var(--coir-positivo); }}
 .coir-negativo {{ color: var(--coir-negativo); }}
@@ -234,6 +249,7 @@ h1, h2, h3, .coir-titulo {{ font-family: {FONTE_TITULO}; font-weight: 600; lette
   --ag-row-hover-color: var(--coir-caneta-fundo); --ag-selected-row-background-color:
   var(--coir-caneta-fundo); --ag-pinned-row-border: 2px solid var(--coir-linha);
   --ag-auto-height-min-body-height: 0px; }}
+.coir-grade .ag-header-cell-text {{ line-height: 1.2; overflow-wrap: normal; word-break: normal; }}
 .coir-grade .ag-row-pinned {{ font-weight: 600; background: var(--coir-fundo); }}
 .ag-right-aligned-cell {{ font-variant-numeric: tabular-nums; }}
 .coir-item-ativo {{ background: var(--coir-caneta-fundo); color: var(--coir-caneta);

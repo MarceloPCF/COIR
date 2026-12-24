@@ -24,6 +24,7 @@ from coir.servicos.importacao import (
 )
 from coir.servicos.repetidas import Repetidas
 from coir.ui import autorizacao_b3, clique, mascara, ocupado, pastas, perguntas_importacao
+from coir.ui.aviso import aviso
 from coir.ui.telas import importar_b3, importar_recusas
 
 ICONES = {
@@ -447,8 +448,8 @@ def _resultado(
         for linha in linhas:
             _linha(linha)
     avisos = [a for a in rel.avisos if not any(x.arquivo in a for x in linhas)]
-    for aviso in (a for a in avisos if "já importada" not in a):
-        ui.label(f"Aviso: {mascara.texto(aviso)}").classes("coir-carimbo text-sm")
+    for texto in (a for a in avisos if "já importada" not in a):
+        aviso(f"Aviso: {mascara.texto(texto)}")
     repetidas = [a for a in avisos if "já importada" in a]
     if rel.arquivos_ignorados or rel.notas_ja_no_banco or repetidas:
         ui.label(
@@ -456,8 +457,8 @@ def _resultado(
             'vez só). Para ler de novo, marque "Reprocessar notas já importadas". Os '
             "PDFs continuam na pasta onde estão; a tela Notas abre o original de lá."
         ).classes("coir-subtitulo text-sm").mark("info-repetidas")
-        for aviso in repetidas:
-            ui.label(mascara.texto(aviso)).classes("coir-subtitulo text-xs")
+        for texto in repetidas:
+            ui.label(mascara.texto(texto)).classes("coir-subtitulo text-xs")
 
 
 def _resumo(rel: RelatorioImportacao, linhas: list[ResultadoArquivo]) -> None:
@@ -583,8 +584,7 @@ def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
     with ui.tab_panels(abas, value=t_notas).classes("w-full bg-transparent"):
         with ui.tab_panel(t_notas).classes("p-0 pt-3 gap-3"):
             ui.label(
-                "Escolha os PDFs das notas de corretagem. O COIR confere cada nota (negócios, "
-                "custos e líquido) antes de gravar; a que não fecha ao centavo não entra, e o "
+                "Escolha os PDFs das notas de corretagem. A nota que não fecha não entra, e o "
                 "motivo aparece abaixo. Importar de novo o mesmo arquivo não duplica nada.",
             ).classes("coir-subtitulo")
             area(estado, ao_mudar)

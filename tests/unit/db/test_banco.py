@@ -209,6 +209,20 @@ def test_banco_de_versao_mais_nova_nao_abre_nem_migra(tmp_path: Path) -> None:
     engine.dispose()
 
 
+def test_backup_antigo_preso_por_outro_programa_nao_impede_o_novo(
+    banco: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    assert fazer_backup(banco, datetime(2026, 1, 1, 0, 0), manter=1) is not None
+
+    def presa(*_a: object, **_k: object) -> None:
+        raise PermissionError(5, "Acesso negado")
+
+    with monkeypatch.context() as m:
+        m.setattr(Path, "unlink", presa)
+        novo = fazer_backup(banco, datetime(2026, 1, 1, 0, 1), manter=1)
+    assert novo is not None and novo.is_file()
+
+
 def test_backup_mantem_os_mais_recentes(banco: Path) -> None:
     for minuto in range(12):
         assert fazer_backup(banco, datetime(2026, 1, 1, 0, minuto), manter=10) is not None

@@ -121,7 +121,7 @@ async def test_lembrado_ao_abrir_e_grades_so_escondem_dinheiro(
         grade = user.find(marker="grade-operacoes").elements.pop()
         assert isinstance(grade, ui.aggrid)
         nomes = [c["headerName"] for c in grade.options["columnDefs"]]
-        total, custos, qtd = (f"c{nomes.index(n)}" for n in ("Total", "Custos", "Quantidade"))
+        total, custos, qtd = (f"c{nomes.index(n)}" for n in ("Total", "Custos", "Qtd."))
         linhas = grade.options["rowData"]
         assert linhas and {r[total] for r in linhas} == {M} and {r[custos] for r in linhas} == {M}
         assert all(r[qtd] != M for r in linhas)

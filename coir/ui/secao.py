@@ -12,6 +12,9 @@ def secao(titulo: str, texto: str) -> ui.column:
     return coluna
 
 
+CORES_DO_SELO = ("coir-positivo", "coir-carimbo", "coir-subtitulo")
+
+
 class Selo:
     """O "Em dia" ou o que falta, no canto direito do título; muda sem redesenhar a tela."""
 
@@ -22,10 +25,9 @@ class Selo:
         if self._rotulo.is_deleted:
             return
         self._rotulo.set_text(situacao.selo)
-        self._rotulo.classes(
-            add="coir-positivo" if situacao.ok else "coir-carimbo",
-            remove="coir-carimbo" if situacao.ok else "coir-positivo",
-        )
+        cor = ("coir-subtitulo" if situacao.neutro
+               else "coir-positivo" if situacao.ok else "coir-carimbo")  # fmt: skip
+        self._rotulo.classes(add=cor, remove=" ".join({*CORES_DO_SELO} - {cor}))
 
 
 def secao_com_selo(titulo: str, texto: str, marca: str) -> tuple[ui.column, Selo]:

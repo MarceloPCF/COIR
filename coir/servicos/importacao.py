@@ -27,6 +27,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from coir import auditoria
+from coir.arquivos import gravar as gravar_arquivo
 from coir.config import VERSAO
 from coir.db import repositorio as repo
 from coir.db.modelos import (
@@ -828,7 +829,7 @@ def copiar_para_pasta(
     for destino, dados in destinos:
         if not destino.exists():
             try:
-                destino.write_bytes(dados)
+                gravar_arquivo(destino, dados)
             except OSError as erro:
                 raise ImportacaoError(f"não foi possível guardar {destino.name}: {erro}") from erro
             log.info("PDF guardado na pasta das notas: %s", destino.name)

@@ -1,6 +1,7 @@
 """Tela 2 — Painel do ano do titular: a DARF da vez, as pendências, o resultado mês a mês por
 categoria (gráfico) e os números do ano, com atalhos para importar e exportar."""
 
+import asyncio
 import logging
 from collections.abc import Callable
 from decimal import Decimal
@@ -12,7 +13,7 @@ from coir.erros import CoirError
 from coir.reports.fiscais import MESES
 from coir.servicos import atualizacao, darf, painel, versao
 from coir.servicos.estado import Estado, Pendencia
-from coir.ui import mascara, preferencias, tema
+from coir.ui import mascara, ocupado, preferencias, tema
 
 log = logging.getLogger(__name__)
 
@@ -53,17 +54,16 @@ def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
     corpo = ui.column().classes("w-full gap-4")
 
     async def tabelas_novas() -> None:
-        """Opção "verificar ao abrir": uma consulta por execução do app; erro de rede é calado
-        aqui (o botão da tela Atualizações mostra o motivo)."""
-        if not preferencias.verificar_tabelas():
+        """Opção "ao abrir" da tela Atualizações: uma consulta por execução do app; erro de rede
+        vai só para o registro (o botão daquela tela mostra o motivo)."""
+        modo = preferencias.ao_abrir()
+        if modo is preferencias.AoAbrir.NADA:
             return
         if not estado.verificado:
             try:
-                estado.remoto = await run.io_bound(atualizacao.verificar, estado.baixar)
-            except CoirError:
-                return
-            finally:
-                estado.verificado = True
+                await run.io_bound(estado.verificar_tabelas)
+            except CoirError as erro:
+                log.info("verificação das tabelas ao abrir sem resposta: %s", erro)
         agora_sabe = not estado.versao_verificada
         if agora_sabe:
             try:
@@ -76,14 +76,47 @@ def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
             ao_mudar()  # o sino conta (ou deixa de contar) a versão
         if estado.versao_nova is not None:
             _aviso_versao(aviso, estado.versao_nova)
-        if atualizacao.mais_novo(estado.dados, estado.remoto) and estado.remoto is not None:
-            with aviso:
-                texto = f"Há tabelas de referência novas ({estado.remoto.data:%d/%m/%Y})."
-                ui.label(texto).classes("coir-carimbo text-sm")
+        if estado.remoto is None or not atualizacao.mais_novo(estado.dados, estado.remoto):
+            return
+        nova = f"{estado.remoto.data:%d/%m/%Y}"
+        trocou = modo is preferencias.AoAbrir.ATUALIZAR and await trocar_tabelas()
+        if aviso.is_deleted:
+            return
+        with aviso:
+            if trocou:
+                ui.label(f"Tabelas da CVM e do Banco Central atualizadas ({nova}).").classes(
+                    "coir-positivo text-sm").mark("tabelas-atualizadas")  # fmt: skip
+            else:
+                ui.label(f"Há tabelas de referência novas ({nova}).").classes(
+                    "coir-carimbo text-sm")  # fmt: skip
                 ui.button("Ver em Atualizações", on_click=lambda: ui.navigate.to(
                     "/atualizacoes")).props("flat dense")  # fmt: skip
 
+    async def trocar_tabelas() -> bool:
+        """Baixa as tabelas novas sem segurar a janela, passa a usá-las e refaz o Painel. Uma vez
+        por execução: se não der, valem as de antes e fica o aviso com o botão."""
+        if estado.trocou_tabelas:
+            return False
+        estado.trocou_tabelas = True
+        try:
+            try:
+                with estado.segundo_plano.tarefa("Baixando as tabelas da CVM e do Banco Central"):
+                    await run.io_bound(estado.baixar_tabelas)
+            except asyncio.CancelledError:  # saiu do Painel: fica para a próxima visita
+                estado.trocou_tabelas = False
+                raise
+            with ocupado.processando("Atualizando as tabelas e refazendo os cálculos"):
+                await run.io_bound(estado.usar_tabelas)
+        except (CoirError, OSError) as erro:
+            log.warning("tabelas não atualizadas ao abrir: %s", erro)
+            return False
+        ao_mudar()
+        if not corpo.is_deleted:
+            await carregar()
+        return True
+
     async def carregar() -> None:
+        corpo.clear()
         with corpo:
             espera = ui.spinner(size="lg")
         try:

@@ -122,12 +122,12 @@ def montar(estado: Estado, ao_mudar: Callable[[], object], nota: int | None = No
                  n.liquido) for n in lista]  # fmt: skip
 
     with ui.row().classes("w-full items-start gap-4 no-wrap max-[1100px]:flex-wrap"):
-        with ui.column().classes("w-[340px] shrink-0 gap-2"):
+        with ui.column().classes("w-[366px] shrink-0 gap-2"):
             lista = tabela.grade(
                 COLUNAS_LISTA,
                 valores(todas),
                 chaves=[n.id for n in todas],
-                larguras=(90, 62, 84, 100),
+                larguras=(90, 88, 84, 100),
                 altura="h-[640px]",
                 ao_clicar=lambda chave: abrir(int(str(chave))),
             )
@@ -306,8 +306,12 @@ def _pdf(d: notas.DetalheNota, senhas: list[str]) -> None:
         with ui.row().classes("w-full items-center gap-1 px-3 py-1 coir-item-lista"):
             titulo = ui.label("").classes("coir-subtitulo text-sm")
             ui.space()
-            ui.button(icon="zoom_out", on_click=lambda: _zoom(-25)).props("flat round dense")
-            ui.button(icon="zoom_in", on_click=lambda: _zoom(25)).props("flat round dense")
+            ui.button(icon="zoom_out", on_click=lambda: _zoom(-25)).props(
+                'flat round dense aria-label="Diminuir"'
+            )
+            ui.button(icon="zoom_in", on_click=lambda: _zoom(25)).props(
+                'flat round dense aria-label="Aumentar"'
+            )
             ui.button("Fechar", on_click=lambda: ampliar.close()).props("flat")
         with ui.element("div").classes("w-full grow overflow-auto"):
             carregando = ui.spinner(size="lg").classes("block mx-auto my-10")

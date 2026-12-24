@@ -168,7 +168,10 @@ def fazer_backup(banco: Path, agora: datetime, manter: int = MANTER_BACKUPS) -> 
         origem.close()
     antigos = sorted(pasta.glob(f"{banco.stem}-*.db"), key=_ordem)[:-manter]
     for velho in antigos:
-        velho.unlink()
+        try:
+            velho.unlink(missing_ok=True)
+        except OSError as erro:  # preso por outro programa: sai no próximo backup
+            log.warning("backup antigo não apagado: %s (%s)", velho.name, type(erro).__name__)
     log.info("backup do banco: %s", destino)
     return destino
 

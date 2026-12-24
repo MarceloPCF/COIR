@@ -22,7 +22,7 @@ COLUNAS = (
     Coluna("Mercado"),
     Coluna("C/V"),
     Coluna("Tipo"),
-    Coluna("Quantidade", T.QUANTIDADE),
+    Coluna("Qtd.", T.QUANTIDADE),
     Coluna("Preço", T.PRECO),
     Coluna("Total", T.DINHEIRO),
     Coluna("Custos", T.DINHEIRO),
@@ -72,10 +72,8 @@ def _total(linhas: list[LinhaOperacao]) -> tuple[Valor, ...]:
 def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
     ui.label("Operações").classes("coir-titulo-pagina")
     ui.label(
-        f"O livro de operações de {estado.ano}, como lido das notas. Custos: os da nota "
-        "rateados pelo valor de cada operação (no BM&F, entram no resultado do dia). Clique "
-        'numa operação para abrir a nota. Para o histórico de um ativo, ligue "Todos os anos" '
-        "e digite o código.",
+        f"O livro de operações de {estado.ano}, como lido das notas. Clique numa operação para "
+        'abrir a nota. Para o histórico de um ativo, ligue "Todos os anos" e digite o código.',
     ).classes("coir-subtitulo")
     todas = estado.livro()
     if not todas and not estado.livro(todos_os_anos=True):

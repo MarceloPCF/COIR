@@ -10,7 +10,7 @@ programa; os dados continuam onde estão.
 | Programa (`COIR.exe`, `coir-cli.exe`, `_internal\`) | a pasta onde você extraiu o `.zip` |
 | Banco de dados (`coir.db`) | a sua pasta de dados (`COIR_DADOS`), escolhida no primeiro uso |
 | Backups automáticos | `COIR_DADOS\backups\` (os 10 mais recentes) |
-| Tabelas públicas baixadas pelo "Atualizar tabelas" | `COIR_DADOS\referencias\atual\` |
+| Tabelas públicas baixadas pelo "Atualizar tudo" | `COIR_DADOS\referencias\atual\` |
 | Tabelas da B3 em uso neste computador, com a coleta anterior e o histórico | `COIR_DADOS\b3_local\` |
 | Relatórios exportados | `COIR_DADOS\relatorios\<ano>\` |
 | Notas em PDF e planilhas da B3 | as pastas que você escolheu (por padrão, dentro de `COIR_DADOS`) |
@@ -21,8 +21,8 @@ programa; os dados continuam onde estão.
 1. Feche o COIR.
 2. Baixe o `.zip` da versão nova pelo botão **Baixar para Windows** do
    [site do COIR](https://coir.com.br/). O COIR avisa quando há uma versão nova: no Painel, se a
-   opção **Verificar ao abrir** estiver ligada, e na tela [Atualizações](telas/atualizacoes.md), no
-   botão **Verificar agora**. O aviso traz dois links: **Ver o que mudou** abre as
+   consulta ao abrir estiver ligada, e na tela [Atualizações](telas/atualizacoes.md), no
+   botão **Atualizar tudo**. O aviso traz dois links: **Ver o que mudou** abre as
    [novidades](https://coir.com.br/novidades.html) na versão nova, e **Como atualizar sem perder os
    dados** abre esta página.
 3. Extraia numa pasta nova (ex.: `Documentos\COIR-3.1.0`) ou apague o conteúdo da pasta antiga e

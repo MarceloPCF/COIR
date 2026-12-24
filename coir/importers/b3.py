@@ -16,16 +16,15 @@ from collections.abc import Iterator
 from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
-from typing import Any, Literal
+from typing import TYPE_CHECKING, Any, Literal
 from xml.etree.ElementTree import ParseError
 from zipfile import BadZipFile
 
-from openpyxl import load_workbook
-from openpyxl.utils.exceptions import InvalidFileException
-from openpyxl.workbook.workbook import Workbook
-
 from coir.domain.b3 import LinhaMovimentacao, LinhaNegociacao, LinhaPosicao, TipoPlanilha
 from coir.erros import ImportacaoError
+
+if TYPE_CHECKING:
+    from openpyxl.workbook.workbook import Workbook
 
 ABA_MOVIMENTACAO = "Movimentação"
 ABA_NEGOCIACAO = "Negociação"
@@ -62,9 +61,13 @@ def tipo(caminho: Path) -> TipoPlanilha:
                           f"consolidado da B3 (abas: {', '.join(sorted(abas))})")  # fmt: skip
 
 
-def _abrir(caminho: Path, data_only: bool = False) -> Workbook:
+def _abrir(caminho: Path, data_only: bool = False) -> "Workbook":
     """Abre o xlsx; arquivo vazio, corrompido ou de outro tipo com nome .xlsx vira erro de
     importação com o nome do arquivo (em vez de erro inesperado na tela)."""
+    # só na hora de ler: o openpyxl demora a carregar e pesaria na abertura do programa
+    from openpyxl import load_workbook
+    from openpyxl.utils.exceptions import InvalidFileException
+
     try:
         return load_workbook(caminho, read_only=True, data_only=data_only)
     except (BadZipFile, InvalidFileException, KeyError, EOFError, ParseError) as erro:
@@ -100,7 +103,7 @@ def _linhas(caminho: Path, aba: str, exigidas: tuple[str, ...]) -> Iterator[dict
 
 
 def _linhas_da_folha(
-    livro: Workbook, caminho: Path, aba: str, exigidas: tuple[str, ...]
+    livro: "Workbook", caminho: Path, aba: str, exigidas: tuple[str, ...]
 ) -> Iterator[dict[str, Any]]:
     folha = livro[aba]
     folha.reset_dimensions()  # type: ignore[union-attr]

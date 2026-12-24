@@ -4,6 +4,8 @@
 
 Dividendos, JCP, rendimentos de FII, reembolsos de BTC e atualizações pela Selic, lidos da movimentação da B3 (Importar › Planilhas da B3) e separados como no IRPF (isentos, código 09; tributação exclusiva, código 10). O JCP creditado num ano e pago no seguinte entra no ano do crédito (data com da B3, ou a data que você informar). Reembolsos de BTC sem origem identificada podem ser marcados como dividendo ou JCP.
 
+**Data do crédito do JCP:** o JCP é declarado no ano do crédito, que pode ser o anterior ao do pagamento. A data vem da B3 quando ela cobre o pagamento; sem ela, o COIR só percebe o crédito no ano anterior pela mudança de alíquota. Corrija pela data do informe de rendimentos da empresa, ou use **Propor pela DIRPF**, que compara com o JCP a receber (99.07) das declarações entregues, em PDF, na subpasta `_dirpf` da pasta de dados.
+
 **Gráfico do ano:** as barras empilham, mês a mês, o valor líquido de cada espécie de provento, cada uma com a sua cor; a legenda lista só as espécies que o ano tem. Clique numa barra para ver nos cartões e na tabela só aquele mês, e em **Ver o ano todo** para voltar. O gráfico acompanha o tema claro ou escuro.
 
 **Rendimentos de ETF:** o rendimento distribuído por ETF de renda fixa, e por ETF de ações desde 2024, tem imposto retido na fonte e vai para a ficha de tributação exclusiva, código 06, pelo valor líquido que a B3 creditou. O informe do administrador do fundo prevalece. O rendimento de ETF de ações de antes de 2024 fica só listado, com aviso.

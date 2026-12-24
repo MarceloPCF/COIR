@@ -24,6 +24,7 @@ from coir.reports.modelo import Coluna, TipoColuna, formatar
 from coir.servicos.declaracao import Conferencia
 from coir.servicos.estado import Estado
 from coir.ui import clique, mascara, tabela
+from coir.ui.aviso import aviso
 
 T = TipoColuna
 FICHAS = (
@@ -59,8 +60,9 @@ def _copiar(texto: str, rotulo: str = "") -> None:
     with ui.row().classes("items-center gap-1 no-wrap"):
         if rotulo:
             ui.label(rotulo).classes("coir-numero")
-        ui.button(icon="content_copy", on_click=copiar).props("flat dense round size=sm").tooltip(
-            "Copiar para colar no programa IRPF")  # fmt: skip
+        ui.button(icon="content_copy", on_click=copiar).props(
+            'flat dense round size=sm aria-label="Copiar"'
+        ).tooltip("Copiar para colar no programa IRPF")
 
 
 def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
@@ -110,8 +112,8 @@ def _tela(estado: Estado, f: FichasIrpf, mapa: MapeamentoIrpf, feitos: set[str])
     ui.label(f"Exercício {f.exercicio}, ano-calendário {f.ano}{provisorio}").classes(
         "coir-titulo text-lg"
     )
-    for aviso in f.avisos:
-        ui.label(mascara.texto(aviso)).classes("coir-carimbo text-xs")
+    for texto in f.avisos:
+        aviso(mascara.texto(texto))
 
     gravando = asyncio.Lock()  # marcar e desmarcar depressa: grava na ordem dos cliques
 

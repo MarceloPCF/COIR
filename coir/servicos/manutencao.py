@@ -131,7 +131,8 @@ RE_LINHA = re.compile(
     r"(?P<quando>\d{4}-\d\d-\d\d \d\d:\d\d:\d\d),\d+ (?P<nivel>[A-Z]+) (?P<origem>\S+): "
     r"(?P<mensagem>.*)"
 )
-RE_TELA = re.compile(r"coir[\\/]ui[\\/]telas[\\/](\w+)\.py")
+# tela num arquivo (telas/darf.py) ou numa pasta (telas/eventos/tela.py)
+RE_TELA = re.compile(r"coir[\\/]ui[\\/]telas[\\/](\w+)(?:[\\/]\w+)?\.py")
 RE_ULTIMA = re.compile(r"^\w+(Error|Exception|Warning)\b")
 
 
@@ -142,7 +143,9 @@ NOMES_TELA = {
     "futuros": "Futuros", "proventos": "Proventos", "outros_custos": "Outros custos",
     "apuracao": "Apuração mensal", "darf": "DARF", "declaracao": "Declaração anual",
     "conciliacao": "Conciliação B3", "cadastros": "Cadastros", "relatorios": "Relatórios",
-    "atualizacoes": "Atualizações", "configuracoes": "Configurações",
+    "atualizacoes": "Atualizações", "configuracoes": "Configurações", "suporte": "Suporte",
+    "simulacao": "Simulação", "carne_leao": "Proventos (carnê-leão)",
+    "importar_recusas": "Importar (notas não lidas)",
 }  # fmt: skip
 
 

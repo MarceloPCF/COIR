@@ -8,7 +8,7 @@ from nicegui.testing.user_simulation import user_simulation
 
 from coir.servicos.estado import Estado
 from coir.ui import tema
-from coir.ui.app import TELAS, montar, montar_erro
+from coir.ui.app import GRUPOS, TELAS, montar, montar_erro
 from tools.banco_demo import NOME, criar
 
 HOJE = date(2026, 10, 16)
@@ -84,3 +84,9 @@ async def test_banco_que_nao_abre_mostra_o_motivo_e_as_pastas(tmp_path: Path) ->
         await user.open("/")
         await user.should_see(mensagem)
         await user.should_see(f"Backups do banco: {tmp_path / 'backups'}")
+
+
+def test_altura_do_menu_conta_com_todas_as_telas_e_grupos() -> None:
+    """Tela nova sem mudar a conta faria o menu voltar a passar da janela."""
+    linhas = sum(len(telas) + bool(grupo) for grupo, telas in GRUPOS)
+    assert linhas == tema.LINHAS_DO_MENU

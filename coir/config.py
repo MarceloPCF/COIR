@@ -14,7 +14,7 @@ from enum import StrEnum
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
-from coir import __version__, auditoria
+from coir import __version__, arquivos, auditoria
 from coir.erros import ConfiguracaoError
 
 VERSAO = __version__  # para as camadas que não importam o pacote raiz
@@ -105,10 +105,7 @@ def _gravar_config(chave: str, valor: str, env: Mapping[str, str]) -> Path:
     if arquivo is None:
         raise ConfiguracaoError(f"sem lugar para a configuração: defina {VAR_CONFIG}")
     dados = {**_ler_config(env), chave: valor}
-    arquivo.parent.mkdir(parents=True, exist_ok=True)
-    temporario = arquivo.with_suffix(".tmp")
-    temporario.write_text(json.dumps(dados, ensure_ascii=False, indent=2), encoding="utf-8")
-    os.replace(temporario, arquivo)
+    arquivos.gravar(arquivo, json.dumps(dados, ensure_ascii=False, indent=2).encode())
     return arquivo
 
 

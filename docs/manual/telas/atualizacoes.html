@@ -65,7 +65,7 @@ footer{max-width:980px;margin:0 auto;padding:0 20px 40px;font-size:14px;color:#6
 </tr>
 <tr>
   <td>Falta a Selic</td>
-  <td>falta a Selic de um mês já encerrado (ela entra nos juros da DARF em atraso)</td>
+  <td>falta a Selic de um mês encerrado há mais de 10 dias (ela entra nos juros da DARF em atraso)</td>
 </tr>
 <tr>
   <td>Tabelas da B3</td>
@@ -78,13 +78,41 @@ footer{max-width:980px;margin:0 auto;padding:0 20px 40px;font-size:14px;color:#6
 </tbody>
 </table>
 
+<h2 id="atualizar-tudo">Atualizar tudo</h2>
+
+<p>Um clique em <strong>Atualizar tudo</strong> faz três coisas e mostra o resultado de cada uma:</p>
+
+<ol>
+<li>consulta se há versão nova do programa;</li>
+<li>baixa as tabelas da CVM e do Banco Central, se houver mais novas, passa a usá-las e refaz a carteira e a apuração;</li>
+<li>consulta a B3, se você autorizou e ela ainda não foi consultada hoje.</li>
+</ol>
+
+<p>Se uma parte não responde, as outras seguem, e nela valem os dados de antes.</p>
+
+<p>Em <strong>Programa, CVM e Banco Central ao abrir</strong>, escolha o que o COIR faz sozinho, uma vez a cada abertura:</p>
+
+<ul>
+<li><strong>Não consultar</strong> (o padrão);</li>
+<li><strong>Só avisar se houver novidade</strong>: o aviso aparece no Painel;</li>
+<li><strong>Atualizar as tabelas sozinho</strong>: baixa, confere e passa a usar as tabelas novas, e o Painel diz que mudaram. A versão nova do programa é só avisada.</li>
+</ul>
+
+<p>Com a última opção, a única coisa que ainda depende de você é trocar o programa quando sair uma versão nova. A consulta à B3 ao abrir tem a sua própria opção, mais abaixo.</p>
+
+<h2 id="andamento-em-segundo-plano">Andamento em segundo plano</h2>
+
+<p>A consulta à B3 ao abrir e o download das tabelas novas não travam o COIR. Enquanto rodam, o topo da janela mostra, em qualquer tela, o que está sendo atualizado, quantas empresas e fundos já foram consultados e uma barra de progresso. Quando a consulta à B3 termina, um aviso diz se deu certo. A tela que já estava aberta continua com os dados de antes até você abrir outra ou voltar a ela.</p>
+
+<p>Se fechar o programa no meio, nada se perde: a consulta continua de onde parou na próxima vez.</p>
+
 <h2 id="programa">Programa</h2>
 
-<p><strong>Verificar agora</strong> consulta se há versão nova e guarda o dia da consulta. Nada é baixado nem instalado sozinho: o aviso traz os links para ver o que mudou e <a href="../atualizacao.html">como atualizar</a>. Com <strong>Verificar ao abrir</strong> ligado, o COIR consulta sozinho, uma vez a cada abertura, a versão do programa e as tabelas públicas.</p>
+<p>A versão em uso e o dia da última consulta. Nada é instalado sozinho: quando há versão nova, aparecem os links para ver o que mudou e <a href="../atualizacao.html">como atualizar</a>.</p>
 
 <h2 id="cvm-e-banco-central">CVM e Banco Central</h2>
 
-<p>Eventos dos documentos da CVM, CNPJ das companhias e dos fundos, setores, Selic e dólar, do pacote público do COIR. <strong>Atualizar tabelas</strong> mostra o que há de novo antes de aplicar, e <strong>Voltar à anterior</strong> desfaz.</p>
+<p>Eventos dos documentos da CVM, CNPJ das companhias e dos fundos, setores, Selic e dólar, do pacote público do COIR. <strong>Voltar à anterior</strong> desfaz a última troca, quando há um pacote anterior guardado. Se o COIR estava atualizando as tabelas sozinho, ele passa a só avisar, para não trazer de volta o que você acabou de tirar.</p>
 
 <h2 id="b3-coletada-neste-computador">B3, coletada neste computador</h2>
 
