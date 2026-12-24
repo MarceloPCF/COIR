@@ -87,7 +87,7 @@ quadro (câmera, cursor, moldura, legendas) e o Playwright fotografa quadro a qu
 | 10 | Desdobramento, grupamento e bonificação | Eventos corporativos e o preço médio |
 | 11 | Declaração anual: fichas prontas para copiar | Declaração anual ficha a ficha |
 | 12 | Seu CPF e seus valores não saem do seu PC | Vários titulares, backups e privacidade |
-| 13 | Seu COIR está em dia? (gravada com a 3.2.0) | Tela Atualizações, dados da B3 e cadastro de ativos |
+| 13 | Seu COIR está em dia? (gravada com a 3.2.1) | Tela Atualizações, dados da B3 e cadastro de ativos |
 | 14 | Quanto de imposto antes de vender? | Simulação: comparar duas datas |
 | 15 | Seu ano na bolsa numa tela só | Painel, resultado acumulado e distribuição da carteira |
 
