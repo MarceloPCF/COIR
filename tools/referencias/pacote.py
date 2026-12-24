@@ -1,5 +1,7 @@
 """Pacote de referências para o release ``referencias-AAAA.MM.DD``: zip de ``data/`` com
 ``manifesto.json`` (formato, data e SHA-256 de cada arquivo). O app confere cada hash antes de usar.
+
+As tabelas da bolsa nunca entram (ADR 0006): com alguma delas na pasta, o pacote não é montado.
 """
 
 from __future__ import annotations
@@ -9,7 +11,8 @@ import json
 import zipfile
 from pathlib import Path
 
-from tools.referencias.gerar import FORMATO, GeracaoError
+from coir.coleta.gerar import FORMATO, GeracaoError
+from coir.coleta.local import ARQUIVOS as TABELAS_B3
 
 EXTENSOES = {".csv", ".json", ".toml", ".md"}
 MANIFESTO = "manifesto.json"
@@ -17,6 +20,9 @@ ZERO = (1980, 1, 1, 0, 0, 0)  # data fixa dentro do zip: mesmo conteúdo, mesmo 
 
 
 def _arquivos(pasta: Path) -> list[Path]:
+    da_bolsa = sorted(p.name for p in pasta.iterdir() if p.name in TABELAS_B3)
+    if da_bolsa:
+        raise GeracaoError(f"tabela da bolsa fora do pacote (ADR 0006): {', '.join(da_bolsa)}")
     return sorted(p for p in pasta.iterdir() if p.is_file() and p.suffix in EXTENSOES
                   and p.name != MANIFESTO)  # fmt: skip
 

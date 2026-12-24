@@ -51,6 +51,7 @@ def _pacote(tmp: Path, *linhas: str) -> Path:
                                           encoding="utf-8")  # fmt: skip
     # só os eventos do teste: os reais da CVM achariam o ticker pela estrutura do ISIN
     (pasta / "eventos_cvm.csv").unlink()
+    referencias.definir_fonte_b3("local", pasta)  # as tabelas da bolsa do teste (ADR 0006)
     return pasta
 
 

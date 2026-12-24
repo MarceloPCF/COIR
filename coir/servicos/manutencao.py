@@ -142,7 +142,7 @@ NOMES_TELA = {
     "futuros": "Futuros", "proventos": "Proventos", "outros_custos": "Outros custos",
     "apuracao": "Apuração mensal", "darf": "DARF", "declaracao": "Declaração anual",
     "conciliacao": "Conciliação B3", "cadastros": "Cadastros", "relatorios": "Relatórios",
-    "configuracoes": "Configurações",
+    "atualizacoes": "Atualizações", "configuracoes": "Configurações",
 }  # fmt: skip
 
 

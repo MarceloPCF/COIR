@@ -70,6 +70,8 @@ def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
         "Receita: copie cada valor e marque o que já lançou. Os valores são calculados pelo COIR "
         "(custo médio do titular, apuração mensal, proventos)."
     ).classes("coir-subtitulo")
+    if frase := estado.situacao_b3():  # de quando são os eventos e proventos da bolsa em uso
+        ui.label(frase).classes("coir-subtitulo text-sm").mark("dados-b3")
     corpo = ui.column().classes("w-full gap-3")
 
     async def carregar() -> None:

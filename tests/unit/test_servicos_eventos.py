@@ -260,6 +260,7 @@ def _pacote_eventos(tmp: Path, linhas: list[str]) -> Path:
         + "".join(f"{x}\n" for x in linhas), encoding="utf-8")  # fmt: skip
     # só os eventos do teste: os reais da CVM achariam o ticker pela estrutura do ISIN
     (pasta / "eventos_cvm.csv").unlink()
+    referencias.definir_fonte_b3("local", pasta)  # as tabelas da bolsa do teste (ADR 0006)
     return pasta
 
 
@@ -959,6 +960,7 @@ def _pacote_bonus(demo: Path, *linhas: str) -> Path:
         _pacote_eventos(demo.parent, [])
     (pasta / "eventos_b3.csv").write_text(CAB_ORIGEM + "".join(f"{x}\n" for x in linhas),
                                           encoding="utf-8")  # fmt: skip
+    referencias.definir_fonte_b3("local", pasta)  # as tabelas da bolsa do teste (ADR 0006)
     return pasta
 
 

@@ -86,7 +86,8 @@ async def test_assistente_do_zero_pasta_titular_e_notas(
         await user.should_see("Quem é o titular das notas?")
         assert estado.banco == dados / "coir.db" and estado.existe
         assert json.loads(configuracao_temporaria.read_text(encoding="utf-8")) == {
-            "dados": str(dados)
+            "dados": str(dados),
+            "fontes.b3_autorizacao": "sim",  # da configuração dos testes
         }
         user.find(marker="nome").type("Titular Novo")
         user.find(marker="cpf").type(cpf_de_teste())

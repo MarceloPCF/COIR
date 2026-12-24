@@ -11,6 +11,7 @@
   só ela usa xlsxwriter e reportlab, e não lê o relógio (a data de geração vem de fora).
 - Nenhuma dessas camadas importa banco, UI, CLI ou bibliotecas de planilha.
 - engine e domain: sem ``float`` (dinheiro é Decimal) e sem leitura de relógio/aleatoriedade.
+- coleta (ADR 0006): consultas à bolsa só com a biblioteca padrão; sem banco, motor nem UI.
 """
 
 import ast
@@ -34,8 +35,11 @@ INTERNOS_PERMITIDOS = {
     "servicos": (
         "coir.servicos", "coir.db", "coir.domain", "coir.engine", "coir.erros", "coir.parsing",
         "coir.reports", "coir.config", "coir.referencias", "coir.fontes", "coir.importers",
-        "coir.gabarito", "coir.auditoria",
+        "coir.gabarito", "coir.auditoria", "coir.coleta",
     ),
+    # coleta da bolsa no computador do usuário (ADR 0006): só biblioteca padrão, sem banco,
+    # motor nem UI; quem decide o que consultar e grava o estado é coir/servicos/coleta_b3.py
+    "coleta": ("coir.coleta",),
     # dados de referência por conceito: só leem tabelas (sem banco, motor, UI nem relógio)
     "fontes": ("coir.fontes", "coir.domain", "coir.erros", "coir.parsing", "coir.recursos"),
     # interface: só apresenta; dados e cálculos vêm dos serviços (nunca motor ou banco direto)
@@ -92,7 +96,7 @@ def _casa(modulo: str, prefixos: tuple[str, ...]) -> bool:
 def _violacoes_de_import(camada: str, modulos: set[str]) -> list[str]:
     liberados = EXTERNOS_LIBERADOS.get(camada, ())
     proibidos = tuple(p for p in EXTERNOS_PROIBIDOS if p not in liberados) + (
-        NAO_DETERMINISTICOS if camada != "parsing" else ()
+        NAO_DETERMINISTICOS if camada not in ("parsing", "coleta") else ()  # coleta: rede
     )
 
     def errado(mod: str) -> bool:

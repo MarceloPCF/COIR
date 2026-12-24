@@ -39,7 +39,7 @@ VIDEO_CAPA = "video-primeiros-passos.jpg"
 RESUMO = (
     "O imposto de renda da bolsa calculado no seu computador: importa as notas de "
     "corretagem e as planilhas da B3, calcula o preço médio, apura o IR de cada mês, prepara "
-    "o DARF e as fichas da declaração anual. Gratuito, e seus dados não saem do computador."
+    "o DARF e as fichas da declaração anual. Gratuito, e seu CPF e seus valores não saem do computador."
 )
 
 PASSOS = [
@@ -82,7 +82,7 @@ MERCADOS = [
 ]
 
 RECURSOS = [
-    "Seus dados ficam com você: tudo roda no seu computador e nada é enviado a terceiros.",
+    "Seus dados ficam com você: tudo roda no seu computador, e a consulta à B3, só com os códigos dos ativos, depende da sua autorização.",
     "Preço médio por titular, somando todas as corretoras, com eventos corporativos "
     "(desdobramento, bonificação, incorporação, cisão).",
     "Comum, day trade e FII apurados à parte, com isenção de R$ 20 mil, prejuízo a compensar, "
@@ -155,9 +155,10 @@ DUVIDAS = [
     ),
     (
         "Meus dados saem do computador?",
-        "Não. Notas, planilhas e o banco ficam numa pasta sua. As "
-        "únicas consultas à internet (tabelas públicas da B3 e versão nova do programa) são feitas "
-        "quando você pede, ou ao abrir, se você ligar essa opção.",
+        "Notas, planilhas e o banco ficam numa pasta sua. CPF, conta, quantidades e valores não "
+        "saem do computador. O COIR usa a internet para verificar tabelas e versão nova do "
+        "programa, quando você pede ou liga essa opção, e para consultar eventos e proventos na "
+        "B3, só com a sua autorização: vão os códigos das empresas e dos fundos das suas notas.",
     ),
     (
         "Como atualizo para uma versão nova?",
@@ -437,7 +438,7 @@ SIMBOLO = (
 HEAD_META = """<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>COIR — imposto de renda da bolsa calculado no seu computador</title>
-<meta name="description" content="Programa gratuito para Windows que importa notas de corretagem SINACOR e planilhas da B3, calcula o preço médio, apura o IR mensal de renda variável, gera o DARF e prepara a declaração anual. Seus dados não saem do computador.">
+<meta name="description" content="Programa gratuito para Windows que importa notas de corretagem SINACOR e planilhas da B3, calcula o preço médio, apura o IR mensal de renda variável, gera o DARF e prepara a declaração anual. CPF, conta, quantidades e valores não saem do computador.">
 <meta name="google-site-verification" content="vDjlNKkJJRVfJJTE-ybAxmtGzT-z72kWETuAConlxOg">
 <link rel="canonical" href="https://coir.com.br/">{ROBOTS}
 <meta http-equiv="Content-Security-Policy" content="{CSP}">
@@ -445,7 +446,7 @@ HEAD_META = """<meta charset="utf-8">
 <link rel="icon" href="{R}favicon.svg" type="image/svg+xml">
 <meta name="theme-color" content="{TEMA}">
 <meta property="og:title" content="COIR — IR da bolsa no seu computador">
-<meta property="og:description" content="Notas de corretagem → preço médio → IR mensal → DARF → declaração anual. Gratuito, sem enviar seus dados.">
+<meta property="og:description" content="Notas de corretagem → preço médio → IR mensal → DARF → declaração anual. Gratuito, no seu computador.">
 <meta property="og:url" content="https://coir.com.br/">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="pt_BR">
@@ -624,7 +625,7 @@ def inicial(raiz: str, exemplo: bool) -> str:
 {passos}
     </ol>
     <div class="privacidade">
-      <strong>Seus dados ficam com você.</strong> O COIR roda só no seu computador. Nada da sua carteira é enviado para lugar nenhum, e nada sai do computador sem uma ação sua.
+      <strong>Seus dados ficam com você.</strong> O COIR roda só no seu computador. CPF, conta, quantidades e valores nunca são enviados. Para buscar eventos e proventos, o COIR pode consultar a B3 pelos códigos das empresas e dos fundos das suas notas, e só com a sua autorização.
     </div>
   </div>
 </section>

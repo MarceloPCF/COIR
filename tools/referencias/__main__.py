@@ -3,24 +3,21 @@
   uv run python -m tools.referencias pacote --saida dist/   (zip de data/ + manifesto, no release)
 
   uv run python -m tools.referencias historico [--cache pasta] [--resumo r.md]
-  uv run python -m tools.referencias nomes [--cache pasta] [--resumo r.md]
   uv run python -m tools.referencias pregao [--data AAAA-MM-DD] (0: com pregão; 10: sem pregão)
   uv run python -m tools.referencias cvm [--cache pasta] [--resumo r.md]
   uv run python -m tools.referencias selic [--data AAAA-MM-DD] [--resumo r.md]
   uv run python -m tools.referencias dolar [--data AAAA-MM-DD] [--resumo r.md]
   uv run python -m tools.referencias setores [--cadastro cad_cia_aberta.csv] [--resumo r.md]
 
-``atualizar`` coleta as fontes públicas, regrava em data/ os arquivos gerados que mudaram e escreve
-o resumo das mudanças (corpo do PR semanal). Sai com código 0 mesmo sem mudança.
+``atualizar`` põe em dia as fontes públicas do pacote (Selic e dólar do BCB, eventos transcritos
+dos avisos da CVM), regrava em data/ os arquivos que mudaram e escreve o resumo das mudanças
+(corpo do PR). Sai com código 0 mesmo sem mudança. As tabelas da bolsa não vêm mais no pacote:
+cada computador as coleta (ADR 0006). ``pregao`` diz se há pregão no dia.
 
-``nomes`` refaz ``nomes_pregao_b3.csv`` com o COTAHIST de 2008 em diante (a coleta só lê o
-ano corrente). ``pregao`` diz se vale coletar hoje: fim de semana e feriado da B3 ficam para o
-próximo dia útil.
-
-``historico`` completa os eventos (``eventos_cvm.csv`` e ``eventos_b3.csv``) desde 2008 com o FRE
-da CVM e o COTAHIST da B3 (uns 1,5 GB de zips anuais; ``--cache`` guarda e reaproveita). O
-histórico não muda de uma semana para outra: roda à mão (ou pelo workflow, sob demanda), e o resumo
-lista divergências e revisões.
+``historico`` completa ``eventos_cvm.csv`` desde 2008 com o FRE da CVM, com a data com conferida
+no COTAHIST da B3 (uns 1,5 GB de zips anuais; ``--cache`` guarda e reaproveita). O código de cada
+companhia sai do FCA (``valores_mobiliarios_cvm.csv``). O histórico não muda de uma semana para
+outra: roda à mão, e o resumo lista divergências e revisões.
 
 ``cvm`` refaz ``valores_mobiliarios_cvm.csv`` (códigos de negociação das companhias, pelo FCA) e
 ``fundos_cvm.csv`` (cotas de FII e Fiagro em bolsa, pelos informes mensais), dos dados abertos da
@@ -46,7 +43,8 @@ import sys
 from datetime import date
 from pathlib import Path
 
-from tools.referencias import cvm, fontes, gerar, historico, pacote
+from coir.coleta import gerar, historico
+from tools.referencias import cvm, fontes, pacote
 
 DATA = Path(__file__).resolve().parents[2] / "data"
 SEM_PREGAO = 10  # código de saída próprio: outro erro não pode passar por feriado
@@ -55,22 +53,15 @@ SEM_PREGAO = 10  # código de saída próprio: outro erro não pode passar por f
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m tools.referencias")
     sub = parser.add_subparsers(dest="comando", required=True)
-    atualizar = sub.add_parser("atualizar", help="coleta as fontes e regrava data/")
+    atualizar = sub.add_parser("atualizar", help="Selic, dólar e eventos curados em data/")
     atualizar.add_argument("--data", type=date.fromisoformat, default=date.today())
     atualizar.add_argument("--pasta", type=Path, default=DATA)
     atualizar.add_argument("--resumo", type=Path, default=None)
-    atualizar.add_argument("--bruto", type=Path, default=None, help="salva as respostas aqui")
-    atualizar.add_argument("--de-bruto", type=Path, default=None, help="reprocessa sem rede")
     hist = sub.add_parser("historico", help="eventos desde 2008 (FRE da CVM + COTAHIST da B3)")
     hist.add_argument("--data", type=date.fromisoformat, default=date.today())
     hist.add_argument("--pasta", type=Path, default=DATA)
     hist.add_argument("--cache", type=Path, default=None, help="zips anuais baixados")
     hist.add_argument("--resumo", type=Path, default=None)
-    nomes = sub.add_parser("nomes", help="nomes de pregão desde 2008 (COTAHIST da B3)")
-    nomes.add_argument("--data", type=date.fromisoformat, default=date.today())
-    nomes.add_argument("--pasta", type=Path, default=DATA)
-    nomes.add_argument("--cache", type=Path, default=None, help="zips anuais baixados")
-    nomes.add_argument("--resumo", type=Path, default=None)
     dia = sub.add_parser("pregao", help="código 0 com pregão no dia, 10 sem pregão")
     dia.add_argument("--data", type=date.fromisoformat, default=date.today())
     dia.add_argument("--pasta", type=Path, default=DATA)
@@ -97,13 +88,8 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     if args.comando == "atualizar":
-        if args.de_bruto is not None:
-            coleta = gerar.Coleta.carregar(args.de_bruto)
-        else:
-            coleta = fontes.coletar(args.data, sufixos=fontes.sufixos_especificacao(args.pasta))
-            if args.bruto is not None:
-                coleta.salvar(args.bruto)
-        arquivos, resumo = gerar.gerar(args.pasta, coleta)
+        arquivos, resumo = gerar.atualizar_pacote(args.pasta, args.data, fontes.selic(),
+                                                  fontes.dolar(args.data))  # fmt: skip
         mudaram = gerar.gravar(args.pasta, arquivos)
         texto = resumo.markdown(args.data)
         if args.resumo is not None:
@@ -112,9 +98,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"arquivos alterados: {', '.join(mudaram) or 'nenhum'}")
         return 0
     if args.comando == "historico":
-        companhias = {r["cnpj"]: r["emissor"]
-                      for r in gerar.ler_csv(args.pasta / "emissores_b3.csv")
-                      if r["tipo"] == "COMPANHIA"}  # fmt: skip
+        companhias = {r["cnpj"]: r["ticker"][:4] for r in gerar.ler_csv(args.pasta / cvm.VALORES)}
         for r in gerar.ler_csv(gerar.EMISSORES_ANTIGOS):  # saíram da bolsa antes do FCA (2018)
             companhias.setdefault(r["cnpj"], r["emissor"])
         pares = historico.pares_de_troca(gerar.ler_csv(args.pasta / "trocas_ticker.csv"))
@@ -128,27 +112,6 @@ def main(argv: list[str] | None = None) -> int:
                                                              conferidos, pares)]  # fmt: skip
         mudaram = gerar.gravar(args.pasta, arquivos)
         texto = resumo.markdown(args.data)
-        if args.resumo is not None:
-            args.resumo.write_text(texto, encoding="utf-8")
-        print(texto)
-        print(f"arquivos alterados: {', '.join(mudaram) or 'nenhum'}")
-        return 0
-    if args.comando == "nomes":
-        sufixos = fontes.sufixos_especificacao(args.pasta)
-        resumo = gerar.Resumo()
-        historicos = fontes.nomes_historicos(args.data, sufixos, args.cache)
-        linhas = gerar.juntar_nomes(gerar.ler_csv(args.pasta / "nomes_pregao_b3.csv"), historicos,
-                                    resumo)  # fmt: skip
-        mudaram = gerar.gravar(args.pasta, {
-            "nomes_pregao_b3.csv": gerar.texto_csv(gerar.COLUNAS_NOMES, linhas),
-            "tipos_ativo_b3.csv": gerar.texto_csv(
-                ("ticker", "tipo", "observacao"),
-                gerar.tipos(gerar.ler_csv(args.pasta / "instrumentos_b3.csv"), linhas,
-                            gerar.ler_csv(args.pasta / "emissores_b3.csv")),
-            ),
-            "pacote.json": (args.pasta / "pacote.json").read_text(encoding="utf-8"),
-        })  # fmt: skip
-        texto = f"{len(linhas)} nomes; {len(resumo.nomes_novos)} novos"
         if args.resumo is not None:
             args.resumo.write_text(texto, encoding="utf-8")
         print(texto)

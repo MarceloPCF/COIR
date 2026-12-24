@@ -129,4 +129,4 @@ def test_ordem_dos_comandos_e_grupos_na_ajuda() -> None:
     grupos = [g.name for g in aplicativo.registered_groups]
     assert comandos == ["versao", "config", "validar-gabarito", "importar", "apurar", "carteira",
                         "exportar", "ui"]  # fmt: skip
-    assert grupos == ["gabarito", "notas", "banco", "titular", "eventos", "b3"]
+    assert grupos == ["gabarito", "notas", "banco", "titular", "tabelas-b3", "eventos", "b3"]

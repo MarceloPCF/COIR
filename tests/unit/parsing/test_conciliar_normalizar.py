@@ -6,7 +6,7 @@ import pytest
 
 from coir import referencias
 from coir.domain.nota import NotaExtraida, Segmento
-from coir.erros import ConciliacaoError, ExtracaoError, ReferenciaError
+from coir.erros import ConciliacaoError, ExtracaoError, NomeSemCadastroError, ReferenciaError
 from coir.parsing.conciliar import conciliar
 from coir.parsing.extrair import ResultadoExtracao, extrair_textos, sem_duplicadas
 from coir.parsing.normalizar import classes_das_series, operacoes
@@ -233,7 +233,7 @@ def test_ativo_sem_cadastro_diz_o_que_fazer() -> None:
     nota = _nota("agora_2008_04_bovespa")
     neg = nota.negocios_bovespa[0].model_copy(update={"especificacao": "NOME QUE NAO EXISTE ON"})
     estranha = nota.model_copy(update={"negocios_bovespa": (neg,)})
-    with pytest.raises(ReferenciaError, match="Atualize as tabelas em Configurações") as erro:
+    with pytest.raises(ReferenciaError, match="Atualize as tabelas na tela Atualizações") as erro:
         operacoes(estranha, REFS, {})
     assert "Parecidos" not in str(erro.value)  # sugestão fraca já levou ao ativo errado
 
@@ -402,6 +402,18 @@ def test_bb_2026_codigo_impresso_depois_do_nome() -> None:
     """BB desde 2026: "<nome de pregão> - <código>". O código vale, conferido pelo nome."""
     ops = operacoes(_nota("bb_2026_12_bovespa_codigo"), REFS, {})
     assert [(o.papel, o.mercado) for o in ops] == [("VISC11", "VISTA"), ("LREN3", "VISTA")]
+
+
+def test_codigo_impresso_sem_cadastro_pede_a_coleta_dos_nomes_da_bolsa() -> None:
+    """A coleta local só baixa os nomes do ano da nota quando a recusa é NomeSemCadastroError."""
+    with pytest.raises(NomeSemCadastroError, match="ZZZZ3 não está nas tabelas"):
+        operacoes(_com_especificacao("AMBEV S/A ON - ZZZZ3"), REFS, {})
+    for no_meio in ("FII NOVO ZZZZ11 CI", "FII NOVO ZZZZ11 YYYY11 CI"):
+        with pytest.raises(NomeSemCadastroError):
+            operacoes(_com_especificacao(no_meio), REFS, {})
+    with pytest.raises(ReferenciaError) as divergente:  # os dois códigos são conhecidos
+        operacoes(_com_especificacao("AMBEV S/A ON - LREN3"), REFS, {})
+    assert not isinstance(divergente.value, NomeSemCadastroError)
 
 
 @pytest.mark.parametrize(

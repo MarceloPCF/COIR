@@ -66,6 +66,7 @@ CONTEUDO = {
     "/": "DARF da vez", "/importar": "Pasta das notas:", "/notas": "Escolha uma nota na lista.",
     "/operacoes": "Clique numa operação", "/apuracao": "Apurado até", "/darf": "DARF",
     "/relatorios": "Resumo fiscal do ano", "/carteira": "posições em", "/cadastros": "CPF ***",
+    "/atualizacoes": "Histórico antigo da B3",
     "/configuracoes": "Registro de atividades", "/suporte": "Dados para ocultar",
     "/inicio": "Bem-vindo ao COIR",
     "/opcoes": "Prêmio das abertas", "/futuros": "Resultado de 2026",

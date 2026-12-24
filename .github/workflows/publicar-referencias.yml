@@ -1,9 +1,10 @@
 name: Referências públicas (publicar o pacote)
 
 # Merge na main que muda data/: monta o zip de data/ com o manifesto (SHA-256 de cada arquivo) e cria o
-# release referencias-AAAA.MM.DD (a data vem de data/pacote.json). O app baixa esse zip em
-# Configurações > Tabelas de referência. Release já existente não é sobrescrito: quem já baixou o
-# pacote daquela data continua com o mesmo conteúdo.
+# release referencias-AAAA.MM.DD (a data vem de data/pacote.json). O app baixa esse zip
+# na tela Atualizações; as versões até a 3.1.9 recusam o formato 4 e seguem com as tabelas que têm.
+# Release já existente não é sobrescrito: quem já baixou o pacote daquela data continua com o mesmo
+# conteúdo.
 
 on:
   push:
@@ -51,11 +52,11 @@ jobs:
           if gh release view "$tag" > /dev/null 2>&1; then
             gh release download "$tag" --pattern manifesto.json --dir "$RUNNER_TEMP/publicado"
             if ! cmp -s dist/manifesto.json "$RUNNER_TEMP/publicado/manifesto.json"; then
-              echo "::warning::data/ mudou depois do release $tag sem coleta nova: rode o workflow de coleta (Run workflow) para publicar um pacote com data nova."
+              echo "::warning::data/ mudou depois do release $tag com a mesma data: rode python -m tools.referencias atualizar e junte o PR para publicar um pacote com data nova."
             fi
             exit 0
           fi
           gh release create "$tag" "$zip" dist/manifesto.json \
             --target "$GITHUB_SHA" --latest=false \
             --title "Tabelas de referência de ${tag#referencias-}" \
-            --notes "Pacote público das tabelas de referência do COIR (instrumentos e eventos corporativos da B3, Selic do BCB). O app baixa este pacote em Configurações > Tabelas de referência e confere o SHA-256 de cada arquivo pelo manifesto. Só dados públicos."
+            --notes "Pacote público das tabelas de referência do COIR (cadastros e eventos dos documentos da CVM, Selic e dólar do Banco Central e curadoria do COIR; sem tabelas da B3). Vale a partir da versão 3.2.0. O app baixa este pacote na tela Atualizações e confere o SHA-256 de cada arquivo pelo manifesto. Só dados públicos."

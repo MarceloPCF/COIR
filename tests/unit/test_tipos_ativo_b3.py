@@ -7,12 +7,18 @@ from pathlib import Path
 
 import pytest
 
+from coir.coleta import gerar
 from coir.domain.fiscal import TipoAtivo
 from coir.domain.parametros import TiposAtivo
 from coir.erros import ReferenciaError
-from tools.referencias import gerar
 
-DATA = Path(__file__).parents[2] / "data"
+
+def _local() -> Path:
+    """As tabelas da bolsa coletadas no computador do mantenedor (COIR_DADOS, ADR 0006)."""
+    from coir import referencias
+    from coir.config import dados_dir
+
+    return referencias.pasta_b3_local(dados_dir())
 
 
 def _fundo(
@@ -142,12 +148,17 @@ def test_cadastro_vale_sobre_o_cotahist() -> None:
 
 
 def _csv(nome: str) -> list[dict[str, str]]:
-    with (DATA / nome).open(encoding="utf-8", newline="") as arquivo:
+    caminho = _local() / nome
+    if not caminho.is_file():
+        pytest.skip("sem coleta da bolsa em COIR_DADOS")
+    with caminho.open(encoding="utf-8", newline="") as arquivo:
         return list(csv.DictReader(arquivo))
 
 
+@pytest.mark.golden
 def test_nenhum_fundo_imobiliario_das_tabelas_fica_sem_tipo() -> None:
-    """Tabela real: o que a lista oficial de fundos da B3 ou o COTAHIST dizem que é FII tem tipo."""
+    """Coleta real: o que a lista oficial de fundos da B3 ou o COTAHIST dizem que é FII tem
+    tipo."""
     com_tipo = {r["ticker"]: r["tipo"] for r in _csv("tipos_ativo_b3.csv")}
     fundos = {e["emissor"] for e in _csv("emissores_b3.csv") if e["tipo"] in ("FII", "FIAGRO")}
     faltam = [r["ticker"] for r in _csv("instrumentos_b3.csv")
@@ -180,7 +191,7 @@ def test_coleta_de_fundos_separa_o_fip_de_infraestrutura_do_comum_e_traz_o_fidc(
     import base64
     import json
 
-    from tools.referencias import fontes
+    from coir.coleta import b3
 
     def obter(url: str) -> bytes:
         consulta = json.loads(base64.b64decode(url.rsplit("/", 1)[1]))
@@ -200,8 +211,10 @@ def test_coleta_de_fundos_separa_o_fip_de_infraestrutura_do_comum_e_traz_o_fidc(
             return json.dumps({"page": {"totalPages": 1}, "results": fundos}).encode()
         return json.dumps({"cnpj": "1", "tradingName": consulta["idCEM"]}).encode()
 
-    lista, falhas = fontes.fundos(obter, pausa=0)
-    assert falhas == []
+    lista = b3.tipos_de_fundo(obter)
+    consultas = b3.Consultas(obter, pausa=0)
+    detalhes = [consultas.fundo(f) for f in lista]
+    assert all(d is not None and d["tradingName"] == d["acronym"] for d in detalhes)
     assert {(f["acronym"], f["typeName"]) for f in lista} == {
         ("XPIE", "FIP-IE"), ("NVRP", "FIP"), ("JURO", "FI-INFRA"), ("BRFT", "FIAGRO"),
         ("XFDC", "FIDC")}  # fmt: skip

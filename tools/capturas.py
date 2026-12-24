@@ -3,14 +3,16 @@
 Cria o banco numa pasta própria e descartável na raiz do disco (``COIR-demonstracao``, com a
 configuração, ``COIR_CONFIG``, lá dentro, nunca a pasta do usuário; o caminho aparece nas telas,
 por isso não fica na pasta temporária, que traz o nome do usuário do Windows; sem ``COIR_DADOS``,
-que faria as telas mostrarem o aviso da variável), abre o COIR em modo
-navegador num processo à parte e fotografa cada tela com o Playwright, no tema claro, em 1440x900.
+que faria as telas mostrarem o aviso da variável), com uma coleta fictícia da B3 em dia (nada é
+consultado), abre o COIR em modo navegador num processo à parte e fotografa cada tela com o
+Playwright, no tema claro, em 1440x900.
 Usa o Edge (ou o Chrome) instalado no Windows: não baixa navegador. As PNG vão para
 docs/manual/imagens/; as telas do carrossel do site saem também em JPEG em docs/site/imagens/.
 
 Uso: uv run python -m tools.capturas [tela ... | passeio]   (sem argumentos, todas e a animação)
 """
 
+import json
 import os
 import shutil
 import socket
@@ -30,6 +32,12 @@ PASTA = Path(os.environ.get("SYSTEMDRIVE", "C:") + os.sep) / "COIR-demonstracao"
 MARCA = ".capturas-coir"  # só apaga a pasta que ele mesmo criou
 ANO = 2025  # o ano do roteiro de demonstração
 AGORA = datetime(2026, 10, 16, 12, 0, 0)  # o mesmo relógio do banco de demonstração
+# as tabelas sintéticas da bolsa que os testes usam: a demonstração mostra o COIR em dia, como o de
+# quem já autorizou e coletou
+TABELAS_B3 = RAIZ / "tests" / "fixtures" / "b3_local"
+DIA_COLETA = "2026-10-15"
+# o JCP do roteiro, com aprovação e data com inventadas: a tela Proventos mostra o dia do crédito
+JCP = "BBAS,ON,JRS CAP PROPRIO,0.3426,2025-03-11,2025-03-14\n"
 # telas do carrossel do site: captura -> arquivo JPEG
 SITE_TELAS = {"painel": "tela-painel.jpg", "apuracao": "tela-apuracao.jpg",
               "carteira": "tela-carteira.jpg", "darf": "tela-darf.jpg",
@@ -39,12 +47,20 @@ SITE_TELAS = {"painel": "tela-painel.jpg", "apuracao": "tela-apuracao.jpg",
 
 # telas com painel de detalhe: a linha da tabela que a captura abre (texto da linha)
 DETALHE = {"notas": "41004", "darf": "10/2025", "carteira": "PETR4", "opcoes": "VALEQ550"}
+# telas cujo detalhe mostra a folha do PDF, montada só depois do clique
+COM_FOLHA = {"notas"}
 # telas com gráfico de agrupamento escolhido: o botão que a captura aperta antes da foto
 AGRUPAR = {"carteira": "Setor"}
 # o girador é um SVG (sem offsetParent), e o da cortina "Processando" fica escondido na página:
 # só conta o que ocupa lugar na tela
 ESPERA = """() => ![...document.querySelectorAll('.q-spinner, .q-linear-progress--indeterminate')]
     .some(e => e.getClientRects().length > 0)"""
+# a folha do PDF (Notas) entra com uma transição: antes do fim, sai em branco ou desbotada
+FOLHAS = """() => [...document.querySelectorAll('.q-img')].every(q => {
+    const i = [...q.querySelectorAll('img')];
+    return i.length > 0 && i.every(e => e.complete && e.naturalWidth > 0
+        && getComputedStyle(e).opacity === '1')
+        && ![...q.querySelectorAll('*')].some(e => /q-transition--.*-active/.test(e.className))})"""
 
 
 def nome(rota: str) -> str:
@@ -58,9 +74,38 @@ def _porta_livre() -> int:
         return s.getsockname()[1]
 
 
+def coleta_ficticia(dados: Path) -> None:
+    """As tabelas da bolsa da demonstração, em ``<dados>/b3_local/atual``, como se coletadas em
+    DIA_COLETA."""
+    from coir import referencias
+    from coir.coleta.local import ARQUIVOS
+
+    atual = referencias.pasta_b3_local(dados)
+    atual.mkdir(parents=True)
+    for arquivo in ARQUIVOS:
+        shutil.copyfile(TABELAS_B3 / arquivo, atual / arquivo)
+    with (atual / "proventos_historico_b3.csv").open("a", encoding="utf-8", newline="") as f:
+        f.write(JCP)
+    ativos = ("BBAS", "HGLG", "ITSA", "MXRF", "PETR", "VALE", "WEGE")
+    (atual / "coleta.json").write_text(json.dumps({
+        "formato": 1, "data": DIA_COLETA, "emissores": dict.fromkeys(ativos, DIA_COLETA),
+        "falhas": [], "fontes": {}, "semente": "",
+    }), encoding="utf-8")  # fmt: skip
+
+
+def _sem_rede(url: str, *_: object, **__: object) -> bytes:
+    raise OSError(f"a demonstração não consulta a internet: {url}")
+
+
 def _servidor(dados: Path, porta: int) -> None:
     """Processo do app: titular 1, ano do roteiro, relógio fixo, tema claro."""
-    from coir.config import salvar_dados_dir, salvar_preferencia
+    from coir.coleta import b3 as consultas
+    from coir.config import (
+        CHAVE_SEM_VERSAO_ANTERIOR,
+        salvar_autorizacao_b3,
+        salvar_dados_dir,
+        salvar_preferencia,
+    )
     from coir.servicos.estado import Estado
     from coir.ui.janela import iniciar
 
@@ -68,6 +113,9 @@ def _servidor(dados: Path, porta: int) -> None:
         raise SystemExit("defina COIR_CONFIG: sem ela, a configuração do usuário seria alterada")
     salvar_dados_dir(dados)
     salvar_preferencia("tema", "claro")
+    salvar_preferencia(CHAVE_SEM_VERSAO_ANTERIOR, "sim")  # usuário novo, sem histórico a trazer
+    salvar_autorizacao_b3(True)  # a pergunta não cobre as telas; e nenhum pedido sai daqui
+    consultas.baixar = _sem_rede
     estado = Estado(dados / "coir.db")
     estado.agora = lambda: AGORA
     estado.titular, estado.ano = 1, ANO
@@ -85,6 +133,11 @@ def _esperar(porta: int, segundos: float = 60) -> None:
     raise RuntimeError("o COIR não abriu a porta a tempo")
 
 
+# o Playwright esconde as barras de rolagem; sem elas, a barra lateral das tabelas flutua sobre a
+# última linha e a corta na imagem, o que não acontece na janela do programa
+SEM_ESCONDER = ["--hide-scrollbars"]
+
+
 def _navegador(p: object) -> object:
     from playwright.sync_api import Playwright
 
@@ -92,7 +145,7 @@ def _navegador(p: object) -> object:
     falhas: list[str] = []
     for canal in ("msedge", "chrome", None):  # None: o do Playwright, se instalado
         try:
-            return p.chromium.launch(channel=canal) if canal else p.chromium.launch()
+            return p.chromium.launch(channel=canal, ignore_default_args=SEM_ESCONDER)
         except Exception as erro:  # noqa: BLE001 - tenta o próximo navegador instalado
             falhas.append(f"{canal or 'playwright'}: {str(erro).splitlines()[0]}")
     raise SystemExit("nenhum navegador abriu (instale o Edge ou o Chrome): " + "; ".join(falhas))
@@ -138,6 +191,12 @@ def _fotografar(pagina: object, porta: int, rota: str, feitas: list[Path]) -> No
         pagina.locator(".q-btn-toggle .q-btn").filter(has_text=AGRUPAR[nome(rota)]).first.click()
         pagina.wait_for_load_state("networkidle")
         pagina.wait_for_timeout(3000)  # a rosca do novo agrupamento
+    try:
+        if nome(rota) in COM_FOLHA:  # sem o quadro na página, a espera abaixo passaria direto
+            pagina.locator(".q-img").first.wait_for(state="attached", timeout=20_000)
+        pagina.wait_for_function(FOLHAS, timeout=20_000)
+    except PlaywrightTimeout:
+        print(f"  aviso: {rota} ainda carregava uma imagem")
     pagina.wait_for_timeout(800)  # gráficos (ECharts) terminam a animação
     destino = MANUAL / f"{nome(rota)}.png"
     pagina.screenshot(path=destino)
@@ -206,6 +265,7 @@ def app_demonstracao() -> Iterator[int]:
     (PASTA / MARCA).touch()
     try:
         dados = PASTA
+        coleta_ficticia(dados)
         banco_demo.criar(dados, roteiro=notas_ficticias.ROTEIRO_DEMONSTRACAO)
         porta = _porta_livre()
         ambiente = {**os.environ, "COIR_CONFIG": str(PASTA / "config.json")}

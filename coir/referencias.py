@@ -36,11 +36,13 @@ from coir.fontes.provedores import b3, bcb, cvm
 from coir.parsing.numeros import compactar
 from coir.recursos import pasta_data
 
-FORMATO = 3  # esquema de data/ desta versão (igual ao de tools/referencias/gerar.py)
-FORMATOS_ACEITOS = frozenset(
-    {2, 3}
-)  # o 2 tem os eventos juntos e saidas_b3.csv; os provedores leem
-MODOS_B3 = ("pacote", "local", "desligada")  # chave fontes.b3 da configuração
+FORMATO = 4  # esquema de data/ desta versão (igual ao de coir/coleta/gerar.py)
+# 2: eventos juntos e saidas_b3.csv; 3: um arquivo por origem, com as tabelas da bolsa; 4: sem elas
+# (ADR 0006). A 3.1.x não lê o 4: ficaria sem as tabelas da bolsa, que só vinham no pacote
+FORMATOS_ACEITOS = frozenset({2, 3, 4})
+# chave fontes.b3 da configuração; "pacote" (versões até a 3.1.8) vale como "local" (ADR 0006)
+MODOS_B3 = ("local", "desligada", "pacote")
+PASTA_B3_LOCAL = Path("b3_local") / "atual"  # dentro da pasta de dados
 PACOTE = "pacote.json"
 PASTA_BAIXADA = Path("referencias") / "atual"
 
@@ -48,9 +50,17 @@ PASTA_BAIXADA = Path("referencias") / "atual"
 def info_pacote(pasta: Path) -> tuple[int, date] | None:
     """(formato, data) de ``pacote.json``; None se a pasta não tem pacote legível."""
     try:
-        info = json.loads((pasta / PACOTE).read_text(encoding="utf-8"))
+        return ler_info((pasta / PACOTE).read_bytes())
+    except OSError:
+        return None
+
+
+def ler_info(conteudo: bytes) -> tuple[int, date] | None:
+    """(formato, data) do conteúdo de um ``pacote.json``; None se ilegível."""
+    try:
+        info = json.loads(conteudo)
         return int(info["formato"]), date.fromisoformat(str(info["data"]))
-    except (OSError, ValueError, KeyError, TypeError):
+    except (ValueError, KeyError, TypeError):
         return None
 
 
@@ -67,19 +77,32 @@ def pasta_efetiva(dados: Path | None) -> Path:
     return embutida
 
 
-def definir_fonte_b3(modo: str) -> bool:
+def pasta_b3_local(dados: Path) -> Path:
+    """Onde ficam as tabelas da bolsa coletadas neste computador (``coir.servicos.coleta_b3``)."""
+    return dados / PASTA_B3_LOCAL
+
+
+def definir_fonte_b3(modo: str, local: Path | None = None) -> bool:
     """Liga ou desliga a fonte da bolsa (chave ``fontes.b3``) e limpa os caches das tabelas;
-    devolve se ela ficou ligada. ``pacote`` (padrão) lê os arquivos da bolsa do pacote em uso;
-    ``desligada`` não abre nenhum. ``local`` é reservado: por ora vale como desligada."""
+    devolve se ela ficou ligada. ``local`` (padrão) lê as tabelas coletadas neste computador, na
+    pasta ``local`` (``pasta_b3_local``; sem pasta, a fonte fica desligada); ``desligada`` não
+    abre nenhuma. ``pacote``, das versões em que as tabelas vinham no pacote, vale como ``local``:
+    arquivo da bolsa em pacote antigo nunca é lido."""
     if modo not in MODOS_B3:
-        raise ConfiguracaoError(f"fontes.b3: {modo!r} inválido (use {', '.join(MODOS_B3)})")
-    ligada = modo == "pacote"
-    if ligada != b3.ligada():
-        b3.ligar(ligada)
-        carregar.cache_clear()
-        carregar_fiscais.cache_clear()
-        fontes.ultimos_negocios.cache_clear()
-    return ligada
+        raise ConfiguracaoError(f"fontes.b3: {modo!r} inválido (use local ou desligada)")
+    pasta = None if modo == "desligada" else local
+    if pasta != b3.pasta():
+        b3.ligar(pasta)
+        limpar_caches()
+    return pasta is not None
+
+
+def limpar_caches() -> None:
+    """Depois de trocar as tabelas da bolsa (coleta nova, voltar à anterior): relê tudo."""
+    _GERACAO[0] += 1
+    _carregar.cache_clear()
+    _carregar_fiscais.cache_clear()
+    fontes.ultimos_negocios.cache_clear()
 
 
 @cache
@@ -116,8 +139,29 @@ def _nomes_historicos(pasta: Path) -> dict[str, tuple[tuple[str, str, str], ...]
     return {nome: tuple(periodos) for nome, periodos in saida.items()}
 
 
-@cache
+# Geração das tabelas: limpar_caches a avança. Uma leitura que começou antes da troca das pastas
+# (coleta em segundo plano) e termina depois fica guardada na geração velha, que ninguém pede mais.
+_GERACAO = [0]
+
+
 def carregar(pasta: Path | None = None) -> Referencias:
+    return _carregar(pasta, _GERACAO[0])
+
+
+def carregar_fiscais(pasta: Path | None = None) -> ReferenciasFiscais:
+    """Parâmetros fiscais, tipos de ativo e calendário (feriados e vencimento de opções)."""
+    return _carregar_fiscais(pasta, _GERACAO[0])
+
+
+def conferir_pasta(pasta: Path) -> None:
+    """Lê as tabelas de ``pasta`` sem guardar no cache (pacote ainda em preparo): o erro de
+    formato sai aqui, antes de a pasta entrar em uso."""
+    _carregar.__wrapped__(pasta, -1)
+    _carregar_fiscais.__wrapped__(pasta, -1)
+
+
+@cache
+def _carregar(pasta: Path | None, _geracao: int) -> Referencias:
     base = pasta or pasta_data()
     contratos = tuple(
         ContratoFuturo(
@@ -156,8 +200,7 @@ DIAS_SEMANA = {"segunda": 0, "terca": 1, "quarta": 2, "quinta": 3, "sexta": 4}
 
 
 @cache
-def carregar_fiscais(pasta: Path | None = None) -> ReferenciasFiscais:
-    """Parâmetros fiscais, tipos de ativo e calendário (feriados e vencimento de opções)."""
+def _carregar_fiscais(pasta: Path | None, _geracao: int) -> ReferenciasFiscais:
     base = pasta or pasta_data()
     parametros = ParametrosFiscais(
         parametros=tuple(

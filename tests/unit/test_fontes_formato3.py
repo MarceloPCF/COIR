@@ -1,25 +1,27 @@
-"""Formato 3 do pacote: eventos divididos por origem, ``saidas.csv``, lista de fontes em
-``pacote.json`` e a chave ``fontes.b3`` (fonte da bolsa ligada ou desligada).
+"""Formatos 3 e 4 do pacote: eventos divididos por origem, ``saidas.csv``, lista de fontes em
+``pacote.json`` (o 4 é o 3 sem as tabelas da bolsa) e a chave ``fontes.b3`` (fonte da bolsa ligada
+ou desligada).
 
 - a união dos arquivos divididos é a tabela de antes (uma linha por evento, origens somadas);
-- o app lê os formatos 2 e 3 com o mesmo resultado;
+- o app lê os formatos 2, 3 e 4 com o mesmo resultado;
 - com a fonte da bolsa desligada, nenhum arquivo da bolsa é aberto.
 """
 
 import json
 import shutil
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from datetime import date
 from pathlib import Path
 
 import pytest
 
 from coir import fontes, referencias
+from coir.coleta import gerar
 from coir.config import modo_fonte_b3
 from coir.erros import ConfiguracaoError
+from coir.fontes.provedores import b3 as provedor_b3
 from coir.fontes.provedores import curadoria, cvm
 from coir.recursos import pasta_data
-from tools.referencias import gerar
 
 ARQUIVOS_B3 = {
     "ativos_b3.csv", "emissores_b3.csv", "eventos_b3.csv", "instrumentos_b3.csv",
@@ -30,11 +32,12 @@ ARQUIVOS_B3 = {
 
 @pytest.fixture
 def b3_desligada() -> Iterator[None]:
+    antes = provedor_b3.pasta()
     referencias.definir_fonte_b3("desligada")
     try:
         yield
     finally:
-        referencias.definir_fonte_b3("pacote")
+        referencias.definir_fonte_b3("local", antes)
 
 
 def _formato_2(destino: Path) -> Path:
@@ -59,7 +62,7 @@ def test_dividir_e_juntar_devolve_a_mesma_tabela() -> None:
                                            or gerar.PELA_COTACAO in r["referencia"] else "nao")
                for r in cvm)  # fmt: skip
     assert any(r["conferido_cotahist"] == "sim" and r["origem"] == "cvm_ipe" for r in cvm)
-    assert {r["origem"] for r in b3} == {"b3"}
+    assert {r["origem"] for r in b3} <= {"b3"}  # o pacote não traz mais linha só da bolsa
     # o documento e o custo atribuído ficam do lado da CVM
     chaves_cvm = {tuple(r[c] for c in gerar.COLUNAS_CHAVE) for r in cvm}
     assert not any(r["referencia"] or r["custo_atribuido"] for r in b3
@@ -75,9 +78,10 @@ def test_arquivos_do_data_sao_os_da_divisao() -> None:
 
 def test_pacote_json_lista_os_arquivos_por_fonte() -> None:
     info = json.loads((pasta_data() / "pacote.json").read_text(encoding="utf-8"))
-    assert info["formato"] == referencias.FORMATO == gerar.FORMATO == 3
+    assert info["formato"] == referencias.FORMATO == gerar.FORMATO == 4
     fontes_ = info["fontes"]
-    assert set(fontes_["b3"]["arquivos"]) == ARQUIVOS_B3
+    assert "b3" not in fontes_  # coletadas em cada computador (ADR 0006)
+    assert not {a for f in fontes_.values() for a in f["arquivos"]} & ARQUIVOS_B3
     assert fontes_["cvm"] == {"licenca": "ODbL-1.0", "arquivos": [
         "eventos_cvm.csv", "fundos_cvm.csv", "setores_cvm.csv",
         "valores_mobiliarios_cvm.csv"]}  # fmt: skip
@@ -86,18 +90,35 @@ def test_pacote_json_lista_os_arquivos_por_fonte() -> None:
     assert gerado == (pasta_data() / "pacote.json").read_text(encoding="utf-8")
 
 
-def test_formatos_2_e_3_dao_o_mesmo_resultado(tmp_path: Path) -> None:
-    antigo = _formato_2(tmp_path / "data2")
+def _formato_3(destino: Path) -> Path:
+    """O data/ de hoje como era no formato 3: com as tabelas da bolsa junto."""
+    shutil.copytree(pasta_data(), destino)
+    local = provedor_b3.pasta()
+    assert local is not None
+    for nome in ARQUIVOS_B3:
+        shutil.copyfile(local / nome, destino / nome)
+    # linha que só este pacote tem: não pode aparecer em lugar nenhum
+    with (destino / "ativos_b3.csv").open("a", encoding="utf-8") as f:
+        f.write("SO DO PACOTE ON,ZZZZ3\n")
+    (destino / "pacote.json").write_text('{"formato": 3, "data": "2026-11-11"}', "utf-8")
+    return destino
+
+
+@pytest.mark.parametrize("como_era", [_formato_2, _formato_3])
+def test_pacote_antigo_da_o_mesmo_resultado(
+    tmp_path: Path, como_era: Callable[[Path], Path]
+) -> None:
+    antigo = como_era(tmp_path / "data-antigo")
     novo = pasta_data()
     assert fontes.eventos(antigo) == fontes.eventos(novo)
     assert fontes.saidas.__wrapped__(antigo) == fontes.saidas.__wrapped__(novo)
-    assert referencias.carregar.__wrapped__(antigo) == referencias.carregar.__wrapped__(novo)
+    assert referencias.carregar(antigo) == referencias.carregar(novo)
 
 
-def test_pasta_efetiva_aceita_formatos_2_e_3(tmp_path: Path) -> None:
+def test_pasta_efetiva_aceita_os_formatos_de_2_a_4(tmp_path: Path) -> None:
     baixada = tmp_path / referencias.PASTA_BAIXADA
     baixada.mkdir(parents=True)
-    for formato, aceita in ((2, True), (3, True), (4, False)):
+    for formato, aceita in ((1, False), (2, True), (3, True), (4, True), (5, False)):
         (baixada / "pacote.json").write_text(
             json.dumps({"formato": formato, "data": "2099-01-01"}), "utf-8")  # fmt: skip
         assert (referencias.pasta_efetiva(tmp_path) == baixada) is aceita, formato
@@ -142,6 +163,7 @@ def test_b3_desligada_no_formato_2_nao_le_a_tabela_junta(
 
 def test_desligar_e_religar_limpa_os_caches() -> None:
     pasta = pasta_data()
+    local = provedor_b3.pasta()
     com_b3 = referencias.carregar(pasta)
     try:
         assert referencias.definir_fonte_b3("desligada") is False
@@ -149,23 +171,42 @@ def test_desligar_e_religar_limpa_os_caches() -> None:
         assert len(sem_b3.ativos) < len(com_b3.ativos) and not sem_b3.nomes_historicos
         assert fontes.ultimos_negocios(pasta) == {}
     finally:
-        assert referencias.definir_fonte_b3("pacote") is True
+        assert referencias.definir_fonte_b3("local", local) is True
     assert referencias.carregar(pasta) == com_b3
 
 
-def test_modo_local_ainda_vale_como_desligada_e_invalido_falha() -> None:
+def test_modo_local_sem_pasta_desliga_pacote_vale_como_local_e_invalido_falha(
+    tmp_path: Path,
+) -> None:
+    local = provedor_b3.pasta()
     try:
-        assert referencias.definir_fonte_b3("local") is False
+        assert referencias.definir_fonte_b3("local") is False  # sem pasta de dados
+        assert referencias.definir_fonte_b3("pacote", tmp_path) is True  # versão até a 3.1.8
+        assert provedor_b3.pasta() == tmp_path
     finally:
-        referencias.definir_fonte_b3("pacote")
+        referencias.definir_fonte_b3("local", local)
     with pytest.raises(ConfiguracaoError, match=r"fontes\.b3"):
         referencias.definir_fonte_b3("outro")
+
+
+def test_arquivo_da_bolsa_no_pacote_baixado_e_ignorado(tmp_path: Path) -> None:
+    """Pacote antigo com as tabelas da bolsa: o app lê só as da coleta local (ADR 0006)."""
+    pacote = tmp_path / "pacote"
+    shutil.copytree(pasta_data(), pacote)
+    (pacote / "ativos_b3.csv").write_text("nome_pregao,ticker\nVELHO PACOTE ON,VELH3\n",
+                                          encoding="utf-8")  # fmt: skip
+    local = provedor_b3.pasta()
+    try:
+        referencias.definir_fonte_b3("local", tmp_path / "vazia")
+        assert "VELH3" not in referencias.carregar(pacote).ativos.values()
+    finally:
+        referencias.definir_fonte_b3("local", local)
 
 
 def test_chave_da_configuracao(tmp_path: Path) -> None:
     config = tmp_path / "config.json"
     ambiente = {"COIR_CONFIG": str(config)}
-    assert modo_fonte_b3(ambiente) == "pacote"  # sem a chave: o padrão
+    assert modo_fonte_b3(ambiente) == "local"  # sem a chave: o padrão (ADR 0006)
     config.write_text('{"fontes.b3": "desligada"}', encoding="utf-8")
     assert modo_fonte_b3(ambiente) == "desligada"
 
@@ -186,11 +227,12 @@ def test_estado_avisa_o_que_fica_sem_cobertura(
         assert e.fonte_b3 is True and e.sem_fonte_b3("eventos") is None
         assert "inválido" in (e.aviso_fonte_b3 or "")
     finally:
-        referencias.definir_fonte_b3("pacote")
+        referencias.definir_fonte_b3("local", provedor_b3.pasta())
 
 
-def test_resumo_da_atualizacao_sem_a_fonte_da_bolsa(b3_desligada: None, tmp_path: Path) -> None:
-    """Desligada a fonte da bolsa, o resumo do pacote novo não conta nem lista os arquivos dela."""
+def test_resumo_da_atualizacao_ignora_os_arquivos_da_bolsa(tmp_path: Path) -> None:
+    """Pacote com tabela da bolsa (versão antiga do pipeline): o resumo não conta nem lista os
+    arquivos dela, que o app nunca lê (ADR 0006)."""
     from coir.servicos import atualizacao
 
     atual, nova = tmp_path / "atual", tmp_path / "nova"

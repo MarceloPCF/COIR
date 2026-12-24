@@ -24,11 +24,18 @@ log = logging.getLogger(__name__)
 
 
 def _assinatura(pasta: Path) -> tuple[object, ...]:
-    """Do que depende o que se lê da pasta: o modo da fonte da bolsa e cada arquivo (nome,
-    identificação, gravação e tamanho). Aplicar outro pacote ou voltar ao anterior troca o
-    conteúdo de ``referencias/atual`` no mesmo caminho: a assinatura muda junto. O pacote é
-    plano (só arquivos, ver ``atualizacao.RE_NOME``). Arquivo (ou a pasta) que some no meio da
-    troca fica de fora: a leitura seguinte já vê a pasta nova, com outra assinatura."""
+    """Do que depende o que se lê da pasta: cada arquivo do pacote e, com a fonte da bolsa
+    ligada, cada arquivo da pasta local dela (ADR 0006). Aplicar outro pacote, uma coleta nova da
+    bolsa ou voltar ao anterior troca o conteúdo da pasta no mesmo caminho: a assinatura muda
+    junto."""
+    local = b3.pasta()
+    return local, _arquivos(pasta), _arquivos(local) if local is not None else ()
+
+
+def _arquivos(pasta: Path) -> tuple[tuple[str, int, int, int, int], ...]:
+    """Nome, identificação, gravação e tamanho de cada arquivo. As pastas são planas (só
+    arquivos, ver ``atualizacao.RE_NOME``). Arquivo (ou a pasta) que some no meio da troca fica
+    de fora: a leitura seguinte já vê a pasta nova, com outra assinatura."""
     arquivos: list[tuple[str, int, int, int, int]] = []
     try:
         itens = list(pasta.iterdir()) if pasta.is_dir() else []
@@ -40,7 +47,7 @@ def _assinatura(pasta: Path) -> tuple[object, ...]:
         except FileNotFoundError:
             continue
         arquivos.append((p.name, st.st_ino, st.st_ctime_ns, st.st_mtime_ns, st.st_size))
-    return b3.ligada(), tuple(sorted(arquivos))
+    return tuple(sorted(arquivos))
 
 
 class _PelosArquivos[T]:

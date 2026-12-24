@@ -25,7 +25,7 @@ from rapidfuzz import process
 from coir.domain.fiscal import TipoAjuste
 from coir.domain.nota import NegocioBMF, NegocioBovespa, NotaExtraida, OperacaoExtraida, Segmento
 from coir.domain.referencias import Referencias
-from coir.erros import NomeAmbiguoError, ReferenciaError
+from coir.erros import NomeAmbiguoError, NomeSemCadastroError, ReferenciaError
 from coir.parsing import futuros
 from coir.parsing.numeros import compactar
 from coir.parsing.observacoes import marca_suspeita
@@ -185,11 +185,11 @@ def _codigo_no_meio(
     if len(posicoes) > 1:
         conhecidos = _tickers_conhecidos(refs)
         posicoes = [i for i in posicoes if _sem_fracionario(tokens[i]) in conhecidos]
-        if len(posicoes) != 1:
-            raise ReferenciaError(
+        if len(posicoes) != 1:  # nenhum conhecido: a coleta baixa os nomes do ano da nota
+            raise (ReferenciaError if posicoes else NomeSemCadastroError)(
                 f"ativo {n.especificacao!r}: mais de um pedaço com forma de código de negociação, "
-                "e o COIR não escolhe entre eles. Atualize as tabelas em Configurações e importe "
-                "de novo; se continuar, mande a nota pela tela Suporte."
+                "e o COIR não escolhe entre eles. Atualize as tabelas da B3 na tela Atualizações "
+                "e importe de novo; se continuar, mande a nota pela tela Suporte."
             )
     i = posicoes[0]
     suspeita = next((t for t in tokens[i + 1 :] if marca_suspeita(t)), None)
@@ -236,10 +236,10 @@ def _pelo_codigo(n: NegocioBovespa, nome: str, codigo: str, refs: Referencias, d
     especificacao = n.especificacao
     ticker = _sem_fracionario(codigo)
     if ticker not in _tickers_conhecidos(refs):
-        raise ReferenciaError(
+        raise NomeSemCadastroError(  # a coleta baixa os nomes do ano da nota e tenta de novo
             f"ativo {especificacao!r}: o código impresso {codigo} não está nas tabelas do COIR. "
-            "Atualize as tabelas em Configurações e importe de novo; se continuar, mande a nota "
-            "pela tela Suporte."
+            "Atualize as tabelas da B3 na tela Atualizações e importe de novo; se continuar, "
+            "mande a nota pela tela Suporte."
         )
     tokens = nome.split()
     if tokens and RE_TICKER.match(tokens[0]):
@@ -251,8 +251,8 @@ def _pelo_codigo(n: NegocioBovespa, nome: str, codigo: str, refs: Referencias, d
         raise ReferenciaError(
             f"ativo {especificacao!r}: o código impresso {codigo} não é o do nome {nome!r} em "
             f"{dia:%d/%m/%Y} ({', '.join(candidatos)}). O COIR não escolhe entre os dois: "
-            "atualize as tabelas em Configurações e importe de novo; se continuar, mande a nota "
-            "pela tela Suporte."
+            "atualize as tabelas da B3 na tela Atualizações e importe de novo; se continuar, "
+            "mande a nota pela tela Suporte."
         )
     return ticker
 
@@ -318,7 +318,7 @@ def _ticker_por_nome(
         raise ReferenciaError(_marca_de_day_trade(n.especificacao, tokens[-1]))
     ambiguo = _dois_codigos(n.especificacao, refs, dia) if candidatos else None
     if ambiguo is None:
-        raise ReferenciaError(_sem_cadastro(n.especificacao, refs))
+        raise NomeSemCadastroError(_sem_cadastro(n.especificacao, refs))
     nome, codigos = ambiguo
     achado = escolher(nome, codigos) if escolher else None
     if achado not in codigos:
@@ -381,7 +381,7 @@ def _sem_cadastro(especificacao: str, refs: Referencias) -> str:
     nomes = ", ".join(refs.ativos[s] + "=" + s for s, _, _ in parecidos)
     dica = f" Parecidos, não usados: {nomes}."
     return (
-        f"ativo {especificacao!r} não encontrado nas tabelas do COIR. Atualize as tabelas em "
-        "Configurações e importe de novo; se continuar, mande a nota pela tela Suporte."
+        f"ativo {especificacao!r} não encontrado nas tabelas do COIR. Atualize as tabelas na "
+        "tela Atualizações e importe de novo; se continuar, mande a nota pela tela Suporte."
         + (dica if parecidos else "")
     )

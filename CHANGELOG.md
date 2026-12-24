@@ -8,7 +8,18 @@ Este projeto segue o [Versionamento Semântico](https://semver.org/lang/pt-BR/) 
 
 O formato deste arquivo segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/).
 
-## [Não publicado]
+## [3.2.0] - 2026-12-24
+
+### Adicionado
+- **Tela Atualizações**: a versão do programa, as tabelas da CVM e do Banco Central e as da B3 saem de Configurações e ganham tela própria no menu Sistema, com um selo que diz se cada uma está em dia.
+- **Aviso do que está desatualizado**: o sino e o Painel avisam quando as tabelas da B3 têm mais de 30 dias, quando falta a Selic de um mês já encerrado, quando há versão nova do programa ou faz mais de 30 dias que ela não é verificada, e quando falta o histórico antigo da B3.
+- **Histórico antigo da B3**: quem ainda tem a pasta ou o zip de uma versão da 3.1.1 à 3.1.9 traz dela os eventos e proventos que a B3 não lista mais. Só entra o que falta: nada do que está em uso é apagado. Quem já abriu a 3.1.9 não precisa fazer nada, porque a cópia que ela deixou entra em uso sozinha.
+
+### Alterado
+- **Consulta à B3 só com a sua autorização**: antes da primeira consulta, o COIR pergunta uma vez e explica o que vai para a B3 (só os códigos das empresas e dos fundos das suas notas e planilhas, com o antigo ou o novo de quem trocou, o nome de pregão das empresas e, com nome desconhecido, o ano da nota) e o que não vai (CPF, nome, corretora, conta, quantidades, preços e valores). A pergunta não segura a abertura nem a importação, e fechar sem responder não autoriza. Quem recusa continua com os dados que já tem. Dá para autorizar ou retirar a autorização na tela **Atualizações** ou por `coir tabelas-b3 autorizar`.
+- **Tabelas da B3 coletadas no seu computador**: o cadastro de ativos, os nomes de pregão, os tipos de ativo, os emissores, os eventos e os proventos da B3 deixam de vir no programa e no pacote público. O próprio COIR consulta as páginas públicas da B3 e grava as tabelas na sua pasta de dados (`b3_local`). A consulta acontece ao importar notas, ao abrir o programa quando a última coleta tem alguns dias (dá para desligar) e pelo botão da tela Atualizações. Vão à B3 as listas gerais e o código de 4 letras das empresas e dos fundos das suas notas e relatórios, de todos os titulares, inclusive posições já encerradas. Nenhum CPF, quantidade ou valor sai do computador. Se a nota traz um nome de pregão que o COIR não conhece, a tela Importar oferece **Baixar nomes de AAAA e tentar de novo**, que baixa o arquivo de cotações só do ano dessa nota e importa o arquivo de novo. As telas DARF e Declaração anual mostram de quando são os dados da B3 em uso. A tabela nova só entra depois de conferida e de uma vez: falha no meio, sem internet ou resposta fora do formato deixa a anterior em uso, e **Voltar à anterior** desfaz a última coleta. Uma coleta interrompida continua de onde parou. Empresas, fundos e cotações são independentes: se a B3 não responde a uma, as outras entram, o COIR avisa qual faltou e nela valem os dados de antes; pedido recusado pela B3 só é tentado de novo no outro dia. Na primeira vez, o COIR aproveita as tabelas de um pacote já baixado.
+- **Cadastro de ativos da B3 por arquivo**: a B3 recusa o pedido automático do Cadastro de Instrumentos, então você o baixa pelo navegador e importa na tela Atualizações (ou com `coir tabelas-b3 importar-cadastro`). Só é preciso quando o COIR avisar, em DARF e Declaração anual, que há ativos das suas notas fora do cadastro: sem ele, um desdobramento ou grupamento desses ativos pode não aparecer. Arquivo cortado, mais antigo que o em uso ou salvo de novo por outro programa é recusado, e o cadastro anterior continua valendo.
+- **Pacote público**: agora só traz os eventos dos documentos da CVM, os cadastros da CVM, a Selic e o dólar do Banco Central e a curadoria do COIR. As tabelas da B3 de um pacote baixado antes são ignoradas. Ele passa ao formato 4: as versões até a 3.1.9 não o usam, avisam para atualizar o COIR e continuam com as tabelas que já têm.
 
 ### Corrigido
 - **Notas da Clear de 2020 com FII recusadas com "ativo não encontrado"**: nessas notas o código do fundo vem no meio da especificação, entre o nome e a classe ("FII BCFFII BCFF11 CI", "FII KINEA KNRI11 CI ER"), e o COIR procurava o nome com o código junto. Agora, em qualquer corretora, um código no meio da especificação é usado e conferido como o código impresso depois de " - ": ele tem de estar nas tabelas e, se o nome sem ele também estiver, ser o do mesmo ativo na data. Se não estiver nas tabelas, se nome e código forem de ativos diferentes ou se houver mais de um pedaço com forma de código sem que exatamente um deles esteja nas tabelas, a nota é recusada com o motivo. Nomes de pregão que já trazem um pedaço parecido com código ("ISHARE SP500 CI", "BB FIXA11 CI") continuam lidos pelo nome.
@@ -489,6 +500,7 @@ Até 2.0.4 o repositório usava tags fora do padrão e sem Releases. Elas foram 
 
 Entre abril de 2025 e junho de 2026 houve atualizações sem tag (`xp_rico_clear.py`, `acoes.csv`, `opcoes.csv` e a planilha-modelo); elas estão incorporadas à 2.1.0.
 
+[3.2.0]: https://github.com/MarceloPCF/COIR/releases/tag/v3.2.0
 [3.1.9]: https://github.com/MarceloPCF/COIR/releases/tag/v3.1.9
 [3.1.8]: https://github.com/MarceloPCF/COIR/releases/tag/v3.1.8
 [3.1.7]: https://github.com/MarceloPCF/COIR/releases/tag/v3.1.7

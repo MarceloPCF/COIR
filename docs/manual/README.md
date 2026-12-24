@@ -47,7 +47,8 @@ mostram os números lidos, para achar o problema.
 | | [Futuros](telas/futuros.md) | resultado de futuros por dia e posições |
 | | [Conciliação com a B3](telas/conciliacao.md) | a custódia do COIR contra a da B3 |
 | Sistema | [Cadastros](telas/cadastros.md) | titulares, contas, ativos, parâmetros e saldos iniciais |
-| | [Configurações](telas/configuracoes.md) | pasta de dados, tema, backups, tabelas, registro |
+| | [Atualizações](telas/atualizacoes.md) | versão do programa, tabelas da CVM, do Banco Central e da B3, histórico antigo |
+| | [Configurações](telas/configuracoes.md) | pasta de dados, tema, backups, registro |
 | | [Suporte](telas/suporte.md) | enviar uma nota que o COIR não lê, sem os seus dados |
 
 > O COIR ajuda a calcular e a conferir; ele não substitui a orientação de um contador.

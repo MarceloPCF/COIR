@@ -1,5 +1,6 @@
-"""Tela 18 — Configurações, em seções: pasta de dados, aparência, backups (fazer agora e
-restaurar, com cópia do banco atual antes) e o registro de atividades (sem CPF nem nome)."""
+"""Tela 18 — Configurações, em seções: pasta de dados, aparência, corretoras escolhidas, backups
+(fazer agora e restaurar, com cópia do banco atual antes), registro de atividades (sem CPF nem nome)
+e licença. Programa e tabelas ficam na tela Atualizações."""
 
 from collections.abc import Callable
 
@@ -8,10 +9,11 @@ from nicegui import run, ui
 from coir.config import ARQUIVO_REGISTRO, VERSAO
 from coir.erros import CoirError
 from coir.reports.modelo import Coluna
-from coir.servicos import atualizacao, importacao, manutencao, versao
+from coir.servicos import atualizacao, importacao, manutencao
 from coir.servicos.estado import Estado
 from coir.ui import clique, ocupado, pasta_variavel, preferencias, tabela
 from coir.ui.abrir import abrir
+from coir.ui.secao import secao
 
 COLUNAS_REGISTRO = (Coluna("Data e hora"), Coluna("Tipo"), Coluna("Área"), Coluna("O que houve"))
 
@@ -20,19 +22,12 @@ def _tamanho(n: int) -> str:
     return f"{n / 1_048_576:.1f} MB".replace(".", ",") if n >= 1_048_576 else f"{n // 1024} KB"
 
 
-def _secao(titulo: str, texto: str) -> ui.column:
-    with ui.column().classes("coir-folha w-full gap-2") as coluna:
-        ui.label(titulo).classes("coir-titulo text-base")
-        ui.label(texto).classes("coir-subtitulo text-sm")
-    return coluna
-
-
 def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
     ui.label("Configurações").classes("coir-titulo-pagina")
     ui.label("Onde ficam os dados, a aparência, os backups e o registro de atividades.").classes(
         "coir-subtitulo"
     )
-    with _secao("Pasta de dados", "Notas em PDF, banco, backups, comprovantes e relatórios."):
+    with secao("Pasta de dados", "Notas em PDF, banco, backups, comprovantes e relatórios."):
         with ui.row().classes("items-center gap-3"):
             ui.label(str(estado.dados)).classes("coir-numero").mark("pasta-atual")
             ui.button(
@@ -40,18 +35,16 @@ def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
             ).props("flat")
         pasta_variavel.avisar(estado)
 
-    with _secao("Aparência", "O tema segue o Windows ou fica fixo; vale nas próximas aberturas."):
+    with secao("Aparência", "O tema segue o Windows ou fica fixo; vale nas próximas aberturas."):
         ui.radio(
             {"sistema": "Como o sistema", "claro": "Claro", "escuro": "Escuro"},
             value=preferencias.tema(),
             on_change=lambda e: preferencias.escolher_tema(e.value),
         ).props("inline").mark("tema")
 
-    _programa(estado)
-    _tabelas(estado, ao_mudar)
     _corretoras(estado)
 
-    with _secao(
+    with secao(
         "Backups",
         "O COIR copia o banco antes de importar e de migrar (os 10 mais recentes ficam). "
         "Restaurar volta o banco àquele momento; o banco atual vira um backup antes, para "
@@ -114,7 +107,7 @@ def _licenca() -> None:
     """Avisos legais da AGPL (seção 0, "Appropriate Legal Notices"): copyright, sem garantia,
     licença e onde está o código-fonte desta versão."""
     with (
-        _secao(
+        secao(
             "Licença e código-fonte",
             "Copyright © MarceloPCF. O COIR é software livre: você pode usar, copiar, estudar, "
             "modificar e redistribuir nos termos da GNU Affero General Public License, versão 3 "
@@ -135,7 +128,7 @@ def _licenca() -> None:
 
 
 def _registro(estado: Estado) -> None:
-    with _secao(
+    with secao(
         "Registro de atividades",
         "O que o COIR fez e os problemas que encontrou (importações, backups, migrações, "
         "atualizações e erros), o mais recente primeiro. Clique numa linha com detalhe técnico "
@@ -183,159 +176,13 @@ def _registro(estado: Estado) -> None:
         ler()
 
 
-def _data(d: object) -> str:
-    return f"{d:%d/%m/%Y}" if d is not None else "sem data"
-
-
-def _programa(estado: Estado) -> None:
-    with _secao(
-        "Versão do programa",
-        "Consulta a área de downloads do site do COIR e só avisa: nada é baixado nem instalado "
-        "sozinho. Para atualizar, baixe o .zip novo e troque a pasta do programa; os dados ficam "
-        "na pasta de dados e o banco é migrado com backup na primeira abertura.",
-    ):
-        with ui.row().classes("items-center gap-3"):
-            ui.label(f"Instalada: {VERSAO}").classes("coir-numero").mark("versao-instalada")
-            botao = ui.button("Verificar nova versão", icon="update").mark("verificar-versao")
-        resultado = ui.row().classes("items-center gap-3").mark("versao-resultado")
-
-    async def verificar() -> None:
-        botao.set_enabled(False)
-        resultado.clear()
-        try:
-            nova = await run.io_bound(versao.nova, obter=estado.baixar)
-        except CoirError as erro:
-            if not resultado.is_deleted:
-                with resultado:
-                    ui.label(f"Não foi possível verificar: {erro}").classes(
-                        "coir-negativo text-sm")  # fmt: skip
-            return
-        finally:
-            if not botao.is_deleted:  # a tela pode ter sido refeita durante a consulta
-                botao.set_enabled(True)
-            estado.versao_verificada = True
-        estado.versao_nova = nova
-        if resultado.is_deleted:
-            return
-        with resultado:
-            if nova is None:
-                ui.label("Você já tem a versão mais nova.").classes("coir-positivo text-sm")
-            else:
-                ui.label(f"Versão nova: {nova.versao}.").classes("coir-carimbo text-sm")
-                ui.link("Ver o que mudou", nova.novidades, new_tab=True).mark("versao-novidades")
-                ui.link("Como atualizar sem perder os dados", nova.como_atualizar,
-                        new_tab=True).mark("versao-como-atualizar")  # fmt: skip
-
-    botao.on_click(verificar)
-
-
-def _tabelas(estado: Estado, ao_mudar: Callable[[], object]) -> None:
-    with _secao(
-        "Tabelas da B3 e da Receita (ativos, eventos e Selic)",
-        "Ativos, nomes de pregão, eventos corporativos da B3 e Selic, do pacote público do COIR "
-        "(atualizado toda semana na área de downloads do site do COIR). Só baixa dados públicos: "
-        "nada da sua carteira sai do computador. Sem internet, vale o pacote que já está em uso.",
-    ):
-        em_uso = ui.label("").classes("coir-numero").mark("tabelas-em-uso")
-        with ui.row().classes("items-center gap-3"):
-            botao = ui.button("Verificar e atualizar", icon="sync").mark("verificar-tabelas")
-            voltar = (
-                ui.button("Voltar à anterior", icon="undo").props("flat").mark("voltar-tabelas")
-            )
-        ui.checkbox(
-            "Verificar ao abrir o app se há tabelas ou versão do COIR novas (só consulta)",
-            value=preferencias.verificar_tabelas(),
-            on_change=lambda e: preferencias.escolher_verificar_tabelas(bool(e.value)),
-        ).mark("verificar-ao-abrir")
-        novo = ui.column().classes("w-full gap-1").mark("pacote-novo")
-
-    def mostrar() -> None:
-        s = atualizacao.situacao(estado.dados)
-        origem = "baixado" if s.baixado else "o da instalação"
-        em_uso.set_text(f"Em uso: pacote de {_data(s.em_uso)} ({origem}) · instalação: "
-                        f"{_data(s.instalacao)}")  # fmt: skip
-        voltar.set_visibility(s.anterior is not None)
-
-    @clique.longo
-    async def verificar() -> None:
-        botao.set_enabled(False)
-        novo.clear()
-        try:
-            remoto = await run.io_bound(atualizacao.verificar, estado.baixar)
-            estado.remoto, estado.verificado = remoto, True
-            if remoto is None or not atualizacao.mais_novo(estado.dados, remoto):
-                if novo.is_deleted:
-                    return
-                with novo:
-                    ui.label("As tabelas em uso já são as mais novas.").classes("coir-subtitulo")
-                return
-            mudancas = await run.io_bound(atualizacao.preparar, estado.dados, remoto,
-                                          estado.baixar)  # fmt: skip
-        except CoirError as erro:
-            ui.notify(str(erro), type="negative", multi_line=True)
-            return
-        finally:
-            if not botao.is_deleted:  # a tela pode ter sido refeita durante a consulta
-                botao.set_enabled(True)
-        if novo.is_deleted:  # a tela foi refeita durante a consulta
-            return
-        selic = f" · Selic de {', '.join(mudancas.selic_nova)}" if mudancas.selic_nova else ""
-        with novo, ui.row().classes("items-center gap-3"):
-            texto = (f"Novo: {_data(remoto.data)} · {mudancas.ativos_novos} ativo(s) novo(s) · "
-                     f"{mudancas.eventos_novos} evento(s){selic}")  # fmt: skip
-            ui.label(texto).classes("coir-numero")
-            ui.button("Aplicar", icon="download_done", on_click=aplicar).props("unelevated").mark(
-                "aplicar-tabelas")  # fmt: skip
-
-    @clique.unico
-    async def aplicar() -> None:
-        # o aviso sai na página, não no botão: a tela pode ser refeita (ou trocada) durante a
-        # aplicação, e avisar pelo botão apagado dava RuntimeError (registro de 11/2026)
-        pagina = ui.context.client
-        try:
-            with ocupado.processando("Atualizando as tabelas e refazendo os cálculos"):
-                await run.io_bound(atualizacao.aplicar, estado.dados)
-                estado.recarregar_referencias()
-                # renormaliza as notas, se preciso
-                await run.io_bound(estado.preparar, estado.agora())
-        except (CoirError, OSError) as erro:  # OSError: pasta de dados sem permissão, disco
-            with pagina:
-                ui.notify(f"Tabelas não aplicadas: {erro}", type="negative", multi_line=True)
-            return
-        ao_mudar()
-        with pagina:
-            ui.notify("Tabelas atualizadas. Carteira e apuração refeitas.", type="positive")
-        if not novo.is_deleted:  # a tela pode ter sido refeita durante a aplicação
-            novo.clear()
-            mostrar()
-
-    @clique.unico
-    async def desfazer() -> None:
-        try:
-            with ocupado.processando("Voltando às tabelas anteriores"):
-                await run.io_bound(atualizacao.voltar, estado.dados)
-                estado.recarregar_referencias()
-                await run.io_bound(estado.preparar, estado.agora())
-        except CoirError as erro:
-            ui.notify(str(erro), type="negative")
-            return
-        ao_mudar()
-        ui.notify("Voltou ao pacote anterior.", type="positive")
-        if not em_uso.is_deleted:
-            mostrar()
-
-    botao.on_click(verificar)
-    voltar.on_click(desfazer)
-    mostrar()
-
-
 def _corretoras(estado: Estado) -> None:
     """As corretoras que o usuário disse quais são (notas que nenhum perfil reconhece); só
     aparece se houver alguma. Esquecer faz a pergunta voltar na próxima importação."""
     escolhas = importacao.escolhas_de_corretora(estado.banco)
     if not escolhas:
         return
-    with _secao(
+    with secao(
         "Corretoras escolhidas",
         "Notas de corretora que o COIR não identifica sozinho são lidas pela corretora que você "
         "escolheu. Esquecer faz a pergunta voltar na próxima importação; as notas já gravadas "

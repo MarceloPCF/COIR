@@ -105,7 +105,7 @@ def sem_efeitos_externos(monkeypatch: pytest.MonkeyPatch) -> list[str]:
     if hasattr(os, "startfile"):
         monkeypatch.setattr(os, "startfile", lambda p, *a, **k: abertos.append(str(p)))
     monkeypatch.setattr(webbrowser, "open", lambda url, *a, **k: abertos.append(url) or True)
-    monkeypatch.setattr(dialogos, "_powershell", lambda inicial: None)
+    monkeypatch.setattr(dialogos, "_powershell", lambda *inicial: None)
     return abertos
 
 
@@ -302,7 +302,8 @@ SEM_CAMPOS_NEM_BOTOES = frozenset({"/notas/1", "/notas/999999", "/notas/abc"})
 # telas que têm lista de escolha, aba, item clicável ou caixa de marcar fora do topo
 COM_ESCOLHAS = frozenset({
     "/importar", "/notas", "/operacoes", "/declaracao", "/relatorios", "/carteira", "/eventos",
-    "/cadastros", "/configuracoes", "/suporte", "/notas/1", "/notas/999999", "/inicio",
+    "/cadastros", "/atualizacoes", "/configuracoes", "/suporte", "/notas/1",
+    "/notas/999999", "/inicio",
 })  # fmt: skip
 # um de cada família de erro (a lista inteira em todos os botões de todas as telas leva horas)
 AMOSTRA = (

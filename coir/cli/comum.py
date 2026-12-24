@@ -100,8 +100,9 @@ def _pasta_refs(dados: Path | None = None) -> Path:
     from coir import referencias
     from coir.config import modo_fonte_b3
 
-    referencias.definir_fonte_b3(modo_fonte_b3())
-    return referencias.pasta_efetiva(dados or dados_dir())
+    pasta = dados or dados_dir()
+    referencias.definir_fonte_b3(modo_fonte_b3(), referencias.pasta_b3_local(pasta))
+    return referencias.pasta_efetiva(pasta)
 
 
 def _refs() -> "Referencias":

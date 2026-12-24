@@ -54,7 +54,7 @@ def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
 
     async def tabelas_novas() -> None:
         """Opção "verificar ao abrir": uma consulta por execução do app; erro de rede é calado
-        aqui (o botão de Configurações mostra o motivo)."""
+        aqui (o botão da tela Atualizações mostra o motivo)."""
         if not preferencias.verificar_tabelas():
             return
         if not estado.verificado:
@@ -64,23 +64,24 @@ def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
                 return
             finally:
                 estado.verificado = True
-        if not estado.versao_verificada:
+        agora_sabe = not estado.versao_verificada
+        if agora_sabe:
             try:
-                estado.versao_nova = await run.io_bound(versao.nova, obter=estado.baixar)
-            except CoirError as erro:  # sem rede: o botão de Configurações mostra o motivo
+                await run.io_bound(estado.verificar_versao)
+            except CoirError as erro:  # sem rede: o botão da tela Atualizações mostra o motivo
                 log.info("verificação de versão nova sem resposta: %s", erro)
-            finally:
-                estado.versao_verificada = True
         if aviso.is_deleted:
             return  # a tela foi refeita (titular, ano) ou fechada durante a consulta
+        if agora_sabe:
+            ao_mudar()  # o sino conta (ou deixa de contar) a versão
         if estado.versao_nova is not None:
             _aviso_versao(aviso, estado.versao_nova)
         if atualizacao.mais_novo(estado.dados, estado.remoto) and estado.remoto is not None:
             with aviso:
                 texto = f"Há tabelas de referência novas ({estado.remoto.data:%d/%m/%Y})."
                 ui.label(texto).classes("coir-carimbo text-sm")
-                ui.button("Ver em Configurações", on_click=lambda: ui.navigate.to(
-                    "/configuracoes")).props("flat dense")  # fmt: skip
+                ui.button("Ver em Atualizações", on_click=lambda: ui.navigate.to(
+                    "/atualizacoes")).props("flat dense")  # fmt: skip
 
     async def carregar() -> None:
         with corpo:
@@ -171,9 +172,9 @@ def _conteudo(
             if not pendencias:
                 ui.label("Nenhuma pendência.").classes("coir-positivo")
             for p in pendencias:  # as mesmas do sino do topo, de todos os anos
-                with ui.row().classes("items-center gap-2"):
+                with ui.row().classes("items-center gap-2 no-wrap"):
                     ui.icon("error_outline", size="18px").classes("coir-carimbo")
-                    ui.label(f"{p.quantidade} {p.texto}").classes(
+                    ui.label(p.rotulo).classes(
                         "text-sm cursor-pointer underline").on("click", abrir_item(p))  # fmt: skip
         with _cartao("Atalhos"):
             ui.button(

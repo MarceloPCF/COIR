@@ -26,7 +26,7 @@ from coir.fontes.modelo import (
     ProventoHistorico,
     evento_valido,
 )
-from coir.fontes.provedores import b3
+from coir.fontes.provedores import b3, cvm
 
 
 def proventos(pasta: Path) -> list[Provento]:
@@ -40,8 +40,9 @@ def proventos_historicos(pasta: Path) -> list[ProventoHistorico]:
 
 
 def validar_pacote(pasta: Path) -> None:
-    """Pacote novo: as tabelas lidas só sob demanda também têm de estar íntegras."""
-    b3.validar(pasta)
+    """Pacote novo (CVM, BCB e curadoria; ADR 0006): os eventos da CVM têm de estar íntegros.
+    As tabelas da bolsa são da coleta local e são conferidas por ``b3.validar`` antes da troca."""
+    cvm.validar(pasta)
 
 
 __all__ = [

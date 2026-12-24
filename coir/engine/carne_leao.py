@@ -124,8 +124,8 @@ def carne_leao(recebimentos: Sequence[RecebimentoExterior],
             motivo = (f"falta o informe do banco depositário de {', '.join(sorted(set(faltam)))}"
                       " (bruto em US$ e imposto retido no exterior)")  # fmt: skip
         elif cotacao is None:
-            motivo = (f"falta o dólar da quinzena para {competencia} (atualize as referências "
-                      "em Configurações)")  # fmt: skip
+            motivo = (f"falta o dólar da quinzena para {competencia} (atualize as tabelas "
+                      "na tela Atualizações)")  # fmt: skip
         elif not faixas:
             motivo = f"falta a tabela progressiva mensal de {competencia}"
         if motivo or cotacao is None:

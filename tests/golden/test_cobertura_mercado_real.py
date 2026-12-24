@@ -13,7 +13,8 @@ from pathlib import Path
 
 import pytest
 
-from tools.referencias import fontes, gerar, historico
+from coir.coleta import gerar, historico
+from tools.referencias import fontes
 
 pytestmark = [pytest.mark.golden, pytest.mark.slow]
 DATA = Path(__file__).resolve().parents[2] / "data"

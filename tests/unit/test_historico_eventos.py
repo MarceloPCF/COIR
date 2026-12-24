@@ -11,11 +11,11 @@ from pathlib import Path
 
 import pytest
 
-from coir import fontes
+from coir import fontes, referencias
+from coir.coleta import gerar, historico
+from coir.coleta.gerar import EventoB3, Resumo
+from coir.coleta.historico import LinhaFre, Pregao
 from coir.fontes import evento_valido
-from tools.referencias import gerar, historico
-from tools.referencias.gerar import EventoB3, Resumo
-from tools.referencias.historico import LinhaFre, Pregao
 
 CNPJ = "61532644000115"
 CAB_FRE = ("CNPJ_Companhia;Data_Referencia;Versao;ID_Documento;Nome_Companhia;"
@@ -275,6 +275,7 @@ def test_eventos_curados_dos_avisos_da_cvm() -> None:
 
 
 def test_historico_soma_curados_e_grava_data_do_pacote(tmp_path: Path) -> None:
+    referencias.definir_fonte_b3("local", tmp_path)  # a bolsa do teste
     (tmp_path / "eventos_b3.csv").write_text(",".join(gerar.COLUNAS_EVENTOS) + "\n", "utf-8")
     dia = date(2026, 10, 28)
     arquivos, resumo = gerar.incorporar_eventos(tmp_path, [_ev("10", "2011-04-29")], dia)
@@ -412,6 +413,7 @@ def test_exclusao_sem_motivo_falha(tmp_path: Path) -> None:
 
 def test_grupamento_e_desdobramento_que_se_anulam_nao_entram(tmp_path: Path) -> None:
     """ITUB 2011: 100 para 1 e 1 para 100 na mesma data com; a quantidade não muda."""
+    referencias.definir_fonte_b3("local", tmp_path)  # a bolsa do teste
     itub, ngrd = "BRITUBACNPR1", "BRNGRDACNOR3"
     linhas = [("ITUB", itub, "GRUPAMENTO", "0.01", "2011-10-31"),
               ("ITUB", itub, "DESDOBRAMENTO", "9900", "2011-10-31"),
@@ -431,6 +433,7 @@ def test_grupamento_e_desdobramento_que_se_anulam_nao_entram(tmp_path: Path) -> 
 
 
 def test_ticker_do_isin_antigo_pela_tabela_de_trocas(tmp_path: Path) -> None:
+    referencias.definir_fonte_b3("local", tmp_path)  # a bolsa do teste
     (tmp_path / "instrumentos_b3.csv").write_text(
         "ticker,isin,categoria,especificacao,emissor,nome,visto_desde,visto_ate\n"
         f"COGN3,{COGN},SHARES,ON NM,COGN,COGNA,2026-10-20,2026-10-21\n", "utf-8")  # fmt: skip

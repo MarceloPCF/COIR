@@ -1,28 +1,32 @@
-"""F7b: gerador das tabelas de referência públicas a partir de amostras reais (recortadas) do
-Cadastro de Instrumentos e das empresas listadas da B3 e da série 4390 do BCB (dados públicos)."""
+"""Gerador das tabelas da bolsa (coleta local, ADR 0006) a partir de amostras reais (recortadas)
+do Cadastro de Instrumentos e das empresas listadas da B3, e do pacote público (série 4390 do BCB,
+PTAX)."""
 
 import json
+from dataclasses import replace
 from datetime import date
 from pathlib import Path
 
 import pytest
 
-from tools.referencias import fontes, gerar
-from tools.referencias.gerar import Coleta, GeracaoError
+from coir import referencias
+from coir.coleta import b3, gerar
+from coir.coleta.gerar import GeracaoError
+from coir.coleta.local import ColetaLocal, gerar_local
+from tools.referencias import fontes
 
 FIXTURES = Path(__file__).parents[1] / "fixtures" / "referencias"
 DIA = date(2026, 10, 19)
 
 
-def _coleta(dia: date = DIA, instrumentos: bytes | None = None) -> Coleta:
+def _coleta(dia: date = DIA, instrumentos: bytes | None = None) -> ColetaLocal:
     eventos = {c: json.loads((FIXTURES / f"empresa-{c}.json").read_text(encoding="utf-8"))
                for c in ("DIRR", "MGLU", "ITSA", "VAMO")}  # fmt: skip
-    return Coleta(
+    return ColetaLocal(
         data=dia,
         instrumentos=instrumentos or (FIXTURES / "instrumentos-2026-10-16.csv").read_bytes(),
         empresas=json.loads((FIXTURES / "empresas.json").read_text(encoding="utf-8"))["results"],
         eventos=eventos,
-        selic=json.loads((FIXTURES / "selic.json").read_text(encoding="utf-8")),
         fundos=json.loads((FIXTURES / "fundos.json").read_text(encoding="utf-8")),
         historico={"ITSA": json.loads((FIXTURES / "historico-ITSA.json").read_text("utf-8"))},
     )
@@ -33,7 +37,7 @@ def _linhas(texto: str) -> list[str]:
 
 
 def test_instrumentos_tipos_e_nomes_de_pregao(tmp_path: Path) -> None:
-    arquivos, resumo = gerar.gerar(tmp_path, _coleta())
+    arquivos, resumo = gerar_local(tmp_path, _coleta())
     tickers = [linha.split(",")[0] for linha in _linhas(arquivos["instrumentos_b3.csv"])]
     # só o mercado à vista (sem lote fracionário, índice nem opção), com ISIN
     assert tickers == ["AAPL34", "AATH11", "AMOB3", "BOVA11", "DIRR3", "HGLG11", "ITSA3",
@@ -52,7 +56,7 @@ def test_instrumentos_tipos_e_nomes_de_pregao(tmp_path: Path) -> None:
 
 
 def test_eventos_da_b3_com_data_com_e_fator(tmp_path: Path) -> None:
-    arquivos, _ = gerar.gerar(tmp_path, _coleta())
+    arquivos, _ = gerar_local(tmp_path, _coleta())
     eventos = _linhas(arquivos["eventos_b3.csv"])
     dirr = "DIRR,BRDIRRACNOR0,DESDOBRAMENTO,200,2025-08-08,2025-08-08,BRDIRRACNOR0,,,,b3,,"
     assert dirr in eventos
@@ -69,7 +73,8 @@ def test_selic_so_meses_encerrados(tmp_path: Path) -> None:
     (tmp_path / "selic_mensal.csv").write_text(
         "mes,taxa\n2026-06,1.12\n2026-07,1.22\n", encoding="utf-8"
     )
-    arquivos, resumo = gerar.gerar(tmp_path, _coleta(date(2026, 10, 5)))
+    serie = json.loads((FIXTURES / "selic.json").read_text(encoding="utf-8"))
+    arquivos, resumo = gerar.atualizar_pacote(tmp_path, date(2026, 10, 5), serie, [])
     assert _linhas(arquivos["selic_mensal.csv"]) == ["2026-06,1.12", "2026-07,1.22",
                                                     "2026-08,1.09", "2026-09,1.08"]  # fmt: skip
     assert resumo.selic_nova == ["2026-08: 1.09%", "2026-09: 1.08%"]  # outubro ainda parcial
@@ -144,24 +149,25 @@ def test_comando_dolar_so_toca_o_dolar(tmp_path: Path, monkeypatch: pytest.Monke
 
 
 def test_reprocessar_e_deterministico_e_nao_apaga_historico(tmp_path: Path) -> None:
-    arquivos, _ = gerar.gerar(tmp_path, _coleta())
+    arquivos, _ = gerar_local(tmp_path, _coleta())
     gerar.gravar(tmp_path, arquivos)
     # coleta seguinte sem VAMO3 e com o mesmo ISIN em outro ticker: troca candidata
     bruto = (FIXTURES / "instrumentos-2026-10-16.csv").read_bytes().decode("latin-1")
-    seguinte = bruto.replace(";VAMO3;", ";VAMN3;").encode("latin-1")
-    novos, resumo = gerar.gerar(tmp_path, _coleta(date(2026, 10, 26), seguinte))
+    seguinte = bruto.replace(";VAMO3;", ";VAMN3;").replace("2026-10-16;", "2026-10-23;")
+    seguinte = seguinte.encode("latin-1")
+    novos, resumo = gerar_local(tmp_path, _coleta(date(2026, 10, 26), seguinte))
     linhas = _linhas(novos["instrumentos_b3.csv"])
-    assert any(x.startswith("VAMO3,BRVAMOACNOR7") and x.endswith("2026-10-19,2026-10-19")
+    assert any(x.startswith("VAMO3,BRVAMOACNOR7") and x.endswith("2026-10-16,2026-10-16")
                for x in linhas)  # fmt: skip
-    assert resumo.trocas_candidatas == [("VAMO3", "VAMN3", "2026-10-19")]
-    assert gerar.gerar(tmp_path, _coleta())[0] == arquivos  # mesma entrada, mesmos bytes
+    assert resumo.trocas_candidatas == [("VAMO3", "VAMN3", "2026-10-16")]
+    assert gerar_local(tmp_path, _coleta())[0] == arquivos  # mesma entrada, mesmos bytes
     assert gerar.gravar(tmp_path, arquivos) == []  # nada mudou: nada é regravado
 
 
 def test_cnpj_de_companhias_e_fundos(tmp_path: Path) -> None:
     """CNPJ com zeros à esquerda restaurados (a B3 os tira: TAEE 7859971000130), fundos pelo
     detalhe e CNPJ com dígito errado fora, nos conflitos."""
-    arquivos, resumo = gerar.gerar(tmp_path, _coleta())
+    arquivos, resumo = gerar_local(tmp_path, _coleta())
     linhas = _linhas(arquivos["emissores_b3.csv"])
     assert (
         "TAEE,07859971000130,TRANSMISSORA ALIANÇA DE ENERGIA ELÉTRICA S.A.,COMPANHIA,"
@@ -175,12 +181,12 @@ def test_cnpj_de_companhias_e_fundos(tmp_path: Path) -> None:
 
 
 def test_cnpj_novo_de_emissor_conhecido_fica_no_historico(tmp_path: Path) -> None:
-    arquivos, _ = gerar.gerar(tmp_path, _coleta())
+    arquivos, _ = gerar_local(tmp_path, _coleta())
     gerar.gravar(tmp_path, arquivos)
     coleta = _coleta(date(2026, 10, 26))
     fundos = [dict(f, cnpj="63375304000153") if f["acronym"] == "HGLG" else f
               for f in coleta.fundos]  # fmt: skip
-    novos, resumo = gerar.gerar(tmp_path, Coleta(**{**coleta.__dict__, "fundos": fundos}))
+    novos, resumo = gerar_local(tmp_path, replace(coleta, fundos=fundos))
     hglg = [x for x in _linhas(novos["emissores_b3.csv"]) if x.startswith("HGLG")]
     assert [x.split(",")[1] for x in hglg] == ["11728688000147", "63375304000153"]
     assert hglg[0].endswith("2026-10-19,2026-10-19") and hglg[1].endswith("2026-10-26,2026-10-26")
@@ -192,6 +198,7 @@ def test_emissores_no_app_curado_por_cima(tmp_path: Path) -> None:
     from coir.erros import ConfiguracaoError
 
     pasta = _copia_data(tmp_path / "data")
+    referencias.definir_fonte_b3("local", pasta)  # a coleta da bolsa do teste
     (pasta / "emissores_b3.csv").write_text(
         "emissor,cnpj,razao_social,tipo,visto_desde,visto_ate\n"
         "HGLG,11728688000147,ANTIGO,FII,2026-01-01,2026-05-01\n"
@@ -215,7 +222,7 @@ def test_emissores_no_app_curado_por_cima(tmp_path: Path) -> None:
 
 def test_resposta_fora_do_formato_falha_alto(tmp_path: Path) -> None:
     with pytest.raises(GeracaoError, match="cabeçalho"):
-        gerar.gerar(tmp_path, _coleta(instrumentos=b"TckrSymb;ISIN\nPETR4;BR\n"))
+        gerar_local(tmp_path, _coleta(instrumentos=b"TckrSymb;ISIN\nPETR4;BR\n"))
 
 
 def _copia_data(destino: Path) -> Path:
@@ -228,9 +235,8 @@ def _copia_data(destino: Path) -> Path:
 
 
 def test_tabela_gerada_entra_por_baixo_da_manual(tmp_path: Path) -> None:
-    from coir import referencias
-
     pasta = _copia_data(tmp_path / "data")
+    referencias.definir_fonte_b3("local", pasta)  # a coleta da bolsa do teste
     (pasta / "ativos_b3.csv").write_text(
         "nome_pregao,ticker\nNOVA EMPRESA ON,NOVA3\nDIRECIONAL ON,XXXX3\n", encoding="utf-8"
     )
@@ -249,15 +255,15 @@ def test_tabela_gerada_entra_por_baixo_da_manual(tmp_path: Path) -> None:
     [
         (2, "2099-01-01", True),
         (3, "2099-01-01", True),
+        (4, "2099-01-01", True),
         (1, "2099-01-01", False),
-        (4, "2099-01-01", False),
+        (5, "2099-01-01", False),
         (2, "2000-01-01", False),
     ],
 )
 def test_pacote_baixado_so_vale_se_mais_novo_e_do_mesmo_formato(
     tmp_path: Path, formato: int, data: str, baixada: bool
 ) -> None:
-    from coir import referencias
     from coir.recursos import pasta_data
 
     atual = tmp_path / "referencias" / "atual"
@@ -273,6 +279,7 @@ def test_pacote_deterministico_com_hash_de_cada_arquivo(tmp_path: Path) -> None:
     import hashlib
     import zipfile
 
+    from coir.coleta import local as b3_local
     from coir.recursos import pasta_data
     from tools.referencias import pacote
 
@@ -284,22 +291,21 @@ def test_pacote_deterministico_com_hash_de_cada_arquivo(tmp_path: Path) -> None:
         manifesto = json.loads(z.read("manifesto.json"))
         for nome, sha in manifesto["arquivos"].items():
             assert hashlib.sha256(z.read(nome)).hexdigest() == sha
-    assert {"ativos.csv", "eventos_b3.csv", "pacote.json"} <= set(manifesto["arquivos"])
+    assert {"ativos.csv", "eventos_cvm.csv", "pacote.json"} <= set(manifesto["arquivos"])
+    assert not set(manifesto["arquivos"]) & set(b3_local.ARQUIVOS)  # ADR 0006
 
 
 def test_selic_e_eventos_fora_do_formato_falham_alto(tmp_path: Path) -> None:
-    from dataclasses import replace
-
     with pytest.raises(GeracaoError, match="fora do formato"):
-        gerar.gerar(tmp_path, replace(_coleta(), selic=[{"data": "outubro", "valor": "x"}]))
+        gerar.atualizar_pacote(tmp_path, DIA, [{"data": "outubro", "valor": "x"}], [])
     with pytest.raises(GeracaoError, match="fora do formato"):
-        gerar.gerar(tmp_path, replace(_coleta(), eventos={"XXXX": [{"stockDividends": [{}]}]}))
+        gerar_local(tmp_path, replace(_coleta(), eventos={"XXXX": [{"stockDividends": [{}]}]}))
 
 
 def test_proventos_em_dinheiro_com_data_de_aprovacao(tmp_path: Path) -> None:
     """O crédito do JCP (data de aprovação) vem dos proventos em dinheiro da companhia; o
     histórico nunca apaga (a B3 só lista os últimos meses)."""
-    arquivos, resumo = gerar.gerar(tmp_path, _coleta())
+    arquivos, resumo = gerar_local(tmp_path, _coleta())
     linhas = _linhas(arquivos["proventos_b3.csv"])
     vamo = [x for x in linhas if x.startswith("VAMO,")]
     assert vamo == ["VAMO,BRVAMOACNOR7,JRS CAP PROPRIO,0.140701568,2025-12-15,2025-12-18,"
@@ -307,20 +313,16 @@ def test_proventos_em_dinheiro_com_data_de_aprovacao(tmp_path: Path) -> None:
     assert len(resumo.proventos_novos) == len(linhas)
     gerar.gravar(tmp_path, arquivos)
     seguinte = _coleta(date(2026, 10, 26))
-    sem_vamo = Coleta(
-        **{
-            **seguinte.__dict__,
-            "eventos": {k: v for k, v in seguinte.eventos.items() if k != "VAMO"},
-        }
-    )
-    novos, resumo = gerar.gerar(tmp_path, sem_vamo)
+    sem_vamo = replace(seguinte, eventos={k: v for k, v in seguinte.eventos.items()
+                                          if k != "VAMO"})  # fmt: skip
+    novos, resumo = gerar_local(tmp_path, sem_vamo)
     assert _linhas(novos["proventos_b3.csv"]) == linhas and not resumo.proventos_novos
 
 
 def test_historico_de_jcp_com_classe_aprovacao_e_data_com(tmp_path: Path) -> None:
     """Aba "Proventos em dinheiro" da Itaúsa (amostra real): só JCP, com classe; dividendos e
     linhas anteriores a HISTORICO_DESDE (1996) ficam de fora; nunca apaga."""
-    arquivos, resumo = gerar.gerar(tmp_path, _coleta())
+    arquivos, resumo = gerar_local(tmp_path, _coleta())
     linhas = _linhas(arquivos["proventos_historico_b3.csv"])
     assert len(linhas) == 12 and len(resumo.historico_novos) == 12
     assert linhas[:3] == ["ITSA,PN,JRS CAP PROPRIO,0.0591,2025-06-16,2025-06-20",
@@ -329,8 +331,8 @@ def test_historico_de_jcp_com_classe_aprovacao_e_data_com(tmp_path: Path) -> Non
     assert "ITSA,ON,JRS CAP PROPRIO,0.0242425,2026-02-09,2026-08-31" in linhas
     gerar.gravar(tmp_path, arquivos)
     seguinte = _coleta(date(2026, 10, 26))
-    sem_itsa = Coleta(**{**seguinte.__dict__, "historico": {}})
-    novos, resumo = gerar.gerar(tmp_path, sem_itsa)
+    sem_itsa = replace(seguinte, historico={})
+    novos, resumo = gerar_local(tmp_path, sem_itsa)
     assert _linhas(novos["proventos_historico_b3.csv"]) == linhas and not resumo.historico_novos
 
 
@@ -454,41 +456,16 @@ def test_feriado_e_fim_de_semana_nao_tem_pregao() -> None:
     assert gerar.houve_pregao(date(2026, 11, 3), feriados)
 
 
-def test_erro_http_num_dia_sem_arquivo_volta_para_o_dia_anterior() -> None:
-    """A coleta de 02/11/2026 morreu com HTTP 400 no feriado, sem tentar o dia anterior."""
+def test_cotahist_so_do_ano_pedido() -> None:
+    """Nome de pregão desconhecido: só o arquivo anual daquele ano é baixado (ADR 0006)."""
     pedidos: list[str] = []
 
     def obter(url: str) -> bytes:
         pedidos.append(url)
-        if "date=2026-11-02" in url:
-            raise gerar.GeracaoError("falha ao baixar: HTTP Error 400: Bad Request")
-        if "requestname" in url:
-            return b'{"token": "abc"}'
-        return b"Status do Arquivo: Final\nconteudo"
+        return b"zip"
 
-    dia, bruto = fontes.instrumentos(date(2026, 11, 2), obter)
-    assert dia == date(2026, 11, 1) and bruto.startswith(b"Status do Arquivo")
-    assert len(pedidos) == 3
-
-
-def test_sem_nenhum_arquivo_a_falha_cita_o_ultimo_erro() -> None:
-    def obter(_: str) -> bytes:
-        raise gerar.GeracaoError("HTTP Error 400")
-
-    with pytest.raises(gerar.GeracaoError, match="último erro: HTTP Error 400"):
-        fontes.instrumentos(date(2026, 11, 2), obter)
-
-
-def test_em_janeiro_le_tambem_o_ano_anterior_e_a_falta_vai_para_o_resumo() -> None:
-    pedidos: list[str] = []
-
-    def obter(url: str) -> bytes:
-        pedidos.append(url)
-        raise gerar.GeracaoError("sem arquivo")
-
-    nomes, falhas = fontes.nomes_recentes(date(2027, 1, 4), [], obter)
-    assert nomes == [] and falhas == ["COTAHIST de 2026", "COTAHIST de 2027"]
-    assert len(pedidos) == 2
+    assert b3.cotahist(2019, obter) == b"zip"
+    assert len(pedidos) == 1 and "2019" in pedidos[0] and "2020" not in pedidos[0]
 
 
 def test_pregao_tem_codigo_proprio_de_saida(tmp_path: Path) -> None:

@@ -30,18 +30,21 @@ Aberto.
 
 ## B3 S.A. – Brasil, Bolsa, Balcão
 
-Fonte das tabelas com `_b3` no nome (cadastro de instrumentos, nomes de pregão, tipos de ativo,
-emissores, eventos e proventos):
-páginas e arquivos públicos da B3 (https://www.b3.com.br), consultados sem login. As tabelas não
-trazem cotações.
+Nenhuma tabela da B3 está nesta pasta, no pacote do programa ou no pacote de referências. Cada
+computador consulta as páginas e os arquivos públicos da B3 (https://www.b3.com.br), sem login,
+para uso próprio, e grava as tabelas na pasta de dados do usuário (`b3_local/`). Essas tabelas são
+o cadastro de instrumentos, os nomes de pregão, os tipos de ativo, os emissores, os eventos e os
+proventos, e não trazem cotações. A decisão está registrada em
+`docs/adr/0006-b3-coleta-local.md`.
 
 O COIR não tem vínculo com a B3, não é endossado por ela e não fala em nome dela. Os dados
-pertencem à B3 e estão sujeitos aos termos de uso dela; não os use para fins comerciais nem os
+pertencem à B3 e estão sujeitos aos termos de uso dela. Não os use para fins comerciais nem os
 redistribua sem consultar esses termos.
 
 ## Tabelas do próprio COIR
 
 `ativos.csv`, `opcoes_raiz.csv`, `tipos_ativo.csv`, `parametros_fiscais.csv`, `feriados.csv`,
-`irpf/` e as demais tabelas pequenas são curadoria do projeto, a partir de leis, normas, notas de
+`eventos_excluidos.csv`, `instituicoes_b3.csv` (só tem "b3" no nome), `irpf/` e as demais tabelas
+pequenas são curadoria do projeto, a partir de leis, normas, notas de
 corretagem e avisos das companhias, e seguem a licença do COIR. Em `setores_grupos.csv`, o grupo
 de cada setor (coluna `grupo`) é do COIR; o setor, da CVM.

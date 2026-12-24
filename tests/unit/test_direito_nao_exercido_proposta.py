@@ -4,6 +4,7 @@ FIP-IE (parecer do especialista de 09/11/2026)."""
 from datetime import date
 from pathlib import Path
 
+from coir import referencias
 from coir.db.modelos import MovimentacaoB3
 from coir.domain.fiscal import TipoAtivo, TipoEvento
 from coir.domain.parametros import TiposAtivo
@@ -47,6 +48,7 @@ def test_amortizacao_proposta_em_fi_infra_e_em_fii() -> None:
 def test_data_e_o_fim_do_prazo_de_subscricao_do_pacote(tmp_path: Path) -> None:
     """Período de negociação até 20/03 e subscrição em 27/03: vale a mais tarde (nunca antecipa
     a perda); a baixa na B3 em 31/03."""
+    referencias.definir_fonte_b3("local", tmp_path)  # as tabelas da bolsa do teste
     (tmp_path / "eventos_b3.csv").write_text(
         CABECALHO + "XPTO,BRXPTOACNOR0,SUBSCRICAO,10,2026-02-27,2026-02-20,BRXPTOACNOR0,1,"
         "02/03/2026 a 20/03/2026,2026-03-27,b3,,\n", encoding="utf-8")  # fmt: skip
@@ -56,6 +58,7 @@ def test_data_e_o_fim_do_prazo_de_subscricao_do_pacote(tmp_path: Path) -> None:
 
 
 def test_sem_subscricao_no_pacote_fica_a_data_da_baixa(tmp_path: Path) -> None:
+    referencias.definir_fonte_b3("local", tmp_path)  # as tabelas da bolsa do teste
     (tmp_path / "eventos_b3.csv").write_text(CABECALHO, encoding="utf-8")
     data, nota = _fim_do_prazo("XPTO1", date(2026, 3, 31), FISCAIS, tmp_path)
     assert data == date(2026, 3, 31)
@@ -68,6 +71,7 @@ def test_parametro_baixa_b3_usa_a_data_da_baixa(tmp_path: Path) -> None:
     params = ParametrosFiscais(parametros=tuple(
         p.model_copy(update={"valor": "baixa_b3"}) if p.nome == "direito_vencido_data" else p
         for p in REFS.parametros.parametros))  # fmt: skip
+    referencias.definir_fonte_b3("local", tmp_path)  # as tabelas da bolsa do teste
     (tmp_path / "eventos_b3.csv").write_text(
         CABECALHO + "XPTO,BRXPTOACNOR0,SUBSCRICAO,10,2026-02-27,2026-02-20,BRXPTOACNOR0,1,"
         "02/03/2026 a 20/03/2026,2026-03-27,b3,,\n", encoding="utf-8")  # fmt: skip

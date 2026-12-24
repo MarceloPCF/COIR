@@ -1,15 +1,22 @@
 ## Fontes dos dados públicos (pacote de referências)
 
 As tabelas geradas em `data/` (o pacote que vai no zip do programa e no release
-`referencias-AAAA.MM.DD`) vêm só de fontes públicas, sem login. Os eventos ficam num arquivo por
-fonte (`data/eventos_cvm.csv` e `data/eventos_b3.csv`), e cada linha diz de onde veio (coluna
-`origem`, e `referencia` com o documento).
+`referencias-AAAA.MM.DD`) vêm só dos dados abertos da CVM e do Banco Central, sem login. As
+tabelas da B3 não vão no pacote: cada computador as coleta para uso próprio, na pasta de dados do
+usuário (`b3_local/`), pelo mesmo gerador (`coir/coleta/`; decisão em
+`docs/adr/0006-b3-coleta-local.md`). Os eventos ficam num arquivo por fonte (`data/eventos_cvm.csv`
+no pacote e `eventos_b3.csv` na coleta local), e cada linha diz de onde veio (coluna `origem`, e
+`referencia` com o documento).
+
+As linhas da B3 na tabela abaixo dizem o que a coleta local consulta. Vão à B3 só as listas
+gerais e o código de 4 letras dos emissores das notas e dos relatórios do usuário; o COTAHIST é
+baixado só para o ano de uma nota com nome de pregão desconhecido.
 
 | Fonte | URL | O que cobre | Onde entra |
 |---|---|---|---|
 | B3, consulta de empresas listadas (`GetListedSupplementCompany`) | `https://sistemaswebb3-listados.b3.com.br/listedCompaniesProxy/CompanyCall/GetListedSupplementCompany/` | Desdobramento, grupamento, bonificação, cisão, resgate e subscrição com data com e fator exatos; proventos em dinheiro recentes. **Só o último evento de cada tipo por ISIN**: o histórico se perde quando a companhia repete o tipo de evento. | coleta pelo `tools/referencias`; `origem` = `b3` |
 | B3, proventos em dinheiro (`GetListedCashDividends`) | mesmo endereço, método `GetListedCashDividends` | JCP e restituição de capital em dinheiro (`REST CAP DIN`) desde 2016, com data de aprovação e data com. A restituição vira proposta de redução de capital na tela Eventos (só o valor, na data ex). | `proventos_historico_b3.csv` |
-| B3, cadastro de instrumentos | `https://arquivos.b3.com.br/api/download/requestname?fileName=InstrumentsConsolidatedFile` | Tickers, ISIN, espécie e emissor do dia (o portal guarda só o último mês). | `instrumentos_b3.csv` e derivados |
+| B3, cadastro de instrumentos | Boletim Diário do Mercado, no site da B3, arquivo CSV "Cadastro de Instrumentos (Listado)" | Tickers, ISIN, espécie e emissor do dia. **O COIR não baixa**: a B3 recusa o pedido automático, e o usuário baixa pelo navegador e importa (`coir tabelas-b3 importar-cadastro`). | `instrumentos_b3.csv` e derivados |
 | CVM, Formulário de Referência (dados abertos), tabela `capital_social_desdobramento` (e `..._classe_acao`) | `https://dados.cvm.gov.br/dados/CIA_ABERTA/DOC/FRE/DADOS/fre_cia_aberta_AAAA.zip` (2010 a 2023) | Desdobramentos, grupamentos e bonificações aprovados de 2007 a 2022 (cada FRE traz os três exercícios anteriores): data de aprovação e quantidade de ações antes e depois, por espécie (ON, PN, PNA, PNB). O FRE de 2024 em diante não tem mais a tabela. | `python -m tools.referencias historico`; `origem` = `cvm_fre` |
 | B3, série histórica de cotações (COTAHIST) | `https://bvmf.bmfbovespa.com.br/InstDados/SerHist/COTAHIST_AAAA.ZIP` | Por pregão e ISIN, no mercado à vista de qualquer faixa (BDI 02 e também 05 a 08 e 58, das companhias em recuperação judicial ou extrajudicial, concordata ou sanção): preço, número de distribuição (muda no pregão seguinte à data com de todo evento) e a marca de evento na especificação, do dia ex em diante (`EB` bonificação ou desdobramento, `EG` grupamento, `ED`/`EJ`/`ER`/`ES`/`EC` dividendo, juros, restituição ou rendimento, subscrição, cisão). Confirma a data com dos eventos do FRE e dos avisos e é a varredura do mercado inteiro. | idem (não é publicado: só confere) |
 | CVM, documentos IPE (dados abertos) | `https://dados.cvm.gov.br/dados/CIA_ABERTA/DOC/IPE/DADOS/ipe_cia_aberta_AAAA.zip` e o documento em `https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx` | Fatos relevantes e avisos aos acionistas: proporção, data-base, data ex e custo atribuído da bonificação. Usados para 2023 em diante, quando o FRE parou e a B3 já tinha substituído o evento, para o que o FRE não resolve (fator ruidoso, papel sem negócio para conferir, quantidade "antes" repetida de outro ato: BIDI 2021), para o que a varredura acha e para o custo atribuído das bonificações. | `tools/referencias/eventos_cvm_ipe.csv` (transcrito, com o protocolo); `origem` = `cvm_ipe` |
@@ -136,8 +143,13 @@ Fontes por origem e a chave `fontes.b3` (decisão em `docs/adr/0005-fontes-por-o
 
 - cada origem tem os seus arquivos, e `data/procedencia.csv` diz a categoria e a licença de cada
   um; o app junta as origens por conceito (eventos, emissores, tipos de ativo);
+- `"fontes.b3": "local"` (o padrão desde a ADR 0006) lê as tabelas da bolsa da coleta local,
+  em `<pasta de dados>/b3_local/atual/`; o valor antigo `"pacote"` vale como `"local"`, e as
+  tabelas da bolsa de um pacote baixado antes são ignoradas;
+- `"fontes.b3_coletar_ao_abrir": "nao"` desliga a coleta em segundo plano ao abrir o programa (a
+  da importação e a do botão em Configurações continuam);
 - `"fontes.b3": "desligada"` no `config.json` faz o app usar só a curadoria e os dados abertos da
-  CVM e do Banco Central, sem abrir as tabelas da bolsa. Fica sem cobertura o que só a bolsa
+  CVM e do Banco Central, sem abrir as tabelas da bolsa e sem consultar a B3. Fica sem cobertura o que só a bolsa
   dá: nome de pregão de ativo fora de `ativos.csv`, eventos que só a bolsa lista, proventos em
   dinheiro, restituição de capital, o aviso de ativo que parou de negociar e o tipo de ETF, BDR,
   FIP, FIDC e FI-Infra que não estiver em `tipos_ativo.csv`.
@@ -147,5 +159,6 @@ Licenças e atribuição (`data/LICENCA_DADOS.md` acompanha as tabelas):
 - CVM: contém informações do Portal de Dados Abertos da CVM (https://dados.cvm.gov.br), sob a
   Open Database License (ODbL) 1.0; as linhas derivadas ficam sob a mesma licença;
 - Banco Central: série 4390 do SGS, do Portal de Dados Abertos do Banco Central, sob a ODbL 1.0;
-- B3: páginas e arquivos públicos, sujeitos aos termos de uso da B3. O COIR não tem vínculo com a
-  B3 nem é endossado por ela.
+- B3: páginas e arquivos públicos, consultados por cada computador para uso próprio e sujeitos aos
+  termos de uso da B3; nenhuma tabela da B3 é redistribuída. O COIR não tem vínculo com a B3 nem
+  é endossado por ela.
