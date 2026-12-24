@@ -19,12 +19,8 @@ capturas:
 
 reel:
   - tipo: abertura
-    titulo: "Desdobramento\n*e bonificação*"
-    sub: "O preço médio certo, sem conta à mão"
-  - tipo: tela
-    captura: eventos
-    legenda: "Eventos com custo publicado *entram sozinhos*"
-    foco: "Desdobramentos, grupamentos e bonificações"
+    titulo: "Ganhou ações\nem bonificação?\n*Seu preço médio*\n*mudou*"
+    sub: "Veja a conta com números"
   - tipo: tela
     captura: eventos_lancados
     legenda: "Bonificação de ITSA4: *2%*"
@@ -42,11 +38,8 @@ reel:
     sub: "(R$ 5.601,68 + R$ 113,70) ÷ 510 = R$ 11,2066"
     foco: ["Trilha do PM: ITSA4", "19/12/2025"]
     destaque: "Posição: 510"
-  - tipo: texto
-    titulo: "E no desdobramento?"
-    itens: ["Mais ações, *mesmo custo total*", "O preço médio cai na proporção"]
-    nota: "IN RFB 1.585/2015 art. 58 §7º II; P&R IRPF 2026 pergunta 722."
   - tipo: final
+    dur: 3.8
     texto: "Baixe *grátis*"
     aviso: "Telas com dados fictícios. Não é recomendação de investimento nem consultoria tributária."
 
@@ -136,7 +129,7 @@ tutorial:
 
 post:
   instagram: |
-    Desdobramento e bonificação no preço médio 🔁
+    Ganhou ações em bonificação? Seu preço médio mudou. 🔁
 
     Desdobramento: mais ações, o mesmo custo total, e o preço médio cai na proporção.
     Bonificação: as ações novas entram com o custo atribuído pela empresa, e o novo preço médio
@@ -148,8 +141,7 @@ post:
 
     Baixe pelo link na bio.
     Telas com dados fictícios. Não é recomendação de investimento nem consultoria tributária.
-  hashtags: ["#precomedio", "#bonificacao", "#desdobramento", "#impostoderenda", "#bolsadevalores",
-             "#investimentos", "#acoes", "#irpf", "#b3", "#codigoaberto"]
+  hashtags: ["#impostoderenda", "#irpf", "#precomedio", "#bonificacao", "#desdobramento"]
   shorts: "Desdobramento e bonificação: como fica o preço médio das ações #shorts"
   youtube:
     titulo: "Desdobramento, bonificação e subscrição: eventos corporativos e o preço médio"
@@ -162,8 +154,8 @@ post:
       Base: Lei 9.249/1995 art. 10 §1º; Lei 7.713/1988 art. 16; IN RFB 1.585/2015 art. 58 §§1º
       e 7º II; P&R IRPF 2026 perguntas 721 e 722; SC Cosit 166/2021; programa IRPF 2026.
 
-      O COIR é gratuito, de código aberto (AGPL) e roda no seu computador: nenhum dado da sua
-      carteira sai dele.
+      O COIR é gratuito, de código aberto (AGPL) e roda no seu computador: seu CPF, suas
+      notas, quantidades e valores não saem dele.
 
       Baixe: https://coir.com.br
       Suporte: suporte.coir@gmail.com

@@ -30,7 +30,7 @@ GH = "https://github.com/MarceloPCF/COIR"
 # Vídeo de apresentação: o tutorial "primeiros passos" do canal @coirapp. A capa é a do próprio vídeo
 # (tela de abertura, 960x540), guardada em docs/site/imagens para não carregar nada do YouTube antes
 # do clique.
-VIDEO_ID = "WYDTb7sW1YI"
+VIDEO_ID = "tlrtnb-JXs4"
 VIDEO_TITULO = "Primeiros passos com o COIR: do download à DARF e à declaração anual"
 VIDEO_DURACAO = ("2:34", "2 min 34 s")
 VIDEO_CAPA = "video-primeiros-passos.jpg"

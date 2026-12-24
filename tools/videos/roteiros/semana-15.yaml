@@ -1,0 +1,124 @@
+# Semana 15 — Painel e gráficos: resultado acumulado e distribuição da carteira.
+# Sem afirmação fiscal. Números da demonstração (2025): resultado do ano comum 3.656,42 + day trade
+# 1.126,76 + FII 690,49 + isento 1.077,66 = acumulado 6.551,33. Carteira pelo custo: 23.620,76
+# (MXRF11 11.503,46 = 48,70%; PETR4 6.401,92 = 27,10%; ITSA4 5.715,38 = 24,20%).
+# "Pelo custo de aquisição", nunca valor de mercado: o COIR não usa cotação.
+titulo: Painel e gráficos
+
+capturas:
+  painel: {rota: /, altura: 1100, acoes: [{esperar: 15000}], esperar: 3000}
+  carteira: {rota: /carteira, altura: 1000, esperar: 4000}
+  carteira_tipo: {rota: /carteira, altura: 1000, acoes: [{esperar: 3000}, {clicar: 'css:.q-btn-toggle .q-btn:has-text("Tipo")'}], esperar: 3000}
+  carteira_setor: {rota: /carteira, altura: 1000, acoes: [{esperar: 3000}, {clicar: 'css:.q-btn-toggle .q-btn:has-text("Setor")'}], esperar: 3000}
+
+reel:
+  - tipo: abertura
+    titulo: "Quanto você ganhou\n*na bolsa no ano?*"
+    sub: "O Painel do COIR mostra mês a mês"
+  - tipo: tela
+    captura: painel
+    legenda: "O resultado *mês a mês*, por categoria"
+    foco: 'css:.coir-folha:has(canvas) @ 0.05,0.02,0.5,0.95'
+  - tipo: tela
+    captura: painel
+    legenda: "E a linha do *acumulado* do ano"
+    de: 'css:.coir-folha:has(canvas) @ 0.05,0.02,0.5,0.95'
+    foco: 'css:.coir-folha:has(canvas) @ 0.47,0.02,0.5,0.95'
+  - tipo: tela
+    captura: carteira
+    legenda: "A carteira dividida *por ativo*"
+    sub: "Pelo custo de aquisição, não pelo preço de hoje"
+    foco: 'css:.coir-folha:has(canvas) @ 0.15,0.04,0.45,0.92'
+  - tipo: final
+    dur: 3.8
+    texto: "Baixe *grátis*"
+    aviso: "Telas com dados fictícios. Não é recomendação de investimento nem consultoria tributária."
+
+tutorial:
+  - tipo: abertura
+    capitulo: Abertura
+    titulo: "Painel e gráficos\n*do COIR*"
+    sub: "O resultado do ano e a distribuição da carteira"
+  - tipo: tela
+    capitulo: O Painel
+    captura: painel
+    legenda: "A *DARF da vez*: valor, vencimento e situação"
+    foco: ["=DARF da vez", "Ver esta DARF"]
+  - tipo: tela
+    captura: painel
+    legenda: "As *pendências* que pedem a sua atenção"
+    foco: ["=Pendências", "DARF(s) em atraso"]
+    cursor: "DARF(s) em atraso"
+  - tipo: tela
+    captura: painel
+    legenda: "O resumo do ano: resultado, imposto e DARFs pagas"
+    foco: ["Resultado do ano, antes", "DARFs pagas"]
+  - tipo: tela
+    capitulo: Resultado acumulado
+    captura: painel
+    legenda: "Cada mês por categoria: comum, day trade, FII e isento"
+    foco: 'css:.coir-folha:has(canvas)'
+  - tipo: tela
+    captura: painel
+    legenda: "A linha soma os meses: o *acumulado do ano*"
+    sub: "Só vendas já feitas; o que está em carteira não entra"
+    foco: 'css:.coir-folha:has(canvas)'
+  - tipo: tela
+    captura: painel
+    legenda: "Veja o ano escolhido ou *desde o início*"
+    foco: ["Resultado realizado", "Desde o início"]
+    cursor: "Desde o início"
+  - tipo: tela
+    capitulo: Distribuição da carteira
+    captura: carteira
+    legenda: "Quanto cada *ativo* pesa na carteira"
+    sub: "MXRF11 48,70% · PETR4 27,10% · ITSA4 24,20%"
+    foco: 'css:.coir-folha:has(canvas) @ 0.14,0.04,0.58,0.92'
+  - tipo: tela
+    captura: carteira_tipo
+    legenda: "Por *tipo*: ações e fundos imobiliários"
+    foco: 'css:.coir-folha:has(canvas) @ 0.14,0.04,0.58,0.92'
+  - tipo: tela
+    captura: carteira_setor
+    legenda: "E por *setor* da economia"
+    foco: 'css:.coir-folha:has(canvas) @ 0.14,0.04,0.58,0.92'
+  - tipo: texto
+    titulo: "Como ler os gráficos"
+    itens:
+      - "A carteira aparece pelo *custo de aquisição*"
+      - "O COIR não usa cotação de mercado"
+      - "O resultado é o das vendas já feitas"
+      - "Não é recomendação de compra ou venda"
+  - tipo: final
+    texto: "Baixe *grátis*"
+    aviso: "Telas com dados fictícios. Não é recomendação de investimento nem consultoria tributária."
+
+post:
+  instagram: |
+    Quanto você ganhou na bolsa no ano? 📊
+
+    O Painel do COIR mostra a DARF da vez, o que está pendente e o resultado de cada mês, com a
+    linha do acumulado. Na Carteira, veja quanto cada ativo, tipo ou setor pesa, pelo custo de
+    aquisição.
+
+    ✅ Grátis e código aberto
+    ✅ Roda no seu computador
+
+    Baixe pelo link na bio.
+    Telas com dados fictícios. Não é recomendação de investimento nem consultoria tributária.
+  hashtags: ["#bolsadevalores", "#investimentos", "#acoes", "#fii", "#impostoderenda"]
+  shorts: "Seu ano na bolsa numa tela só: resultado acumulado e carteira por setor #shorts"
+  youtube:
+    titulo: "Painel e gráficos do COIR: resultado acumulado e distribuição da carteira por setor"
+    descricao: |
+      O Painel do COIR: a DARF da vez, as pendências, o resumo do ano, o resultado de cada mês por
+      categoria e o acumulado. Na Carteira, a distribuição por ativo, tipo, setor e corretora, pelo
+      custo de aquisição (o COIR não usa cotação de mercado).
+
+      O COIR é gratuito, de código aberto (AGPL) e roda no seu computador: seu CPF, suas notas,
+      quantidades e valores não saem dele.
+
+      Baixe: https://coir.com.br
+      Suporte: suporte.coir@gmail.com
+
+      As telas usam dados fictícios. Este vídeo não é recomendação de investimento nem consultoria tributária.

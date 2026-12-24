@@ -1,0 +1,171 @@
+# Semana 14 — Simulação: o efeito de uma venda no imposto antes de vender.
+# Conta conferida à mão (carteira da demonstração; preços fictícios; sem custos informados):
+#   PETR4 200 x 70,00 = 14.000,00 - custo 6.401,92 = 7.598,08
+#   ITSA4 510 x 14,01 = 7.145,10 - custo 5.715,38 = 1.429,72
+#   Cenário A, tudo em 10/11/2026: vendas 21.145,10 > 20.000,00 -> ganho 9.027,80 tributado:
+#     15% = 1.354,17 (exato)
+#   Cenário B, PETR4 em 10/11 e ITSA4 em 10/12: 14.000,00 e 7.145,10, cada mês dentro do limite ->
+#     ganho isento 9.027,80; imposto zero
+# Base: Lei 11.033/2004 arts. 2º II e 3º I; IN RFB 1.585/2015 arts. 57 e 59 I.
+# O vídeo mostra a comparação sem dizer qual é melhor (a tela também não diz) e repete o aviso da
+# tela: não é recomendação. Não se fala de venda a descoberto nem de day trade na soma do limite.
+titulo: Simulação de vendas
+
+capturas:
+  posicoes: {rota: /simulacao, altura: 1000, esperar: 3000}
+  ordens: &ordens
+    rota: /simulacao
+    altura: 1000
+    acoes: &acoes
+      - {esperar: 3000}
+      - {linha: PETR4}
+      - {linha: ITSA4}
+      - {esperar: 800}
+      - {preencher: "css:.text-right >> nth=1", valor: "70"}
+      - {preencher: "css:.text-right >> nth=4", valor: "14,01"}
+      - {preencher: "css:input[type=date] >> nth=0", valor: "2026-11-10"}
+      - {preencher: "css:input[type=date] >> nth=1", valor: "2026-11-10"}
+      - {preencher: "css:input[type=date] >> nth=2", valor: "2026-11-10"}
+      - {preencher: "css:input[type=date] >> nth=3", valor: "2026-12-10"}
+  resultado: {rota: /simulacao, altura: 2000, acoes: *acoes, depois: [{clicar: "=Simular"}, {esperar: 5000}]}
+
+reel:
+  - tipo: abertura
+    titulo: "Vai vender ações?\n*Veja o imposto antes*"
+    sub: "A data da venda pode mudar a conta"
+  - tipo: tela
+    captura: ordens
+    legenda: "Informe o preço e *duas datas* para comparar"
+    foco: ["css:input[type=date] >> nth=0", "css:input[type=date] >> nth=3"]
+  - tipo: tela
+    captura: resultado
+    dur: 8
+    legenda: "O *imposto* de cada cenário, lado a lado"
+    sub: "Vendas só em novembro: R$ 1.354,17 · em novembro e dezembro: R$ 0,00"
+    foco: ["=Cenário A", "=Cenário B", "9.027,80"]
+    destaque: "1.354,17"
+  - tipo: texto
+    dur: 7.5
+    titulo: "Por que a diferença?"
+    itens: ["Vendas de ações à vista até R$ 20 mil no mês: ganho *isento*", "Acima disso: 15% sobre o ganho *todo*, não só o excedente"]
+    nota: "Lei 11.033/2004 arts. 2º II e 3º I; IN RFB 1.585/2015 arts. 56 §3º, 57 e 59."
+  - tipo: texto
+    dur: 5
+    titulo: "Só uma simulação"
+    itens: ["O mesmo preço nas duas datas é só para a conta: o real muda", "Não é recomendação de compra ou venda"]
+  - tipo: final
+    dur: 3.8
+    texto: "Baixe *grátis*"
+    aviso: "Telas com dados fictícios. Não é recomendação de investimento nem consultoria tributária."
+
+tutorial:
+  - tipo: abertura
+    capitulo: Abertura
+    titulo: "Simulação:\n*o imposto antes da venda*"
+    sub: "Compare duas datas sem mexer na sua apuração"
+  - tipo: texto
+    capitulo: Para que serve
+    titulo: "Para que serve"
+    itens:
+      - "Ver o efeito de uma venda no *imposto do mês*"
+      - "No limite de isenção de R$ 20 mil"
+      - "E no prejuízo a compensar"
+      - "Não é recomendação de compra ou venda"
+  - tipo: tela
+    capitulo: Montar as ordens
+    captura: posicoes
+    legenda: "A tela parte da sua carteira, com o preço médio de cada ativo"
+    foco: ["=Ativo", "PM na conta", "=PETR4"]
+  - tipo: tela
+    captura: posicoes
+    legenda: "Clique numa posição para criar uma venda dela"
+    foco: ["=Ativo", "=PETR4", "Adicionar ordem"]
+    cursor: "=PETR4"
+  - tipo: tela
+    captura: ordens
+    legenda: "Informe a quantidade e o *preço* (aqui, fictícios)"
+    sub: "PETR4: 200 a R$ 70,00 · ITSA4: 510 a R$ 14,01"
+    foco: ["css:.text-right >> nth=0", "css:.text-right >> nth=5"]
+  - tipo: tela
+    captura: ordens
+    legenda: "Cenário A: tudo em *novembro*. Cenário B: ITSA4 só em *dezembro*"
+    foco: ["css:input[type=date] >> nth=0", "css:input[type=date] >> nth=3"]
+  - tipo: tela
+    captura: ordens
+    legenda: "E clique em *Simular*"
+    foco: ["css:input[type=date] >> nth=3", "=Simular"]
+    cursor: "=Simular"
+  - tipo: tela
+    capitulo: O resultado
+    captura: resultado
+    legenda: "Os cenários lado a lado, com o imposto e a DARF"
+    foco: ["Imposto no período", "=Cenário B", "Ganho isento"]
+  - tipo: tela
+    captura: resultado
+    legenda: "Cenário A: R$ 21.145,10 em vendas no mês, *acima do limite*"
+    sub: "Ganho de R$ 9.027,80 a 15% = R$ 1.354,17"
+    foco: ["=Sem as ordens", "=Cenário B", "9.027,80"]
+    destaque: "1.354,17"
+  - tipo: tela
+    captura: resultado
+    legenda: "Cenário B: R$ 14.000,00 e R$ 7.145,10, *cada mês dentro do limite*"
+    sub: "Com os mesmos preços fictícios, o ganho de R$ 9.027,80 fica isento"
+    foco: ["=Sem as ordens", "=Cenário B", "9.027,80"]
+    destaque: "9.027,80"
+  - tipo: texto
+    titulo: "A regra por trás"
+    itens:
+      - "Vendas de ações à vista até *R$ 20 mil* no mês: ganho isento (conta o valor vendido, não o lucro)"
+      - "Acima disso: 15% sobre o ganho líquido *todo* (operação comum)"
+      - "Somam as vendas de ações do mês em todas as corretoras"
+    nota: "Lei 11.033/2004 arts. 2º II e 3º I; IN RFB 1.585/2015 arts. 56 §3º, 57 e 59."
+  - tipo: texto
+    capitulo: Cuidados
+    titulo: "Para usar bem"
+    itens:
+      - "Nada é gravado na sua apuração"
+      - "Outras vendas de ações no mês também contam no limite"
+      - "O COIR não sugere operações: preço, risco e estratégia são decisão sua"
+  - tipo: texto
+    titulo: "O que muda na nota de verdade"
+    itens:
+      - "Os *custos* reduzem o ganho, não o valor vendido"
+      - "O IRRF de 0,005% retido abate do imposto; na tela, ele é só estimado"
+    nota: "Lei 11.033/2004 art. 2º §§1º e 7º; IN RFB 1.585/2015 arts. 56 §3º, 59 e 63 §8º."
+  - tipo: final
+    texto: "Baixe *grátis*"
+    aviso: "Telas com dados fictícios. Não é recomendação de investimento nem consultoria tributária."
+
+post:
+  instagram: |
+    Vai vender ações? Veja o imposto antes. 🧮
+
+    Na tela Simulação do COIR você escolhe uma posição da carteira, informa o preço e duas datas,
+    e vê lado a lado o imposto, a DARF, o ganho isento e o prejuízo a compensar de cada cenário.
+    Nada é gravado na sua apuração. É só uma conta: não é recomendação de compra ou venda.
+
+    ✅ Grátis e código aberto
+    ✅ Roda no seu computador
+
+    Baixe pelo link na bio.
+    Telas com dados fictícios. Não é recomendação de investimento nem consultoria tributária.
+  hashtags: ["#impostoderenda", "#irpf", "#acoes", "#isencao", "#bolsadevalores"]
+  shorts: "Quanto de imposto antes de vender ações? Compare duas datas #shorts"
+  youtube:
+    titulo: "Simular o imposto antes de vender ações: a tela Simulação do COIR"
+    descricao: |
+      Como ver o efeito de uma venda no imposto de renda antes de vender: escolher a posição na
+      carteira, informar quantidade e preço, comparar duas datas e ler o resultado (imposto, DARF,
+      ganho isento e prejuízo a compensar), com um exemplo conferido à mão. Nada é gravado na
+      apuração, os preços são fictícios, o exemplo não inclui custos, IRRF nem outras vendas do
+      mês, e o COIR não sugere operações.
+
+      Base: Lei 11.033/2004 arts. 2º II e 3º I; IN RFB 1.585/2015 arts. 56 §3º, 57 e 59.
+
+      O COIR é gratuito, de código aberto (AGPL) e roda no seu computador: seu CPF, suas notas,
+      quantidades e valores não saem dele.
+
+      Baixe: https://coir.com.br
+      Suporte: suporte.coir@gmail.com
+
+      As telas usam dados fictícios. Este vídeo não é recomendação de investimento nem consultoria tributária.

@@ -5,10 +5,10 @@
 titulo: Conheça o COIR
 
 capturas:
-  site: {pagina: index.html, esperar: 1500}
+  site: {pagina: "https://coir.com.br", esperar: 6000}  # a versão vem do GitHub
   inicio: {rota: /inicio}
   importar: {rota: /importar}
-  notas: {rota: /notas, acoes: [{linha: "41004"}]}
+  notas: {rota: /notas, acoes: [{linha: "41004"}], esperar: 5000}  # a folha do PDF demora
   carteira: {rota: /carteira, acoes: [{linha: PETR4}]}
   apuracao: {rota: /apuracao}
   darf: {rota: /darf, acoes: [{linha: "10/2025"}]}
@@ -43,7 +43,7 @@ reel:
     legenda: "Fichas da *declaração anual* prontas para copiar"
     foco: ["Bens e Direitos", "código PETR4"]
   - tipo: texto
-    titulo: "Seus dados\n*ficam no seu PC*"
+    titulo: "Seu CPF e seus valores\n*ficam no seu PC*"
     itens: ["Sem cadastro e sem nuvem", "Sem mensalidade", "Código aberto"]
   - tipo: final
     texto: "Baixe *grátis*"
@@ -160,8 +160,8 @@ tutorial:
     capitulo: Privacidade
     titulo: "Privacidade em primeiro lugar"
     itens:
-      - "Tudo roda no seu computador"
-      - "Nenhum dado da sua carteira sai daqui"
+      - "O COIR roda no seu computador"
+      - "CPF, notas, quantidades e valores *não saem dele*"
       - "Vários titulares (CPFs) no mesmo COIR"
     nota: "Código aberto (AGPL): qualquer um pode conferir."
   - tipo: final
@@ -191,8 +191,8 @@ post:
       gerar a DARF (com os acréscimos calculados como no Sicalc, se atrasou) e preencher as
       fichas da declaração anual.
 
-      O COIR é gratuito, de código aberto (AGPL) e roda no seu computador: nenhum dado da sua
-      carteira sai dele.
+      O COIR é gratuito, de código aberto (AGPL) e roda no seu computador: seu CPF, suas
+      notas, quantidades e valores não saem dele.
 
       Baixe: https://coir.com.br
       Suporte: suporte.coir@gmail.com

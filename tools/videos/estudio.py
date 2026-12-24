@@ -119,8 +119,11 @@ def _capturar_uma(navegador: Any, porta: int, nome: str, cfg: dict[str, Any], al
             except PlaywrightTimeout:
                 print(f"  aviso: {nome} ainda mostrava um indicador de carregamento")
         else:
-            pagina.goto((RAIZ / cfg["pagina"]).as_uri(), wait_until="load")
-        for acao in cfg.get("acoes", []):
+            endereco = str(cfg["pagina"])  # página publicada (https) ou arquivo do repositório
+            if not endereco.startswith("https://"):
+                endereco = (RAIZ / endereco).as_uri()
+            pagina.goto(endereco, wait_until="load")
+        for acao in [*cfg.get("acoes", []), *cfg.get("depois", [])]:
             _executar(pagina, acao)
         pagina.wait_for_timeout(int(cfg.get("esperar", 900)))  # gráficos terminam a animação
         pagina.screenshot(path=pasta / f"{nome}.png", caret="hide")
@@ -133,10 +136,12 @@ def _capturar_uma(navegador: Any, porta: int, nome: str, cfg: dict[str, Any], al
 
 def _executar(pagina: Any, acao: dict[str, Any]) -> None:
     if "linha" in acao:  # linha de uma tabela AG Grid pelo texto
-        linhas = pagina.locator(".ag-center-cols-container .ag-row")
+        linhas = pagina.locator(".ag-row")
         linhas.filter(has_text=str(acao["linha"])).first.click()
     elif "clicar" in acao:
         _localizar(pagina, str(acao["clicar"]), "ação").click()
+    elif "preencher" in acao:
+        _localizar(pagina, str(acao["preencher"]), "ação").fill(str(acao["valor"]))
     elif "rolar" in acao:
         pagina.mouse.move(LARGURA_APP * 0.6, 450)
         pagina.mouse.wheel(0, int(acao["rolar"]))
@@ -163,9 +168,18 @@ def _localizar(pagina: Any, alvo: str, onde: str) -> Any:
 
 
 def _caixa(pagina: Any, alvo: str, nome: str) -> dict[str, float]:
+    alvo, _, parte = alvo.partition(" @ ")  # "alvo @ x,y,l,a": só uma parte dele, em frações
     caixa = _localizar(pagina, alvo, f"captura {nome}").bounding_box()
     if not caixa:
         raise ErroRoteiro(f"captura {nome}: '{alvo}' sem posição na tela")
+    if parte:
+        x, y, largura, altura = (float(v) for v in parte.split(","))
+        caixa = {
+            "x": caixa["x"] + x * caixa["width"],
+            "y": caixa["y"] + y * caixa["height"],
+            "width": largura * caixa["width"],
+            "height": altura * caixa["height"],
+        }
     return {k: round(caixa[k], 1) for k in ("x", "y", "width", "height")}
 
 

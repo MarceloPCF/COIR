@@ -21,8 +21,12 @@ capturas:
 
 reel:
   - tipo: abertura
-    titulo: "Declaração anual:\n*fichas prontas*"
-    sub: "Na ordem do programa da Receita"
+    titulo: "Vendeu mais de\nR$ 40 mil na bolsa\nem um ano?\n*Pode ter de declarar*"
+    sub: "Nesse limite conta o total vendido, não o lucro"
+  - tipo: texto
+    titulo: "Quem teve\n*de declarar em 2026*"
+    itens: ["Vendeu mais de R$ 40 mil em bolsa em 2025", "Ou teve ganho sujeito ao imposto em algum mês"]
+    nota: "IN RFB 2.312/2026 art. 2º IV; P&R IRPF 2026 pergunta 001. A regra de 2027 ainda será publicada."
   - tipo: tela
     captura: declaracao
     legenda: "Bens e Direitos pelo *custo de aquisição*"
@@ -30,19 +34,11 @@ reel:
     foco: ["código ITSA4", "11,20662745"]
   - tipo: tela
     captura: declaracao_isentos
-    legenda: "Rendimentos isentos com o *código* de cada um"
-    sub: "Dividendos 09 · bonificação 18 · FII 99"
-    foco: ["PETROLEO BRASILEIRO S.A. PETROBRAS", "ITAUSA S.A."]
-  - tipo: tela
-    captura: declaracao_isentos
     legenda: "Copie o valor e *marque* o que já lançou"
     foco: ["625,00", "lançado"]
     cursor: "625,00"
-  - tipo: texto
-    titulo: "Quem precisa\n*declarar*"
-    itens: ["Vendas em bolsa acima de R$ 40 mil no ano", "Ou ganho sujeito ao imposto em algum mês"]
-    nota: "IN RFB 2.312/2026 art. 2º IV; P&R IRPF 2026 pergunta 001."
   - tipo: final
+    dur: 3.8
     texto: "Baixe *grátis*"
     aviso: "Telas com dados fictícios. Não é recomendação de investimento nem consultoria tributária."
 
@@ -151,10 +147,12 @@ tutorial:
 
 post:
   instagram: |
-    Declaração anual: as fichas da bolsa prontas para copiar 📋
+    Vendeu mais de R$ 40 mil na bolsa em um ano? Pode ter de declarar. 📋
 
-    Quem vendeu mais de R$ 40 mil em bolsa no ano, ou teve ganho sujeito ao imposto em algum
-    mês, precisa declarar. No COIR, as fichas saem na ordem do programa da Receita: Bens e
+    Na declaração de 2026, foi obrigado quem vendeu mais de R$ 40 mil em bolsa em 2025, ou teve
+    ganho sujeito ao imposto em algum mês. A regra de 2027 ainda será publicada pela Receita.
+
+    No COIR, as fichas saem na ordem do programa da Receita: Bens e
     Direitos pelo custo de aquisição, rendimentos isentos e tributação exclusiva com o código de
     cada um, e a renda variável mês a mês, com o prejuízo a compensar. É só copiar e marcar o que
     já lançou.
@@ -164,8 +162,7 @@ post:
 
     Baixe pelo link na bio.
     Telas com dados fictícios. Não é recomendação de investimento nem consultoria tributária.
-  hashtags: ["#irpf", "#declaracao", "#impostoderenda", "#bolsadevalores", "#investimentos",
-             "#acoes", "#fii", "#dividendos", "#b3", "#codigoaberto"]
+  hashtags: ["#irpf", "#declaracao", "#impostoderenda", "#bolsadevalores", "#acoes"]
   shorts: "Declaração do imposto de renda da bolsa: as fichas prontas para copiar #shorts"
   youtube:
     titulo: "Declaração anual do IRPF com ações, FII e day trade: as fichas prontas no COIR"
@@ -179,8 +176,8 @@ post:
       58, 63 e 64; Lei 11.033/2004 arts. 2º e 3º; Lei 9.959/2000 art. 8º; P&R IRPF 2026 perguntas
       001, 711 e 720; programa IRPF 2026.
 
-      O COIR é gratuito, de código aberto (AGPL) e roda no seu computador: nenhum dado da sua
-      carteira sai dele.
+      O COIR é gratuito, de código aberto (AGPL) e roda no seu computador: seu CPF, suas
+      notas, quantidades e valores não saem dele.
 
       Baixe: https://coir.com.br
       Suporte: suporte.coir@gmail.com
