@@ -383,6 +383,16 @@ def test_sem_internet_o_app_abre_com_a_ultima_coleta_boa(tmp_path: Path) -> None
     assert estado.refs.ativos  # as tabelas em uso continuam carregadas
     assert coleta_b3.situacao(tmp_path).data is None
     assert "ainda não coletados" in (estado.situacao_b3() or "")
+    assert estado.segundo_plano.atual is None
+    [fim] = estado.segundo_plano.terminadas
+    assert not fim.deu_certo and "valem os dados de antes" in fim.fim
+
+
+def test_coleta_informa_quantos_emissores_ja_foram(tmp_path: Path) -> None:
+    andou: list[tuple[int, int]] = []
+    r = _coletar(tmp_path, BolsaFalsa(), avancar=lambda n, total: andou.append((n, total)))
+    assert andou == [(n, r.consultados) for n in range(1, r.consultados + 1)]
+    assert len(andou) > 1
 
 
 def test_coleta_ao_abrir_respeita_a_chave_e_a_data(

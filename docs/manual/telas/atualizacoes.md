@@ -29,6 +29,12 @@ Em **Programa, CVM e Banco Central ao abrir**, escolha o que o COIR faz sozinho,
 
 Com a última opção, a única coisa que ainda depende de você é trocar o programa quando sair uma versão nova. A consulta à B3 ao abrir tem a sua própria opção, mais abaixo.
 
+## Andamento em segundo plano
+
+A consulta à B3 ao abrir e o download das tabelas novas não travam o COIR. Enquanto rodam, o topo da janela mostra, em qualquer tela, o que está sendo atualizado, quantas empresas e fundos já foram consultados e uma barra de progresso. Quando a consulta à B3 termina, um aviso diz se deu certo. A tela que já estava aberta continua com os dados de antes até você abrir outra ou voltar a ela.
+
+Se fechar o programa no meio, nada se perde: a consulta continua de onde parou na próxima vez.
+
 ## Programa
 
 A versão em uso e o dia da última consulta. Nada é instalado sozinho: quando há versão nova, aparecem os links para ver o que mudou e [como atualizar](../atualizacao.md).

@@ -446,6 +446,7 @@ async def test_sair_do_painel_no_meio_do_download_deixa_para_a_proxima_visita(
     async with user_simulation(lambda: montar(estado)) as user:
         await user.open("/")
         assert await asyncio.to_thread(baixando.wait, 20)
+        await user.should_see("Baixando as tabelas da CVM e do Banco Central", retries=ESPERA)
         user.find(marker="menu/darf").click()
         await user.should_not_see("Painel de", retries=ESPERA)
         liberar.set()

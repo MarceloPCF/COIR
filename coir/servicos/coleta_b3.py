@@ -566,12 +566,14 @@ class Progresso:
 
 
 Avisar = Callable[[str], None]
+Avancar = Callable[[int, int], None]  # quantos emissores já foram e o total
 
 
 def coletar(
     dados: Path, banco: Path, agora: datetime, *, obter: consultas.Baixar | None = None,
     anos_nomes: Iterable[int] = (), extras: Iterable[str] = (), pausa: float = 0.2,
     esperar: Callable[[float], None] | None = None, avisar: Avisar | None = None,
+    avancar: Avancar | None = None,
 ) -> Resultado:  # fmt: skip
     """Uma coleta. As fontes (empresas, fundos, cotações de cada ano) são independentes: a que
     falha fica com os dados anteriores e vai para ``Resultado.fontes``. Nenhuma respondeu:
@@ -582,7 +584,8 @@ def coletar(
         raise ColetaB3Error("já há uma coleta da bolsa em andamento")
     try:
         return _coletar(dados, banco, agora, _so_autorizado(obter), set(anos_nomes), set(extras),
-                        pausa, esperar, avisar or (lambda _t: None))  # fmt: skip
+                        pausa, esperar, avisar or (lambda _t: None),
+                        avancar or (lambda _n, _total: None))  # fmt: skip
     except GeracaoError as erro:
         raise ColetaB3Error(f"coleta da bolsa não terminou: {erro}") from erro
     except OSError as erro:
@@ -593,7 +596,8 @@ def coletar(
 
 def _coletar(dados: Path, banco: Path, agora: datetime, obter: consultas.Baixar,
              anos: set[int], extras: set[str], pausa: float,
-             esperar: Callable[[float], None] | None, avisar: Avisar) -> Resultado:  # fmt: skip
+             esperar: Callable[[float], None] | None, avisar: Avisar,
+             avancar: Avancar) -> Resultado:  # fmt: skip
     p = Pastas(dados)
     recuperar(dados)
     semear(dados)
@@ -675,6 +679,7 @@ def _coletar(dados: Path, banco: Path, agora: datetime, obter: consultas.Baixar,
             if emissor in feitos:
                 continue
             avisar(f"Consultando a bolsa: {n} de {total} ({emissor})")
+            avancar(n, total)
             try:
                 eventos = consulta.eventos(emissor)
                 if eventos is not None:
@@ -696,6 +701,7 @@ def _coletar(dados: Path, banco: Path, agora: datetime, obter: consultas.Baixar,
             if sigla in feitos:
                 continue
             avisar(f"Consultando a bolsa: {n} de {total} ({sigla})")
+            avancar(n, total)
             detalhe = consulta.fundo(fundo)
             if detalhe is not None:
                 bruto.gravar_json(f"fundos/{sigla}", detalhe)

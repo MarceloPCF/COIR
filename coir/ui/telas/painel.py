@@ -100,7 +100,8 @@ def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
         estado.trocou_tabelas = True
         try:
             try:
-                await run.io_bound(estado.baixar_tabelas)
+                with estado.segundo_plano.tarefa("Baixando as tabelas da CVM e do Banco Central"):
+                    await run.io_bound(estado.baixar_tabelas)
             except asyncio.CancelledError:  # saiu do Painel: fica para a próxima visita
                 estado.trocou_tabelas = False
                 raise

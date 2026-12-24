@@ -174,6 +174,13 @@ h1, h2, h3, .coir-titulo {{ font-family: {FONTE_TITULO}; font-weight: 600; lette
 .coir-topo .q-field__label, .coir-topo .q-field__native, .coir-topo .q-field__append,
 .coir-topo .q-field__control {{ color: var(--coir-topo-tinta) !important; }}
 .coir-topo .q-field--outlined .q-field__control:before {{ border-color: rgba(255,255,255,.36); }}
+/* atualização em segundo plano: texto no topo e barra fina na borda de baixo dele */
+.coir-andamento {{ min-width: 0; color: var(--coir-topo-tinta); }}
+.coir-andamento-texto {{ max-width: 380px; white-space: nowrap; overflow: hidden;
+  text-overflow: ellipsis; font-variant-numeric: tabular-nums; }}
+.coir-topo .coir-andamento-barra {{ position: absolute; left: 0; right: 0; bottom: 0;
+  color: var(--coir-destaque); }}
+@media (max-width: 1100px) {{ .coir-andamento-texto {{ display: none; }} }}
 .coir-simbolo svg {{ width: 34px; height: 34px; display: block; }}
 .coir-marca {{ font-family: {FONTE_TITULO}; font-size: 28px; font-weight: 700; line-height: 1;
   letter-spacing: .03em; color: var(--coir-topo-tinta); }}

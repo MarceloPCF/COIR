@@ -14,7 +14,16 @@ from coir import auditoria
 from coir.config import ARQUIVO_REGISTRO
 from coir.erros import CoirError
 from coir.servicos.estado import Estado, Pendencia
-from coir.ui import ajuda, autorizacao_b3, mascara, ocupado, pasta_dados, preferencias, tema
+from coir.ui import (
+    ajuda,
+    andamento,
+    autorizacao_b3,
+    mascara,
+    ocupado,
+    pasta_dados,
+    preferencias,
+    tema,
+)
 from coir.ui.telas import (
     apuracao,
     assistente,
@@ -308,6 +317,7 @@ def montar(estado: Estado) -> None:
             "alternar-menu")  # fmt: skip
         _marca()
         ui.space()
+        andamento.montar(estado.segundo_plano, lambda: sino.refresh())
         with ui.row().classes("items-center gap-4"):
             seletores()
         olho()

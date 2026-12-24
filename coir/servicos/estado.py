@@ -77,6 +77,7 @@ from coir.servicos.b3 import PASTA_B3
 from coir.servicos.importacao import Extrator, aplicar_tabelas
 from coir.servicos.proventos import informar_creditos, proventos_banco
 from coir.servicos.relatorios import dados_banco, info_ativos
+from coir.servicos.segundo_plano import SegundoPlano
 from coir.servicos.versao import VersaoRemota
 from coir.servicos.versao import nova as versao_nova
 
@@ -159,6 +160,7 @@ class Estado:
         self.perguntou_b3 = False  # a autorização da bolsa já foi pedida nesta abertura
         self.remoto: atualizacao.PacoteRemoto | None = None  # última verificação do pacote
         self.verificado = False
+        self.segundo_plano = SegundoPlano()  # o que a barra do topo mostra em andamento
         self.trocou_tabelas = False  # a troca ao abrir já foi tentada nesta execução
         self._trava_tabelas = Lock()  # o Painel e a tela Atualizações podem baixar ao mesmo tempo
         self.versao_nova: VersaoRemota | None = None  # última verificação do programa
@@ -319,14 +321,18 @@ class Estado:
 
     # ------------------------------------------------------------- coleta da bolsa (ADR 0006)
     def coletar_b3(
-        self, anos_nomes: Iterable[int] = (), avisar: Callable[[str], None] | None = None
+        self,
+        anos_nomes: Iterable[int] = (),
+        avisar: Callable[[str], None] | None = None,
+        avancar: coleta_b3.Avancar | None = None,
     ) -> coleta_b3.Resultado | None:
         """Coleta as tabelas da bolsa dos emissores do banco (None com a fonte desligada) e relê as
         tabelas se mudaram. Sem internet ou resposta ruim: ColetaB3Error, e nada muda."""
         if not self.fonte_b3:
             return None
         resultado = coleta_b3.coletar(self.dados, self.banco, self.agora(), obter=self.baixar_b3,
-                                      anos_nomes=anos_nomes, avisar=avisar)  # fmt: skip
+                                      anos_nomes=anos_nomes, avisar=avisar,
+                                      avancar=avancar)  # fmt: skip
         if resultado.mudou:
             self.recarregar_referencias()
         return resultado
@@ -432,7 +438,20 @@ class Estado:
 
         def rodar() -> None:
             try:
-                self.coletar_b3()
+                with self.segundo_plano.tarefa("Atualizando os dados da B3") as t:
+                    # se cair num erro, é este o aviso
+                    t.terminar("A consulta à B3 não terminou: valem os dados de antes, e o COIR "
+                               "tenta de novo na próxima abertura.", deu_certo=False)  # fmt: skip
+                    r = self.coletar_b3(avancar=t.avancar)
+                    if r is not None and r.fontes:
+                        faltou = coleta_b3.aviso_fontes(r.fontes)
+                        t.terminar(f"Dados da B3 atualizados em parte. Não vieram: {faltou}",
+                                   deu_certo=False)  # fmt: skip
+                    elif r is not None and r.mudou:
+                        t.terminar("Dados da B3 atualizados. A próxima tela que você abrir já usa "
+                                   "os novos.")  # fmt: skip
+                    else:
+                        t.terminar("Dados da B3 conferidos: nada mudou.")
             except CoirError as erro:  # sem rede, bolsa fora do ar: tenta na próxima abertura
                 log.info("coleta da bolsa ao abrir não terminou: %s", erro)
             except Exception:  # defeito: ao registro, com a pilha (a thread não avisa ninguém)

@@ -397,7 +397,8 @@ Ofertas (IPO). [fonte: docs/manual/telas/eventos.md]
 - A versão do programa e as tabelas ficam na tela **Atualizações** (menu Sistema, desde a 3.2.0). Até a
   3.2.1: "Verificar agora" (programa), "Atualizar tabelas" e depois "Aplicar" (CVM e Banco Central) e
   "Coletar agora" (B3). Depois dela, **Atualizar tudo** faz as três coisas num clique. "Voltar à
-  anterior" desfaz a troca das tabelas. Tabelas novas refazem a carteira e a apuração.
+  anterior" desfaz a troca das tabelas. Depois da 3.2.1, o topo mostra o andamento da consulta à B3
+  ao abrir e do download das tabelas; dá para usar o programa enquanto isso. Tabelas novas refazem a carteira e a apuração.
   [fonte: docs/manual/telas/atualizacoes.md; coir/ui/telas/atualizacoes.py]
 - **Variável COIR_DADOS** (só quem a criou no Windows): vale mais que a pasta escolhida no programa. Se
   o COIR abrir em outra pasta, uma faixa no topo oferece **Usar a pasta escolhida** ou **Continuar na

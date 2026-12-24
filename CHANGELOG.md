@@ -13,6 +13,7 @@ O formato deste arquivo segue o [Keep a Changelog](https://keepachangelog.com/pt
 ### Adicionado
 - **"Atualizar tudo" na tela Atualizações**: um clique consulta a versão do programa, baixa e passa a usar as tabelas novas da CVM e do Banco Central e, com a sua autorização, consulta a B3. O resultado de cada parte aparece ali mesmo, e uma que falha não impede as outras. Antes eram três botões, e as tabelas pediam um segundo clique para valer.
 - **Tabelas em dia sem intervenção**: na mesma tela, escolha se, ao abrir, o COIR não consulta nada (o padrão), só avisa ou atualiza sozinho as tabelas da CVM e do Banco Central. O programa continua só avisando que há versão nova. Se você voltar às tabelas anteriores, a opção passa a "só avisar", para não trazê-las de novo na próxima abertura. Quem já tinha ligado "Verificar ao abrir" continua como estava: só avisa.
+- **Andamento no topo da janela**: enquanto o COIR consulta a B3 ao abrir ou baixa tabelas novas em segundo plano, o topo mostra em qualquer tela o que está sendo atualizado, quanto já foi ("12 de 45") e uma barra de progresso. Quando a consulta à B3 termina, um aviso diz se deu certo. Antes ela rodava sem nenhum sinal.
 
 ### Alterado
 - **Textos mais curtos nas telas**: as explicações do alto das telas ficaram com o essencial, e o detalhe está no manual, no botão **Como faço?**. Os avisos longos do cálculo (Declaração anual, Apuração, Proventos, Futuros, Conciliação e Importar) aparecem em uma linha, com **Ler tudo**.

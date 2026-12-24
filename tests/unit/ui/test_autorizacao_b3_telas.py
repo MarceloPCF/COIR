@@ -3,6 +3,7 @@ importação, "Baixar nomes", "Coletar agora" e a retirada em Atualizações. A 
 os pedidos."""
 
 import asyncio
+import threading
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -88,6 +89,38 @@ async def test_abertura_autorizada_na_pergunta_coleta_em_segundo_plano(
         await user.should_see("em segundo plano", retries=ESPERA)
         await _ate_coletar(bolsa, tmp_path)
     assert autorizacao_b3() is AutorizacaoB3.AUTORIZADO
+
+
+@pytest.mark.asyncio
+async def test_topo_mostra_o_andamento_em_qualquer_tela_e_diz_quando_termina(
+    tmp_path: Path,
+) -> None:
+    """A coleta ao abrir demora minutos: o topo mostra que ela continua, troca de tela inclusive,
+    e some com o aviso de como terminou."""
+    estado, bolsa = _pronto(tmp_path)
+    liberar = threading.Event()
+
+    def baixar(url: str) -> bytes:
+        liberar.wait(20)
+        return bolsa(url)
+
+    estado.baixar_b3 = baixar
+    assert estado.coletar_b3_ao_abrir() is not None
+    async with user_simulation(lambda: montar(estado)) as user:
+        await _abrir(user, "/atualizacoes")
+        await user.should_see("Atualizando os dados da B3", retries=ESPERA)
+        tarefa = estado.segundo_plano.atual
+        assert tarefa is not None
+        tarefa.avancar(3, 12)
+        await user.should_see("Atualizando os dados da B3 · 3 de 12", retries=ESPERA)
+        [barra] = user.find(marker="andamento-barra").elements
+        assert isinstance(barra, ui.linear_progress) and barra.value == 0.25
+        assert "indeterminate" not in barra.props
+        user.find(marker="menu/darf").click()
+        await user.should_see("Atualizando os dados da B3 · 3 de 12", retries=ESPERA)
+        liberar.set()
+        await user.should_see("Dados da B3 atualizados.", retries=ESPERA)
+        await user.should_not_see(marker="andamento", retries=ESPERA)
 
 
 @pytest.mark.asyncio
