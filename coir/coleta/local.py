@@ -87,6 +87,7 @@ class ColetaLocal:
 
     data: date
     instrumentos: bytes | None = None  # cadastro que o usuário importou (None: segue o em uso)
+    cadastro_de: date | None = None  # a data dele, quando só o nome do arquivo a dizia
     empresas: Sequence[Mapping[str, object]] | None = None  # lista geral de companhias
     # a lista da última coleta, só para os nomes do cadastro importado (não conta como vista)
     companhias: Sequence[Mapping[str, object]] | None = None
@@ -139,7 +140,7 @@ def _gerar(anterior: Path | None, coleta: ColetaLocal) -> tuple[dict[str, str], 
     instrumentos = _ler(anterior, INSTRUMENTOS)
     # vale a data do arquivo, não a da importação; mais antigo que o em uso não volta no tempo
     if coleta.instrumentos is not None and (
-        dia := data_do_cadastro(coleta.instrumentos)
+        dia := coleta.cadastro_de or data_do_cadastro(coleta.instrumentos)
     ).isoformat() >= data_em_uso(instrumentos):
         atuais, opcoes = ler_instrumentos(coleta.instrumentos)
         instrumentos = atualizar_instrumentos(instrumentos, atuais, dia, resumo)

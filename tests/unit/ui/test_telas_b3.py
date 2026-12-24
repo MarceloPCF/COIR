@@ -19,7 +19,7 @@ from coir.servicos.notas import listar
 from coir.ui.app import montar
 from tests.apoio import cpf_de_teste
 from tests.conftest import B3_SINTETICA
-from tests.unit.test_coleta_b3 import CADASTRO, BolsaFalsa, _cotahist, _movimentar
+from tests.unit.test_coleta_b3 import BOLETIM, CADASTRO, BolsaFalsa, _cotahist, _movimentar
 from tests.unit.ui.test_telas import AGORA, ESPERA, _estado, _importar_a_pasta, notas
 
 
@@ -174,4 +174,8 @@ async def test_atualizacoes_importa_o_cadastro_e_recusa_o_arquivo_ruim(
         assert fechadas == ["Cadastro não importado"]  # a recusa não fica ao lado do sucesso
         await envio.handle_uploads([SmallFileUpload("x.csv", "text/csv", CADASTRO)])
         await user.should_see("já estava em uso", retries=ESPERA)
+        # no formato de hoje a data vem no nome do arquivo: a tela tem de passá-lo adiante
+        nome = "Cadastro de instrumentos-15-10-2026.csv"
+        await envio.handle_uploads([SmallFileUpload(nome, "text/csv", BOLETIM)])
+        await user.should_see("o cadastro é de 15/10/2026, mais antigo", retries=ESPERA)
     assert coleta_b3.situacao(tmp_path).data is None  # importar não é coletar

@@ -20,7 +20,10 @@
    Área do Investidor traz proventos e eventos; o consolidado mensal permite a conciliação.
 6. **Histórico incompleto?** Se as notas começam depois de você já ter ações, informe a custódia
    e os prejuízos em 31/12 do ano anterior em Cadastros › Saldos iniciais.
-7. Escolha o **ano** no topo e confira o [Painel](telas/painel.md), a
+7. **Cadastro de ativos da B3**: se a tela [Atualizações](telas/atualizacoes.md) mostrar ativos das
+   suas notas fora do cadastro, baixe o arquivo no site da B3 e importe ali; o passo a passo está
+   no manual dessa tela. Sem ele, um desdobramento ou grupamento pode não aparecer.
+8. Escolha o **ano** no topo e confira o [Painel](telas/painel.md), a
    [Apuração mensal](telas/apuracao.md) e a [DARF](telas/darf.md).
 
 [Voltar ao índice do manual](README.md)

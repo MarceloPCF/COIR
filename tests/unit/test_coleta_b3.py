@@ -611,6 +611,97 @@ def test_cadastro_ruim_e_recusado_e_o_em_uso_continua(
     assert _tabelas(tmp_path / "b3_local" / "bruto" / "2026-10-19") == guardado
 
 
+# --- o formato que a B3 publica desde 12/2025, no Boletim Diário do Mercado (linhas fictícias)
+COLUNAS_NOVAS = (
+    "Instrumento financeiro;Ativo;Descrição do ativo;Segmento;Mercado;Categoria;"
+    "Data de expiração;Código ISIN;Código de especificação;Nome da instituição"
+)
+LINHAS_NOVAS = (
+    "FICT3;FICT;FIC;CASH;EQUITY-CASH;SHARES;-;BRFICTACNOR1;ON      NM;FICTÍCIA S.A. \u2013 HOLDING",
+    "FICT3F;FICT;FICTICIA;ODD LOT;EQUITY-CASH;SHARES;-;BRFICTACNOR1;ON      NM;FICTÍCIA S.A.",
+    "FICTA100;FICT3;FICT;EQUITY CALL;EQUITY-DERIVATE;OPTION ON EQUITIES;15/01/2027;BRFICT9A01;-;-",
+    "RFIX11;RFIX;-;FORWARD;FIXED INCOME;-;-;BRRFIXCTF001;-;-",
+    "RFIXETF11;RFIX;RFIX;FORWARD;FIXED INCOME;-;15/08/2050;BRRFIXCTF001;-;ETF FICTÍCIO",
+    "SOZI11;SOZI;-;FORWARD;FIXED INCOME;-;-;BRSOZICTF001;-;-",  # sem o par XXXXETF11
+)
+NOME_NOVO = "Cadastro de instrumentos-16-10-2026.csv"
+
+
+def _boletim(*linhas: str, colunas: str = COLUNAS_NOVAS, fim: str = "\nInformamos que") -> bytes:
+    texto = "Reúne detalhes disponíveis no \nGlossário;https://exemplo/Glossario.pdf\n\n"
+    return (texto + "\n".join((colunas, *linhas)) + fim).encode("utf-8-sig")
+
+
+BOLETIM = _boletim(*LINHAS_NOVAS)
+
+
+def test_cadastro_no_formato_novo_entra_com_a_data_do_nome(tmp_path: Path) -> None:
+    r = coleta_b3.importar_cadastro(tmp_path, BOLETIM, HOJE, NOME_NOVO)
+    assert (r.data, r.novos, r.mudou) == (date(2026, 10, 16), 2, True)
+    atual = tmp_path / "b3_local" / "atual"
+    linhas = (atual / "instrumentos_b3.csv").read_text(encoding="utf-8").splitlines()[1:]
+    assert linhas == [
+        "FICT3,BRFICTACNOR1,SHARES,ON NM,FICT,FICTÍCIA S.A. \u2013 HOLDING,2026-10-16,2026-10-16",
+        "RFIX11,BRRFIXCTF001,FIXED INCOME TRADABLE INSTRUMENT T1,,RFIX,,2026-10-16,2026-10-16",
+    ]
+    assert "FICT,FICT3" in (atual / "opcoes_raiz_b3.csv").read_text(encoding="utf-8")
+    assert not coleta_b3.importar_cadastro(
+        tmp_path, BOLETIM, HOJE, "Cadastro de instrumentos-16-10-2026 (1).csv"
+    ).mudou
+
+
+def test_refazer_lembra_a_data_do_cadastro_no_formato_novo(tmp_path: Path) -> None:
+    coleta_b3.importar_cadastro(tmp_path, BOLETIM, HOJE, NOME_NOVO)
+    antes = _sem_estado(tmp_path)
+    shutil.rmtree(tmp_path / "b3_local" / "atual")
+    coleta_b3.refazer(tmp_path, HOJE)
+    assert _sem_estado(tmp_path) == antes
+
+
+def test_formato_novo_depois_do_antigo_mantem_os_ativos(tmp_path: Path) -> None:
+    """Os dois formatos viram a mesma linha: o ETF de renda fixa não muda de categoria."""
+    antigo = (
+        "Status do Arquivo: Final\nRptDt;TckrSymb;Asst;SgmtNm;SctyCtgyNm;ISIN;SpcfctnCd;CrpnNm\n"
+        "2026-10-15;FICT3;FICT;CASH;SHARES;BRFICTACNOR1;ON      NM;FICTÍCIA S.A.\n"
+        "2026-10-15;FICTA100;FICT3;EQUITY CALL;OPTION ON EQUITIES;BRFICT9A0011;;\n"
+        "2026-10-15;RFIX11;RFIX;FORWARD;FIXED INCOME TRADABLE INSTRUMENT T1;BRRFIXCTF001;;\n"
+    ).encode("latin-1")
+    coleta_b3.importar_cadastro(tmp_path, antigo, HOJE)
+    r = coleta_b3.importar_cadastro(tmp_path, BOLETIM, HOJE, NOME_NOVO)
+    assert (r.novos, r.mudou) == (0, True)
+    texto = (tmp_path / "b3_local" / "atual" / "instrumentos_b3.csv").read_text(encoding="utf-8")
+    assert (
+        "RFIX11,BRRFIXCTF001,FIXED INCOME TRADABLE INSTRUMENT T1,,RFIX,,2026-10-15,2026-10-16"
+        in (texto)
+    )
+
+
+@pytest.mark.parametrize(
+    ("conteudo", "nome", "erro"),
+    [
+        (BOLETIM, "cadastro.csv", "não traz a data"),
+        (BOLETIM, "", "não traz a data"),
+        (BOLETIM, "Cadastro de instrumentos-31-02-2026.csv", "data inválida no nome"),
+        (BOLETIM, "Cadastro de instrumentos-20-10-2026.csv", "data futura"),
+        (_boletim(*LINHAS_NOVAS, fim=""), NOME_NOVO, "falta o fim do arquivo"),
+        (_boletim(*LINHAS_NOVAS, "CORT3;CORT"), NOME_NOVO, "última linha está cortada"),
+        (_boletim("A;B", colunas="Instrumento financeiro;Ativo"), NOME_NOVO, "sem as colunas"),
+        (
+            _boletim("A;B;1", colunas="Instrumento financeiro;Ativo;Multiplicador do contrato"),
+            "Cadastro de instrumentos-derivativos-16-10-2026.csv",
+            "cadastro de derivativos",
+        ),
+        (_boletim(LINHAS_NOVAS[3]), NOME_NOVO, "sem ações nem fundos"),
+    ],
+)
+def test_cadastro_novo_ruim_e_recusado(
+    tmp_path: Path, conteudo: bytes, nome: str, erro: str
+) -> None:
+    with pytest.raises(ColetaB3Error, match=erro):
+        coleta_b3.importar_cadastro(tmp_path, conteudo, HOJE, nome)
+    assert not (tmp_path / "b3_local" / "atual").exists()
+
+
 def test_ativo_que_sai_do_cadastro_continua_na_tabela(tmp_path: Path) -> None:
     coleta_b3.importar_cadastro(tmp_path, CADASTRO, HOJE)
     coleta_b3.importar_cadastro(tmp_path, _cadastro("2026-10-19", sem="MGLU3"), HOJE)
