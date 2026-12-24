@@ -100,6 +100,11 @@ imposto.
     (ou por `coir tabelas-b3 importar-cadastro`);
   - vale a data que está no arquivo. Arquivo cortado, com data futura, mais antigo que o em uso ou
     salvo de novo por outro programa é recusado;
+  - em 24/12/2026, com o arquivo real, a 3.2.0 recusou o formato que a B3 publica desde 12/2025
+    (a página antiga saiu do ar em 31/03/2026, Comunicado Externo 001/2026-VTEC). O COIR passou a
+    ler os dois. No novo, a data só vem no nome do arquivo (que não pode mudar) e o ETF de renda
+    fixa vem sem categoria: é reconhecido pela segunda linha, XXXXETF11, de mesmo ISIN. O cadastro
+    de Derivativos, de mesmo nome, não é usado: as opções de ações vêm no de Resumo de ações;
   - entra pelo mesmo caminho da coleta (conferência, troca de pastas, "voltar à anterior",
     `refazer`), mas não conta como coleta;
   - o evento vem por ISIN, e é o cadastro que o liga ao ticker. Por isso o COIR avisa, em DARF, IRPF

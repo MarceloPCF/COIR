@@ -254,8 +254,9 @@ def _bolsa(estado: Estado, ao_mudar: Callable[[], object],
         cadastro = ui.label("").classes("coir-numero").mark("cadastro-b3")
         ui.label(
             "O cadastro diz de que ativo é cada evento. A B3 não o entrega ao COIR: quando faltar "
-            "um ativo das suas notas, baixe o CSV Cadastro de Instrumentos (Listado) no Boletim "
-            "Diário do Mercado, no site da B3, e escolha o arquivo aqui, sem abrir no Excel."
+            "um ativo das suas notas, abra o Boletim Diário do Mercado no site da B3, vá em Renda "
+            "variável > Resumo de ações, baixe em CSV a tabela Cadastro de instrumentos e escolha "
+            "o arquivo aqui, sem abrir no Excel nem mudar o nome."
         ).classes("coir-subtitulo text-sm")
         fora = ui.label("").classes("coir-negativo text-sm").mark("cadastro-b3-faltam")
         envio = (
@@ -303,7 +304,7 @@ def _bolsa(estado: Estado, ao_mudar: Callable[[], object],
         try:
             conteudo = await e.file.read()
             with ocupado.processando("Conferindo o cadastro de ativos da B3"):
-                r = await run.io_bound(estado.importar_cadastro_b3, conteudo)
+                r = await run.io_bound(estado.importar_cadastro_b3, conteudo, e.file.name)
                 if r is not None and r.mudou:
                     await run.io_bound(estado.preparar, estado.agora())  # renormaliza as notas
         except CoirError as erro:

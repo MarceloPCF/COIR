@@ -329,9 +329,10 @@ class Estado:
             self.recarregar_referencias()
         return resultado
 
-    def importar_cadastro_b3(self, conteudo: bytes) -> coleta_b3.CadastroImportado:
+    def importar_cadastro_b3(self, conteudo: bytes,
+                             nome: str = "") -> coleta_b3.CadastroImportado:  # fmt: skip
         """O Cadastro de Instrumentos que o usuário baixou da bolsa; relê as tabelas se mudaram."""
-        resultado = coleta_b3.importar_cadastro(self.dados, conteudo, self.agora().date())
+        resultado = coleta_b3.importar_cadastro(self.dados, conteudo, self.agora().date(), nome)
         if resultado.mudou:
             self.recarregar_referencias()
         return resultado

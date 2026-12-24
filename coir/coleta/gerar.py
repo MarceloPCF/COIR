@@ -68,6 +68,17 @@ CATEGORIAS = {"SHARES", "UNIT", "BDR", "FUNDS", "ETF EQUITIES", "ETF FOREIGN IND
 # ETF de renda fixa: a B3 os publica fora do segmento à vista, sem especificação nem razão social
 CATEGORIA_RF = "FIXED INCOME TRADABLE INSTRUMENT T1"
 SEGMENTO_RF = "FORWARD"
+MERCADO_RF = "FIXED INCOME"
+# colunas do cadastro no Boletim Diário do Mercado (desde 12/2025) -> nome no formato antigo
+COLUNAS_BOLETIM = {
+    "TckrSymb": "Instrumento financeiro", "Asst": "Ativo", "SgmtNm": "Segmento",
+    "MktNm": "Mercado", "SctyCtgyNm": "Categoria", "ISIN": "Código ISIN",
+    "SpcfctnCd": "Código de especificação", "CrpnNm": "Nome da instituição",
+}  # fmt: skip
+COLUNA_DE_DERIVATIVOS = "Multiplicador do contrato"  # só a outra tabela de mesmo nome tem
+LINHAS_ANTES_DA_TABELA = 20
+# "Cadastro de instrumentos-23-12-2026.csv"; o navegador põe " (1)" na segunda vez
+RE_DATA_NO_NOME = re.compile(r"(?<!\d)(\d{2})-(\d{2})-(\d{4})(?: ?\(\d+\))?\.csv$", re.IGNORECASE)
 # cancelado, sem índice nem carteira (parecer do especialista de 07/11/2026): sem tipo, sem palpite
 FORA_DO_ETF_RF = {"GPRE11"}
 TIPO_POR_CATEGORIA = {"UNIT": "UNIT", "BDR": "BDR", "ETF EQUITIES": "ETF",
@@ -176,21 +187,68 @@ class Opcao:
     objeto: str
 
 
-def data_do_cadastro(bruto: bytes) -> date:
-    """A data do Cadastro de Instrumentos (coluna RptDt, igual em todas as linhas). Arquivo com
-    mais de uma data, cortado no meio ou com a data regravada por outro programa falha alto."""
-    linhas = bruto.decode("latin-1").splitlines()
-    if len(linhas) < 3 or not linhas[0].startswith("Status do Arquivo"):
-        raise GeracaoError("cadastro de instrumentos: cabeçalho inesperado")
-    leitor = csv.DictReader(io.StringIO("\n".join(linhas[1:])), delimiter=";")
-    if "RptDt" not in (leitor.fieldnames or ()):
-        raise GeracaoError("cadastro de instrumentos sem as colunas ['RptDt']")
-    datas: set[str] = set()
-    ultima: dict[str, str | None] = {}
-    for ultima in leitor:
-        datas.add(ultima["RptDt"] or "")
-    if any(v is None for v in ultima.values()):
+def _registros(bruto: bytes) -> tuple[bool, list[dict[str, str | None]]]:
+    """As linhas do Cadastro de Instrumentos com os nomes de coluna do formato antigo, e se o
+    arquivo é do formato novo. O antigo (até 03/2026) é latin-1, começa com o status e traz a data
+    em cada linha. O novo, do Boletim Diário do Mercado, é UTF-8, traz um texto antes e outro
+    depois da tabela e "-" onde não há valor. Linha cortada falha alto."""
+    if bruto.startswith(b"Status do Arquivo"):
+        linhas = bruto.decode("latin-1").splitlines()[1:]
+        novo = False
+    else:
+        try:
+            linhas = bruto.decode("utf-8-sig").splitlines()
+        except UnicodeDecodeError as erro:
+            raise GeracaoError("cadastro de instrumentos: cabeçalho inesperado") from erro
+        inicio = next((n for n, x in enumerate(linhas[:LINHAS_ANTES_DA_TABELA])
+                       if x.startswith(COLUNAS_BOLETIM["TckrSymb"] + ";")), None)  # fmt: skip
+        if inicio is None:
+            raise GeracaoError("cadastro de instrumentos: cabeçalho inesperado")
+        linhas = linhas[inicio:]
+        while linhas and not linhas[-1].strip():
+            linhas.pop()
+        if ";" in linhas.pop():  # a B3 fecha o arquivo com uma frase, fora da tabela
+            raise GeracaoError("cadastro de instrumentos incompleto: falta o fim do arquivo")
+        novo = True
+    leitor = csv.DictReader(io.StringIO("\n".join(linhas)), delimiter=";")
+    colunas = set(leitor.fieldnames or ())
+    if novo and (faltam := set(COLUNAS_BOLETIM.values()) - colunas):
+        if COLUNA_DE_DERIVATIVOS in colunas:
+            raise GeracaoError("este é o cadastro de derivativos; o COIR usa o de Renda variável, "
+                               "Resumo de ações")  # fmt: skip
+        raise GeracaoError(f"cadastro de instrumentos sem as colunas {sorted(faltam)}")
+    registros: list[dict[str, str | None]] = list(leitor)
+    if registros and any(v is None for v in registros[-1].values()):
         raise GeracaoError("cadastro de instrumentos incompleto: a última linha está cortada")
+    if not novo:
+        return False, registros
+    return True, [
+        {antiga: "" if (v := r[nova]) == "-" else v for antiga, nova in COLUNAS_BOLETIM.items()}
+        for r in registros
+    ]
+
+
+def data_do_cadastro(bruto: bytes, nome: str = "") -> date:
+    """A data do Cadastro de Instrumentos: no formato antigo, a coluna RptDt, igual em todas as
+    linhas; no novo, só o ``nome`` do arquivo a traz. Arquivo com mais de uma data, cortado, com a
+    data regravada por outro programa ou sem data nenhuma falha alto."""
+    novo, registros = _registros(bruto)
+    if novo:
+        m = RE_DATA_NO_NOME.search(nome)
+        if m is None:
+            raise GeracaoError(
+                "o arquivo não traz a data dele: importe com o nome que a B3 dá "
+                "(Cadastro de instrumentos-DD-MM-AAAA.csv)"
+            )
+        try:
+            return date(int(m[3]), int(m[2]), int(m[1]))
+        except ValueError as erro:
+            raise GeracaoError(f"data inválida no nome do arquivo: {m[1]}-{m[2]}-{m[3]}") from erro
+    if not registros:
+        raise GeracaoError("cadastro de instrumentos: cabeçalho inesperado")
+    if "RptDt" not in registros[0]:
+        raise GeracaoError("cadastro de instrumentos sem as colunas ['RptDt']")
+    datas = {r["RptDt"] or "" for r in registros}
     if len(datas) != 1:
         raise GeracaoError(f"cadastro de instrumentos com {len(datas)} datas diferentes")
     try:
@@ -202,30 +260,42 @@ def data_do_cadastro(bruto: bytes) -> date:
         ) from erro
 
 
+def _etfs_rf_do_boletim(registros: Iterable[Mapping[str, str | None]]) -> set[str]:
+    """Os ETFs de renda fixa no formato novo, que não diz a categoria deles: XXXX11 do mercado de
+    renda fixa com uma segunda linha XXXXETF11 de mesmo ISIN. Sem o par, fica de fora (sem
+    palpite)."""
+    isins = {(r["TckrSymb"], r["ISIN"]) for r in registros
+             if r["SgmtNm"] == SEGMENTO_RF and r["MktNm"] == MERCADO_RF}  # fmt: skip
+    return {t for t, isin in isins if t and isin and RE_UNIT.match(t)
+            and (f"{t[:4]}ETF11", isin) in isins}  # fmt: skip
+
+
 def ler_instrumentos(bruto: bytes) -> tuple[list[Instrumento], list[Opcao]]:
-    """Cadastro de Instrumentos consolidado (CSV ';' em latin-1, 1ª linha de status)."""
-    texto = bruto.decode("latin-1")
-    linhas = texto.splitlines()
-    if len(linhas) < 2 or not linhas[0].startswith("Status do Arquivo"):
-        raise GeracaoError("cadastro de instrumentos: cabeçalho inesperado")
-    leitor = csv.DictReader(io.StringIO("\n".join(linhas[1:])), delimiter=";")
+    """Ativos à vista, ETFs de renda fixa e opções do Cadastro de Instrumentos, nos dois
+    formatos."""
+    novo, registros = _registros(bruto)
     faltam = {"TckrSymb", "Asst", "SgmtNm", "SctyCtgyNm", "ISIN", "SpcfctnCd", "CrpnNm"} - set(
-        leitor.fieldnames or ()
+        registros[0] if registros else ()
     )
     if faltam:
         raise GeracaoError(f"cadastro de instrumentos sem as colunas {sorted(faltam)}")
+    etfs_rf = _etfs_rf_do_boletim(registros) if novo else set[str]()
     instrumentos: list[Instrumento] = []
     opcoes: list[Opcao] = []
-    for r in leitor:
-        if r["SctyCtgyNm"] == OPCAO and r["Asst"]:
+    for bruta in registros:
+        r = {c: v or "" for c, v in bruta.items()}
+        categoria = r["SctyCtgyNm"]
+        if r["TckrSymb"] in etfs_rf and r["SgmtNm"] == SEGMENTO_RF and not categoria:
+            categoria = CATEGORIA_RF
+        if categoria == OPCAO and r["Asst"]:
             opcoes.append(Opcao(r["TckrSymb"], r["Asst"]))
         elif r["ISIN"] and (
-            (r["SgmtNm"] == CAIXA and r["SctyCtgyNm"] in CATEGORIAS)
-            or (r["SgmtNm"] == SEGMENTO_RF and r["SctyCtgyNm"] == CATEGORIA_RF)
+            (r["SgmtNm"] == CAIXA and categoria in CATEGORIAS)
+            or (r["SgmtNm"] == SEGMENTO_RF and categoria == CATEGORIA_RF)
         ):
             instrumentos.append(Instrumento(
                 ticker=r["TckrSymb"].strip(), isin=r["ISIN"].strip(),
-                categoria=r["SctyCtgyNm"], especificacao=" ".join(r["SpcfctnCd"].split()),
+                categoria=categoria, especificacao=" ".join(r["SpcfctnCd"].split()),
                 emissor=r["Asst"].strip(), nome=" ".join(r["CrpnNm"].split()),
             ))  # fmt: skip
     if not instrumentos:

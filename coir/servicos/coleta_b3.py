@@ -400,6 +400,11 @@ def ler_bruto(pasta: Path) -> ColetaLocal:
         dia = date.fromisoformat(str(info["data"]))
     except (KeyError, ValueError) as erro:
         raise ColetaB3Error(f"respostas sem data em {pasta.name}") from erro
+    try:  # sem ela, a data está dentro do arquivo (importado até a versão 3.2.0)
+        do_arquivo = (bruto.ler_json(CADASTRO) or {}).get("arquivo")
+        cadastro_de = date.fromisoformat(str(do_arquivo)) if do_arquivo else None
+    except ValueError as erro:
+        raise ColetaB3Error(f"cadastro sem data em {pasta.name}") from erro
     eventos = {e: v for e in bruto.nomes("eventos/") if (v := bruto.ler_json(f"eventos/{e}"))
                is not None}  # fmt: skip
     historico = {e: v for e in bruto.nomes("historico/")
@@ -407,6 +412,7 @@ def ler_bruto(pasta: Path) -> ColetaLocal:
     fundos = [v for f in bruto.nomes("fundos/") if (v := bruto.ler_json(f"fundos/{f}"))]
     nomes = [linha for a in bruto.nomes("nomes/") for linha in bruto.ler_json(f"nomes/{a}") or []]
     return ColetaLocal(data=dia, instrumentos=bruto.ler("instrumentos"),
+                       cadastro_de=cadastro_de,
                        empresas=bruto.ler_json("empresas"),
                        companhias=bruto.ler_json("companhias"),
                        tipos_fundo=bruto.ler_json("fundos"),
@@ -912,16 +918,18 @@ def cadastro(dados: Path, banco: Path) -> Cadastro:
     return Cadastro(data, tuple(sorted(faltam)))
 
 
-def importar_cadastro(dados: Path, conteudo: bytes, hoje: date) -> CadastroImportado:
+def importar_cadastro(dados: Path, conteudo: bytes, hoje: date,
+                      nome: str = "") -> CadastroImportado:  # fmt: skip
     """O arquivo "Cadastro de Instrumentos" da bolsa, que o usuário baixou pelo navegador. Entra
     como uma coleta: conferido antes, trocado de uma vez, guardado para ``refazer`` e desfeito por
-    ``voltar``. Não conta como coleta (a data dela e os emissores consultados não mudam)."""
+    ``voltar``. Não conta como coleta (a data dela e os emissores consultados não mudam). ``nome`` é
+    o do arquivo: no formato de hoje, só ele diz a data."""
     p = Pastas(dados)
     with _travada():
         recuperar(dados)
         semear(dados)
         try:
-            data = data_do_cadastro(conteudo)
+            data = data_do_cadastro(conteudo, nome)
             em_uso = data_em_uso(_instrumentos(_base(p)))
             if data > hoje:
                 raise ColetaB3Error(f"o cadastro é de {data:%d/%m/%Y}, uma data futura")
@@ -930,7 +938,8 @@ def importar_cadastro(dados: Path, conteudo: bytes, hoje: date) -> CadastroImpor
                     f"o cadastro é de {data:%d/%m/%Y}, mais antigo que o em uso "
                     f"({date.fromisoformat(em_uso):%d/%m/%Y})")  # fmt: skip
             companhias = _ultima_lista(p)
-            coleta = ColetaLocal(data=hoje, instrumentos=conteudo, companhias=companhias)
+            coleta = ColetaLocal(data=hoje, instrumentos=conteudo, cadastro_de=data,
+                                 companhias=companhias)  # fmt: skip
             antes = _textos(_base(p))
             depois, _ = gerar_local(_base(p), coleta)
             novos = contar(depois[INSTRUMENTOS]) - contar(antes.get(INSTRUMENTOS, ""))
@@ -944,7 +953,7 @@ def importar_cadastro(dados: Path, conteudo: bytes, hoje: date) -> CadastroImpor
             raise ColetaB3Error(f"arquivo recusado (o cadastro em uso continua): {erro}") from erro
         try:  # só depois de aceito: arquivo recusado não pode voltar no refazer
             bruto = Bruto(p.bruto / hoje.isoformat())
-            bruto.gravar_json(CADASTRO, {"data": hoje.isoformat()})
+            bruto.gravar_json(CADASTRO, {"data": hoje.isoformat(), "arquivo": data.isoformat()})
             if companhias is not None and "empresas" not in bruto.indice:
                 bruto.gravar_json("companhias", companhias)
             bruto.gravar("instrumentos", conteudo)

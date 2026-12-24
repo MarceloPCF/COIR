@@ -8,6 +8,11 @@ Este projeto segue o [Versionamento Semântico](https://semver.org/lang/pt-BR/) 
 
 O formato deste arquivo segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/).
 
+## [Não lançado]
+
+### Corrigido
+- **Cadastro de ativos da B3 recusado com "cabeçalho inesperado"**: a B3 mudou o arquivo de lugar e de formato, e a 3.2.0 só lia o antigo. O COIR agora lê os dois, e a tela Atualizações mostra o caminho certo: no site da B3, Boletim Diário do Mercado > Renda variável > Resumo de ações, tabela **Cadastro de instrumentos**, em CSV. A data do cadastro passou a vir só no nome do arquivo, então importe com o nome que a B3 dá; sem a data, o COIR recusa e explica. A tabela de mesmo nome em Derivativos não é usada, e o COIR avisa se for ela.
+
 ## [3.2.0] - 2026-12-24
 
 ### Adicionado

@@ -429,13 +429,15 @@ def _situacao_do_cadastro(banco: Path) -> None:
 def tabelas_b3_importar_cadastro(
     arquivo: Path = typer.Argument(
         exists=True, dir_okay=False,
-        help="O CSV do Cadastro de Instrumentos (Listado), como a B3 entrega."
+        help="O CSV da tabela Cadastro de instrumentos (Boletim Diário do Mercado > Renda "
+        "variável > Resumo de ações), com o nome que a B3 dá."
     ),
 ) -> None:  # fmt: skip
     """Importa o Cadastro de Instrumentos que você baixou do site da B3 pelo navegador."""
     from coir.servicos import coleta_b3
 
-    r = coleta_b3.importar_cadastro(dados_dir(exigir=True), arquivo.read_bytes(), _agora().date())
+    r = coleta_b3.importar_cadastro(dados_dir(exigir=True), arquivo.read_bytes(), _agora().date(),
+                                    arquivo.name)  # fmt: skip
     if not r.mudou:
         print(f"O cadastro de {r.data:%d/%m/%Y} já estava em uso; nada mudou.")
         return

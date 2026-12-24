@@ -57,6 +57,14 @@ footer{max-width:980px;margin:0 auto;padding:0 20px 40px;font-size:14px;color:#6
 
 <p>O formato deste arquivo segue o <a href="https://keepachangelog.com/pt-BR/">Keep a Changelog</a>.</p>
 
+<h2 id="nao-lancado">[Não lançado]</h2>
+
+<h3 id="corrigido">Corrigido</h3>
+
+<ul>
+<li><strong>Cadastro de ativos da B3 recusado com "cabeçalho inesperado"</strong>: a B3 mudou o arquivo de lugar e de formato, e a 3.2.0 só lia o antigo. O COIR agora lê os dois, e a tela Atualizações mostra o caminho certo: no site da B3, Boletim Diário do Mercado &gt; Renda variável &gt; Resumo de ações, tabela <strong>Cadastro de instrumentos</strong>, em CSV. A data do cadastro passou a vir só no nome do arquivo, então importe com o nome que a B3 dá; sem a data, o COIR recusa e explica. A tabela de mesmo nome em Derivativos não é usada, e o COIR avisa se for ela.</li>
+</ul>
+
 <h2 id="320-2026-12-24"><span id="v3.2.0"></span>[3.2.0] - 2026-12-24</h2>
 
 <h3 id="adicionado">Adicionado</h3>
@@ -76,7 +84,7 @@ footer{max-width:980px;margin:0 auto;padding:0 20px 40px;font-size:14px;color:#6
 <li><strong>Pacote público</strong>: agora só traz os eventos dos documentos da CVM, os cadastros da CVM, a Selic e o dólar do Banco Central e a curadoria do COIR. As tabelas da B3 de um pacote baixado antes são ignoradas. Ele passa ao formato 4: as versões até a 3.1.9 não o usam, avisam para atualizar o COIR e continuam com as tabelas que já têm.</li>
 </ul>
 
-<h3 id="corrigido">Corrigido</h3>
+<h3 id="corrigido-2">Corrigido</h3>
 
 <ul>
 <li><strong>Notas da Clear de 2020 com FII recusadas com "ativo não encontrado"</strong>: nessas notas o código do fundo vem no meio da especificação, entre o nome e a classe ("FII BCFFII BCFF11 CI", "FII KINEA KNRI11 CI ER"), e o COIR procurava o nome com o código junto. Agora, em qualquer corretora, um código no meio da especificação é usado e conferido como o código impresso depois de " - ": ele tem de estar nas tabelas e, se o nome sem ele também estiver, ser o do mesmo ativo na data. Se não estiver nas tabelas, se nome e código forem de ativos diferentes ou se houver mais de um pedaço com forma de código sem que exatamente um deles esteja nas tabelas, a nota é recusada com o motivo. Nomes de pregão que já trazem um pedaço parecido com código ("ISHARE SP500 CI", "BB FIXA11 CI") continuam lidos pelo nome.</li>
@@ -97,7 +105,7 @@ footer{max-width:980px;margin:0 auto;padding:0 20px 40px;font-size:14px;color:#6
 <li><strong>Cópia das tabelas da B3 na pasta de dados</strong>: ao abrir, o COIR guarda ali, em <code>b3_local</code>, as tabelas de eventos e proventos que está usando, para uma versão futura não perder o histórico antigo. São cerca de 1,5 MB, e nada muda nos cálculos.</li>
 </ul>
 
-<h3 id="corrigido-2">Corrigido</h3>
+<h3 id="corrigido-3">Corrigido</h3>
 
 <ul>
 <li><strong>Notas da BB de 2026 recusadas com "ativo não encontrado"</strong>: desde 2026, a BB imprime o código depois do nome do ativo ("AMBEV S/A ON - ABEV3", "FII ALIANZA CI - ALZR11"), e o COIR procurava o nome com o código junto. Agora, em qualquer corretora, o código impresso depois de " - " é usado e conferido: ele tem de estar nas tabelas e, se o nome também estiver, ser o do mesmo ativo na data. Se não estiver nas tabelas ou se nome e código forem de ativos diferentes, a nota é recusada com o motivo. O fracionário (final F) vale como o lote padrão; na opção, o código tem de ser o da série ou o do ativo-objeto. Quando o nome valia para dois códigos na data, o código impresso decide.</li>
@@ -143,7 +151,7 @@ footer{max-width:980px;margin:0 auto;padding:0 20px 40px;font-size:14px;color:#6
 <li><strong>Aviso da variável COIR_DADOS em Configurações</strong>: quem tem essa variável de ambiente no Windows podia trocar a pasta de dados no programa e, ao reabrir, voltar para a pasta da variável, com outro banco, sem nenhum aviso. Agora a seção <strong>Pasta de dados</strong> e o assistente inicial mostram as duas pastas, dizem qual será usada na próxima abertura e como resolver. Se a variável aponta para a pasta em uso, aparece só uma linha. Sem a variável, que é o caso da maioria, nada muda. O COIR não altera nem apaga a variável, e ela continua valendo mais que a pasta escolhida.</li>
 </ul>
 
-<h3 id="corrigido-3">Corrigido</h3>
+<h3 id="corrigido-4">Corrigido</h3>
 
 <ul>
 <li><strong>Nota em dobro quando a corretora ganha perfil</strong>: a nota de uma corretora sem perfil que o COIR conseguiu ler pelo layout padrão fica gravada com um nome genérico, como "CORRETORA 077". Quando essa corretora ganha perfil (a BB e a Inter nesta versão), a mesma nota lida de novo chegava com o nome certo e entrava outra vez, contando as operações em dobro. Agora o COIR compara a nota com as gravadas com nome genérico, pelo número, pela data e pelas operações, e faz a mesma pergunta da nota repetida em outra conta, dizendo com que nome ela já está gravada; por padrão, ela não entra. Para trocar a nota antiga pela lida com o nome certo, importe de novo o mesmo PDF com <strong>Reprocessar notas já importadas</strong> marcado.</li>
@@ -178,7 +186,7 @@ footer{max-width:980px;margin:0 auto;padding:0 20px 40px;font-size:14px;color:#6
 <li><strong>Aviso de versão nova leva ao site</strong>: no Painel e em Configurações, o aviso agora abre o site do COIR em vez da página da versão no GitHub. <strong>Ver o que mudou</strong> mostra as novidades da versão nova, e <strong>Como atualizar sem perder os dados</strong> abre o passo a passo do manual, com o link para baixar.</li>
 </ul>
 
-<h3 id="corrigido-4">Corrigido</h3>
+<h3 id="corrigido-5">Corrigido</h3>
 
 <ul>
 <li><strong>Código do FIP em Bens e Direitos</strong>: nos exercícios 2025, 2026 e 2027 a cota de FIP comum saía no 07.07, que é só do FIP de infraestrutura (FIP-IE) e do FIP-PD&amp;I. Agora sai no 07.06, como na tabela do programa da Receita ("FIP - Entidade de investimento"). Um aviso pede para conferir o informe do administrador: se o fundo tiver tributação periódica (come-cotas, em maio e novembro), o código é o 07.01 (Lei 14.754/2023 art. 26). O valor do bem e o imposto não mudam. Quem já declarou um FIP comum no 07.07 pode corrigir o código com uma declaração retificadora.</li>
@@ -206,7 +214,7 @@ footer{max-width:980px;margin:0 auto;padding:0 20px 40px;font-size:14px;color:#6
 <li><strong>Interface sobre a NiceGUI 4.1</strong> (Quasar 2.35, AG Grid 36, Vue 3.5.44), a base das telas. Nenhum cálculo muda. Um aviso de fim de gravação (por exemplo, "Pagamento registrado") não se perde mais quando a tela é trocada enquanto a gravação termina.</li>
 </ul>
 
-<h3 id="corrigido-5">Corrigido</h3>
+<h3 id="corrigido-6">Corrigido</h3>
 
 <ul>
 <li><strong>Vendas a descoberto em meses diferentes antes da recompra</strong>: o ganho da recompra usava só o limite de R$ 20 mil do mês da primeira venda. Se esse mês ficou dentro do limite e um mês seguinte passou dele, o ganho inteiro saía isento, com imposto a menos. Agora o resultado da recompra (ganho ou perda) se reparte entre os meses das vendas, na proporção da quantidade vendida a descoberto em cada mês, e cada parte é isenta ou tributada pelo limite do seu mês. Também na recompra parcial. Com as vendas a descoberto num mês só, nada muda.</li>
@@ -237,7 +245,7 @@ footer{max-width:980px;margin:0 auto;padding:0 20px 40px;font-size:14px;color:#6
 <li><strong>Ordem dos negócios no mesmo pregão</strong>: entre notas diferentes do mesmo dia, vale a ordem do número da nota e dos negócios impressos, e não a ordem em que as notas foram importadas. Muda só quem vendeu, em notas diferentes do mesmo dia, mais do que tinha.</li>
 </ul>
 
-<h3 id="corrigido-6">Corrigido</h3>
+<h3 id="corrigido-7">Corrigido</h3>
 
 <ul>
 <li><strong>Nota aberta pelo endereço</strong>: uma nota de um ano sem outras notas não aparecia na tela Notas.</li>
@@ -279,7 +287,7 @@ footer{max-width:980px;margin:0 auto;padding:0 20px 40px;font-size:14px;color:#6
 <li><strong>Pacote de referências no formato 3</strong>: cada origem tem os seus arquivos. Os eventos ficam em <code>eventos_cvm.csv</code> e <code>eventos_b3.csv</code>, e a tabela de saídas passa a se chamar <code>saidas.csv</code>. O <code>pacote.json</code> lista as fontes e as licenças. O COIR aceita pacotes dos formatos 2 e 3, com o mesmo resultado.</li>
 </ul>
 
-<h3 id="corrigido-7">Corrigido</h3>
+<h3 id="corrigido-8">Corrigido</h3>
 
 <ul>
 <li><strong>CNPJ de ticker antigo no Bens e Direitos</strong>: quando o código de um ativo antigo passou depois para outra empresa, a declaração saía com o CNPJ da empresa nova. Era o caso de EMBR3 (saía o CNPJ da Embrast, não o da Embraer), JBSS3, TRPL3 e TRPL4 (que ainda saíam como FII) e ENAT3. TUPY3 saía com o CNPJ de uma filial. Agora vale o CNPJ da companhia que declarou o ticker à CVM. Confira a declaração de quem teve esses ativos.</li>
@@ -308,7 +316,7 @@ footer{max-width:980px;margin:0 auto;padding:0 20px 40px;font-size:14px;color:#6
 <li><strong>Day trade entre corretoras antes de 28/07/2010</strong>: compra numa corretora e venda em outra no mesmo dia deixa de ser day trade também nesse período, como já era depois dele. Pela norma da época (IN SRF 25/2001 art. 31 §6º), a operação encerrada em outra instituição, com liquidação física, não era day trade. Só afeta meses já decaídos; pode mudar o prejuízo e o preço médio transportados de quem tem notas daquele tempo.</li>
 </ul>
 
-<h3 id="corrigido-8">Corrigido</h3>
+<h3 id="corrigido-9">Corrigido</h3>
 
 <ul>
 <li><strong>Direito de subscrição exercido</strong>: o custo pago pelo direito comprado em bolsa passa a entrar no custo das ações subscritas (antes ele se perdia, e a venda das ações pagava imposto a mais; o direito ficava para sempre na carteira). O direito usado sai sem resultado, o recibo de subscrição entra pelo valor pago mais o custo dos direitos e, quando as ações são creditadas, o recibo vira ação com o mesmo custo. O recibo vendido antes disso sai com o custo certo, e não mais com custo zero. As ações novas só entram no preço médio das antigas na data em que são creditadas.</li>
@@ -368,7 +376,7 @@ Os links estão no alto da tela <strong>Suporte</strong>, no rodapé do site e n
 <li><strong>Manual:</strong> imagens de todas as telas refeitas com a versão atual, e as páginas de Eventos, Apuração, Carteira, Importar e Configurações descrevem o que entrou nesta versão (avisos e propostas da aba A conferir, soma do limite com o day trade, resultado por ativo, termo em aberto, corretora sem perfil, licença e o botão <strong>Como faço?</strong>).</li>
 </ul>
 
-<h3 id="corrigido-9">Corrigido</h3>
+<h3 id="corrigido-10">Corrigido</h3>
 
 <ul>
 <li><strong>Avisos de licença de terceiros completos no pacote</strong>: o <code>AVISOS-DE-TERCEIROS.txt</code> trazia só nome e licença das bibliotecas, incluía ferramentas de desenvolvimento que não vão no .zip e deixava de fora o que não é pacote Python. Agora traz o texto integral de cada licença, com os avisos de copyright, de tudo o que vai no .zip e só disso: bibliotecas Python, o próprio Python e as bibliotecas que ele incorpora (OpenSSL, SQLite, zlib...), o runtime da Microsoft, o carregador do PyInstaller, o WebView2, os JavaScript e as fontes da interface (Vue, Quasar, AG Grid, ECharts, Material Icons, Roboto...). A montagem do pacote falha se algum arquivo ficar sem licença declarada.</li>
@@ -469,7 +477,7 @@ ano do item (a DARF em atraso mais antiga, o ano mais recente com aviso). O cart
 Painel mostra a mesma lista.</li>
 </ul>
 
-<h3 id="corrigido-10">Corrigido</h3>
+<h3 id="corrigido-11">Corrigido</h3>
 
 <ul>
 <li><strong>Notas da Clear de 2026 recusadas</strong> com "página sem perfil de corretora conhecido": o
@@ -509,7 +517,7 @@ vez: um evento só é recusado se criar pendência nova.</li>
 
 <h2 id="301-2026-10-27"><span id="v3.0.1"></span>[3.0.1] - 2026-10-27</h2>
 
-<h3 id="corrigido-11">Corrigido</h3>
+<h3 id="corrigido-12">Corrigido</h3>
 
 <ul>
 <li><strong>A janela não abria</strong> depois de extrair o <code>.zip</code> baixado: o Windows marca cada arquivo
@@ -593,7 +601,7 @@ da v2 (todas são correções da v2):
 
 <p>Os resultados foram comparados com os da versão 2.1.1 em todas as notas de teste (XP, BTG e Rico), valor por valor, e no Excel em uma amostra de notas de todos os anos e corretoras.</p>
 
-<h3 id="corrigido-12">Corrigido</h3>
+<h3 id="corrigido-13">Corrigido</h3>
 
 <ul>
 <li>Preenchimento de células vazias com <code>fillna(..., inplace=True)</code> em uma coluna trocado por atribuição. No pandas 3 a forma antiga não altera nada e os valores vazios das taxas continuariam vazios. (@tommmdl)</li>
@@ -615,7 +623,7 @@ da v2 (todas são correções da v2):
 
 <p>Correção de instalação: uma instalação nova da 2.1.0 falhava por incompatibilidade de bibliotecas. Nenhuma alteração no código do programa.</p>
 
-<h3 id="corrigido-13">Corrigido</h3>
+<h3 id="corrigido-14">Corrigido</h3>
 
 <ul>
 <li><code>requirements.txt</code> fixa <code>numpy==1.23.5</code> e <code>setuptools==69.5.1</code>. Sem isso o pip instalava o numpy 2.x, incompatível com o pandas 1.3.3, e o setuptools 81 ou superior, que não traz o <code>pkg_resources</code> usado pelo tabula-py 2.3.0.</li>
