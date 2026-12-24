@@ -8,7 +8,7 @@ Este projeto segue o [Versionamento Semântico](https://semver.org/lang/pt-BR/) 
 
 O formato deste arquivo segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/).
 
-## [3.2.0] - 2026-12-23
+## [3.2.0] - 2026-12-24
 
 ### Adicionado
 - **Tela Atualizações**: a versão do programa, as tabelas da CVM e do Banco Central e as da B3 saem de Configurações e ganham tela própria no menu Sistema, com um selo que diz se cada uma está em dia.
