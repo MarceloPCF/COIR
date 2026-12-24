@@ -124,6 +124,7 @@ def dica_grafico() -> dict[str, object]:
 
 
 FONTE_TITULO = "Bahnschrift, 'DIN Alternate', 'Segoe UI Variable Display', 'Segoe UI', sans-serif"
+LINHAS_DO_MENU = 24  # telas e grupos da barra lateral (app.GRUPOS): a altura delas sai daqui
 FONTE_TEXTO = "'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif"
 
 
@@ -177,18 +178,22 @@ h1, h2, h3, .coir-titulo {{ font-family: {FONTE_TITULO}; font-weight: 600; lette
 .coir-marca {{ font-family: {FONTE_TITULO}; font-size: 28px; font-weight: 700; line-height: 1;
   letter-spacing: .03em; color: var(--coir-topo-tinta); }}
 .coir-marca-nome {{ font-size: 12px; line-height: 1.2; color: #A8D4FF; max-width: 150px; }}
-.coir-lateral {{ background: var(--coir-lateral); color: var(--coir-lateral-tinta); }}
-.coir-lateral.nicegui-drawer {{ gap: 0; }}
-.coir-lateral .nicegui-expansion-content {{ gap: 0; padding: 4px 0; }}
+/* menu: a altura de cada linha acompanha a da janela, para todas (telas e grupos) caberem sem
+   rolar; menos que 24px seria ruim de clicar, e aí a barra rola */
+.coir-lateral {{ background: var(--coir-lateral); color: var(--coir-lateral-tinta);
+  --coir-linha-menu: clamp(24px, calc((100vh - 108px) / {LINHAS_DO_MENU}), 32px); }}
+.coir-lateral.nicegui-drawer {{ gap: 0; align-items: stretch; }}
+.coir-lateral .nicegui-expansion-content {{ gap: 0; padding: 0; align-items: stretch; }}
 .coir-lateral, .coir-lateral * {{ scrollbar-color: rgba(255,255,255,.22) transparent; }}
-.coir-lateral .q-item {{ color: var(--coir-lateral-tinta); border-radius: 4px; min-height: 36px;
-  margin: 1px 8px; }}
+.coir-lateral .q-item {{ color: var(--coir-lateral-tinta); border-radius: 4px;
+  min-height: var(--coir-linha-menu); margin: 0 8px; padding: 0 12px; line-height: 1.3;
+  white-space: nowrap; }}
 .coir-lateral .q-item--active, .coir-lateral .coir-ativo {{ background: rgba(168,212,255,.14);
   color: #FFFFFF; box-shadow: inset 4px 0 0 var(--coir-destaque); }}
 .coir-grupo {{ font-family: {FONTE_TITULO}; font-size: 14px; font-weight: 600;
   letter-spacing: .04em; text-transform: uppercase; color: var(--coir-tinta-suave); }}
-.coir-lateral .coir-grupo {{ color: #A8D4FF; min-height: 40px; margin: 8px 8px 0;
-  padding: 0 12px; border-top: 1px solid rgba(255,255,255,.08); }}
+.coir-lateral .coir-grupo {{ color: #A8D4FF; font-size: 13px; margin-top: 4px;
+  border-top: 1px solid rgba(255,255,255,.08); }}
 .coir-lateral .q-expansion-item__toggle-icon {{ color: #A8D4FF; }}
 .coir-folha {{ background: var(--coir-superficie); border: 1px solid var(--coir-linha);
   border-radius: 6px; padding: 16px 20px; }}

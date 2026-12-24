@@ -10,6 +10,9 @@ O formato deste arquivo segue o [Keep a Changelog](https://keepachangelog.com/pt
 
 ## [Não lançado]
 
+### Alterado
+- **Menu lateral mais compacto**: a altura das linhas acompanha a da janela, e todas as telas aparecem sem rolar o menu, também em notebooks com tela de 1366 × 768. "Carteira e preço médio" fica numa linha só, as setas dos grupos ficam alinhadas e a linha inteira responde ao clique.
+
 ### Corrigido
 - **"Acesso negado" ao atualizar as tabelas da B3 com a pasta de dados no Dropbox ou no OneDrive**: esses programas, e às vezes o antivírus, seguram por instantes cada arquivo que o COIR acabou de gravar, e a coleta parava com "Erro inesperado: PermissionError: [WinError 5]". O COIR agora insiste por alguns segundos até o arquivo ser solto. Se ninguém soltar, a tela diz o motivo, as tabelas em uso continuam e a coleta segue de onde parou na próxima tentativa. Vale também para as tabelas da CVM e do Banco Central, as configurações e a limpeza dos backups antigos.
 
