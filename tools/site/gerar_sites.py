@@ -438,7 +438,7 @@ SIMBOLO = (
 HEAD_META = """<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>COIR — imposto de renda da bolsa calculado no seu computador</title>
-<meta name="description" content="Programa gratuito para Windows que importa notas de corretagem SINACOR e planilhas da B3, calcula o preço médio, apura o IR mensal de renda variável, gera o DARF e prepara a declaração anual. Seus dados não saem do computador.">
+<meta name="description" content="Programa gratuito para Windows que importa notas de corretagem SINACOR e planilhas da B3, calcula o preço médio, apura o IR mensal de renda variável, gera o DARF e prepara a declaração anual. CPF, conta, quantidades e valores não saem do computador.">
 <meta name="google-site-verification" content="vDjlNKkJJRVfJJTE-ybAxmtGzT-z72kWETuAConlxOg">
 <link rel="canonical" href="https://coir.com.br/">{ROBOTS}
 <meta http-equiv="Content-Security-Policy" content="{CSP}">

@@ -418,9 +418,16 @@ O que cada norma diz (vigência, artigos, pontos em aberto) está na base normat
 <h2 id="fontes-dos-dados-publicos-pacote-de-referencias">Fontes dos dados públicos (pacote de referências)</h2>
 
 <p>As tabelas geradas em <code>data/</code> (o pacote que vai no zip do programa e no release
-<code>referencias-AAAA.MM.DD</code>) vêm só de fontes públicas, sem login. Os eventos ficam num arquivo por
-fonte (<code>data/eventos_cvm.csv</code> e <code>data/eventos_b3.csv</code>), e cada linha diz de onde veio (coluna
-<code>origem</code>, e <code>referencia</code> com o documento).</p>
+<code>referencias-AAAA.MM.DD</code>) vêm só dos dados abertos da CVM e do Banco Central, sem login. As
+tabelas da B3 não vão no pacote: cada computador as coleta para uso próprio, na pasta de dados do
+usuário (<code>b3_local/</code>), pelo mesmo gerador (<code>coir/coleta/</code>; decisão em
+<code>docs/adr/0006-b3-coleta-local.md</code>). Os eventos ficam num arquivo por fonte (<code>data/eventos_cvm.csv</code>
+no pacote e <code>eventos_b3.csv</code> na coleta local), e cada linha diz de onde veio (coluna <code>origem</code>, e
+<code>referencia</code> com o documento).</p>
+
+<p>As linhas da B3 na tabela abaixo dizem o que a coleta local consulta. Vão à B3 só as listas
+gerais e o código de 4 letras dos emissores das notas e dos relatórios do usuário; o COTAHIST é
+baixado só para o ano de uma nota com nome de pregão desconhecido.</p>
 
 <table>
 <thead>
@@ -446,8 +453,8 @@ fonte (<code>data/eventos_cvm.csv</code> e <code>data/eventos_b3.csv</code>), e 
 </tr>
 <tr>
   <td>B3, cadastro de instrumentos</td>
-  <td><code>https://arquivos.b3.com.br/api/download/requestname?fileName=InstrumentsConsolidatedFile</code></td>
-  <td>Tickers, ISIN, espécie e emissor do dia (o portal guarda só o último mês).</td>
+  <td>Boletim Diário do Mercado, no site da B3, arquivo CSV "Cadastro de Instrumentos (Listado)"</td>
+  <td>Tickers, ISIN, espécie e emissor do dia. <strong>O COIR não baixa</strong>: a B3 recusa o pedido automático, e o usuário baixa pelo navegador e importa (<code>coir tabelas-b3 importar-cadastro</code>).</td>
   <td><code>instrumentos_b3.csv</code> e derivados</td>
 </tr>
 <tr>
@@ -637,8 +644,13 @@ companhias listadas hoje; a de companhia que já saiu da bolsa (CR2 2015 e 2020,
 <ul>
 <li>cada origem tem os seus arquivos, e <code>data/procedencia.csv</code> diz a categoria e a licença de cada
 um; o app junta as origens por conceito (eventos, emissores, tipos de ativo);</li>
+<li><code>"fontes.b3": "local"</code> (o padrão desde a ADR 0006) lê as tabelas da bolsa da coleta local,
+em <code>&lt;pasta de dados&gt;/b3_local/atual/</code>; o valor antigo <code>"pacote"</code> vale como <code>"local"</code>, e as
+tabelas da bolsa de um pacote baixado antes são ignoradas;</li>
+<li><code>"fontes.b3_coletar_ao_abrir": "nao"</code> desliga a coleta em segundo plano ao abrir o programa (a
+da importação e a do botão em Configurações continuam);</li>
 <li><code>"fontes.b3": "desligada"</code> no <code>config.json</code> faz o app usar só a curadoria e os dados abertos da
-CVM e do Banco Central, sem abrir as tabelas da bolsa. Fica sem cobertura o que só a bolsa
+CVM e do Banco Central, sem abrir as tabelas da bolsa e sem consultar a B3. Fica sem cobertura o que só a bolsa
 dá: nome de pregão de ativo fora de <code>ativos.csv</code>, eventos que só a bolsa lista, proventos em
 dinheiro, restituição de capital, o aviso de ativo que parou de negociar e o tipo de ETF, BDR,
 FIP, FIDC e FI-Infra que não estiver em <code>tipos_ativo.csv</code>.</li>
@@ -650,8 +662,9 @@ FIP, FIDC e FI-Infra que não estiver em <code>tipos_ativo.csv</code>.</li>
 <li>CVM: contém informações do Portal de Dados Abertos da CVM (https://dados.cvm.gov.br), sob a
 Open Database License (ODbL) 1.0; as linhas derivadas ficam sob a mesma licença;</li>
 <li>Banco Central: série 4390 do SGS, do Portal de Dados Abertos do Banco Central, sob a ODbL 1.0;</li>
-<li>B3: páginas e arquivos públicos, sujeitos aos termos de uso da B3. O COIR não tem vínculo com a
-B3 nem é endossado por ela.</li>
+<li>B3: páginas e arquivos públicos, consultados por cada computador para uso próprio e sujeitos aos
+termos de uso da B3; nenhuma tabela da B3 é redistribuída. O COIR não tem vínculo com a B3 nem
+é endossado por ela.</li>
 </ul>
 
 <h2 id="lc-2242025">LC 224/2025</h2>

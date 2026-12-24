@@ -131,6 +131,11 @@ def _esperar(porta: int, segundos: float = 60) -> None:
     raise RuntimeError("o COIR não abriu a porta a tempo")
 
 
+# o Playwright esconde as barras de rolagem; sem elas, a barra lateral das tabelas flutua sobre a
+# última linha e a corta na imagem, o que não acontece na janela do programa
+SEM_ESCONDER = ["--hide-scrollbars"]
+
+
 def _navegador(p: object) -> object:
     from playwright.sync_api import Playwright
 
@@ -138,7 +143,7 @@ def _navegador(p: object) -> object:
     falhas: list[str] = []
     for canal in ("msedge", "chrome", None):  # None: o do Playwright, se instalado
         try:
-            return p.chromium.launch(channel=canal) if canal else p.chromium.launch()
+            return p.chromium.launch(channel=canal, ignore_default_args=SEM_ESCONDER)
         except Exception as erro:  # noqa: BLE001 - tenta o próximo navegador instalado
             falhas.append(f"{canal or 'playwright'}: {str(erro).splitlines()[0]}")
     raise SystemExit("nenhum navegador abriu (instale o Edge ou o Chrome): " + "; ".join(falhas))

@@ -131,8 +131,8 @@ imposto.
 ## Situação da coleta pública
 O workflow `referencias.yml` foi religado em 23/12/2026, só para CVM e Banco Central. O
 `publicar-referencias.yml` continua desligado: religá-lo depende do mantenedor, e só depois de o
-formato 4 estar na `main` e de `python -m tools.referencias atualizar` dar ao pacote uma data nova (já
-existe release com a data de 2026-11-11, e release publicado não é trocado).
+formato 4 estar na `main`. O pacote já tem data nova (2026-12-23), porque existe release com a de
+2026-11-11, e release publicado não é trocado.
 
 ## Consequências
 - Quem atualiza para esta versão sem ter aberto a 3.1.9 nem baixado um pacote perde o histórico que
