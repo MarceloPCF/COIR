@@ -32,6 +32,8 @@ from logging.handlers import RotatingFileHandler
 from pathlib import Path
 from time import perf_counter
 
+from coir import arquivos
+
 log = logging.getLogger(__name__)
 
 ARQUIVO = Path("logs") / "auditoria.jsonl"
@@ -224,10 +226,7 @@ def _carregar_segredo(dados: Path) -> bytes:
                 if len(gravado := bytes.fromhex(caminho.read_text(encoding="utf-8").strip())) >= 32:
                     return gravado
         novo = secrets.token_hex(32)
-        caminho.parent.mkdir(parents=True, exist_ok=True)
-        temporario = caminho.with_suffix(".tmp")  # de uma vez: uma queda não deixa um segredo curto
-        temporario.write_text(novo, encoding="utf-8")
-        temporario.replace(caminho)
+        arquivos.gravar(caminho, novo.encode())  # de uma vez: queda não deixa um segredo curto
         return bytes.fromhex(novo)
     except OSError:
         log.warning("segredo do registro de auditoria indisponível: vale só nesta sessão")

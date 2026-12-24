@@ -14,7 +14,6 @@ import io
 import json
 import logging
 import re
-import shutil
 import urllib.error
 import urllib.request
 import zipfile
@@ -23,7 +22,7 @@ from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 
-from coir import fontes, referencias
+from coir import arquivos, fontes, referencias
 from coir.config import VERSAO
 from coir.erros import AtualizacaoError, ConfiguracaoError
 from coir.fontes.provedores import b3
@@ -215,7 +214,7 @@ def preparar(dados: Path, remoto: PacoteRemoto, obter: Baixar = baixar) -> Mudan
     nova = base / "novo"
     try:
         if nova.exists():
-            shutil.rmtree(nova)
+            arquivos.apagar_pasta(nova)
         nova.mkdir(parents=True)
         for nome, bruto in conteudo.items():
             (nova / nome).write_bytes(bruto)
@@ -229,7 +228,7 @@ def preparar(dados: Path, remoto: PacoteRemoto, obter: Baixar = baixar) -> Mudan
         referencias.conferir_pasta(nova)
         fontes.validar_pacote(nova)
     except (AtualizacaoError, ConfiguracaoError, ValueError, KeyError) as erro:
-        shutil.rmtree(nova, ignore_errors=True)
+        arquivos.apagar_pasta(nova, tolerar=True)
         raise AtualizacaoError(f"pacote recusado: {erro}") from erro
     return _mudancas(referencias.pasta_efetiva(dados), nova)
 
@@ -242,14 +241,14 @@ def aplicar(dados: Path) -> None:
         raise AtualizacaoError("nenhum pacote preparado (verifique de novo)")
     try:
         if anterior.exists():
-            shutil.rmtree(anterior)
+            arquivos.apagar_pasta(anterior)
         if atual.exists():
-            atual.rename(anterior)
+            arquivos.renomear(atual, anterior)
         try:
-            nova.rename(atual)
+            arquivos.renomear(nova, atual)
         except OSError:
             if anterior.exists() and not atual.exists():
-                anterior.rename(atual)  # desfaz: o pacote em uso continua o mesmo
+                arquivos.renomear(anterior, atual)  # desfaz: o pacote em uso continua o mesmo
             raise
     except OSError as erro:
         raise AtualizacaoError(f"não foi possível trocar as tabelas ({erro}); nada mudou") from erro
@@ -265,17 +264,17 @@ def voltar(dados: Path) -> None:
     troca = base / "troca"
     try:
         if troca.exists():
-            shutil.rmtree(troca)  # sobra de uma troca interrompida
+            arquivos.apagar_pasta(troca)  # sobra de uma troca interrompida
         if atual.exists():
-            atual.rename(troca)
+            arquivos.renomear(atual, troca)
         try:
-            anterior.rename(atual)
+            arquivos.renomear(anterior, atual)
         except OSError:
             if troca.exists() and not atual.exists():
-                troca.rename(atual)  # desfaz
+                arquivos.renomear(troca, atual)  # desfaz
             raise
         if troca.exists():
-            troca.rename(anterior)
+            arquivos.renomear(troca, anterior)
     except OSError as erro:
         raise AtualizacaoError(f"não foi possível voltar ({erro}); nada mudou") from erro
     referencias.limpar_caches()
