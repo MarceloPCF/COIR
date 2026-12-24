@@ -77,8 +77,11 @@ Quem publica, responde e decide é o mantenedor. Você **lê** e **prepara rascu
 - Telas só do banco fictício de demonstração; sempre "Telas com dados fictícios. Não é
   recomendação de investimento nem consultoria tributária."
 - Não anuncie versão nem função que ainda não saiu: confira a versão pública em `CHANGELOG.md` e
-  no site. A frase "seus dados não saem do seu PC" deixa de ser exata quando sair a versão com a
-  coleta da B3 autorizada pela pessoa; até lá, avise o mantenedor sempre que um rascunho a usar.
+  no site. "Seu CPF e seus valores não saem do seu PC" é exato também na versão com a coleta da
+  B3 autorizada pela pessoa, que envia só códigos e nomes de pregão das empresas e códigos dos
+  fundos. Já "nenhum dado sai do seu PC" deixa de ser exato com ela: não use.
+- Prazo de declaração: cite a regra do ano a que ela se refere (a IN do exercício). Enquanto
+  a regra do ano corrente não sair, use "pode ter de declarar".
 
 ## O que você conhece
 
