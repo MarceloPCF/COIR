@@ -47,6 +47,8 @@ SITE_TELAS = {"painel": "tela-painel.jpg", "apuracao": "tela-apuracao.jpg",
 
 # telas com painel de detalhe: a linha da tabela que a captura abre (texto da linha)
 DETALHE = {"notas": "41004", "darf": "10/2025", "carteira": "PETR4", "opcoes": "VALEQ550"}
+# telas cujo detalhe mostra a folha do PDF, montada só depois do clique
+COM_FOLHA = {"notas"}
 # telas com gráfico de agrupamento escolhido: o botão que a captura aperta antes da foto
 AGRUPAR = {"carteira": "Setor"}
 # o girador é um SVG (sem offsetParent), e o da cortina "Processando" fica escondido na página:
@@ -190,6 +192,8 @@ def _fotografar(pagina: object, porta: int, rota: str, feitas: list[Path]) -> No
         pagina.wait_for_load_state("networkidle")
         pagina.wait_for_timeout(3000)  # a rosca do novo agrupamento
     try:
+        if nome(rota) in COM_FOLHA:  # sem o quadro na página, a espera abaixo passaria direto
+            pagina.locator(".q-img").first.wait_for(state="attached", timeout=20_000)
         pagina.wait_for_function(FOLHAS, timeout=20_000)
     except PlaywrightTimeout:
         print(f"  aviso: {rota} ainda carregava uma imagem")
