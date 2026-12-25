@@ -142,16 +142,19 @@ def notas_repetidas(
     """Por corretora e par de contas: não importar (já marcado) ou importar mesmo assim.
     ``continuar`` recebe as aceitas; cancelar não grava nada."""
     total = sum(r.notas for r in repetidas)
-    if all(r.lida_como for r in repetidas):
-        antigo = "com o nome antigo da corretora"
+    if all(r.lida_como and r.no_banco for r in repetidas):
+        antigo = ("com outro nome da corretora" if any(r.sem_perfil for r in repetidas)
+                  else "com o nome antigo da corretora")  # fmt: skip
         titulo = (f"1 nota já está no COIR, {antigo}" if total == 1
                   else f"{total} notas já estão no COIR, {antigo}")  # fmt: skip
     elif any(r.no_banco for r in repetidas):
         titulo = ("1 nota já está no COIR, em outra conta" if total == 1
                   else f"{total} notas já estão no COIR, em outra conta")  # fmt: skip
     else:
-        titulo = ("1 nota veio duas vezes, em contas diferentes" if total == 1
-                  else f"{total} notas vieram duas vezes, em contas diferentes")  # fmt: skip
+        como = ("com nomes de corretora diferentes" if any(r.lida_como for r in repetidas)
+                else "em contas diferentes")  # fmt: skip
+        titulo = (f"1 nota veio duas vezes, {como}" if total == 1
+                  else f"{total} notas vieram duas vezes, {como}")  # fmt: skip
     with (
         ui.dialog().props("persistent") as janela,
         ui.card().classes("w-[620px] max-w-full gap-3").mark("nota-repetida"),
@@ -179,11 +182,15 @@ def notas_repetidas(
                 ui.label(f"{r.corretora} · {quantas}").classes("font-medium")
                 ui.label(periodo).classes("coir-subtitulo text-sm")
                 entraria = "entraria" if uma else "entrariam"
-                if r.lida_como:  # gravada antes de a corretora ter perfil no COIR
+                if r.lida_como:
                     gravada = "Já está gravada" if uma else "Já estão gravadas"
-                    texto = (f"{gravada} como {r.lida_como}, conta {r.conta}, lida antes de o "
-                             f"COIR ter o perfil da {r.corretora}; {entraria} como {r.corretora}, "
-                             f"conta {r.conta_nova}.")  # fmt: skip
+                    if not r.no_banco:
+                        gravada = "Também neste lote,"
+                    # gravada antes de a corretora ter perfil no COIR, ou ainda sem perfil
+                    perfil_novo = f", lida antes de o COIR ter o perfil da {r.corretora}"
+                    antes = "" if r.sem_perfil else perfil_novo
+                    texto = (f"{gravada} como {r.lida_como}, conta {r.conta}{antes}; {entraria} "
+                             f"como {r.corretora}, conta {r.conta_nova}.")  # fmt: skip
                 else:
                     texto = f"{onde} {r.conta}; {entraria} na conta {r.conta_nova}."
                 ui.label(texto).classes("text-sm break-words")

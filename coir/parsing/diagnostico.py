@@ -7,6 +7,8 @@ CPF (nunca o valor), negócios, cada custo do resumo e o líquido, cada um "lido
 aparece aqui é a mesma da regra 4, rodada sobre o que foi lido.
 
 Corretora sem perfil: cada layout padrão é tentado e fica o mais próximo (o que leu mais campos).
+Se o PDF deixa, a página remontada pela posição das letras (``coir.parsing.visual``) também é
+tentada, e ganha se ler mais.
 Cada campo com problema leva as linhas da nota onde ele está (ou onde deveria estar), já em
 esqueleto (``coir.parsing.esqueleto``): é o que pode ir ao suporte. O texto original não fica
 guardado no diagnóstico.
@@ -33,7 +35,7 @@ from coir.domain.nota import (
     Segmento,
 )
 from coir.erros import ConciliacaoError, ExtracaoError
-from coir.parsing import bmf, bovespa, esqueleto, observacoes, rotulos
+from coir.parsing import bmf, bovespa, esqueleto, leitura, observacoes, posicao, rotulos
 from coir.parsing.cliente import RE_CPF, cliente
 from coir.parsing.conciliar import conciliar
 from coir.parsing.numeros import RE_DATA
@@ -57,7 +59,9 @@ RE_PARECE_NEGOCIO_BOVESPA = re.compile(r"^\s*(?i:(?:\d-)?bovespa|b3\s*rv\s*lista
 RE_NUMERO = re.compile(r"\d[\d.]*(?:/[\d.]+)?")
 RE_FOLHA = re.compile(r"(?<![\d,./])\d{1,3}(?![\d,./])")
 # rótulos que só uma nota de corretagem traz ("Folha" sozinha aparece em qualquer documento)
-RE_ROTULO_DE_NOTA = rotulos.regex("numero_nota", "data_pregao", "nota_de_corretagem")
+RE_ROTULO_DE_NOTA = re.compile(
+    "|".join(rotulos.padrao(c) for c in ("numero_nota", "data_pregao", "nota_de_corretagem"))
+)
 RE_INICIO_RESUMO = re.compile(
     rotulos.padrao("resumo_negocios") + "|" + rotulos.padrao("resumo_financeiro")
     + "|" + rotulos.padrao("venda_disponivel")
@@ -102,6 +106,8 @@ class Diagnostico:
     segmento: Segmento
     layout: str  # layout mais próximo; "" se nenhum leu nada
     campos: tuple[Campo, ...]
+    # cada leitura tentada: (layout, campos lidos, campos com problema)
+    tentativas: tuple[tuple[str, int, int], ...] = ()
     motivo: str = ""  # a recusa, quando ela não é de nenhum campo (folhas fora de sequência...)
 
     @property
@@ -144,6 +150,9 @@ def juntar_esqueleto(partes: Iterable[Iterable[LinhaEsqueleto]]) -> tuple[LinhaE
 
 
 # ------------------------------------------------------------------------------- as folhas
+RE_VAO = re.compile(r" {4,}")  # colunas da página remontada: no esqueleto, basta ver que há vão
+
+
 class _Folhas:
     """As folhas da nota, linha a linha (com as vazias, para a numeração bater com o texto)."""
 
@@ -167,7 +176,8 @@ class _Folhas:
             for i in range(linha - vizinhanca, linha + vizinhanca + 1):
                 if 0 <= i < len(self.linhas[folha]) and self.linhas[folha][i].strip():
                     escolhidas.add((folha, i))
-        saida = [LinhaEsqueleto(f + 1, i + 1, esqueleto.mascarar(self.linhas[f][i]))
+        saida = [LinhaEsqueleto(f + 1, i + 1,
+                                 RE_VAO.sub("   ", esqueleto.mascarar(self.linhas[f][i])))
                  for f, i in sorted(escolhidas)]  # fmt: skip
         return tuple(saida[:MAXIMO_ESQUELETO])
 
@@ -292,7 +302,7 @@ def _cabecalho(folhas: _Folhas, gramatica: Gramatica) -> list[Campo]:
     cabeçalho inteiro, sem acusar um campo (o erro da leitura não diz qual, e a mensagem dele pode
     trazer texto da nota)."""
     try:
-        cab = bovespa.cabecalho(folhas.primeira, gramatica)
+        cab = leitura.cabecalho(folhas.primeira, gramatica)
     except ExtracaoError:
         pass
     else:
@@ -336,10 +346,7 @@ def _cabecalho(folhas: _Folhas, gramatica: Gramatica) -> list[Campo]:
 def _conta(folhas: _Folhas, segmento: Segmento, gramatica: Gramatica) -> Campo:
     folha = len(folhas.linhas) - 1
     try:
-        if segmento is Segmento.BMF:
-            bmf.conta(folhas.ultima, "btg" if gramatica == "btg" else "xp")
-        else:
-            bovespa.conta(folhas.ultima, gramatica)
+        leitura.conta(folhas.ultima, segmento, gramatica)
     except ExtracaoError:
         rotulo = folhas.rotulo("codigo_cliente", folha, colado=True)
         onde = [rotulo] if rotulo else folhas.regiao(folha, 0, MAXIMO_REGIAO)
@@ -378,6 +385,7 @@ class _Negocios:
 
 def _negocios(folhas: _Folhas, segmento: Segmento, gramatica: Gramatica) -> _Negocios:
     res = _Negocios()
+    parece = posicao.RE_PARECE_NEGOCIO if gramatica == "posicao" else RE_PARECE_NEGOCIO_BOVESPA
     for f, texto in enumerate(folhas.textos):
         marcas = observacoes.legenda(texto)
         for i, linha in enumerate(folhas.linhas[f]):
@@ -386,22 +394,23 @@ def _negocios(folhas: _Folhas, segmento: Segmento, gramatica: Gramatica) -> _Neg
                     negocio_bmf = bmf.negocio_da_linha(linha)
                     if negocio_bmf is not None:
                         res.lidos_bmf.append(negocio_bmf)
-                    elif bmf.RE_PARECE_NEGOCIO.match(linha):
+                    elif bmf.RE_PARECE_NEGOCIO.search(linha):
                         res.fora.append((f, i))
                     continue
-                negocio = bovespa.negocio_da_linha(linha, gramatica, marcas)
+                negocio = leitura.negocio_da_linha(linha, gramatica, marcas)
             except ExtracaoError:
                 res.nao_fecham.append((f, i))
                 continue
             if negocio is not None:
                 res.lidos.append(negocio)
-            elif RE_PARECE_NEGOCIO_BOVESPA.match(linha):
+            elif parece.match(linha):
                 res.fora.append((f, i))
     total = len(res.lidos) + len(res.lidos_bmf) + len(res.fora) + len(res.nao_fecham)
     if res.fora:
         res.campo = _campo(folhas, "negocios", "linhas de negócio", "negócios", Situacao.NAO_LIDO,
-                           f"{len(res.fora)} de {total} linha(s) fora do padrão do layout "
-                           f"{gramatica}", res.fora, 1)  # fmt: skip
+                           f"{len(res.fora)} de {total} linha(s) fora do padrão "
+                           + ("da leitura pela posição na página" if gramatica == "posicao"
+                              else f"do layout {gramatica}"), res.fora, 1)  # fmt: skip
     elif res.nao_fecham:
         res.campo = _campo(folhas, "negocios", "linhas de negócio", "negócios", Situacao.NAO_FECHA,
                            f"quantidade x preço não dá o valor em {len(res.nao_fecham)} de "
@@ -457,6 +466,8 @@ def _custos_bovespa(gramatica: Gramatica) -> list[tuple[str, str]]:
     if gramatica == "b3rv":
         regras = [(c, n) for grupo in bovespa.CUSTOS_B3RV.values() for c, n, _ in grupo]
         return [*regras, ("taxa_transferencia_ativos", "Taxa de Transferência de Ativos")]
+    if gramatica == "posicao":
+        return [(chave, nome) for chave, nome, _, _ in posicao.CUSTOS]
     regras = [*bovespa.CUSTOS_COMUNS, *bovespa.CUSTOS_DESPESAS.get(gramatica, ())]
     return [(chaves[0], nome) for chaves, nome, _, _ in regras]
 
@@ -465,7 +476,7 @@ def _resumo_bovespa(
     folhas: _Folhas, gramatica: Gramatica
 ) -> tuple[list[Campo], ResumoBovespa | None]:
     try:
-        resumo = bovespa.resumo(folhas.ultima, gramatica)
+        resumo = leitura.resumo_bovespa(folhas.ultima, gramatica)
     except ExtracaoError as erro:
         return _sondar_resumo_bovespa(folhas, gramatica, str(erro)), None
     campos = [Campo(c, n, "resumo", Situacao.LIDO) for c, n, _ in RESUMO_BOVESPA]
@@ -550,9 +561,8 @@ def _bloco_antes(linhas: list[str]) -> int:
 def _resumo_bmf(
     folhas: _Folhas, gramatica: Gramatica, negocios_bmf: list[NegocioBMF]
 ) -> tuple[list[Campo], ResumoBMF | None]:
-    variante = "btg" if gramatica == "btg" else "xp"
     try:
-        resumo = bmf.resumo(folhas.ultima, variante, negocios_bmf)
+        resumo = leitura.resumo_bmf(folhas.ultima, gramatica, negocios_bmf)
     except ExtracaoError as erro:
         folha = len(folhas.linhas) - 1
         campos = [_campo(folhas, "resumo", "resumo da nota", "resumo", Situacao.NAO_LIDO,
@@ -650,7 +660,7 @@ def parece_nota(textos: Iterable[str]) -> bool:
     for texto in textos:
         for linha in texto.splitlines():
             if (RE_ROTULO_DE_NOTA.search(linha) or RE_PARECE_NEGOCIO_BOVESPA.match(linha)
-                    or bmf.RE_PARECE_NEGOCIO.match(linha)):  # fmt: skip
+                    or bmf.RE_PARECE_NEGOCIO.search(linha)):  # fmt: skip
                 return True
     return False
 
@@ -666,11 +676,13 @@ def diagnosticar(
     gramatica: Gramatica | None = None,
     escolhido: Perfil | None = None,
     motivo: str = "",
+    remontados: Sequence[str] | None = None,
 ) -> Diagnostico:
     """O diagnóstico das folhas de uma nota recusada. ``gramatica``: o layout que o COIR usou
     (corretora com perfil); sem ele, cada layout padrão é tentado e fica o mais próximo.
     ``escolhido``: a corretora que o usuário disse ser a da nota. ``motivo``: a recusa original,
-    mostrada se nenhum campo explicar a falha."""
+    mostrada se nenhum campo explicar a falha. ``remontados``: as mesmas folhas pela posição das
+    letras, uma tentativa a mais."""
     if not textos:
         raise ExtracaoError("diagnóstico sem nenhuma folha")
     folhas = _Folhas(textos)
@@ -683,14 +695,31 @@ def diagnosticar(
         candidatos = (corretora.perfil.gramaticas[segmento],)
     else:
         candidatos = CANDIDATOS_BMF if segmento is Segmento.BMF else CANDIDATOS_BOVESPA
-    tentativas = [(g, _por_layout(folhas, segmento, g)) for g in candidatos]
-    layout, campos = max(tentativas, key=lambda t: _pontos(t[1]))  # se empatar, o primeiro
+    tentativas = [(g, folhas, _por_layout(folhas, segmento, g)) for g in candidatos]
+    vistas = _Folhas(remontados) if remontados else None
+    if vistas is not None:
+        tentativas.append(("posicao", vistas, _por_layout(vistas, _segmento(vistas), "posicao")))
+    # se empatar, o primeiro
+    layout, folhas, campos = max(tentativas, key=lambda t: _pontos(t[2]))
+    if vistas is not None and not corretora.grupo.startswith(("perfil:", "codigo:")):
+        pela_vista = _corretora(vistas, escolhido)  # o código da B3 pode só aparecer aqui
+        # desconhecida nas duas: os campos dela apontam para as linhas do texto que ganhou
+        if pela_vista.grupo != "desconhecida" or (
+            corretora.grupo == "desconhecida" and folhas is vistas
+        ):
+            corretora = pela_vista
     cabecalho = [c for c in campos if c.grupo == "cabeçalho"]  # um campo ou três
     resto = [c for c in campos if c.grupo != "cabeçalho"]
     todos = (*corretora.campos, *cabecalho, _cpf(folhas), *resto)
-    if not _pontos(campos)[0]:
-        layout = ""
-    return Diagnostico(corretora.nome, corretora.grupo, segmento, layout, todos, motivo)
+    return Diagnostico(
+        corretora.nome,
+        corretora.grupo,
+        _segmento(folhas),
+        layout if _pontos(campos)[0] else "",
+        todos,
+        tuple((g, _pontos(c)[0], -_pontos(c)[1]) for g, _, c in tentativas),
+        motivo,
+    )
 
 
 # --------------------------------------------------------------------------------- grupos

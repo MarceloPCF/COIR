@@ -5,6 +5,11 @@ O COIR lê notas de corretagem no padrão **SINACOR** (Bovespa e BM&F). Cada cor
 Corretoras que imprimem a nota igual a outra já conhecida precisam só do perfil; um layout novo
 precisa também de ajuste na gramática.
 
+Mesmo sem perfil, o COIR tenta ler a nota: primeiro pelos layouts padrão (a ordem do texto no PDF) e
+depois pela **posição** de cada campo na página (`coir/parsing/visual.py` remonta as linhas e
+`coir/parsing/posicao.py` lê). Se os totais fecharem, ela entra com um aviso. O perfil continua
+valendo a pena: dá o nome certo à corretora e tira o aviso.
+
 ## Se você só usa o COIR
 
 A nota não foi lida? Use o **Pedido de corretora** no site
@@ -37,7 +42,11 @@ gramaticas: {bovespa: xp, bmf: xp}
   precisam de prioridade menor.
 - `gramaticas`: a variante usada em cada segmento. Bovespa: `agora`, `xp` ou `btg`; BM&F: `xp` ou
   `btg` (as diferenças estão no início de `coir/parsing/bovespa.py` e `coir/parsing/bmf.py`).
-  Segmento sem gramática faz a página ser rejeitada com mensagem clara.
+  Segmento sem gramática, ou nota que a gramática não consegue ler, é tentado pela posição na
+  página, com aviso. Isso não vale para a nota que foi lida e não fechou na conciliação, nem para a
+  recusa de propósito (`NotaNaoConferidaError`), usada quando falta uma nota real para conferir um
+  campo.
+- Não use `posicao` num perfil: ela lê a página remontada, que só a segunda tentativa monta.
 
 ### 2. Fixture anonimizada (`tests/fixtures/notas/`)
 
@@ -58,6 +67,9 @@ gramaticas: {bovespa: xp, bmf: xp}
 4. Rode `uv run python tools/verificar_dados_pessoais.py tests/fixtures/notas/*` antes de commitar.
 
 ### 3. Teste
+
+`tests/notas_visuais.py` monta PDFs fictícios com cada campo no seu lugar e gravados fora de ordem;
+use-o para um layout que só a posição lê (`tests/unit/parsing/test_posicao.py`).
 
 `tests/unit/parsing/test_fixtures.py` extrai, concilia e compara cada fixture com o esperado
 (atualize a contagem em `test_ha_dez_fixtures`). Rode:

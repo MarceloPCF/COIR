@@ -56,6 +56,11 @@ class Repetidas:
     # o nome com que já estão gravadas, quando é o genérico de antes de a corretora ter perfil
     lida_como: str | None = None
 
+    @property
+    def sem_perfil(self) -> bool:
+        """A corretora da nota de agora também está com o nome genérico."""
+        return self.corretora.startswith(PREFIXO_GENERICO)
+
 
 @dataclass(frozen=True)
 class _Vista:
@@ -170,13 +175,15 @@ def procurar(
                            leitor.do_banco(r, gravada), nota, negocios)
                  or (r.conta.corretora.nome != nota.corretora and _mesmo_resumo(gravada, nota))),
                 None)  # fmt: skip
-            outra = next((v.nota.conta for v in no_lote
+            outra = next((v.nota for v in no_lote
                           if _mesma(v.nota, v.operacoes, nota, negocios)), None)  # fmt: skip
-            conta = achada.numero if achada is not None else outra
+            conta = corretora = None
+            if achada is not None:
+                conta, corretora = achada.numero, achada.corretora.nome
+            elif outra is not None:
+                conta, corretora = outra.conta, outra.corretora
             if conta is not None:
-                lida_como = None
-                if achada is not None and achada.corretora.nome != nota.corretora:
-                    lida_como = achada.corretora.nome
+                lida_como = corretora if corretora != nota.corretora else None
                 grupo = (nota.corretora, lida_como, conta, nota.conta, achada is not None)
                 grupos.setdefault(grupo, []).append(nota)
                 continue
@@ -187,9 +194,10 @@ def procurar(
 def _com_nome_generico(sessao: Session, nota: NotaExtraida, cpf: str) -> list[NotaCorretagem]:
     """As notas do titular com o mesmo número, data e segmento gravadas com o nome genérico de
     uma corretora sem perfil, em qualquer conta (a conta impressa pode ser a mesma). Quem decide
-    se é a mesma nota são as operações; o nome genérico não diz qual corretora a nota de agora é."""
-    if nota.corretora.startswith(PREFIXO_GENERICO):
-        return []  # as duas sem perfil: a comparação comum (mesmo nome) já cobre
+    se é a mesma nota são as operações; o nome genérico não diz qual corretora a nota de agora é.
+    A nota de agora também pode ter nome genérico: duas vias da mesma nota, com o texto em ordens
+    diferentes, podem sair uma pelo código e outra pelo CNPJ. Com o mesmo nome, quem compara é
+    ``repo.em_outra_conta``."""
     consulta = (
         select(NotaCorretagem)
         .join(Conta)
@@ -197,6 +205,7 @@ def _com_nome_generico(sessao: Session, nota: NotaExtraida, cpf: str) -> list[No
         .join(Titular)
         .where(
             Corretora.nome.startswith(PREFIXO_GENERICO, autoescape=True),
+            Corretora.nome != nota.corretora,
             Titular.cpf == cpf,
             NotaCorretagem.numero == nota.numero,
             NotaCorretagem.data_pregao == nota.data_pregao,
@@ -208,8 +217,11 @@ def _com_nome_generico(sessao: Session, nota: NotaExtraida, cpf: str) -> list[No
 
 
 def _numero(nota: NotaExtraida) -> tuple[object, ...]:
-    """A chave da nota sem a conta."""
-    return (nota.corretora, nota.numero, nota.data_pregao, nota.segmento)
+    """A chave da nota sem a conta. As corretoras sem perfil contam como uma só: a mesma pode sair
+    pelo código numa via da nota e pelo CNPJ em outra."""
+    generica = nota.corretora.startswith(PREFIXO_GENERICO)
+    corretora = PREFIXO_GENERICO if generica else nota.corretora
+    return (corretora, nota.numero, nota.data_pregao, nota.segmento)
 
 
 def _resumir(

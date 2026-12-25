@@ -22,7 +22,7 @@ from coir.domain.nota import Segmento
 from coir.erros import AnonimizacaoError, ImportacaoError
 from coir.parsing.anonimizar import DadosPessoais
 from coir.parsing.diagnostico import Campo, Diagnostico, Grupo, LinhaEsqueleto, Situacao
-from coir.parsing.extrair import Rejeitada, extrair_textos
+from coir.parsing.extrair import Rejeitada, extrair_pdf, extrair_textos
 from coir.parsing.paginas import OUTRA
 from coir.servicos import diagnostico, lote, suporte
 from coir.servicos.cadastros import adicionar_titular
@@ -34,6 +34,7 @@ from coir.servicos.importacao import (
     escolher_corretora,
     esquecer_corretora,
 )
+from tests import notas_visuais
 from tests.apoio import cpf_de_teste
 from tools import notas_ficticias
 
@@ -107,6 +108,21 @@ def test_grupo_de_recusas_vira_um_esqueleto_sem_dado_pessoal(dados: Path) -> Non
     }
     with pytest.raises(AnonimizacaoError, match="neste segundo"):
         diagnostico.gravar(dados, esqueleto, grupo, AGORA)
+
+
+def test_esqueleto_diz_motivo_pagina_e_layouts_sem_dado_pessoal(tmp_path: Path) -> None:
+    """O suporte precisa saber por que e onde: motivo por categoria, página, campo, versão e quanto
+    cada layout leu. O texto da recusa, que traz valores da nota, fica de fora."""
+    ruim = notas_visuais.trocar(notas_visuais.nota(), {"2.986,41": "2.996,41"})
+    pdf = notas_visuais.gravar(tmp_path / "fulano.pdf", [notas_visuais.nota(), ruim])
+    [grupo] = diagnostico.grupos(extrair_pdf(pdf).rejeitadas)
+    texto = diagnostico.montar(grupo, "9.9.9", frozenset({"fulano"})).texto
+    assert "COIR 9.9.9" in texto and "Página(s) da nota 1 no PDF: 2" in texto
+    assert "Layout mais próximo: pela posição na página" in texto
+    assert "Motivo da recusa da nota 1: os valores lidos não fecham entre si" in texto
+    assert "- XP: " in texto and "- pela posição na página: " in texto
+    for pessoal in ("FULANO", "fulano", "2.996,41", "2996.41", "1234567", "000.000", "4321"):
+        assert pessoal not in texto
 
 
 def test_palavra_cadastrada_some_mesmo_sendo_do_formulario() -> None:

@@ -26,7 +26,7 @@ from coir.parsing.numeros import compactar
 
 _log = logging.getLogger(__name__)
 
-Gramatica = Literal["agora", "xp", "btg", "b3rv", "bb", "inter"]
+Gramatica = Literal["agora", "xp", "btg", "b3rv", "bb", "inter", "posicao"]
 # opção flexível (BTG): "Mercadoria:" e depois a modalidade, ex.: "FCA - Com Garantia"
 # código da corretora na B3 e dígito antes da conta do cliente, como em bovespa.RE_CONTA; no layout
 # b3rv a conta também tem dígito e o assessor vem depois: "308 - 9 123456 - 7 1"
@@ -45,6 +45,7 @@ TESOURO_DIRETO = (
     "nota de Tesouro Direto (títulos públicos): fora do escopo do COIR; não é preciso importar"
 )
 RE_CNPJ = re.compile(r"\b\d{2}\.\d{3}\.\d{3}/\d{4}-\d{2}\b")
+# layouts pela ordem do texto; depois deles, a corretora sem perfil é lida pela posição ("posicao")
 GRAMATICAS_PADRAO: tuple[Gramatica, ...] = ("xp", "btg", "agora")  # layouts de nota que o COIR lê
 PREFIXO_GENERICO = "CORRETORA "  # nome da corretora sem perfil (``nome_generico``)
 OUTRA = "OUTRA"  # escolha do usuário: a corretora não é nenhuma das que o COIR conhece
@@ -144,12 +145,12 @@ def pela_ancora(texto: str, perfis: tuple[Perfil, ...] | None = None) -> Perfil 
     return next((p for p in todos if any(compactar(a) in compacto for a in p.ancoras)), None)
 
 
-def classificar(
+def perfil_da_pagina(
     texto: str,
     perfis: tuple[Perfil, ...] | None = None,
     escolhas: Mapping[str, str] | None = None,
     do_pdf: str | None = None,
-) -> Pagina:
+) -> Perfil:
     """``escolhas``: a corretora que o usuário disse ser a da página sem âncora (ver
     ``escolhido``); ``OUTRA`` deixa a página para os layouts padrão."""
     todos = perfis or carregar_perfis()
@@ -157,7 +158,7 @@ def classificar(
     if perfil is None:
         achado = escolhido(texto, todos, escolhas or {}, do_pdf)
         if achado is not None:
-            return _pagina(texto, achado[1])
+            return achado[1]
         try:
             perfil = _pelo_codigo(texto, todos)
         except CorretoraDesconhecida as erro:
@@ -168,7 +169,16 @@ def classificar(
                     "nota for dessa corretora, reinstale o COIR (baixe o zip de novo)"
                 ) from erro
             raise
-    return _pagina(texto, perfil)
+    return perfil
+
+
+def classificar(
+    texto: str,
+    perfis: tuple[Perfil, ...] | None = None,
+    escolhas: Mapping[str, str] | None = None,
+    do_pdf: str | None = None,
+) -> Pagina:
+    return _pagina(texto, perfil_da_pagina(texto, perfis, escolhas, do_pdf))
 
 
 def chave_corretora(textos: Iterable[str]) -> str | None:
@@ -241,7 +251,7 @@ def _pagina(texto: str, perfil: Perfil) -> Pagina:
     bmf = rotulos.regex("cv_mercadoria", colado=True).search(texto)  # âncora: mesmo colado
     segmento = Segmento.BMF if bmf else Segmento.BOVESPA
     gramatica: Gramatica | None = perfil.gramaticas.get(segmento)
-    if segmento is Segmento.BOVESPA and layout_b3rv(texto):
+    if segmento is Segmento.BOVESPA and gramatica != "posicao" and layout_b3rv(texto):
         gramatica = "b3rv"
     if gramatica is None:
         raise ExtracaoError(f"{perfil.corretora}: perfil sem gramática para {segmento.value}")

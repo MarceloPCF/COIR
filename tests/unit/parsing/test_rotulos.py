@@ -76,7 +76,9 @@ ACEITAS: dict[str, tuple[str, ...]] = {
     "venda_disponivel": ("Venda disponível", "Venda disp.", "Vendadisponivel"),
     "irrf_day_trade": ("IRRF Day Trade", "IRRF Day-Trade", "IRRFDay Trade", "I.R.R.F. Day Trade"),
     "outros_custos": ("+Outros Custos", "+ Outros custos", "Outros custos"),
-    "irrf_operacional": ("IRRF operacional", "I.R.R.F. Operacional"),
+    "irrf_operacional": ("IRRF operacional", "I.R.R.F. Operacional", "IRRF Corretagem",
+                         "I.R.R.F. corretagem"),
+    "outras": ("Outras", "Outras Bovespa"),
 }  # fmt: skip
 
 
@@ -262,7 +264,7 @@ def test_guardas_veem_o_rotulo_mesmo_colado() -> None:
     from coir.parsing.paginas import pagina_generica
 
     with pytest.raises(ExtracaoError, match="fora do padrão"):
-        bovespa._irrf("XI.R.R.F. s/ operações, base R$ 1,00", "xp")
+        bovespa.irrf_operacoes("XI.R.R.F. s/ operações, base R$ 1,00", "xp")
     texto = "Endereço SPCódigo cliente\nRua Fictícia, 10 4567\nRodapé 0800"
     assert conta_bmf(texto, "btg") == "4567"
     pagina = pagina_generica("DescriçãoC/V Mercadoria Vencimento", "xp", "CORRETORA 1")
