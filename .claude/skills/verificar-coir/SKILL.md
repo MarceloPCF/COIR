@@ -42,13 +42,25 @@ Veja o que mudou (`git status` e `git diff` contra a `main`) e teste só o que f
 |---|---|
 | `coir/parsing`, `coir/importers` | `uv run coir importar --sem-coletar`, duas vezes |
 | `coir/engine`, `data/` | `uv run coir apurar AAAA-MM` e `uv run coir carteira AAAA-MM-DD` |
-| `coir/reports` | `uv run coir exportar --ano AAAA` e abra os arquivos gerados |
+| `coir/reports` | `uv run coir exportar`, com destino fora do repositório (abaixo), e abra os arquivos gerados |
 | `coir/cli` | o comando alterado, inclusive `--help` |
 | `coir/ui` | a interface (abaixo) |
 | `coir/db` | abrir um banco criado pela `main` e conferir a migração |
 | `empacotamento/`, `tools/empacotar.py`, `pyproject.toml`, `uv.lock` | `uv run python tools/empacotar.py` e abra o executável gerado |
 
 Se a mudança não couber na tabela, siga quem chama o código alterado até um comando ou uma tela.
+
+**Relatórios:** o COIR recusa gravar relatório dentro do repositório, e a pasta de dados do passo 1
+fica nele. Sem `--destino`, a exportação falha com "destino dentro do repositório": é a proteção, não
+um defeito. Use uma pasta temporária:
+
+```bash
+SAIDA="$(mktemp -d)"
+uv run coir exportar --ano AAAA --destino "$SAIDA"
+cygpath -w "$SAIDA"
+```
+
+Na tela Relatórios, troque a pasta sugerida pelo caminho que o `cygpath` mostrou.
 
 **Interface:** rode em segundo plano
 `uv run coir ui --navegador --porta 8765 --no-abrir`, abra `http://127.0.0.1:8765` no navegador
