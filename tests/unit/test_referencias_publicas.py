@@ -3,6 +3,7 @@ do Cadastro de Instrumentos e das empresas listadas da B3, e do pacote público 
 PTAX)."""
 
 import json
+import shutil
 from dataclasses import replace
 from datetime import date
 from pathlib import Path
@@ -13,7 +14,9 @@ from coir import referencias
 from coir.coleta import b3, gerar
 from coir.coleta.gerar import GeracaoError
 from coir.coleta.local import ColetaLocal, gerar_local
-from tools.referencias import fontes
+from coir.recursos import pasta_data
+from tools.referencias import fontes, pacote
+from tools.referencias.__main__ import a_vencer
 
 FIXTURES = Path(__file__).parents[1] / "fixtures" / "referencias"
 DIA = date(2026, 10, 19)
@@ -483,3 +486,35 @@ def test_opcao_com_objeto_de_final_99_nao_derruba_a_raiz() -> None:
                                 gerar.Opcao("RAIZK1", "RAIZ55")], resumo)  # fmt: skip
     assert {r["raiz"]: r["ticker"] for r in linhas} == {"AUAU": "AUAU3", "RAIZ": "RAIZ55"}
     assert resumo.conflitos == []
+
+
+def test_datar_faz_o_pacote_semanal_ser_publicado(tmp_path: Path) -> None:
+    """O release leva a data de pacote.json e não é sobrescrito: sem data nova, a Selic coletada
+    na semana ficava na main e não chegava ao programa instalado (visto em 24/12/2026)."""
+    from tools.referencias.__main__ import main
+
+    shutil.copy(pasta_data() / "procedencia.csv", tmp_path)
+    (tmp_path / "pacote.json").write_text('{"formato": 4, "data": "2026-12-23"}', encoding="utf-8")
+    assert main(["datar", "--data", "2027-01-05", "--pasta", str(tmp_path)]) == 0
+    assert pacote.nome_do_release(tmp_path) == "referencias-2027.01.05"
+    assert main(["datar", "--data", "2027-01-04", "--pasta", str(tmp_path)]) == 1  # nunca volta
+
+
+def test_coleta_semanal_data_o_pacote_depois_de_coletar() -> None:
+    passos = (Path(__file__).parents[2] / ".github/workflows/referencias.yml").read_text("utf-8")
+    assert passos.index("for tabela in") < passos.index("tools.referencias datar")
+    assert passos.index("tools.referencias datar") < passos.index("gh pr create")
+
+
+def test_validade_avisa_antes_de_acabar(tmp_path: Path) -> None:
+    (tmp_path / "irpf").mkdir()
+    (tmp_path / "irpf" / "2027.yaml").touch()
+    (tmp_path / "feriados.csv").write_text(
+        "data,tipo,descricao\n2027-01-01,bancario,Confraternização Universal\n"
+        "2029-01-01,bancario,Confraternização Universal (projeção)\n",
+        encoding="utf-8",
+    )
+    assert a_vencer(tmp_path, date(2027, 11, 30)) == []
+    calendario, fichas = a_vencer(tmp_path, date(2027, 12, 1))  # hora de trocar pelo oficial
+    assert "2028 ainda é projeção" in calendario and "exercício 2028" in fichas
+    assert any("acaba em 2029" in i for i in a_vencer(tmp_path, date(2028, 1, 10)))

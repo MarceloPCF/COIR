@@ -24,6 +24,7 @@ from coir.config import (
     AutorizacaoB3,
     autorizacao_b3,
     coletar_ao_abrir,
+    dados_da_variavel,
     dados_dir,
     dados_escolhida,
     dentro_do_repositorio,
@@ -35,7 +36,14 @@ from coir.config import (
 )
 from coir.db import repositorio as repo
 from coir.db.modelos import EventoCorporativo, NotaCorretagem, Titular
-from coir.db.sessao import NOME_BANCO, Migracao, conectar, migrar
+from coir.db.sessao import (
+    NOME_BANCO,
+    Migracao,
+    conectar,
+    integro,
+    listar_backups,
+    migrar,
+)
 from coir.domain.carne_leao import MesCarneLeao
 from coir.domain.fiscal import Apuracao, Movimento, PosicaoAtivo, TermoAberto, Visao
 from coir.domain.irpf import FichasIrpf, MapeamentoIrpf
@@ -100,6 +108,16 @@ SEM_FONTE_B3_FORMATO_2 = (
     "propostas de eventos. Atualize as tabelas (tela Atualizações) para ter os eventos dos "
     "documentos da CVM, ou lance os eventos pelos avisos aos acionistas das suas empresas."
 )
+PACOTE_DANIFICADO = (
+    "As tabelas de referência baixadas estão danificadas, e o COIR está usando as que vieram com o "
+    "programa. Baixe-as de novo na tela Atualizações."
+)
+BANCO_DANIFICADO = (
+    "O arquivo do banco está danificado (disco com defeito ou sincronização interrompida). "
+    "Restaure um backup em Configurações antes de continuar. Até lá as importações ficam "
+    "bloqueadas, e o que você lançar pode se perder."
+)
+ILEGIVEL = (CoirError, ValueError, ArithmeticError, LookupError, OSError)  # tabela estragada
 T = TypeVar("T")
 
 
@@ -144,10 +162,12 @@ class Estado:
         self._fixas = refs is not None or fiscais is not None  # testes passam as tabelas
         self.aviso_fonte_b3: str | None = None
         self.fonte_b3 = self._aplicar_fonte_b3()
-        pasta = referencias.pasta_efetiva(self.banco.parent)  # pacote baixado, se mais novo
-        self.pasta_refs = pasta  # tabelas em uso (eventos e instrumentos da B3 também)
-        self.refs = refs or referencias.carregar(pasta)
-        self.fiscais = fiscais or referencias.carregar_fiscais(pasta)
+        self.aviso_pacote: str | None = None  # tabelas baixadas danificadas
+        self.aviso_banco: str | None = None  # banco danificado, que ainda abre
+        # tabelas em uso (eventos e instrumentos da B3 também): o pacote baixado, se mais novo
+        self.pasta_refs, tabelas, fiscais_lidos = self._carregar_tabelas()
+        self.refs = refs or tabelas
+        self.fiscais = fiscais or fiscais_lidos
         self.titular: int | None = None
         self.aviso_tabelas: str | None = None  # erro ao aplicar data/ ao abrir (preparar)
         self.migracao: Migracao | None = None  # banco atualizado nesta abertura (o Painel avisa)
@@ -214,6 +234,29 @@ class Estado:
     def pronto(self) -> bool:
         """Banco criado e ao menos um titular: senão, a interface abre o assistente."""
         return self.existe and bool(self.titulares())
+
+    def falha_ao_abrir(self) -> str | None:
+        """Por que não abrir como se fosse o primeiro uso (None: siga). A pasta escolhida que sumiu
+        e o banco que saiu do lugar não podem virar, calados, um banco vazio."""
+        try:
+            escolhida = dados_dir() if dados_escolhida() or dados_da_variavel() else None
+        except ConfiguracaoError:
+            escolhida = None
+        if not self.dados.is_dir() and (
+            (escolhida is not None and mesma_pasta(escolhida, self.dados))
+            or not Path(self.dados.anchor).exists()
+        ):
+            return (
+                f"A pasta de dados {self.dados} não foi encontrada: a unidade pode estar "
+                "desconectada, ou a pasta foi apagada ou mudou de lugar. Se for uma unidade "
+                "externa ou de rede, conecte-a e abra o COIR de novo"
+            )
+        if not self.existe and listar_backups(self.banco):
+            return (
+                f"O banco {NOME_BANCO} não está na pasta de dados, mas há backups dele. O arquivo "
+                "pode ter sido movido, apagado ou ainda não ter sido sincronizado"
+            )
+        return None
 
     def trocar_dados(
         self, pasta: Path, agora: datetime, salvar: Callable[[Path], object] = salvar_dados_dir
@@ -282,6 +325,28 @@ class Estado:
             log.warning("%s", self.aviso_fonte_b3)
             return referencias.definir_fonte_b3("local", local)
 
+    def _carregar_tabelas(self) -> tuple[Path, Referencias, ReferenciasFiscais]:
+        """As tabelas do pacote baixado ou, se ele estiver danificado, as da instalação, com aviso:
+        um arquivo estragado não pode impedir o programa de abrir."""
+        embutida = referencias.pasta_efetiva(None)
+        pasta = referencias.pasta_efetiva(self.dados)
+        self.aviso_pacote = None
+        if pasta == embutida and referencias.pacote_danificado(self.dados):
+            self.aviso_pacote = PACOTE_DANIFICADO
+        try:
+            return pasta, referencias.carregar(pasta), referencias.carregar_fiscais(pasta)
+        except ILEGIVEL as erro:
+            log.warning("tabelas de referência ilegíveis: %r", erro)
+        # o estrago pode estar no pacote baixado ou nas tabelas da bolsa coletadas aqui
+        try:
+            lidas = embutida, referencias.carregar(embutida), referencias.carregar_fiscais(embutida)
+        except ILEGIVEL:
+            if not (self.fonte_b3 and coleta_b3.separar_danificada(self.dados)):
+                raise
+            return self._carregar_tabelas()
+        self.aviso_pacote = PACOTE_DANIFICADO
+        return lidas
+
     def sem_fonte_b3(self, tela: str) -> str | None:
         """O aviso do que a tela perde com a fonte da bolsa desligada (None com ela ligada)."""
         if self.fonte_b3:
@@ -294,10 +359,7 @@ class Estado:
         """Depois de atualizar as tabelas (ou trocar a pasta de dados): relê o pacote em uso."""
         self.fonte_b3 = self._aplicar_fonte_b3()
         if not self._fixas:
-            pasta = referencias.pasta_efetiva(self.dados)
-            self.pasta_refs = pasta
-            self.refs = referencias.carregar(pasta)
-            self.fiscais = referencias.carregar_fiscais(pasta)
+            self.pasta_refs, self.refs, self.fiscais = self._carregar_tabelas()
         self.invalidar()
 
     def preparar(self, agora: datetime) -> None:
@@ -311,13 +373,17 @@ class Estado:
         ):
             self.recarregar_referencias()
         self.migracao = migrar(self.banco, agora) or self.migracao
+        self.aviso_banco = None if integro(self.banco) else BANCO_DANIFICADO
+        self._aplicar_tabelas(agora)
+        self.invalidar()
+
+    def _aplicar_tabelas(self, agora: datetime) -> None:
         self.aviso_tabelas = None
         try:
             aplicar_tabelas(self.banco, self.refs, agora)
         except CoirError as erro:  # o app abre; a próxima importação mostra o erro de novo
             log.warning("tabelas de data/ não aplicadas ao banco: %s", erro)
             self.aviso_tabelas = f"As tabelas de referência não foram aplicadas ao banco: {erro}"
-        self.invalidar()
 
     # ------------------------------------------------------------- coleta da bolsa (ADR 0006)
     def coletar_b3(
@@ -443,6 +509,9 @@ class Estado:
                     t.terminar("A consulta à B3 não terminou: valem os dados de antes, e o COIR "
                                "tenta de novo na próxima abertura.", deu_certo=False)  # fmt: skip
                     r = self.coletar_b3(avancar=t.avancar)
+                    if r is not None and r.mudou and self.existe:
+                        self._aplicar_tabelas(self.agora())  # nome e troca de código nas notas
+                        self.invalidar()
                     if r is not None and r.fontes:
                         faltou = coleta_b3.aviso_fontes(r.fontes)
                         t.terminar(f"Dados da B3 atualizados em parte. Não vieram: {faltou}",
@@ -549,20 +618,21 @@ class Estado:
                                       func.max(EventoCorporativo.data))).one(),
                 ]  # fmt: skip
             validas = [d for d in datas if d is not None]
-            inicio = min((d.year for d in validas), default=hoje.year)
+            inicio = min([hoje.year, *(d.year for d in validas)])
             fim = max([hoje.year, *(d.year for d in validas)])
             return list(range(fim, inicio - 1, -1))
 
         return self._guardado(("anos", hoje.year), ler)
 
     def escolher_padrao(self, hoje: date) -> None:
-        """Titular único (ou o primeiro) e o ano mais recente com dados."""
+        """Titular único (ou o primeiro) e o ano mais recente com dados, até o corrente (uma nota
+        com data depois de hoje não pode abrir as telas num ano sem relatórios)."""
         titulares = self.titulares()
         if self.titular not in {t.id for t in titulares}:
             self.titular = titulares[0].id if titulares else None
         anos = self.anos(hoje)
         if self.ano not in anos:
-            self.ano = anos[0]
+            self.ano = next((a for a in anos if a <= hoje.year), anos[0])
 
     def entradas(self) -> Entradas:
         """Notas e eventos do banco prontos para o motor, lidos uma vez por marca do banco: cada
@@ -785,6 +855,9 @@ class Estado:
             Pendencia(len(atrasadas), "DARF(s) em atraso"
                       + (f" ({', '.join(map(str, anos))})" if anos else ""), "/darf",
                       antiga[0] if antiga else None, antiga),
+            Pendencia(notas.depois_de(self.banco, titular, self.agora().date()),
+                      "nota(s) com data depois de hoje: confira o relógio do computador e a data "
+                      "da nota", "/notas"),
             Pendencia(len(notas.arquivos_incompletos(self.banco)),
                       "arquivo(s) com nota rejeitada", "/importar"),
             Pendencia(len(nota_manual.sobrepostas(self.banco, titular)),

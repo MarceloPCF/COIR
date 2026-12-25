@@ -280,13 +280,39 @@ def situacao(dados: Path) -> Situacao:
 
 
 def recuperar(dados: Path) -> bool:
-    """O programa fechou no meio de uma troca de pastas: ``atual`` sumiu. Põe de volta a nova
-    (já validada antes da troca) ou a anterior. Devolve se mexeu em algo."""
+    """O programa fechou no meio de uma troca de pastas (``atual`` sumiu), ou algum arquivo de
+    ``atual`` está danificado. Põe de volta a nova (já validada antes da troca) ou a anterior.
+    Devolve se mexeu em algo."""
     p = Pastas(dados)
     if p.atual.is_dir():
+        if arquivos.integra(p.atual):
+            return False
+        return separar_danificada(dados)
+    return _recompor(p)
+
+
+def separar_danificada(dados: Path) -> bool:
+    """Tira do lugar as tabelas em uso, danificadas, e volta às anteriores (sem elas, a próxima
+    coleta refaz tudo)."""
+    p = Pastas(dados)
+    if not p.atual.is_dir():
         return False
+    fora = p.base / "danificada"
+    try:
+        arquivos.apagar_pasta(fora)
+        arquivos.renomear(p.atual, fora)
+    except OSError as erro:
+        log.warning("tabelas da bolsa danificadas, presas por outro programa: %s", erro)
+        return False
+    log.warning("tabelas da bolsa danificadas: tiradas de uso")
+    _recompor(p)
+    referencias.limpar_caches()
+    return True
+
+
+def _recompor(p: Pastas) -> bool:
     for origem in (p.novo, p.troca, p.anterior):
-        if origem.is_dir() and (origem / ESTADO).is_file():
+        if origem.is_dir() and (origem / ESTADO).is_file() and arquivos.integra(origem):
             try:
                 provedor.validar(origem)
             except CoirError as erro:
@@ -813,6 +839,7 @@ def _instalar(p: Pastas, textos: Mapping[str, str], anteriores: Mapping[str, str
     arquivos.apagar_pasta(p.novo)
     _gravar_tabelas(p.novo, textos)
     _gravar_json(p.novo / ESTADO, estado)
+    arquivos.selar(p.novo)
     try:
         provedor.validar(p.novo)
     except CoirError as erro:

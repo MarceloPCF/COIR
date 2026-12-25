@@ -22,6 +22,7 @@ from coir.ui import (
     ocupado,
     pasta_dados,
     preferencias,
+    recuperacao,
     tema,
 )
 from coir.ui.telas import (
@@ -150,9 +151,12 @@ def _marca() -> None:
         ui.label("Controle de Operações e Imposto de Renda").classes("coir-marca-nome gt-sm")
 
 
-def montar_erro(estado: Estado, mensagem: str) -> None:
+def montar_erro(
+    estado: Estado, mensagem: str, resolvido: Callable[[], object] | None = None
+) -> None:
     """O banco não abriu (ex.: gravado por uma versão mais nova do COIR, ou a migração falhou):
-    a janela explica o que houve e onde estão os dados e os backups, em vez de não abrir."""
+    a janela explica o que houve e onde estão os dados e os backups, em vez de não abrir.
+    ``resolvido``: abre as telas depois de o usuário voltar a um backup ou trocar de pasta."""
     tema.aplicar()
     preferencias.aplicar_tema()
     with ui.header().classes("coir-topo items-center gap-4 pl-6 pr-4 py-2"):
@@ -165,6 +169,8 @@ def montar_erro(estado: Estado, mensagem: str) -> None:
             ui.label(f"Backups do banco: {estado.dados / 'backups'}").classes("coir-numero")
             ui.label(f"Registro de atividades: {estado.dados / ARQUIVO_REGISTRO}").classes(
                 "coir-numero")  # fmt: skip
+        if resolvido is not None:
+            recuperacao.opcoes(estado, resolvido)
         ui.label(
             "Nada foi alterado no banco. Se você instalou uma versão mais antiga por cima de uma "
             "mais nova, volte a usar a mais nova. O guia de atualização do manual explica como "
@@ -347,10 +353,12 @@ def montar(estado: Estado) -> None:
         ui.timer(0.01, conferir_pasta, once=True)
         if estado.pronto:  # sem titular ainda, a pergunta vem depois da primeira importação
             autorizacao_b3.perguntar_uma_vez(estado, coletar_b3, recarregar)
-        if estado.aviso_tabelas:
-            ui.label(estado.aviso_tabelas).classes("coir-carimbo text-sm").mark("aviso-tabelas")
-        if estado.aviso_fonte_b3:
-            ui.label(estado.aviso_fonte_b3).classes("coir-carimbo text-sm").mark("aviso-fonte-b3")
+        for aviso, marca in ((estado.aviso_banco, "aviso-banco"),
+                             (estado.aviso_pacote, "aviso-pacote"),
+                             (estado.aviso_tabelas, "aviso-tabelas"),
+                             (estado.aviso_fonte_b3, "aviso-fonte-b3")):  # fmt: skip
+            if aviso:
+                ui.label(aviso).classes("coir-carimbo text-sm").mark(marca)
         rotas: dict[str, Callable[..., None]] = {
             t.rota: _construtor(t, estado, mudou) for t in (*TELAS, INICIO)
         }

@@ -7,6 +7,8 @@ erro sai como veio, e o arquivo antigo continua inteiro.
 """
 
 import errno
+import hashlib
+import json
 import logging
 import os
 import shutil
@@ -15,6 +17,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 log = logging.getLogger(__name__)
+SELO = "integridade.json"  # as somas dos arquivos de uma pasta de tabelas
 ESPERAS = (0.1, 0.2, 0.4, 0.8, 1.5, 3.0)  # segundos antes de cada nova tentativa (6 ao todo)
 
 
@@ -40,6 +43,29 @@ def gravar(destino: Path, conteudo: bytes) -> None:
     temporario = destino.with_name(destino.name + ".tmp")
     _insistir(lambda: temporario.write_bytes(conteudo))
     _insistir(lambda: os.replace(temporario, destino))
+
+
+def _somas(pasta: Path) -> dict[str, str]:
+    return {a.relative_to(pasta).as_posix(): hashlib.sha256(a.read_bytes()).hexdigest()
+            for a in sorted(pasta.rglob("*")) if a.is_file() and a.name != SELO}  # fmt: skip
+
+
+def selar(pasta: Path) -> None:
+    """Grava o SHA-256 de cada arquivo da pasta, para ``integra`` conferir ao abrir."""
+    gravar(pasta / SELO, json.dumps(_somas(pasta), indent=1).encode())
+
+
+def integra(pasta: Path) -> bool:
+    """Os arquivos selados estão inteiros? Disco com defeito e sincronização pela metade deixam
+    arquivo cortado, vazio ou faltando. Arquivo a mais não conta: o Windows (``desktop.ini``) e o
+    Dropbox ("cópia em conflito") os criam. Sem selo (de versão anterior), nada a conferir."""
+    try:
+        selo = json.loads((pasta / SELO).read_bytes())
+        return isinstance(selo, dict) and selo.items() <= _somas(pasta).items()
+    except FileNotFoundError:
+        return not (pasta / SELO).exists()
+    except (OSError, ValueError):
+        return False
 
 
 def renomear(origem: Path, destino: Path) -> None:

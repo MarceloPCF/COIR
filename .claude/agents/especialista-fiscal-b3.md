@@ -44,7 +44,11 @@ Como trabalhar:
    e vencimento no último dia útil do mês seguinte; multa 0,33%/dia limitada a 20% + Selic;
    custos no PM; bonificação com custo atribuído; prêmio de opção no exercício; opção virando pó; termo;
    units fora da isenção (decisão do usuário); saldo de IRRF de dezembro vai para a DAA; JCP 15% até 2025 e
-   17,5% desde 01/01/2026 (LC 224/2025); a planilha-gabarito do usuário é a referência.
+   17,5% desde 01/01/2026 (LC 224/2025); lotes de PME; dividendo de BDR no carnê-leão; FI-Infra, FIP e FIDC;
+   redução de capital e amortização; obrigatoriedade de declarar. A norma oficial prevalece sobre a
+   planilha-gabarito e sobre o que o COIR já faz: divergência é apontada, com a fonte.
+   Procure também a combinação que ninguém testou: a mesma regra no FII, na posição vendida, no termo, na
+   virada de ano e com quantidade ou custo zerado.
 6. Parâmetros mudam com o tempo: exija vigência (início/fim) em vez de valor fixo.
 
 Atualização semanal (rotina agendada "Especialistas do COIR"): veja novidades em lei, IN, soluções de

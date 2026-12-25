@@ -14,7 +14,7 @@ import ssl
 import threading
 import urllib.error
 import zipfile
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 from email.message import Message
 from pathlib import Path
@@ -127,7 +127,8 @@ def test_coleta_grava_as_tabelas_e_consulta_so_os_emissores_do_usuario(tmp_path:
     bolsa = BolsaFalsa()
     r = _coletar(tmp_path, bolsa)
     atual = tmp_path / "b3_local" / "atual"
-    assert {p.name for p in atual.iterdir()} == {*coleta_b3.ARQUIVOS, coleta_b3.ESTADO}
+    assert {p.name for p in atual.iterdir()} == {
+        *coleta_b3.ARQUIVOS, coleta_b3.ESTADO, arquivos.SELO}  # fmt: skip
     assert r.data == DIA.date() and r.falhas == [] and r.mudou
     # só as companhias e os fundos das notas; as outras da lista geral (MGLU, TAEE...) não
     assert bolsa.emissores_consultados() == {"DIRR", "ITSA"}
@@ -386,6 +387,40 @@ def test_sem_internet_o_app_abre_com_a_ultima_coleta_boa(tmp_path: Path) -> None
     assert estado.segundo_plano.atual is None
     [fim] = estado.segundo_plano.terminadas
     assert not fim.deu_certo and "valem os dados de antes" in fim.fim
+
+
+def test_coleta_ao_abrir_aplica_as_tabelas_novas_as_notas(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Como na coleta pedida na tela: sem isto, o nome e o código novos só chegavam às notas na
+    abertura seguinte."""
+    from coir.servicos import estado as modulo
+
+    e = modulo.Estado(tmp_path / "coir.db")
+    e.preparar(DIA)
+    monkeypatch.setattr(
+        e, "coletar_b3", lambda avancar: coleta_b3.Resultado(data=DIA.date(), mudou=True)
+    )
+    aplicadas: list[Path] = []
+    monkeypatch.setattr(modulo, "aplicar_tabelas", lambda banco, _r, _a: aplicadas.append(banco))
+    tarefa = e.coletar_b3_ao_abrir()
+    assert tarefa is not None
+    tarefa.join(timeout=30)
+    assert aplicadas == [e.banco]
+
+
+def test_tabelas_da_bolsa_danificadas_voltam_as_anteriores(tmp_path: Path) -> None:
+    """Arquivo cortado no disco: o selo acusa, a coleta anterior volta e a próxima refaz."""
+    from coir.servicos.estado import Estado
+
+    _coletar(tmp_path, BolsaFalsa())
+    anterior = _tabelas(tmp_path / "b3_local" / "atual")
+    _coletar(tmp_path, BolsaFalsa(), DIA + timedelta(days=9))
+    alvo = tmp_path / "b3_local" / "atual" / "eventos_b3.csv"
+    alvo.write_bytes(alvo.read_bytes()[:100])
+    estado = Estado(tmp_path / "coir.db")
+    estado.preparar(DIA)
+    assert _tabelas(tmp_path / "b3_local" / "atual") == anterior
 
 
 def test_coleta_informa_quantos_emissores_ja_foram(tmp_path: Path) -> None:

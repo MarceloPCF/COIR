@@ -7,6 +7,7 @@ from datetime import date
 from decimal import Decimal
 
 from coir.domain.fiscal import (
+    CENTAVO,
     ZERO,
     Categoria,
     Evento,
@@ -346,6 +347,16 @@ def _leilao_fracao(livro: Livro, e: Evento, params: ParametrosFiscais) -> None:
                     venda_acao=e.valor if isentavel else ZERO, isentavel=isentavel)  # fmt: skip
 
 
+def _so_direito(e: Evento) -> None:
+    """O evento de direito de subscrição lançado na própria ação tiraria dela o custo (perda que
+    não houve) ou somaria ações de graça. Ativo sem tipo passa: já fica isolado."""
+    if e.tipo_ativo not in (TipoAtivo.DIREITO, TipoAtivo.SEM_TIPO):
+        raise MotorError(
+            f"{_nome(e)}: {e.ticker} não é direito nem recibo de subscrição (o código do direito "
+            "termina em 1 ou 2, e o do recibo em 9 ou 10)"
+        )
+
+
 def _direito_nao_exercido(livro: Livro, e: Evento) -> None:
     """Direito, recibo ou bônus de subscrição comprado que venceu sem exercício nem venda: o custo
     pago (com corretagem e emolumentos, pelo PM) vira perda em operações comuns na data do evento,
@@ -355,6 +366,7 @@ def _direito_nao_exercido(livro: Livro, e: Evento) -> None:
     posição: o que passa da posição são direitos recebidos sem custo, que nunca entraram no livro
     e não dão resultado; o que sobra da posição continua em aberto, com aviso. Sem quantidade (a
     linha "não exercido" da B3 vem sem ela), baixa todo o saldo."""
+    _so_direito(e)
     chave = _chave_evento(livro, e)
     pos = livro.posicoes[chave]
     if pos.quantidade < 0:
@@ -388,6 +400,7 @@ def _exercicio_direito(livro: Livro, e: Evento) -> None:
     analogia com a opção de compra exercida). O exercício não é alienação: sem resultado, fora do
     limite de R$ 20 mil e sem IRRF. Os direitos que faltarem na posição foram recebidos sem custo
     e não estavam no livro: entram com custo zero, com aviso."""
+    _so_direito(e)
     if not e.quantidade or e.quantidade <= 0:
         raise MotorError(f"{_nome(e)} sem a quantidade de direitos exercidos")
     if not e.quantidade_destino or e.quantidade_destino <= 0:
@@ -432,6 +445,40 @@ CUSTODIA = (
     "custódia inicial em 31/12: entra pelo custo de aquisição (IN RFB 1.585/2015 art. 58; "
     "o da declaração), sem resultado"
 )
+
+
+def _conferir_vendida(e: Evento, pos: Posicao) -> None:
+    """Evento em posição vendida a descoberto: quem está vendido deve a bonificação e as ações do
+    desdobramento, não as recebe. Somar como compra cobriria parte da venda sem dar o resultado
+    dela (regra 5), que sai na recompra (Lei 15.265/2025 art. 29; IN 1.585 art. 76). A redução de
+    capital não tem norma para a posição vendida (parecer do especialista de 24/12/2026)."""
+    vendida = f"{_nome(e)}: a posição está vendida em {pos.quantidade} na data do evento"
+    if e.cv == "C" and e.tipo in (TipoEvento.BONIFICACAO, TipoEvento.DESDOBRAMENTO):
+        raise MotorError(
+            f"{vendida}. Confira a data e as vendas anteriores; se as ações foram tomadas em "
+            "aluguel, o que o evento deu é devido ao doador: lance como V, com valor zero"
+        )
+    if e.tipo is TipoEvento.CUSTODIA_INICIAL or (
+        e.tipo is TipoEvento.REDUCAO_CAPITAL and e.tipo_ativo is not TipoAtivo.OPCAO
+    ):
+        raise MotorError(f"{vendida} (confira a data e as vendas anteriores)")
+
+
+def _o_que_fazer(e: Evento) -> str:
+    """O conselho do evento que zera a posição com custo sobrando (parecer do especialista de
+    24/12/2026)."""
+    if e.tipo_ativo is TipoAtivo.OPCAO:
+        return "Confira na B3 o ajuste da quantidade da série"
+    if e.tipo is TipoEvento.REDUCAO_CAPITAL:
+        return (
+            "Se foi resgate total, oferta fora do pregão ou encerramento do fundo, lance como "
+            "valor o custo total da posição, e não o dinheiro recebido: o ganho ou a perda é "
+            "apurado fora da bolsa e não se compensa com ela"
+        )
+    return (
+        "Se restou uma fração, deixe-a na posição e lance o leilão de fração; se as ações foram "
+        "vendidas, falta a nota"
+    )
 
 
 def _evento(livro: Livro, e: Evento) -> None:
@@ -500,6 +547,8 @@ def _evento(livro: Livro, e: Evento) -> None:
         raise MotorError(f"custódia inicial de {e.ticker} ({e.data}): só compra de ações, ETF, "
                          "BDR, units e FII; para opções, futuros e posição vendida, importe as "
                          "notas desde a abertura")  # fmt: skip
+    if e.tipo is TipoEvento.DIREITO_RECEBIDO:
+        _so_direito(e)
     if e.tipo is TipoEvento.DIREITO_RECEBIDO and (e.cv != "C" or e.valor):
         raise MotorError(f"{_nome(e)}: o direito recebido entra (C) com custo zero; o comprado "
                          "vem na nota de corretagem")  # fmt: skip
@@ -542,6 +591,19 @@ def _evento(livro: Livro, e: Evento) -> None:
             f"evento {e.tipo.value} de {e.ticker} ({e.data}) inverte a posição de "
             f"{pos.quantidade} para {pos.quantidade + quantidade}"
         )
+    if pos.quantidade < 0:
+        _conferir_vendida(e, pos)
+    if pos.quantidade and pos.quantidade + quantidade == 0 and abs(pos.custo + custo) > CENTAVO:
+        # a posição acabaria com custo sobrando, que sumiria sem virar ganho nem perda (regra 5)
+        if e.tipo is TipoEvento.REDUCAO_CAPITAL and livro.visao is not Visao.TITULAR:
+            # o custo fiscal é o do titular (IN 1.585 art. 58 caput): numa conta só, o PM é outro
+            custo = -pos.custo
+        else:
+            sobra = reais(abs(pos.custo + custo))
+            raise MotorError(
+                f"{_nome(e)}: o evento zera a posição e sobram {sobra} de custo, que não podem "
+                f"sumir. {_o_que_fazer(e)}"
+            )
     if e.tipo in (TipoEvento.DESDOBRAMENTO, TipoEvento.GRUPAMENTO, TipoEvento.REDUCAO_CAPITAL):
         # não é aquisição: desdobramento e grupamento (IN 1.585 art. 58 §7º II); redução de
         # capital (art. 58 §8º)

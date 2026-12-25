@@ -160,7 +160,8 @@ class _Painel:
             with ocupado.processando("Gravando o evento"):
                 if proposta is None:
                     await run.io_bound(eventos.salvar_lote, t.estado.banco, t.titular, pedidos,
-                                       t.estado.refs, t.estado.fiscais)  # fmt: skip
+                                       t.estado.refs, t.estado.fiscais,
+                                       t.estado.agora().date())  # fmt: skip
                 else:
                     await run.io_bound(eventos.salvar_proposta, t.estado.banco, t.titular,
                                        proposta, pedidos, t.estado.refs, t.estado.fiscais,

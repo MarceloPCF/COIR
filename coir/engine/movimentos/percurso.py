@@ -703,9 +703,9 @@ def _processar_dia(livro: Livro, dia: date, d: _Dia, params: ParametrosFiscais) 
             regra += "; cobre a venda feita antes da liquidação (resultado nesta data)"
         # o ganho na liquidação do termo nunca é isento (IN RFB 1.585/2015 art. 59 §2º IV)
         livro.registrar(chave, dia, f"termo:{t.op.id}", regra, de=_de(t),
-                        categoria=Categoria.COMUM, cv="C", quantidade=t.op.quantidade,
-                        valor=t.valor, custos=t.custos, baixa=baixa, isentavel=False,
-                        mes_limite=mes_limite)  # fmt: skip
+                        categoria=_categoria(t.op.tipo, day_trade=False), cv="C",
+                        quantidade=t.op.quantidade, valor=t.valor, custos=t.custos,
+                        baixa=baixa, isentavel=False, mes_limite=mes_limite)  # fmt: skip
     if params.booleano("direito_recebido_custo_zero", dia):
         _direitos_recebidos(livro, dia, d.operacoes)
     mesma_corretora = params.booleano("day_trade_mesma_corretora", dia)

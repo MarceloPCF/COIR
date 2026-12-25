@@ -19,6 +19,7 @@ from coir.db.modelos import (
     PropostaIgnorada,
 )
 from coir.db.sessao import conectar
+from coir.domain import limites
 from coir.domain.fiscal import (
     NaturezaEvento,
     TipoEvento,
@@ -60,10 +61,13 @@ def salvar(
 
 def salvar_lote(
     banco: Path, titular: int, lote: list[tuple[DadosEvento, int | None]], refs: Referencias,
-    fiscais: ReferenciasFiscais,
+    fiscais: ReferenciasFiscais, hoje: date | None = None,
 ) -> list[int]:  # fmt: skip
     """Vários eventos (novos ou alterados) numa transação, conferidos juntos pelo motor no fim:
-    a cisão de uma posição em várias contas só fecha com os eventos de todas."""
+    a cisão de uma posição em várias contas só fecha com os eventos de todas. Com ``hoje``, recusa
+    o que ainda não aconteceu (a quantidade em carteira pode mudar até lá)."""
+    for d, _ in lote:
+        limites.dia(d.data, "data do evento", hoje)
     feitos: list[int] = []
     with conectar(banco) as fabrica, fabrica.begin() as s:
         antes = pendencia_antes(s, titular, refs, fiscais)

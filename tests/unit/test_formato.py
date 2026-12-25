@@ -64,6 +64,6 @@ def test_aviso_de_obrigatoriedade_no_padrao_brasileiro() -> None:
     livro.nota(date(2025, 3, 10), livro.op("C", "PETR4", 10000, "10"))
     livro.nota(date(2025, 6, 10), livro.op("V", "PETR4", 10000, "11.262622"))
     ap = livro.apurar(date(2025, 12, 31))
-    aviso = aviso_obrigatoriedade(1, 2025, ap.movimentos, ap.meses, REFS.parametros)
+    aviso = aviso_obrigatoriedade(1, 2025, livro.notas, [], ap.meses, REFS.parametros)
     assert aviso is not None
-    assert "vendas em bolsa de R$ 112.626,22 no ano, acima de R$ 40.000,00" in aviso
+    assert "vendas em bolsa de R$ 112.626,22 brutos no ano, acima de R$ 40.000,00" in aviso

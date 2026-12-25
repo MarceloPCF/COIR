@@ -65,6 +65,10 @@ class BancoError(CoirError):
     """Banco de dados ausente, desatualizado ou com conteúdo inesperado."""
 
 
+class BancoCorrompidoError(BancoError):
+    """O arquivo do banco está danificado (ou não é um banco): a saída é restaurar um backup."""
+
+
 class ImportacaoError(CoirError):
     """Lote de importação que não pode ser gravado (titular, conta ou arquivos inconsistentes)."""
 

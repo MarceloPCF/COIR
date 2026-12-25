@@ -5,13 +5,58 @@ ano ou ganho líquido sujeito ao imposto."""
 
 from datetime import date
 
+from coir.domain.fiscal import TipoAjuste, TipoEvento
 from coir.engine.obrigatoriedade import aviso_obrigatoriedade
-from tests.fiscal_cases.apoio import REFS, Livro
+from tests.fiscal_cases.apoio import REFS, Livro, ajuste
+
+
+def test_day_trade_entra_na_soma_das_vendas_pelo_valor_bruto() -> None:
+    """2024, só day trade com prejuízo: C 1.000 a 41,00 e V 1.000 a 40,01, com 40,00 de custos.
+    Vendas brutas de 40.010,00: obriga (IN RFB da DIRPF art. 2º IV a: a soma das alienações, sem
+    excluir o day trade). Vendas de exatos 40.000,00 não obrigam ("superior a")."""
+    livro = Livro()
+    livro.nota(date(2024, 3, 5), livro.op("C", "PETR4", 1000, "41"),
+               livro.op("V", "PETR4", 1000, "40.01"), custos="40")  # fmt: skip
+    aviso = _aviso(livro, 2024)
+    assert aviso is not None and "R$ 40.010,00 brutos no ano" in aviso
+    livro = Livro()
+    livro.nota(date(2024, 3, 5), livro.op("C", "PETR4", 1000, "41"),
+               livro.op("V", "PETR4", 1000, "40"))  # fmt: skip
+    assert _aviso(livro, 2024) is None
+
+
+def test_futuro_e_termo_obrigam_ate_o_exercicio_2022() -> None:
+    """Art. 2º III: "operações em bolsas de valores, de mercadorias, de futuros": só a abertura de
+    um futuro, ou uma compra a termo que liquida no ano seguinte, em dezembro de 2021 já obriga (e
+    o termo conta também no ano da liquidação)."""
+    livro = Livro()
+    livro.nota(date(2021, 12, 20), ajustes=[ajuste("WING22", "-10", cv="C", quantidade="1",
+                                                    volume="1")])  # fmt: skip
+    assert _aviso(livro, 2021) is not None and _aviso(livro, 2020) is None
+    livro = Livro()
+    livro.nota(date(2020, 12, 20), livro.op("C", "PETR4", 100, "10", mercado="TERMO",
+                                            liquidacao=date(2021, 1, 20)))  # fmt: skip
+    assert _aviso(livro, 2020) is not None and _aviso(livro, 2021) is not None
+
+
+def test_desde_2023_futuro_com_prejuizo_nao_obriga_e_leilao_de_fracao_soma() -> None:
+    """Futuro não tem valor de alienação: só com prejuízo, nada. Venda de 39.990,00 e leilão de
+    fração de 15,00: 40.005,00, acima do limite (critério do COIR, como nos R$ 20 mil)."""
+    livro = Livro()
+    livro.nota(date(2024, 5, 6), ajustes=[ajuste("WINM24", "-900000", tipo=TipoAjuste.DAY_TRADE,
+                                                  volume="900000")])  # fmt: skip
+    assert _aviso(livro, 2024) is None
+    livro = Livro()
+    livro.nota(date(2024, 2, 5), livro.op("C", "PETR4", 1000, "50"))
+    livro.nota(date(2024, 5, 6), livro.op("V", "PETR4", 999, "40.03003003"))
+    livro.evento(date(2024, 6, 6), "PETR4", TipoEvento.LEILAO_FRACAO, quantidade="0.5", valor="15")
+    aviso = _aviso(livro, 2024)
+    assert aviso is not None and "R$ 40.005,00 brutos no ano" in aviso
 
 
 def _aviso(livro: Livro, ano: int) -> str | None:
     ap = livro.apurar(date(ano, 12, 31))
-    return aviso_obrigatoriedade(1, ano, ap.movimentos, ap.meses, REFS.parametros)
+    return aviso_obrigatoriedade(1, ano, livro.notas, livro.eventos, ap.meses, REFS.parametros)
 
 
 def test_ate_o_exercicio_2022_qualquer_operacao_obriga() -> None:
@@ -34,7 +79,7 @@ def test_desde_o_exercicio_2023_so_vendas_acima_de_40_mil_ou_ganho_tributavel() 
         livro.nota(date(2025, mes, 10), livro.op("V", "PETR4", 900, "16.67"))
     aviso = _aviso(livro, 2025)
     assert aviso is not None
-    assert "vendas em bolsa de R$ 45.009,00 no ano, acima de R$ 40.000,00" in aviso
+    assert "vendas em bolsa de R$ 45.009,00 brutos no ano, acima de R$ 40.000,00" in aviso
     assert "ganho" not in aviso.split(":")[1].split("(")[0]
     livro.nota(date(2026, 1, 12), livro.op("C", "VALE3", 900, "10"))
     livro.nota(date(2026, 3, 10), livro.op("V", "VALE3", 900, "27.78"))

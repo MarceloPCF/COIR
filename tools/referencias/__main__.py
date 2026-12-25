@@ -7,6 +7,8 @@
   uv run python -m tools.referencias cvm [--cache pasta] [--resumo r.md]
   uv run python -m tools.referencias selic [--data AAAA-MM-DD] [--resumo r.md]
   uv run python -m tools.referencias dolar [--data AAAA-MM-DD] [--resumo r.md]
+  uv run python -m tools.referencias datar [--data AAAA-MM-DD]
+  uv run python -m tools.referencias validade [--data AAAA-MM-DD]
   uv run python -m tools.referencias setores [--cadastro cad_cia_aberta.csv] [--resumo r.md]
 
 ``atualizar`` põe em dia as fontes públicas do pacote (Selic e dólar do BCB, eventos transcritos
@@ -31,6 +33,12 @@ programa (juros da DARF em atraso), mesmo com a coleta da B3 parada.
 quinzena de cada mês, pelo mês de recebimento seguinte: a conversão do dividendo de BDR para o
 carnê-leão). Como o ``selic``, não muda a data do pacote.
 
+``datar`` põe em ``pacote.json`` a data do dia: é ela que faz o pacote ser publicado e baixado
+pelos programas instalados. A coleta semanal roda depois dos comandos acima, se algo mudou.
+
+``validade`` lista as tabelas que ninguém coleta sozinho e estão perto de vencer (calendário de
+pregões, fichas do IRPF). Sai com código 0; sem nada a fazer, não escreve nada.
+
 ``setores`` refaz só ``setores_cvm.csv`` (setor de atividade de cada companhia, do cadastro de
 companhias abertas da CVM, para a rosca da Carteira) e lista os setores que
 ``setores_grupos.csv`` ainda não agrupa. ``--cadastro`` lê um ``cad_cia_aberta.csv`` já baixado.
@@ -38,6 +46,7 @@ Como o ``selic``, não muda a data do pacote.
 """
 
 import argparse
+import csv
 import logging
 import sys
 from datetime import date
@@ -48,6 +57,25 @@ from tools.referencias import cvm, fontes, pacote
 
 DATA = Path(__file__).resolve().parents[2] / "data"
 SEM_PREGAO = 10  # código de saída próprio: outro erro não pode passar por feriado
+
+
+def a_vencer(pasta: Path, hoje: date) -> list[str]:
+    """O que depende de alguém atualizar à mão e está acabando. A B3 publica em novembro ou
+    dezembro o calendário do ano seguinte; o prazo da declaração começa em março."""
+    itens: list[str] = []
+    with (pasta / "feriados.csv").open(encoding="utf-8", newline="") as f:
+        linhas = [(int(r["data"][:4]), "projeção" in r["descricao"]) for r in csv.DictReader(f)]
+    oficial = max(ano for ano, projetado in linhas if not projetado)
+    seguinte = hoje.year + (hoje.month == 12)
+    if oficial < seguinte:
+        itens.append(f"feriados.csv: {seguinte} ainda é projeção; confira o calendário da B3 e "
+                     "gere de novo (tools/gerar_feriados.py)")  # fmt: skip
+    if (ultimo := max(ano for ano, _ in linhas)) < hoje.year + 2:
+        itens.append(f"feriados.csv: acaba em {ultimo}; sem o ano, o programa não calcula o "
+                     "vencimento da DARF")  # fmt: skip
+    if not (pasta / "irpf" / f"{seguinte}.yaml").is_file():
+        itens.append(f"irpf/{seguinte}.yaml: faltam as fichas do exercício {seguinte}")
+    return itens
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -82,6 +110,12 @@ def main(argv: list[str] | None = None) -> int:
     setor.add_argument("--pasta", type=Path, default=DATA)
     setor.add_argument("--cadastro", type=Path, default=None, help="cad_cia_aberta.csv baixado")
     setor.add_argument("--resumo", type=Path, default=None)
+    datar = sub.add_parser("datar", help="data do dia em pacote.json (publica pacote novo)")
+    datar.add_argument("--data", type=date.fromisoformat, default=date.today())
+    datar.add_argument("--pasta", type=Path, default=DATA)
+    vence = sub.add_parser("validade", help="tabelas mantidas à mão perto de vencer")
+    vence.add_argument("--data", type=date.fromisoformat, default=date.today())
+    vence.add_argument("--pasta", type=Path, default=DATA)
     montar = sub.add_parser("pacote", help="zip de data/ com manifesto (SHA-256)")
     montar.add_argument("--pasta", type=Path, default=DATA)
     montar.add_argument("--saida", type=Path, required=True)
@@ -96,6 +130,20 @@ def main(argv: list[str] | None = None) -> int:
             args.resumo.write_text(texto, encoding="utf-8")
         print(texto)
         print(f"arquivos alterados: {', '.join(mudaram) or 'nenhum'}")
+        return 0
+    if args.comando == "datar":
+        if args.data < gerar.data_do_pacote(args.pasta):  # o programa só baixa pacote mais novo
+            print("ERRO: data anterior à do pacote", file=sys.stderr)
+            return 1
+        # gerar.gravar não serve: para ele, só a data nova não é mudança
+        (args.pasta / "pacote.json").write_text(
+            gerar.pacote_json(args.pasta, args.data), encoding="utf-8", newline=""
+        )
+        print(f"pacote de {args.data:%d/%m/%Y}")
+        return 0
+    if args.comando == "validade":
+        for item in a_vencer(args.pasta, args.data):
+            print(f"- {item}")
         return 0
     if args.comando == "historico":
         companhias = {r["cnpj"]: r["ticker"][:4] for r in gerar.ler_csv(args.pasta / cvm.VALORES)}

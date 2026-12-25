@@ -21,9 +21,12 @@ Verifique, nesta ordem:
 8. Privacidade: nenhum CPF, conta, nome, e-mail, PDF, xlsx ou .db real em fixture, log, commit ou mensagem de erro.
    Antes de qualquer push (que só ocorre com autorização expressa do usuário), revisar o diff inteiro e o histórico.
 9. Banco: mudança de esquema tem migração Alembic? Importação é idempotente e transacional?
-10. Simplicidade: código duplicado, abstração prematura, função > 50 linhas sem motivo.
+10. Tolerância a falha: o que acontece com arquivo cortado ou vazio, valor absurdo, banco preso por outro
+   programa, disco cheio, internet que responde outra coisa e programa fechado no meio? Nada pode ficar
+   pela metade, sumir calado ou impedir o programa de abrir.
+11. Simplicidade: código duplicado, abstração prematura, função > 50 linhas sem motivo.
 
-Rode `uv run ruff check .`, `uv run pyright` e `uv run pytest -q -m "not slow"` e inclua o resultado.
+Rode `uv run ruff check .`, `uv run pyright` e `uv run pytest -q -m "not slow and not golden" -n auto` e inclua o resultado.
 
 Saída: lista priorizada (Bloqueante / Importante / Sugestão), cada item com arquivo:linha, o problema e a correção proposta.
 Se não houver nada bloqueante, diga claramente "aprovado com ressalvas" ou "aprovado".

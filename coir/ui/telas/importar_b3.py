@@ -62,6 +62,11 @@ def area(estado: Estado, ao_mudar: Callable[[], object]) -> None:
                 estado.importou, rel.backup, "planilhas", f"{rel.novas} {linhas} das planilhas"
             )
         ao_mudar()
+        if rel.recusadas:
+            quantas = ("1 planilha foi recusada" if rel.recusadas == 1
+                       else f"{rel.recusadas} planilhas foram recusadas")  # fmt: skip
+            ui.notify(f"{quantas}, sem gravar nada. Veja o motivo na lista.",
+                      type="warning", multi_line=True, timeout=0, close_button="OK")  # fmt: skip
         mostrar(rel)
         mostrar_desfazer()
 
@@ -139,15 +144,19 @@ def area(estado: Estado, ao_mudar: Callable[[], object]) -> None:
         with resultado, ui.column().classes("coir-folha w-full gap-0 p-0"):
             for a in rel.arquivos:
                 with ui.row().classes("coir-item-lista w-full items-start gap-3 px-4 py-2"):
-                    if a.tipo is None:
+                    if a.recusada:
+                        icone = "error"
+                    elif a.tipo is None:
                         icone = "info"  # não é planilha da B3 reconhecida, ou já importada
                     else:
                         icone = "check_circle" if a.novas else "drag_handle"
-                    ui.icon(icone, size="20px").classes("coir-positivo" if a.novas else "")
+                    cor = "coir-positivo" if a.novas else "coir-negativo" if a.recusada else ""
+                    ui.icon(icone, size="20px").classes(cor)
                     with ui.column().classes("gap-0 grow min-w-0"):
                         ui.label(a.arquivo).classes("font-medium break-all")
                         ui.label(a.detalhe).classes("coir-subtitulo text-sm")
                     tipo = TIPOS.get(a.tipo.value, a.tipo.value) if a.tipo else "ignorado"
-                    ui.label(f"{tipo} · {a.novas} nova(s) de {a.linhas}").classes(
+                    situacao = f"{tipo} · {a.novas} nova(s) de {a.linhas}"
+                    ui.label("recusada" if a.recusada else situacao).classes(
                         "text-sm whitespace-nowrap"
                     )

@@ -13,7 +13,13 @@ if __name__ == "__main__":
 
     from coir.config import dados_dir
     from coir.db.sessao import NOME_BANCO
+    from coir.erros import CoirError
     from coir.servicos.estado import Estado
     from coir.ui.janela import iniciar
 
-    iniciar(Estado(dados_dir() / NOME_BANCO))
+    try:
+        estado = Estado(dados_dir() / NOME_BANCO)
+    except CoirError as erro:  # sem console, o erro precisa de uma caixa de mensagem
+        verificar_pacote.avisar(f"O COIR não pode abrir: {erro}", janela=True)
+        raise SystemExit(verificar_pacote.CODIGO_DE_SAIDA) from erro
+    iniciar(estado)

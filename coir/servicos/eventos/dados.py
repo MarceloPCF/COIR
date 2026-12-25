@@ -19,6 +19,7 @@ from coir.db.modelos import (
     TickerHistorico,
 )
 from coir.db.sessao import conectar
+from coir.domain import limites
 from coir.domain.fiscal import (
     TIPOS_COM_DESTINO,
     NaturezaEvento,
@@ -228,6 +229,12 @@ def _validar_comuns(d: DadosEvento, erro: Erro) -> None:
                          ("valor de mercado", d.valor_corrente)):  # fmt: skip
         if numero is not None and (not numero.is_finite() or numero < 0):
             raise erro(f"{nome} deve ser um número >= 0")
+        if numero is not None:
+            limites.numero(numero, nome)
+    limites.dia(d.data, "data do evento")
+    limites.texto(d.ticker, "ativo", 20)
+    limites.texto(d.ticker_destino or "", "ativo recebido", 20)
+    limites.texto(d.observacao, "observação", 1000)
 
 
 def _validar_por_tipo(d: DadosEvento, erro: Erro) -> None:

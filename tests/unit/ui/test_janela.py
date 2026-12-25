@@ -64,5 +64,22 @@ def test_abrir_o_programa_poe_a_protecao_antes_do_servidor(
     monkeypatch.setattr(janela.app, "native", SimpleNamespace(start_args={}, window_args={}))
     monkeypatch.setattr(janela, "so_este_computador", lambda: feito.append("proteção"))
     monkeypatch.setattr(janela.ui, "run", lambda *_, **k: feito.append(str(k["host"])))
-    janela.iniciar(cast(Estado, SimpleNamespace(dados=tmp_path, existe=False)), navegador=True)
+    janela.iniciar(
+        cast(Estado, SimpleNamespace(dados=tmp_path, existe=False, falha_ao_abrir=lambda: None)),
+        navegador=True,
+    )
     assert feito == ["proteção", "127.0.0.1"]
+
+
+def test_pasta_que_sumiu_nao_e_criada_de_novo(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """O registro de atividades recriava a pasta, e a segunda abertura parecia o primeiro uso."""
+    sumiu = tmp_path / "sumiu"
+    monkeypatch.setattr(janela.conexao, "instalar_filtro", lambda: None)
+    monkeypatch.setattr(janela.app, "native", SimpleNamespace(start_args={}, window_args={}))
+    monkeypatch.setattr(janela, "so_este_computador", lambda: None)
+    monkeypatch.setattr(janela.ui, "run", lambda *_, **__: None)
+    estado = SimpleNamespace(dados=sumiu, existe=False, falha_ao_abrir=lambda: "não encontrada")
+    janela.iniciar(cast(Estado, estado), navegador=True)
+    assert not sumiu.exists()
