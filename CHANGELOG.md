@@ -8,7 +8,7 @@ Este projeto segue o [Versionamento Semântico](https://semver.org/lang/pt-BR/) 
 
 O formato deste arquivo segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/).
 
-## [Não lançado]
+## [3.2.2] - 2026-12-25
 
 ### Adicionado
 - **"Atualizar tudo" na tela Atualizações**: um clique consulta a versão do programa, baixa e passa a usar as tabelas novas da CVM e do Banco Central e, com a sua autorização, consulta a B3. O resultado de cada parte aparece ali mesmo, e uma que falha não impede as outras. Antes eram três botões, e as tabelas pediam um segundo clique para valer.
@@ -552,6 +552,7 @@ Até 2.0.4 o repositório usava tags fora do padrão e sem Releases. Elas foram 
 
 Entre abril de 2025 e junho de 2026 houve atualizações sem tag (`xp_rico_clear.py`, `acoes.csv`, `opcoes.csv` e a planilha-modelo); elas estão incorporadas à 2.1.0.
 
+[3.2.2]: https://github.com/MarceloPCF/COIR/releases/tag/v3.2.2
 [3.2.1]: https://github.com/MarceloPCF/COIR/releases/tag/v3.2.1
 [3.2.0]: https://github.com/MarceloPCF/COIR/releases/tag/v3.2.0
 [3.1.9]: https://github.com/MarceloPCF/COIR/releases/tag/v3.1.9

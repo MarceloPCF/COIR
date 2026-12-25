@@ -114,7 +114,7 @@ Depois de conferir, a pasta do programa antigo pode ser apagada. [fonte: docs/ma
 ### 1.8 O que acessa a internet
 - Só duas consultas: tabelas públicas (B3 e Receita) e versão nova do programa, quando o usuário pede
   ou ao abrir, se ligar a opção. [fonte: site/index.html#duvidas "Meus dados saem do computador?"]
-- Opção na tela Atualizações: até a 3.2.1, "Verificar ao abrir" (só consulta); depois dela,
+- Opção na tela Atualizações: até a 3.2.1, "Verificar ao abrir" (só consulta); desde a 3.2.2,
   "Programa, CVM e Banco Central ao abrir": não consultar (padrão), só avisar ou atualizar as tabelas
   sozinho (o programa nunca é trocado sozinho). As consultas vão à área de downloads (páginas de versões do GitHub) do COIR; só baixam
   dados públicos; sem internet vale o pacote em uso. [fonte: coir/ui/telas/atualizacoes.py; coir/servicos/versao.py; coir/servicos/atualizacao.py]
@@ -400,8 +400,8 @@ Ofertas (IPO). [fonte: docs/manual/telas/eventos.md]
   [fonte: docs/manual/telas/configuracoes.md; coir/ui/telas/configuracoes.py]
 - A versão do programa e as tabelas ficam na tela **Atualizações** (menu Sistema, desde a 3.2.0). Até a
   3.2.1: "Verificar agora" (programa), "Atualizar tabelas" e depois "Aplicar" (CVM e Banco Central) e
-  "Coletar agora" (B3). Depois dela, **Atualizar tudo** faz as três coisas num clique. "Voltar à
-  anterior" desfaz a troca das tabelas. Depois da 3.2.1, o topo mostra o andamento da consulta à B3
+  "Coletar agora" (B3). Desde a 3.2.2, **Atualizar tudo** faz as três coisas num clique. "Voltar à
+  anterior" desfaz a troca das tabelas. Desde a 3.2.2, o topo mostra o andamento da consulta à B3
   ao abrir e do download das tabelas; dá para usar o programa enquanto isso. Tabelas novas refazem a carteira e a apuração.
   [fonte: docs/manual/telas/atualizacoes.md; coir/ui/telas/atualizacoes.py]
 - **Variável COIR_DADOS** (só quem a criou no Windows): vale mais que a pasta escolhida no programa. Se
