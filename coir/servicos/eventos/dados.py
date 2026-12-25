@@ -131,10 +131,16 @@ class EventoLancado:
     dados: DadosEvento
 
 
+MUDOU = "quantidade mudou"
+# fim da observação do evento proposto que o usuário gravou com outra quantidade: vale a dele
+QUANTIDADE_INFORMADA = " (quantidade informada por você)"
+
+
 @dataclass(frozen=True)
 class Proposta:
     """Linha da movimentação da B3 que sugere um evento. ``situacao``: pendente, lançado (há
-    evento do ativo perto da data, ou troca de ticker em data/) ou ignorada."""
+    evento do ativo perto da data, ou troca de ticker em data/), ``MUDOU`` (lançado com outra
+    quantidade: gravar corrige o ``evento_id``) ou ignorada."""
 
     chave: str
     data: date
@@ -155,6 +161,11 @@ class Proposta:
     data_ex: date | None = None  # do evento do pacote (None: a própria ``data``)
     custo_por_acao: Decimal | None = None  # bonificação: como veio do aviso aos acionistas
     referencia: str = ""  # de onde veio o custo (documento na CVM)
+    evento_id: int | None = None  # o evento já lançado que a proposta corrige
+    # posição vendida a descoberto num evento sem norma: só diz o que conferir, sem lançar
+    so_aviso: bool = False
+    # o mesmo evento nas outras contas, que tem de entrar junto (uma delas vendida a descoberto)
+    juntas: tuple[DadosEvento, ...] = ()
 
     def antes_da_data_ex(self, hoje: date) -> bool:
         return (self.data_ex or self.data) > hoje
@@ -162,7 +173,7 @@ class Proposta:
     @property
     def a_conferir(self) -> bool:
         """Espera uma decisão do usuário agora (contagem da aba A conferir e do sino)."""
-        return (self.situacao == "pendente" and not self.depois_da_ultima_nota
+        return (self.situacao in ("pendente", MUDOU) and not self.depois_da_ultima_nota
                 and not self.anunciada)  # fmt: skip
 
 
@@ -351,6 +362,14 @@ def _ativos_do_ticker(s: Session, ticker: str) -> set[int]:
     return set(s.scalars(select(TickerHistorico.ativo_id).where(TickerHistorico.ticker == ticker)))
 
 
+def _ativo_do_evento(s: Session, ticker: str, dia: date) -> int | None:
+    ativo = repo.ativo_existente(s, ticker, dia)
+    if ativo is None:  # código atual de ativo que se chamava outra coisa na data
+        candidatos = _ativos_do_ticker(s, ticker)
+        ativo = next(iter(candidatos)) if len(candidatos) == 1 else None
+    return ativo
+
+
 def _ja_lancado(
     s: Session, refs: Referencias, ticker: str, dia: date,
     lancados: list[tuple[int, int | None, date]], troca_conta: bool = True,
@@ -361,10 +380,7 @@ def _ja_lancado(
     perto = timedelta(days=JANELA)
     if troca_conta and any(t.ticker == ticker and abs(t.ate - dia) <= perto for t in refs.trocas):
         return True
-    ativo = repo.ativo_existente(s, ticker, dia)
-    if ativo is None:  # código atual de ativo que se chamava outra coisa na data
-        candidatos = _ativos_do_ticker(s, ticker)
-        ativo = next(iter(candidatos)) if len(candidatos) == 1 else None
+    ativo = _ativo_do_evento(s, ticker, dia)
     return ativo is not None and any(
         ativo in (origem, destino) and abs(quando - dia) <= perto
         for origem, destino, quando in lancados

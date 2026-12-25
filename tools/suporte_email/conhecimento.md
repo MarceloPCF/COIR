@@ -342,6 +342,10 @@ Ofertas (IPO). [fonte: docs/manual/telas/eventos.md]
   "Bonificação sem custo atribuído" (**Corrigir** abre o evento em Lançados); "Ativo que parou de
   negociar" (sem negócio há mais de 90 dias; **Ignorar** tira o aviso daqui e do sino).
   [fonte: docs/manual/telas/eventos.md#A conferir]
+- **"Quantidade mudou":** o COIR tinha lançado o evento e o usuário importou depois notas de antes
+  dele; **Gravar** corrige o evento existente. **Venda a descoberto:** desdobramento, grupamento e
+  bonificação aparecem para conferir, nunca entram sozinhos; cisão, subscrição, outra classe e
+  restituição de capital só avisam. [fonte: docs/manual/telas/eventos.md#A conferir]
 - Propostas incluem restituição de capital em dinheiro (como redução de capital, só com o valor) e
   direito não exercido. Caixa "mostrar lançadas, ignoradas e posteriores". [fonte: docs/manual/telas/eventos.md#A conferir]
 - **Uma a uma:** clicar na proposta, conferir, **Gravar** ou **Ignorar proposta**. A movimentação da

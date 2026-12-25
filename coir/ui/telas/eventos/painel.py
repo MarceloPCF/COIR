@@ -59,7 +59,7 @@ class _Painel:
         self.desenhar()
 
     def abrir_proposta(self, p: Proposta) -> None:
-        self.form = _Form(p.dados, proposta=p)
+        self.form = _Form(p.dados, p.evento_id, proposta=p)  # com evento_id: corrige o lançado
         self.desenhar()
 
     def novo(self) -> None:
@@ -186,7 +186,7 @@ class _Painel:
             return
         try:
             with ocupado.processando("Excluindo o evento"):
-                await run.io_bound(eventos.excluir, t.estado.banco, t.titular,
+                quantos = await run.io_bound(eventos.excluir, t.estado.banco, t.titular,
                                    self.form.evento_id, t.estado.refs, t.estado.fiscais,
                                    t.estado.pasta_refs)  # fmt: skip
         except CoirError as erro:
@@ -194,7 +194,9 @@ class _Painel:
             return
         t.estado.invalidar()
         t.ao_mudar()
-        ui.notify("Evento excluído.", type="positive")
+        ui.notify("Evento excluído." if quantos == 1 else
+                  "Evento excluído, junto com o da outra conta: um não fecha sem o outro.",
+                  type="positive")  # fmt: skip
         if self.area.is_deleted:
             return
         self.novo()
@@ -250,7 +252,12 @@ class _Painel:
                 self._botao_ignorar(form.proposta)
                 return
             if form.proposta is not None:
-                ui.label(form.proposta.nota).classes("coir-carimbo text-sm")
+                ui.label(form.proposta.nota).classes("coir-carimbo text-sm").mark(
+                    m("nota-proposta")
+                )
+                if form.proposta.so_aviso:
+                    self._botao_ignorar(form.proposta)
+                    return
             opcoes = self._opcoes_de_tipo(d)
             if len(opcoes) > 1:
                 ui.select(opcoes, value=d.tipo.value, label="O que houve",

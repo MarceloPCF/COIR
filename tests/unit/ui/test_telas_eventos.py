@@ -13,11 +13,12 @@ from nicegui.testing import User
 from nicegui.testing.user_simulation import user_simulation
 
 from coir.domain.fiscal import NaturezaEvento, TipoEvento, Visao
-from coir.referencias import carregar, carregar_fiscais
+from coir.referencias import carregar, carregar_fiscais, definir_fonte_b3
 from coir.servicos import eventos
 from coir.servicos.apuracao import carteira_banco
 from coir.ui.ajuda import arquivo_da_tela, texto_da_tela
 from coir.ui.app import INICIO, TELAS, montar
+from tests.unit.test_eventos_nas_contas import DOBRO, ISIN, Cenario
 from tests.unit.test_servicos_eventos import _pacote_eventos
 from tests.unit.ui.test_telas import ESPERA, _estado
 from tools.banco_demo import criar
@@ -312,3 +313,56 @@ async def test_dividendo_pago_em_bens_pela_aba_lancados(demo: Path, tmp_path: Pa
         user.find(marker="lancados-gravar-evento").click()
         await user.should_see("Eventos lançados (1)", retries=ESPERA)
     assert _posicao(demo, "KNRI11", date(2023, 3, 31)) == (D(20), D(1900))
+
+
+@pytest.mark.asyncio
+async def test_venda_a_descoberto_na_aba_conferir(tmp_path: Path) -> None:
+    """Vendido em 100 na data com: a subscrição só avisa (sem campos nem Gravar, com Ignorar) e o
+    desdobramento abre preenchido como o que tira, para conferir e gravar."""
+    c = Cenario(tmp_path, f"{ISIN},SUBSCRICAO,10,2023-01-31,2023-01-01,BRGOAUTESTE1,5,,", DOBRO)
+    c.nota("XP", date(2023, 1, 10), "V", 100, "10")
+    c.nota("XP", date(2023, 6, 1), "V", 1, "10")
+    estado = _estado(c.banco)
+    estado.titular, estado.ano, estado.pasta_refs = 1, 2023, c.pasta
+    definir_fonte_b3("local", c.pasta)  # o Estado volta à fonte da pasta de dados
+    async with user_simulation(lambda: montar(estado)) as user:
+        await user.open("/eventos")
+        await user.should_see("A conferir (2)", retries=ESPERA)
+        [grade] = user.find(marker="grade-propostas").elements
+        assert isinstance(grade, ui.aggrid)
+        desdobro, subscricao = grade.options["rowData"]  # os mais recentes primeiro
+        user.find(marker="grade-propostas").trigger("rowClicked", {"data": subscricao})
+        await user.should_see(marker="conferir-nota-proposta")
+        await user.should_not_see(marker="conferir-gravar-evento")
+        user.find(marker="conferir-ignorar-proposta").click()
+        await user.should_see("A conferir (1)", retries=ESPERA)
+        user.find(marker="grade-propostas").trigger("rowClicked", {"data": {**desdobro, "id": 0}})
+        await user.should_see(marker="conferir-gravar-evento")
+        assert _campo(user, "conferir-quantidade-evento").value == "100"
+        user.find(marker="conferir-gravar-evento").click()
+        await user.should_see("Eventos lançados (1)", retries=ESPERA)
+    [evento] = eventos.listar(c.banco, 1)
+    assert (evento.dados.cv, evento.dados.quantidade) == ("V", D(100))
+
+
+@pytest.mark.asyncio
+async def test_quantidade_que_mudou_corrige_o_evento_pela_tela(tmp_path: Path) -> None:
+    c = Cenario(tmp_path, DOBRO)
+    c.nota("XP", date(2023, 1, 10), "C", 100, "10")
+    c.nota("XP", date(2023, 6, 1), "C", 1, "10")
+    assert c.lancar() == 1
+    c.nota("XP", date(2023, 1, 12), "C", 30, "10")
+    estado = _estado(c.banco)
+    estado.titular, estado.ano, estado.pasta_refs = 1, 2023, c.pasta
+    definir_fonte_b3("local", c.pasta)  # o Estado volta à fonte da pasta de dados
+    async with user_simulation(lambda: montar(estado)) as user:
+        await user.open("/eventos")
+        await user.should_see("A conferir (1)", retries=ESPERA)
+        linha = _linha(user, "grade-propostas")
+        assert "quantidade mudou" in linha.values()
+        user.find(marker="grade-propostas").trigger("rowClicked", {"data": linha})
+        await user.should_see(marker="conferir-gravar-evento")
+        user.find(marker="conferir-gravar-evento").click()
+        await user.should_see("A conferir (0)", retries=ESPERA)
+    [evento] = eventos.listar(c.banco, 1)
+    assert evento.dados.quantidade == D(130)

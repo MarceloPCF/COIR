@@ -130,11 +130,14 @@ def _custodia(estado: Estado, titular: int, ano: ui.select, ao_mudar: Callable[[
     @clique.unico
     async def excluir(evento_id: int) -> None:
         try:
-            await run.io_bound(eventos.excluir, estado.banco, titular, evento_id, estado.refs,
-                               estado.fiscais)  # fmt: skip
+            quantos = await run.io_bound(eventos.excluir, estado.banco, titular, evento_id,
+                                         estado.refs, estado.fiscais)  # fmt: skip
         except CoirError as erro:
             ui.notify(f"Não excluído: {erro}", type="negative", multi_line=True)
             return
+        if quantos > 1:
+            ui.notify("Excluído, junto com o da outra conta: um não fecha sem o outro.",
+                      type="positive")  # fmt: skip
         estado.invalidar()
         ao_mudar()
         lancados.refresh()  # refreshable: ignora sozinho a tela que já foi apagada

@@ -5,7 +5,9 @@ import re
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from datetime import date, datetime
+from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
+from typing import NamedTuple
 
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
@@ -31,7 +33,9 @@ from coir.engine.movimentos import movimentar
 from coir.erros import CoirError, ImportacaoError, MotorError, ReferenciaError
 from coir.servicos import trilha
 from coir.servicos.apuracao import entradas
+from coir.servicos.eventos.contas import DEVE
 from coir.servicos.eventos.dados import (
+    QUANTIDADE_INFORMADA,
     DadosEvento,
     Proposta,
     _ativos_do_ticker,
@@ -61,17 +65,22 @@ def salvar(
 
 def salvar_lote(
     banco: Path, titular: int, lote: list[tuple[DadosEvento, int | None]], refs: Referencias,
-    fiscais: ReferenciasFiscais, hoje: date | None = None,
+    fiscais: ReferenciasFiscais, hoje: date | None = None, da_proposta: bool = False,
 ) -> list[int]:  # fmt: skip
     """Vários eventos (novos ou alterados) numa transação, conferidos juntos pelo motor no fim:
     a cisão de uma posição em várias contas só fecha com os eventos de todas. Com ``hoje``, recusa
-    o que ainda não aconteceu (a quantidade em carteira pode mudar até lá)."""
+    o que ainda não aconteceu (a quantidade em carteira pode mudar até lá). A quantidade de um
+    evento da B3 mudada à mão (sem ser ``da_proposta``) fica marcada como informada."""
     for d, _ in lote:
         limites.dia(d.data, "data do evento", hoje)
     feitos: list[int] = []
     with conectar(banco) as fabrica, fabrica.begin() as s:
         antes = pendencia_antes(s, titular, refs, fiscais)
         for d, evento_id in lote:
+            gravado = None if evento_id is None else s.get(EventoCorporativo, evento_id)
+            if (not da_proposta and gravado is not None and gravado.origem == "b3"
+                    and gravado.quantidade != d.quantidade):  # fmt: skip
+                d = _informada(d)
             feitos.append(_gravar(s, titular, d, evento_id, refs))
         conferir_no_motor(s, titular, refs, fiscais, antes)
     for d, evento_id in lote:
@@ -86,12 +95,36 @@ def salvar_proposta(
     """Grava a proposta conferida na tela (``lote``: os campos como o usuário os deixou). Recusa a
     de evento que ainda não aconteceu, mesmo com a data trocada: a quantidade saiu da posição de
     hoje, e uma compra ou venda até lá a deixaria errada. A subscrição, com o direito já fixado na
-    data ex, entra com a data do pagamento, que também não pode ser futura."""
+    data ex, entra com a data do pagamento, que também não pode ser futura. Com uma conta vendida
+    a descoberto, os eventos das outras contas (``juntas``) entram na mesma transação."""
+    if proposta.so_aviso:
+        raise ImportacaoError(f"{proposta.codigo}: este aviso não é um evento a lançar")
+    if lote:
+        d, evento_id = lote[0]
+        if d.quantidade != proposta.dados.quantidade and proposta.dados.quantidade is not None:
+            lote = [(_informada(d), evento_id), *lote[1:]]
+        lote += [(_da_outra_conta(o, d), None) for o in proposta.juntas]
     dia = max([proposta.data_ex or proposta.data, *(d.data for d, _ in lote)])
     if dia > hoje:
         raise ImportacaoError(f"{proposta.codigo}: evento anunciado para {dia:%d/%m/%Y}; só pode "
                               "ser lançado a partir dessa data")  # fmt: skip
-    return salvar_lote(banco, titular, lote, refs, fiscais)
+    return salvar_lote(banco, titular, lote, refs, fiscais, da_proposta=True)
+
+
+def _informada(d: DadosEvento) -> DadosEvento:
+    """A quantidade é a do usuário: o COIR não a compara mais com a que as notas dão."""
+    observacao = d.observacao.strip().removesuffix(QUANTIDADE_INFORMADA) + QUANTIDADE_INFORMADA
+    return replace(d, observacao=observacao)
+
+
+def _da_outra_conta(outra: DadosEvento, d: DadosEvento) -> DadosEvento:
+    """O evento da outra conta com o que o usuário informou nesta: a data e, na bonificação, o custo
+    por ação (a conta vendida a descoberto não tem custo)."""
+    valor = outra.valor
+    if d.cv == outra.cv == "C" and d.valor and d.quantidade and outra.quantidade:
+        valor = (d.valor * outra.quantidade / d.quantidade).quantize(
+            Decimal("0.01"), ROUND_HALF_UP)  # fmt: skip
+    return replace(outra, data=d.data, valor=valor)
 
 
 # o direito recebido e exercido pode nunca ter passado por uma nota de corretagem
@@ -208,10 +241,28 @@ def conferir_no_motor(
 def excluir(
     banco: Path, titular: int, evento_id: int, refs: Referencias, fiscais: ReferenciasFiscais,
     pasta: Path | None = None,
-) -> None:  # fmt: skip
+) -> int:  # fmt: skip
     """Apaga o evento se o livro continuar fechando sem ele (ex.: venda que dependia de um
-    desdobramento impede apagar o desdobramento)."""
-    excluir_lote(banco, titular, [evento_id], refs, fiscais, pasta=pasta)
+    desdobramento impede apagar o desdobramento). Com uma conta comprada e outra vendida a
+    descoberto, os das duas saem juntos: um só deixaria a posição líquida errada. Devolve quantos
+    saíram."""
+    pares = _da_conta_oposta(banco, evento_id)
+    excluir_lote(banco, titular, [evento_id, *pares], refs, fiscais, pasta=pasta)
+    return 1 + len(pares)
+
+
+def _da_conta_oposta(banco: Path, evento_id: int) -> list[int]:
+    """O mesmo desdobramento, grupamento ou bonificação nas outras contas do titular, se numa delas
+    ele tem o sentido contrário."""
+    with conectar(banco) as fabrica, fabrica() as s:
+        e = s.get(EventoCorporativo, evento_id)
+        if e is None or e.cv is None or e.natureza or e.tipo not in DEVE:
+            return []
+        outros = [x for x in s.scalars(select(EventoCorporativo).where(
+            EventoCorporativo.ativo_id == e.ativo_id, EventoCorporativo.tipo == e.tipo,
+            EventoCorporativo.data == e.data, EventoCorporativo.id != e.id))
+            if x.conta.titular_id == e.conta.titular_id and x.conta_id != e.conta_id]  # fmt: skip
+        return [x.id for x in outros] if any(x.cv != e.cv for x in outros) else []
 
 
 def excluir_lote(
@@ -221,7 +272,7 @@ def excluir_lote(
     """Apaga os eventos numa transação, conferidos juntos pelo motor no fim (desfaz um lote; um
     evento do lote pode já ter sido excluído na tela: ``ignorar_ausentes``). Com ``pasta``, a
     proposta do evento apagado fica ignorada: o lançamento automático não o traz de volta."""
-    apagados: list[tuple[int, str, date]] = []
+    apagados: list[_Apagado] = []
     with conectar(banco) as fabrica, fabrica.begin() as s:
         antes = pendencia_antes(s, titular, refs, fiscais)
         registros: list[EventoCorporativo] = []
@@ -243,23 +294,42 @@ def excluir_lote(
             auditoria.evento("eventos.excluido", titular=titular, tipo=str(registro.tipo),
                              data=registro.data, origem=registro.origem)  # fmt: skip
             if registro.origem == "b3":
-                apagados.append((registro.ativo_id, str(registro.tipo), registro.data))
+                apagados.append(_Apagado(registro.ativo_id, str(registro.tipo), registro.data,
+                                         registro.conta_id, registro.quantidade))  # fmt: skip
     if pasta is not None and apagados:
         _ignorar_as_apagadas(banco, titular, apagados, refs, fiscais, pasta)
 
 
+class _Apagado(NamedTuple):
+    ativo: int
+    tipo: str
+    dia: date
+    conta: int
+    quantidade: Decimal | None
+
+
 def _ignorar_as_apagadas(
-    banco: Path, titular: int, apagados: list[tuple[int, str, date]], refs: Referencias,
+    banco: Path, titular: int, apagados: list[_Apagado], refs: Referencias,
     fiscais: ReferenciasFiscais, pasta: Path,
 ) -> None:  # fmt: skip
-    lista = propostas(banco, titular, refs, fiscais, pasta)
+    """Só a proposta da conta apagada: a de outra conta continua esperando. Se o apagado não era o
+    de uma conta só (o usuário lançou a soma), as de todas."""
+    pendentes = [p for p in propostas(banco, titular, refs, fiscais, pasta)
+                 if p.situacao == "pendente"]  # fmt: skip
+    chaves: set[str] = set()
     with conectar(banco) as fabrica, fabrica.begin() as s:
-        for ativo, tipo, dia in apagados:
-            for p in lista:
-                if (p.situacao == "pendente" and p.data == dia and str(p.dados.tipo) == tipo
-                        and ativo in _ativos_do_ticker(s, p.dados.ticker)):  # fmt: skip
-                    s.add(PropostaIgnorada(titular_id=titular, chave=p.chave,
-                                           ignorada_em=datetime.now()))  # fmt: skip
+        for x in apagados:
+            mesmas = [p for p in pendentes if p.data == x.dia and str(p.dados.tipo) == x.tipo
+                      and x.ativo in _ativos_do_ticker(s, p.dados.ticker)]  # fmt: skip
+            da_conta = [p for p in mesmas if p.dados.conta == x.conta]
+            if x.quantidade is not None and len(mesmas) > len(da_conta) > 0:
+                soma, dela = (sum((p.dados.quantidade or Decimal(0) for p in lista), Decimal(0))
+                              for lista in (mesmas, da_conta))  # fmt: skip
+                if abs(x.quantidade - soma) < min(Decimal(1), abs(x.quantidade - dela)):
+                    da_conta = mesmas
+            chaves |= {p.chave for p in da_conta or mesmas}
+        s.add_all(PropostaIgnorada(titular_id=titular, chave=c, ignorada_em=datetime.now())
+                  for c in sorted(chaves))  # fmt: skip
 
 
 @dataclass(frozen=True)

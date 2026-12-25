@@ -16,6 +16,11 @@ No alto da aba podem aparecer avisos:
 - **Bonificação sem custo atribuído:** já lançada, mas sem o custo, o preço médio da venda sai errado. **Corrigir** abre o evento na aba Lançados.
 - **Ativo que parou de negociar:** posição em ativo sem negócio na bolsa há mais de 90 dias, com o que houve, quando se sabe (falta um evento?). **Ignorar** tira o aviso daqui e do sino.
 
+Dois casos pedem atenção na lista:
+
+- **Quantidade mudou:** o COIR tinha lançado o evento e depois você importou notas de antes dele. A proposta traz a quantidade nova, e **Gravar** corrige o evento que já existe. Se a quantidade antiga estava certa, use **Ignorar proposta**. A quantidade que você mudou ao gravar uma proposta não é questionada.
+- **Venda a descoberto:** a ação estava vendida a descoberto na data. Confira primeiro se falta nota de compra, transferência de custódia ou evento; nesse caso, não lance. Se a venda foi mesmo a descoberto, você passa a dever ao doador a quantidade ajustada, e a receita da venda não muda. Confira a quantidade no contrato de empréstimo, porque o COIR descarta a fração. Com ações em outra corretora, o evento das duas contas entra junto, e excluir um exclui o outro. Na cisão, na subscrição, na bonificação em outra classe e na restituição de capital, a linha só avisa: não há norma para esse caso, e o COIR não lança.
+
 Entre as propostas também vêm a **restituição de capital** em dinheiro (proposta como redução de capital, só com o valor) e o **direito não exercido**: o direito, recibo ou bônus de subscrição comprado que venceu sem ser exercido nem vendido vira perda em operações comuns na data do fim do prazo de subscrição. A caixa **mostrar lançadas, ignoradas e posteriores** mostra o resto da lista.
 
 Aqui fica o que depende de você:

@@ -35,6 +35,7 @@ from coir.servicos import trilha
 from coir.servicos.apuracao import Entradas
 from coir.servicos.eventos.dados import (
     JANELA,
+    MUDOU,
     NOTA_DATA_EX,
     DadosEvento,
     EventoLancado,
@@ -227,8 +228,8 @@ def propostas(
         if fiscais is None or pasta is None:
             trilha.propostas(titular, saida)
             return _sem_pendencia_antes(saida)
-        do_pacote = _do_pacote(s, titular, refs, fiscais, pasta, contas, ignoradas, lancados,
-                               base)  # fmt: skip
+        do_pacote = _do_pacote(s, titular, refs, fiscais, pasta, contas, ignoradas,
+                               eventos_lancados, base)  # fmt: skip
         ultima = s.scalar(select(func.max(NotaCorretagem.data_pregao)).join(Conta)
                           .where(Conta.titular_id == titular))  # fmt: skip
     if ultima is not None:
@@ -410,6 +411,7 @@ def bonificacoes_sem_custo_de(lancados: Sequence[EventoLancado]) -> list[EventoL
     errado. Fica de fora o ajuste de quantidade de série de opção, que não tem custo."""
     return [e for e in lancados
             if e.dados.tipo is TipoEvento.BONIFICACAO and not e.dados.valor
+            and e.dados.cv != "V"  # a devida pelo vendido a descoberto não tem valor
             and not RE_SERIE_OPCAO.match(e.dados.ticker)]  # fmt: skip
 
 
@@ -542,7 +544,8 @@ def _sem_pendencia_antes(lista: list[Proposta]) -> list[Proposta]:
     10% e depois desdobramento de 100%: o desdobramento são 110, não 100). Por isso só a mais antiga
     de cada ativo é segura, e o número que o usuário confere é o que entra; lançada ela, a seguinte
     passa a ser a mais antiga, já com a quantidade certa. Empate na data também pede conferência."""
-    pendentes = [p for p in lista if p.situacao == "pendente"]
+    # o que só avisa não muda a quantidade; o lançado com a quantidade de antes, sim
+    pendentes = [p for p in lista if p.situacao in ("pendente", MUDOU) and not p.so_aviso]
     saida: list[Proposta] = []
     for p in lista:
         if p.situacao == "pendente":

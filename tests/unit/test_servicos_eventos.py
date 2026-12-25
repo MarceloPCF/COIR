@@ -1080,3 +1080,21 @@ def test_dividendo_em_bens_pelo_csv_e_o_mesmo_da_tela(demo: Path) -> None:
     with conectar(demo) as fabrica, fabrica() as s:
         rel = eventos.importar_eventos(s, [linha])
     assert (rel.novos, rel.ja_no_banco) == (0, 1)
+
+
+def test_cisao_de_companhia_nao_identificada_continua_na_lista(demo: Path) -> None:
+    """A companhia que nasceu da cisão ainda não está nas tabelas (código novo): a proposta fica, e
+    o usuário informa o código. Antes a cisão sumia calada e a parte do custo ficava na antiga."""
+    pasta = _pacote_eventos(demo.parent, [
+        "GGBR,BRGGBRTESTE1,CIS RED CAP,28.29,2023-10-31,2023-10-01,BRNOVATESTE1,,,",
+    ])  # fmt: skip
+    [cisao] = [p for p in eventos.propostas(demo, 1, REFS, FISCAIS, pasta) if p.codigo == "GGBR4"]
+    assert cisao.situacao == "pendente" and not cisao.segura
+    assert (cisao.dados.tipo, cisao.dados.ticker_destino) == (TipoEvento.CISAO, None)
+    assert cisao.dados.quantidade_destino == D("84.87") and "não identificou" in cisao.nota
+    with pytest.raises(ImportacaoError, match="informe o ativo recebido"):
+        eventos.salvar(demo, 1, replace(cisao.dados, percentual_custo=D("0.3")), REFS, FISCAIS)
+    pronta = replace(cisao.dados, percentual_custo=D("0.3"), ticker_destino="GOAU4")
+    eventos.salvar(demo, 1, pronta, REFS, FISCAIS)
+    [depois] = [p for p in eventos.propostas(demo, 1, REFS, FISCAIS, pasta) if p.codigo == "GGBR4"]
+    assert depois.situacao == "lançado"

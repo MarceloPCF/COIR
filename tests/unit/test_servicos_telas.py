@@ -508,3 +508,7 @@ def test_ativo_que_parou_de_negociar_avisa_e_diz_o_que_houve(tmp_path: Path) -> 
     # dispensado, some do sino
     restantes = saidas.ativos_que_sairam(carteira, 1, tmp_path, {sem_info.chave})
     assert [a.ticker for a in restantes] == ["AMBV3", "POUC3"]
+    # vendida a descoberto: o resultado nunca sairia, e antes não havia aviso nenhum
+    [vendida] = saidas.ativos_que_sairam([posicao("AMBV3", -50)], 1, tmp_path)
+    assert "50 vendidas a descoberto" in vendida.texto and "virou ABEV3" in vendida.texto
+    assert "apure à parte" in vendida.texto and "lance o evento" not in vendida.texto

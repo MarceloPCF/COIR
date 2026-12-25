@@ -3,6 +3,7 @@
 """Eventos corporativos e de custódia na posição: desdobramento, grupamento, bonificação,
 incorporação, cisão, redução de capital, direitos, leilão de fração e transferências."""
 
+from collections import defaultdict
 from datetime import date
 from decimal import Decimal
 
@@ -456,7 +457,8 @@ def _conferir_vendida(e: Evento, pos: Posicao) -> None:
     if e.cv == "C" and e.tipo in (TipoEvento.BONIFICACAO, TipoEvento.DESDOBRAMENTO):
         raise MotorError(
             f"{vendida}. Confira a data e as vendas anteriores; se as ações foram tomadas em "
-            "aluguel, o que o evento deu é devido ao doador: lance como V, com valor zero"
+            "aluguel, o que o evento deu é devido ao doador: lance como V, com valor zero. Com "
+            "ações numa conta e venda a descoberto em outra, lance o evento das duas"
         )
     if e.tipo is TipoEvento.CUSTODIA_INICIAL or (
         e.tipo is TipoEvento.REDUCAO_CAPITAL and e.tipo_ativo is not TipoAtivo.OPCAO
@@ -481,7 +483,48 @@ def _o_que_fazer(e: Evento) -> str:
     )
 
 
-def _evento(livro: Livro, e: Evento) -> None:
+SOMA_DAS_CONTAS = frozenset(
+    {TipoEvento.DESDOBRAMENTO, TipoEvento.GRUPAMENTO, TipoEvento.BONIFICACAO}
+)
+
+
+def _contas_opostas(livro: Livro, eventos: list[Evento]) -> dict[int, list[Evento]]:
+    """Id do evento -> os eventos do dia que entram de uma vez: o mesmo desdobramento, grupamento
+    ou bonificação que soma numa conta (comprada) e tira em outra (vendida a descoberto), quando a
+    visão junta as contas numa posição só."""
+    grupos: dict[tuple[Chave, TipoEvento], list[Evento]] = defaultdict(list)
+    for e in eventos:
+        if e.tipo in SOMA_DAS_CONTAS and e.natureza is None and e.cv is not None:
+            grupos[(_chave_evento(livro, e), e.tipo)].append(e)
+    return {e.id: grupo for grupo in grupos.values() for e in grupo
+            if len({x.cv for x in grupo}) > 1 and len({x.conta for x in grupo}) > 1}  # fmt: skip
+
+
+def _evento_das_contas(livro: Livro, grupo: list[Evento]) -> None:
+    """A soma dos eventos das contas sobre a posição líquida (parecer do especialista de
+    25/12/2026): um a um, o da conta comprada cobriria a venda, ou o da vendida inverteria a
+    posição, conforme a ordem. O evento multiplica as duas pontas e não dá resultado."""
+    sinais = [(1 if e.cv == "C" else -1, e) for e in grupo]
+    quantidade = sum((s * (e.quantidade or ZERO) for s, e in sinais), ZERO)
+    valor = sum((s * e.valor for s, e in sinais), ZERO)
+    e = grupo[0]
+    if not livro.posicoes[_chave_evento(livro, e)].quantidade:
+        if not quantidade and not valor:
+            return  # as contas se anulam antes e depois do evento
+        raise MotorError(
+            f"{_nome(e)}: as ações de uma conta e a venda a descoberto de outra se anulam na data "
+            "do evento, e o que ele deu não tem posição onde entrar. Confira se falta a "
+            "transferência de custódia entre as contas"
+        )
+    cv = "C" if quantidade >= 0 else "V"
+    base = next((x for x in grupo if x.cv == cv), e)
+    sinal = 1 if cv == "C" else -1
+    _evento(livro, base.model_copy(update={"cv": cv, "quantidade": abs(quantidade),
+                                           "valor": valor * sinal}),
+            "; soma das contas compradas e das vendidas a descoberto")  # fmt: skip
+
+
+def _evento(livro: Livro, e: Evento, obs: str = "") -> None:
     de = (e.conta, e.corretora)
     chave = _chave_evento(livro, e)
     pos = livro.posicoes[chave]
@@ -589,7 +632,10 @@ def _evento(livro: Livro, e: Evento) -> None:
     ):
         raise MotorError(
             f"evento {e.tipo.value} de {e.ticker} ({e.data}) inverte a posição de "
-            f"{pos.quantidade} para {pos.quantidade + quantidade}"
+            f"{pos.quantidade} para {pos.quantidade + quantidade}. Confira a quantidade dele. "
+            "Se uma nota de antes desta data chegou depois do evento, ele está com a quantidade "
+            "velha: corrija-o na tela Eventos. Para digitar essa nota, exclua o evento, grave a "
+            "nota e lance o evento de novo (a proposta fica entre as ignoradas)"
         )
     if pos.quantidade < 0:
         _conferir_vendida(e, pos)
@@ -621,7 +667,7 @@ def _evento(livro: Livro, e: Evento) -> None:
         if e.tipo is TipoEvento.CUSTODIA_INICIAL
         else DIREITO_RECEBIDO
         if e.tipo is TipoEvento.DIREITO_RECEBIDO
-        else f"evento {e.tipo.value.lower()}: ajusta quantidade e custo, sem resultado"
+        else f"evento {e.tipo.value.lower()}: ajusta quantidade e custo, sem resultado{obs}"
     )
     livro.registrar(chave, e.data, f"evento:{e.id}", regra, de=de, categoria=Categoria.COMUM,
                     cv=e.cv, quantidade=quantidade, valor=custo, evento=e.tipo)  # fmt: skip
