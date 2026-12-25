@@ -12,11 +12,16 @@ O formato deste arquivo segue o [Keep a Changelog](https://keepachangelog.com/pt
 
 ### Adicionado
 - **Futuros de S&P 500 e de criptoativos**: o COIR passa a ler as notas com o micro de S&P 500 (WSP), o S&P 500 (ISP), o bitcoin (BIT, em reais, e BTC, em dólar), o ether (ETR) e a solana (SOL). Antes, a nota era recusada com "contrato futuro sem cadastro". Quem tinha bitcoin futuro aberto em 13/06/2025 vê a quantidade multiplicada por 10 a partir de 16/06/2025, como fez a B3 ao reduzir o contrato de 0,1 para 0,01 bitcoin; o resultado não muda. Na declaração, o S&P 500 vai em "Mercado futuro - índices" e os criptoativos em "Mercado futuro - outros".
+- **Notas de corretora ou layout que o COIR não conhece**: cada corretora grava os textos no PDF numa ordem, mas o formulário impresso é quase o mesmo em todas. Quando a ordem do texto não deixa ler, o COIR agora remonta a página pela posição de cada campo e tenta de novo, em Bovespa e BM&F. Vale para corretora sem cadastro e para corretora conhecida que mudou o layout. Os totais continuam tendo de fechar: a nota lida assim entra com um aviso para você conferir as operações, e a que não fecha continua recusada. A posição não é usada para a nota que o COIR já sabe ler e que não fechou.
 
 ### Alterado
 - **Tela Futuros**: o grupo "Commodity" passa a se chamar "Outros", o nome da linha na declaração.
+- **Esqueleto para o suporte**: o arquivo diz também o motivo da recusa por categoria, a página da nota no PDF e quanto cada layout conseguiu ler. Continua sem nenhum valor nem dado pessoal.
 
 ### Corrigido
+- **Futuros: negócio que o COIR não reconhece**: a linha com ajuste zero e o nome da mercadoria fora do padrão podia ficar de fora sem aviso, porque não muda nenhum total. Agora a nota é recusada, com o motivo.
+- **Nota de corretora sem cadastro em duas vias**: se o PDF do e-mail e o do portal davam nomes diferentes à corretora ("CORRETORA 999" e "CORRETORA CNPJ ..."), a mesma nota entrava duas vezes. O COIR agora reconhece que é a mesma e, por padrão, não importa a repetida.
+- **Nota da Inter com corretagem cobrada**: era recusada com "líquido não fecha", porque o COIR lia a linha "IR Sobre Corretagem 0,00" no lugar da corretagem.
 - **Nota de futuros com quantidade zero**: o COIR passa a recusar a nota, com o motivo. Antes ela entrava sem aviso e, se houvesse posição aberta no mesmo contrato, a apuração parava com um erro técnico em todos os meses.
 - **Futuros cotados em dólar (café, soja, S&P 500, bitcoin em dólar, ether e solana)**: a nota, do PDF ou digitada, é recusada quando o ajuste em reais não corresponde ao dólar da época, como no sinal trocado ou na vírgula fora do lugar. Antes o COIR aceitava o valor sem conferir quando não havia outra linha com que comparar. A conferência depende do preço de ajuste do dia ou de compra e venda que se fecham no dia: a nota que só abre posição, sem a linha de ajuste, continua sem ela. As notas já importadas não mudam; reprocessar mostra as que não passam na conferência, mas não as retira.
 

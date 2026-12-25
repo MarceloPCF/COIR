@@ -21,7 +21,7 @@ from coir.domain.nota import (
     NegocioBovespa,
     ResumoBovespa,
 )
-from coir.erros import ExtracaoError
+from coir.erros import ExtracaoError, NotaNaoConferidaError
 from coir.parsing import observacoes, rotulos
 from coir.parsing.numeros import (
     RE_DATA,
@@ -34,7 +34,7 @@ from coir.parsing.numeros import (
 )
 from coir.parsing.rotulos import padrao, procurar
 
-Variante = Literal["agora", "xp", "btg", "b3rv", "bb", "inter"]
+Variante = Literal["agora", "xp", "btg", "b3rv", "bb", "inter", "posicao"]
 
 MERCADOS = (
     r"OPCAO\s*DE\s*COMPRA|OPCAO\s*DE\s*VENDA|EXERC\s*OPC\s*COMPRA|EXERC\s*OPC\s*VENDA|"
@@ -99,6 +99,12 @@ RE_CONTA_INTER = re.compile(r"^\s*(?P<conta>\d{4,9})-\d\s+[^\W\d_]")
 # notas de rodapé que o layout Inter põe nos rótulos ("Taxa de Liquidação(2)", "Total(1+2+3) A",
 # "Liquido (A+B) para", "Termo/Opções/Futuro") e que não fazem parte do valor
 RE_NOTAS_INTER = re.compile(r"\((?:\d(?:\+\d)*|A\+B)\)|/Futuro")
+# "IR Sobre Corretagem 0,00" vem antes da "Corretagem" e não é a corretagem
+RE_IR_CORRETAGEM_INTER = re.compile(
+    r"^\s*IR\s*sobre\s*corretagem\s+(?P<valor>\S+).*$", re.IGNORECASE | re.MULTILINE
+)
+# corretoras sem nota real com IRRF sobre operações: o valor poderia virar custo sem aviso
+IRRF_NAO_CONFERIDO = frozenset({"BB"})
 RE_LIQUIDO_B3RV = re.compile(
     rf"{padrao('liquido_para')}\s*(?P<valor>{RE_DECIMAL})\s*(?P<dc>[DC])\s*$"
 )
@@ -345,10 +351,28 @@ def _confere_valor(
 
 
 def _negocio(m: re.Match[str], marcas: frozenset[str] = frozenset()) -> NegocioBovespa:
-    mercado = re.sub(r"\s+", " ", m["mercado"]).strip()
+    return montar_negocio(
+        cv=m["cv"], mercado=m["mercado"], meio=m["meio"], quantidade=m["qtd"], preco=m["preco"],
+        valor=m["valor"], dc=m["dc"], marcas=marcas,
+    )  # fmt: skip
+
+
+def montar_negocio(
+    *,
+    cv: str,
+    mercado: str,
+    meio: str,
+    quantidade: str,
+    preco: str,
+    valor: str,
+    dc: str,
+    marcas: frozenset[str],
+) -> NegocioBovespa:
+    """O negócio a partir das colunas impressas; ``meio`` traz prazo, especificação e obs."""
+    mercado = re.sub(r"\s+", " ", mercado).strip()
     if mercado == "VIS":  # abreviação da Inter
         mercado = "VISTA"
-    meio = m["meio"].strip()
+    meio = meio.strip()
     prazo = ""
     p = RE_PRAZO.match(meio)
     a_vista = mercado in {"VISTA", "FRACIONARIO"}  # "01/00" neles é ruído (XP 2017, Clear 2018)
@@ -357,18 +381,18 @@ def _negocio(m: re.Match[str], marcas: frozenset[str] = frozenset()) -> NegocioB
         meio = meio[p.end() :]
     tokens, obs, lote_mil = observacoes.separar(meio.split(), marcas)
     especificacao = " ".join(tokens)
-    quantidade, preco, valor = decimal_br(m["qtd"]), decimal_br(m["preco"]), decimal_br(m["valor"])
-    _confere_valor(quantidade, preco, valor, lote_mil, especificacao)
+    qtd, preco_, valor_ = decimal_br(quantidade), decimal_br(preco), decimal_br(valor)
+    _confere_valor(qtd, preco_, valor_, lote_mil, especificacao)
     return NegocioBovespa(
-        cv=m["cv"],  # type: ignore[arg-type]
+        cv=cv,  # type: ignore[arg-type]
         mercado=mercado,
         prazo=prazo,
         especificacao=especificacao,
         observacao=obs,
-        quantidade=quantidade,
-        preco=preco,
-        valor=valor,
-        dc=m["dc"],  # type: ignore[arg-type]
+        quantidade=qtd,
+        preco=preco_,
+        valor=valor_,
+        dc=dc,  # type: ignore[arg-type]
         lote_mil=lote_mil,
     )
 
@@ -414,7 +438,7 @@ def _bloco_depois(linhas: list[str], chave: str) -> list[Montante]:
     return []
 
 
-def _custo(rotulo: str, categoria: CategoriaCusto, grupo: GrupoCusto, v: Montante) -> Custo:
+def custo(rotulo: str, categoria: CategoriaCusto, grupo: GrupoCusto, v: Montante) -> Custo:
     return Custo(
         rotulo=rotulo, categoria=categoria, grupo=grupo, valor=-v.assinado if v.dc else v.valor
     )
@@ -475,7 +499,7 @@ def _bloco_custos(
             continue
         for chave, nome, categoria in CUSTOS_B3RV[grupo]:
             if rotulos.no_inicio(rotulo, chave):
-                custos.append(_custo(nome, categoria, grupo, valor))
+                custos.append(custo(nome, categoria, grupo, valor))
                 break
         else:
             raise ExtracaoError(f"resumo financeiro: custo desconhecido {rotulo!r}")
@@ -506,7 +530,7 @@ def _resumo_b3rv(texto: str) -> ResumoBovespa:
     if transferencia is not None:
         custos.append(
             # impressa depois do quadro, fora do Total CBLC, e descontada no líquido
-            _custo("Taxa de Transferência de Ativos", CategoriaCusto.TRANSFERENCIA, "liquido",
+            custo("Taxa de Transferência de Ativos", CategoriaCusto.TRANSFERENCIA, "liquido",
                    transferencia)
         )  # fmt: skip
     valores = [montantes(s)[0].valor for s in linhas[quadro[1] + 1 : i_obs] if RE_SO_VALOR.match(s)]
@@ -519,7 +543,7 @@ def _resumo_b3rv(texto: str) -> ResumoBovespa:
         raise ExtracaoError("'Líquido para' não encontrado")
     liquido = RE_LIQUIDO_B3RV.search(linhas[i_liq])
     assert liquido is not None
-    irrf, base = _irrf(texto, "b3rv")
+    irrf, base = irrf_operacoes(texto, "b3rv")
     return ResumoBovespa(
         valor_operacoes=negs["valor_operacoes"],
         compras=negs["compras_a_vista"] + negs["opcoes_compras"],
@@ -533,7 +557,7 @@ def _resumo_b3rv(texto: str) -> ResumoBovespa:
         irrf=irrf,
         irrf_base=base,
         irrf_no_liquido=False,  # decidido na conciliação
-        irrf_day_trade=_irrf_day_trade(texto),
+        irrf_day_trade=irrf_day_trade(texto),
         liquido=Montante(valor=decimal_br(liquido["valor"]), dc=liquido["dc"]),  # type: ignore[arg-type]
         data_liquidacao=data_br(data),
     )
@@ -558,12 +582,8 @@ def _resumo_bb(texto: str) -> ResumoBovespa:
     somados); Bovespa e corretagem/despesas são os totais impressos. A conciliação confere a
     nota: líquido = CBLC + Bovespa + despesas, ao centavo."""
     linhas = _linhas(texto)
-    irrf, _base = _irrf(texto, "bb")
-    if irrf:  # sem nota da BB com IRRF conferida: o valor poderia virar custo sem aviso
-        raise ExtracaoError(
-            "nota da BB com I.R.R.F. s/ operações ainda não conferida pelo COIR; mande a nota "
-            "pela tela Suporte"
-        )
+    irrf, _base = irrf_operacoes(texto, "bb")
+    conferir_irrf("BB", irrf)
     compras = _obrigatorio(texto, "compras_a_vista").valor
     vendas = _obrigatorio(texto, "vendas_a_vista").valor
     opcoes = _bloco_depois(linhas, "opcoes_vendas")  # opções: compras, vendas
@@ -633,7 +653,7 @@ def _resumo_bb(texto: str) -> ResumoBovespa:
         irrf=Decimal(0),
         irrf_base=None,
         irrf_no_liquido=False,  # decidido na conciliação
-        irrf_day_trade=_irrf_day_trade(texto),
+        irrf_day_trade=irrf_day_trade(texto),
         liquido=Montante(valor=decimal_br(liquido["valor"]), dc=dc_liquido),
         data_liquidacao=data_br(liquido["data"]),
     )
@@ -657,6 +677,9 @@ def _resumo_inter(texto: str) -> ResumoBovespa:
     Corretagem, ISS e outras não têm total impresso: o total de despesas é a soma delas. A
     conciliação confere o líquido."""
     limpo = RE_NOTAS_INTER.sub("", texto)
+    if any(m["valor"] != "0,00" for m in RE_IR_CORRETAGEM_INTER.finditer(limpo)):
+        raise ExtracaoError("resumo Inter: IR sobre corretagem com valor, não visto antes")
+    limpo = RE_IR_CORRETAGEM_INTER.sub("", limpo)
     negs = {
         c: _obrigatorio(limpo, c).valor
         for c in RESUMO_NEGOCIOS
@@ -681,7 +704,7 @@ def _resumo_inter(texto: str) -> ResumoBovespa:
     for chaves, nome, categoria, grupo in (*CUSTOS_COMUNS, *CUSTOS_DESPESAS["inter"]):
         v = _valor(limpo, chaves)
         if v is not None:
-            custos.append(_custo(nome, categoria, grupo, v))
+            custos.append(custo(nome, categoria, grupo, v))
     despesas = sum((c.valor for c in custos if c.grupo == "despesas"), Decimal(0))
     liquido = RE_LIQUIDO.search(limpo)
     if not liquido:
@@ -692,7 +715,7 @@ def _resumo_inter(texto: str) -> ResumoBovespa:
         Montante(valor=decimal_br(liquido["valor"]), dc=liquido["dc"]),  # type: ignore[arg-type]
         "líquido",
     )
-    irrf, base = _irrf(limpo, "inter")
+    irrf, base = irrf_operacoes(limpo, "inter")
     return ResumoBovespa(
         valor_operacoes=negs["valor_operacoes"],
         compras=compras,
@@ -706,13 +729,22 @@ def _resumo_inter(texto: str) -> ResumoBovespa:
         irrf=irrf,
         irrf_base=base,
         irrf_no_liquido=False,  # decidido na conciliação
-        irrf_day_trade=_irrf_day_trade(limpo),
+        irrf_day_trade=irrf_day_trade(limpo),
         liquido=liquido_para,
         data_liquidacao=data_br(liquido["data"]),
     )
 
 
-def _irrf(texto: str, variante: Variante) -> tuple[Decimal, Decimal | None]:
+def conferir_irrf(corretora: str, irrf: Decimal) -> None:
+    """Recusa de propósito, em qualquer leitura, o IRRF que nenhuma nota real conferiu."""
+    if irrf and corretora in IRRF_NAO_CONFERIDO:
+        raise NotaNaoConferidaError(
+            f"nota da {corretora} com I.R.R.F. s/ operações ainda não conferida pelo COIR; mande "
+            "a nota pela tela Suporte"
+        )
+
+
+def irrf_operacoes(texto: str, variante: Variante) -> tuple[Decimal, Decimal | None]:
     """Valor e base do IRRF sobre operações, na linha "I.R.R.F. s/ operações, base ..."."""
     m_irrf = RE_IRRF.search(texto)
     if m_irrf is None:
@@ -726,7 +758,7 @@ def _irrf(texto: str, variante: Variante) -> tuple[Decimal, Decimal | None]:
     return Decimal(0), decimal_br(m_irrf["base"])
 
 
-def _irrf_day_trade(texto: str) -> Decimal:
+def irrf_day_trade(texto: str) -> Decimal:
     m_dt = RE_IRRF_DT.search(texto)
     if m_dt is None and RE_TEM_IRRF_DT.search(texto):
         raise ExtracaoError("linha de IRRF day trade (projeção) fora do padrão")
@@ -756,8 +788,8 @@ def resumo(texto: str, variante: Variante) -> ResumoBovespa:
     for chaves, nome, categoria, grupo in (*CUSTOS_COMUNS, *CUSTOS_DESPESAS[variante]):
         v = _valor(texto, chaves)
         if v is not None:
-            custos.append(_custo(nome, categoria, grupo, v))
-    irrf, base = _irrf(texto, variante)
+            custos.append(custo(nome, categoria, grupo, v))
+    irrf, base = irrf_operacoes(texto, variante)
     if variante == "agora":
         iss = RE_ISS_AGORA.search(texto)
         if iss:
@@ -775,9 +807,9 @@ def resumo(texto: str, variante: Variante) -> ResumoBovespa:
             raise ExtracaoError(
                 f"BTG: {len(orfaos)} valores sem rótulo após Execução casa (esperado 3)"
             )
-        custos.append(_custo("ISS", CategoriaCusto.IMPOSTOS, "despesas", orfaos[0]))
+        custos.append(custo("ISS", CategoriaCusto.IMPOSTOS, "despesas", orfaos[0]))
         irrf = orfaos[1].valor
-        custos.append(_custo("Outras Bovespa", CategoriaCusto.OUTROS, "despesas", orfaos[2]))
+        custos.append(custo("Outras Bovespa", CategoriaCusto.OUTROS, "despesas", orfaos[2]))
     liquido = RE_LIQUIDO.search(texto)
     if not liquido:
         raise ExtracaoError("'Líquido para' não encontrado")
@@ -795,7 +827,7 @@ def resumo(texto: str, variante: Variante) -> ResumoBovespa:
         irrf=irrf,
         irrf_base=base,
         irrf_no_liquido=False,  # decidido na conciliação
-        irrf_day_trade=_irrf_day_trade(texto),
+        irrf_day_trade=irrf_day_trade(texto),
         liquido=Montante(valor=decimal_br(liquido["valor"]), dc=liquido["dc"]),  # type: ignore[arg-type]
         data_liquidacao=data_br(liquido["data"]),
     )

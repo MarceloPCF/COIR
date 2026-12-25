@@ -37,7 +37,7 @@ log = logging.getLogger(__name__)
 GrupoRecusa = Grupo[Rejeitada]
 NOMES_SEGMENTO = {"bovespa": "Bovespa", "bmf": "BM&F"}
 NOMES_LAYOUT = {"xp": "XP", "btg": "BTG", "agora": "Ágora", "b3rv": "B3 RV (Clear)", "bb": "BB",
-                "inter": "Inter", "": "nenhum"}  # fmt: skip
+                "inter": "Inter", "posicao": "pela posição na página", "": "nenhum"}  # fmt: skip
 MINIMO_PALAVRA_PESSOAL = 2  # "LI" pode ser sobrenome
 CONECTIVOS = frozenset({"de", "da", "do", "das", "dos", "e"})  # "Maria da Silva": não identificam
 
@@ -118,6 +118,15 @@ def _linhas(linhas: Sequence[LinhaEsqueleto], pessoais: frozenset[str]) -> list[
             for x in linhas]  # fmt: skip
 
 
+def _motivo(problemas: Sequence[Campo]) -> str:
+    """O motivo da recusa por categoria: o texto da recusa pode trazer valores da nota."""
+    if any(c.situacao is Situacao.NAO_FECHA for c in problemas):
+        return "os valores lidos não fecham entre si"
+    if problemas:
+        return "campo não encontrado ou fora do padrão"
+    return "todos os campos lidos, mas a nota não passou nas conferências (datas, folhas, totais)"
+
+
 def _campo(c: Campo) -> str:
     return f"- {c.nome}: {c.situacao.value}"
 
@@ -135,6 +144,7 @@ def montar(grupo: GrupoRecusa, versao: str, pessoais: frozenset[str] = frozenset
     recusa, nem valores, nem o nome do arquivo."""
     d = grupo.primeiro
     problemas = grupo.problemas
+    paginas = ", ".join(map(str, grupo.itens[0][0].paginas))
     cabecalho = [
         f"COIR {versao} - esqueleto das linhas de uma nota que o COIR não leu",
         "Cada dígito virou 9 e cada palavra fora do vocabulário das notas virou x.",
@@ -143,6 +153,11 @@ def montar(grupo: GrupoRecusa, versao: str, pessoais: frozenset[str] = frozenset
         f"Segmento: {NOMES_SEGMENTO.get(d.segmento.value, d.segmento.value)}",
         f"Layout mais próximo: {NOMES_LAYOUT.get(d.layout, d.layout)}",
         f"Notas no grupo: {grupo.quantas}",
+        f"Página(s) da nota 1 no PDF: {paginas}",
+        f"Motivo da recusa da nota 1: {_motivo(d.problemas)}",
+        "",
+        "Layouts tentados na nota 1 (campos lidos, campos com problema):",
+        *(f"- {NOMES_LAYOUT.get(g, g)}: {lidos}, {ruins}" for g, lidos, ruins in d.tentativas),
         "",
         "Campos com problema:",
         *(_campo(c) for c in problemas),

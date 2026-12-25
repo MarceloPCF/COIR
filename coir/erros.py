@@ -40,6 +40,11 @@ class ConciliacaoError(ExtracaoError):
         super().__init__(f"{contexto}{campo}: esperado {esperado}, lido {lido}")
 
 
+class NotaNaoConferidaError(ExtracaoError):
+    """Nota de uma corretora conhecida com um campo que o COIR recusa de propósito até haver uma
+    nota real para conferir: nenhuma outra leitura é tentada."""
+
+
 class ReferenciaError(ExtracaoError):
     """Ativo, opção ou contrato sem cadastro nas tabelas de referência (data/)."""
 

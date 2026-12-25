@@ -65,7 +65,14 @@ RE_CONTA_XP = re.compile(r"^\s*(?P<conta>\d+)\s*$")
 # BTG: número inteiro no fim da linha do endereço (não o "0,00" de um negócio)
 RE_CONTA_BTG = re.compile(r"(?:^|\s)(\d{3,})\s*$")
 CODIGO_CLIENTE_NO_FIM = re.compile(rotulos.padrao("codigo_cliente", colado=True) + r"\s*$")
-RE_PARECE_NEGOCIO = re.compile(r"^\s*[CV]\s+[A-Z0-9]{3,}\b.*\d,\d")
+# o que o COIR não reconhece precisa falhar alto: o negócio de ajuste zero não muda nenhum total, e
+# a conciliação não daria falta dele. Vale C/V no começo com a mercadoria em qualquer grafia, ou em
+# outra coluna se a linha trouxer vencimento e dois valores
+RE_PARECE_NEGOCIO = re.compile(
+    r"^\s*[CV]\s+[A-Z0-9]{3,}\b.*\d,\d"
+    r"|^\s*[CV]\s+(?=\S*[^\W\d_]).*\d,\d.*\d,\d"
+    r"|(?:^|\s)[CV]\s.*\d{2}/\d{2}/\d{4}.*\d,\d.*\d,\d"
+)
 
 
 def negocio_da_linha(linha: str) -> NegocioBMF | None:
@@ -92,7 +99,7 @@ def negocios(texto: str) -> list[NegocioBMF]:
     for linha in texto.splitlines():
         negocio = negocio_da_linha(linha)
         if negocio is None:
-            if RE_PARECE_NEGOCIO.match(linha):
+            if RE_PARECE_NEGOCIO.search(linha):
                 raise ExtracaoError(f"linha de negócio BM&F fora do padrão: {linha.strip()!r}")
             continue
         saida.append(negocio)

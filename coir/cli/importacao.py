@@ -71,7 +71,8 @@ def _aceitas(
     for r in lote.repetidas_sem(recusados):
         onde = f"já na conta {r.conta}{'' if r.no_banco else ' (neste lote)'}"
         if r.lida_como:
-            onde = f"já gravada(s) como {r.lida_como}, conta {r.conta}"
+            gravada = "já gravada(s)" if r.no_banco else "neste lote também"
+            onde = f"{gravada} como {r.lida_como}, conta {r.conta}"
         quais = (f"{r.notas} nota(s) da {r.corretora} de {r.de:%d/%m/%Y} a {r.ate:%d/%m/%Y}, "
                  f"{onde}, entrariam na conta {r.conta_nova} com as mesmas operações")  # fmt: skip
         if opcao is NotaRepetidaOpcao.IMPORTAR or (

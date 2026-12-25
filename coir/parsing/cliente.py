@@ -21,14 +21,17 @@ JANELA_CONTA_NOME = 30  # linhas depois do CPF em que o nome com a conta é proc
 ROTULOS = {"cliente", "corretora", "nota de corretagem"}
 
 
-def cliente(texto: str) -> Cliente | None:
-    """Cliente da página, ou None se nenhum CPF estiver impresso."""
+def cliente(texto: str, *, em_celulas: bool = False) -> Cliente | None:
+    """Cliente da página, ou None se nenhum CPF estiver impresso. ``em_celulas``: a página foi
+    remontada pela posição, com dois ou mais espaços entre as células; o nome é uma célula só."""
     linhas = [linha for linha in texto.splitlines() if linha.strip()]
     for i, linha in enumerate(linhas):
         m = RE_CPF.search(linha)
         if m is None:
             continue
-        nome = _nome(linha[: m.start()])
+        antes = linha[: m.start()]
+        partes = antes.split("  ") if em_celulas else [antes]
+        nome = next((n for p in partes if (n := _nome(p)) is not None), None)
         if nome is None:
             nome = (
                 _conta_e_nome(linhas, i)

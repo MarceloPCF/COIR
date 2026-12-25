@@ -9,7 +9,7 @@ import pytest
 
 from coir.domain.nota import Segmento
 from coir.erros import ExtracaoError
-from coir.parsing.diagnostico import Situacao, agrupar, diagnosticar
+from coir.parsing.diagnostico import Situacao, agrupar, diagnosticar, parece_nota
 from coir.parsing.extrair import PerguntaCorretora, extrair_textos
 from coir.parsing.paginas import OUTRA, chave_corretora, classificar
 from tools import notas_ficticias
@@ -263,6 +263,17 @@ def test_pdf_que_nao_e_nota_nao_pergunta_a_corretora_nem_ganha_diagnostico() -> 
     assert not res.notas and not res.perguntar
     [recusa] = res.rejeitadas  # a recusa continua, sem esqueleto para o suporte
     assert recusa.diagnostico is None
+
+
+def test_nota_sem_linha_de_negocio_reconhecida_ainda_parece_nota() -> None:
+    """Defeito achado em 25/12/2026: os três rótulos eram exigidos em sequência, e a nota de um
+    layout em que nenhum negócio era reconhecido ficava sem diagnóstico e sem a pergunta."""
+    for rotulo in ("Nr. nota", "Data pregão 05/01/2026", "NOTA DE CORRETAGEM"):
+        assert parece_nota([rotulo])
+    assert not parece_nota(["EXTRATO MENSAL", "Informe de rendimentos", "Folha 1", "Data"])
+    texto = _bovespa().replace("1-BOVESPA", "PRACA NOVA")
+    [r] = extrair_textos("nova.pdf", [texto]).rejeitadas
+    assert r.diagnostico is not None
 
 
 def test_corretora_sai_so_das_paginas_de_nota() -> None:

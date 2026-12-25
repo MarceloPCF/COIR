@@ -354,6 +354,23 @@ def test_nome_generico_lido_diferente_pelo_layout_padrao_ainda_e_repetida(estado
     assert [r.lida_como for r in _ler(estado, leitor, "b").repetidas] == [GENERICA]
 
 
+def _pelo_cnpj(nota: NotaExtraida) -> NotaExtraida:
+    return nota.model_copy(update={"corretora": "CORRETORA CNPJ 00000000000191"})
+
+
+def test_duas_vias_uma_pelo_codigo_e_outra_pelo_cnpj_e_a_mesma_nota(estado: Estado) -> None:
+    """A ordem do texto muda entre a via do e-mail e a do portal: a corretora sem perfil sai com
+    dois nomes genéricos, e a nota não pode entrar duas vezes, nem no banco nem no mesmo lote."""
+    leitor = Leitor(a=Pdf(XP, "111", mudar=_generica), b=Pdf(XP, "111", mudar=_pelo_cnpj))
+    [r] = _ler(estado, leitor, "a", "b").repetidas
+    assert (r.no_banco, r.sem_perfil, r.lida_como) == (False, True, GENERICA)
+    _gravar(estado, _ler(estado, leitor, "a"))
+    lido = _ler(estado, leitor, "b")
+    assert [r.lida_como for r in lido.repetidas] == [GENERICA]
+    assert _gravar(estado, lido).notas_gravadas == 0
+    assert _corretoras(estado.banco) == [GENERICA]
+
+
 def test_nome_generico_com_outro_resumo_e_outras_operacoes_nao_e_repetida(estado: Estado) -> None:
     def outra_nota(n: NotaExtraida) -> NotaExtraida:
         assert n.resumo_bovespa is not None
