@@ -1,10 +1,11 @@
 # Semana 13 — O COIR em dia: a tela Atualizações (desde a 3.2.0).
-# Gravada com a 3.2.1 publicada: a 3.2.0 recusa o arquivo atual do cadastro da B3. Sem afirmação fiscal.
+# Gravada com a 3.2.2 publicada, que trocou os botões de cada parte por "Atualizar tudo". Sem afirmação fiscal.
 # O que vai e o que não vai à B3 segue coir/servicos/coleta_b3.py (EXPLICACAO).
 titulo: O COIR em dia
 
 capturas:
   atualizacoes: {rota: /atualizacoes, altura: 1700, acoes: [{esperar: 6000}], esperar: 2000}
+  ao_abrir: {rota: /atualizacoes, altura: 1000, acoes: [{esperar: 4000}, {clicar: "Não consultar"}], esperar: 1500}
   autorizacao: {rota: /atualizacoes, altura: 1000, acoes: [{esperar: 4000}, {clicar: "Retirar a autorização"}, {esperar: 2000}, {clicar: "Autorizar…"}], esperar: 7000}
   declaracao: {rota: /declaracao, altura: 1000, esperar: 12000}
 
@@ -13,6 +14,13 @@ reel:
     titulo: "As tabelas do seu\nIR da bolsa\n*estão em dia?*"
     sub: "A nova tela Atualizações do COIR"
   - tipo: tela
+    dur: 4.6
+    captura: atualizacoes
+    legenda: "*Um clique* em Atualizar tudo"
+    foco: ["Atualizar tudo"]
+    cursor: "Atualizar tudo"
+  - tipo: tela
+    dur: 5.4
     captura: atualizacoes
     legenda: "Eventos e proventos da *B3*, para o preço médio e o imposto"
     foco: ["=B3, coletada neste computador", "Coletar agora"]
@@ -42,17 +50,29 @@ tutorial:
       - "A Selic entra nos juros da DARF em atraso"
       - "Nomes de pregão ajudam a ler as notas"
   - tipo: tela
+    capitulo: Atualizar tudo
+    captura: atualizacoes
+    legenda: "*Atualizar tudo*: um clique confere o programa, as tabelas e a B3"
+    sub: "O resultado de cada parte aparece ali mesmo"
+    foco: ["Atualizar tudo", "O programa não se instala sozinho"]
+    cursor: "Atualizar tudo"
+  - tipo: tela
+    captura: ao_abrir
+    legenda: "Ao abrir, *você escolhe*: não consultar, só avisar ou atualizar"
+    sub: "Vale para o programa e as tabelas da CVM e do Banco Central"
+    foco: ["Só avisar se houver novidade", "Atualizar as tabelas sozinho"]
+  - tipo: tela
     capitulo: Programa e tabelas
     captura: atualizacoes
-    legenda: "*Programa*: verifica se há versão nova e só avisa"
-    sub: "Nada é baixado nem instalado sozinho"
-    foco: ["=Programa", "Verificar agora"]
-    cursor: "Verificar agora"
+    legenda: "*Programa*: se há versão nova, o COIR avisa"
+    sub: "O programa não se instala sozinho"
+    foco: ["=Programa", "Para atualizar, baixe"]
+    destaque: "Versão 3.2.2"
   - tipo: tela
     captura: atualizacoes
     legenda: "*CVM e Banco Central*: eventos, CNPJ, setores, Selic e dólar"
-    foco: ["=CVM e Banco Central", "Em uso: pacote", "Atualizar tabelas"]
-    cursor: "Atualizar tabelas"
+    foco: ["=CVM e Banco Central", "Em uso: pacote"]
+    destaque: "Em uso: pacote"
   - tipo: tela
     capitulo: Dados da B3
     captura: atualizacoes
@@ -119,8 +139,8 @@ post:
   instagram: |
     As tabelas do seu IR da bolsa estão em dia? 🔄
 
-    A nova tela Atualizações mostra, com um selo, se o programa, as tabelas da CVM e do Banco
-    Central e os dados da B3 estão em dia. A consulta à B3 só acontece com a sua autorização: vão
+    Na tela Atualizações, um clique em "Atualizar tudo" confere o programa e traz as tabelas novas
+    da CVM, do Banco Central e da B3. A consulta à B3 só acontece com a sua autorização: vão
     os códigos das empresas e dos fundos das suas notas. CPF, nome, corretora, conta, quantidades,
     preços e valores não vão.
 
@@ -134,12 +154,12 @@ post:
   youtube:
     titulo: "O COIR em dia: tela Atualizações, dados da B3 e cadastro de ativos"
     descricao: |
-      A tela Atualizações do COIR: a versão do programa, as tabelas da CVM e do Banco Central,
+      A tela Atualizações do COIR: o botão Atualizar tudo, o que o programa faz ao abrir, a versão do programa, as tabelas da CVM e do Banco Central,
       os dados da B3 coletados no seu computador, a autorização antes da primeira consulta (o que
       vai e o que não vai para a B3), como trazer o cadastro de ativos baixado pelo navegador e os
       avisos do sino quando algo fica desatualizado.
 
-      Para importar o cadastro de ativos, use o COIR 3.2.1 ou mais novo.
+      A tela é a do COIR 3.2.2.
 
       O COIR é gratuito, de código aberto (AGPL) e roda no seu computador: seu CPF, suas notas,
       quantidades e valores não saem dele.
