@@ -29,9 +29,11 @@ from coir.engine.movimentos.day_trade import _day_trade, _tta_nas_comuns
 from coir.engine.movimentos.eventos import (
     _chave_evento,
     _cisao,
+    _contas_opostas,
     _direito_nao_exercido,
     _dividendo_em_bens,
     _evento,
+    _evento_das_contas,
     _exercicio_direito,
     _incorporacao,
     _leilao_fracao,
@@ -645,7 +647,9 @@ def _processar_dia(livro: Livro, dia: date, d: _Dia, params: ParametrosFiscais) 
         _fim_da_isencao(livro, dia)
     # cisões depois dos demais eventos do dia (agrupadas por posição de origem e destino)
     cisoes: dict[tuple[Chave, int | None], list[Evento]] = defaultdict(list)
-    for evento in sorted(d.eventos, key=lambda e: e.id):
+    eventos = sorted(d.eventos, key=lambda e: e.id)
+    opostas = _contas_opostas(livro, eventos)
+    for evento in eventos:
         if evento.tipo is TipoEvento.DIVIDENDO_EM_BENS:
             # só o bem recebido muda; a companhia que pagou não entra na conta
             livro.processando(evento.titular, evento.ativo_destino)
@@ -664,6 +668,9 @@ def _processar_dia(livro: Livro, dia: date, d: _Dia, params: ParametrosFiscais) 
             _direito_nao_exercido(livro, evento)
         elif evento.tipo is TipoEvento.EXERCICIO_DIREITO:
             _exercicio_direito(livro, evento)
+        elif evento.id in opostas:
+            if opostas[evento.id][0] is evento:
+                _evento_das_contas(livro, opostas[evento.id])
         else:
             _evento(livro, evento)
     origens = [chave for chave, _ in cisoes]
@@ -703,9 +710,9 @@ def _processar_dia(livro: Livro, dia: date, d: _Dia, params: ParametrosFiscais) 
             regra += "; cobre a venda feita antes da liquidação (resultado nesta data)"
         # o ganho na liquidação do termo nunca é isento (IN RFB 1.585/2015 art. 59 §2º IV)
         livro.registrar(chave, dia, f"termo:{t.op.id}", regra, de=_de(t),
-                        categoria=Categoria.COMUM, cv="C", quantidade=t.op.quantidade,
-                        valor=t.valor, custos=t.custos, baixa=baixa, isentavel=False,
-                        mes_limite=mes_limite)  # fmt: skip
+                        categoria=_categoria(t.op.tipo, day_trade=False), cv="C",
+                        quantidade=t.op.quantidade, valor=t.valor, custos=t.custos,
+                        baixa=baixa, isentavel=False, mes_limite=mes_limite)  # fmt: skip
     if params.booleano("direito_recebido_custo_zero", dia):
         _direitos_recebidos(livro, dia, d.operacoes)
     mesma_corretora = params.booleano("day_trade_mesma_corretora", dia)

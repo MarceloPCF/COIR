@@ -10,12 +10,14 @@ from sqlalchemy import func, select
 from coir.db import repositorio as repo
 from coir.db.modelos import Ativo, Conta, Corretora, NotaCorretagem, TickerHistorico, Titular
 from coir.db.sessao import conectar
+from coir.domain import limites
 from coir.domain.cpf import cpf_valido, so_digitos
 from coir.erros import ImportacaoError
 
 
 def adicionar_titular(banco: Path, cpf: str, nome: str) -> int:
     """Cadastra o titular (CPF com dígitos verificadores conferidos) e devolve o id."""
+    nome = limites.texto(nome, "nome do titular", 120)
     if not nome.strip():
         raise ImportacaoError("informe o nome do titular")
     if not cpf_valido(cpf):
@@ -25,6 +27,7 @@ def adicionar_titular(banco: Path, cpf: str, nome: str) -> int:
 
 
 def renomear_titular(banco: Path, id_titular: int, nome: str) -> None:
+    nome = limites.texto(nome, "nome do titular", 120)
     with conectar(banco) as fabrica, fabrica.begin() as s:
         repo.renomear_titular(s, id_titular, nome)
 

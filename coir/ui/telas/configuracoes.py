@@ -88,10 +88,10 @@ def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
         try:
             with ocupado.processando("Restaurando o backup"):
                 await run.io_bound(manutencao.restaurar, estado.banco, b.caminho, estado.agora())
-        except CoirError as erro:
+                await run.io_bound(estado.preparar, estado.agora())  # tira o aviso de danificado
+        except (CoirError, OSError) as erro:
             ui.notify(f"Restauração não feita: {erro}", type="negative", multi_line=True)
             return
-        estado.invalidar()
         estado.escolher_padrao(estado.agora().date())
         ao_mudar()
         ui.notify("Banco restaurado. O anterior ficou na lista de backups.", type="positive")

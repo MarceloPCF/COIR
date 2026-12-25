@@ -1,11 +1,13 @@
 """F6: a janela abre com barra lateral, titular e ano; toda tela da navegação monta sem erro."""
 
+import asyncio
 from datetime import date, datetime
 from pathlib import Path
 
 import pytest
 from nicegui.testing.user_simulation import user_simulation
 
+from coir.db.sessao import fazer_backup
 from coir.servicos.estado import Estado
 from coir.ui import tema
 from coir.ui.app import GRUPOS, TELAS, montar, montar_erro
@@ -90,3 +92,46 @@ def test_altura_do_menu_conta_com_todas_as_telas_e_grupos() -> None:
     """Tela nova sem mudar a conta faria o menu voltar a passar da janela."""
     linhas = sum(len(telas) + bool(grupo) for grupo, telas in GRUPOS)
     assert linhas == tema.LINHAS_DO_MENU
+
+
+@pytest.mark.asyncio
+async def test_banco_danificado_volta_ao_backup_pela_tela_de_erro(banco: Path) -> None:
+    """Um clique restaura o backup e abre as telas, sem mexer em arquivo à mão."""
+    agora = datetime(2026, 12, 24, 10)
+    copia = fazer_backup(banco, agora)
+    assert copia is not None
+    banco.write_bytes(b"\0" * 4096 + banco.read_bytes()[4096:])
+    estado = _estado(banco)
+    abertas: list[str] = []
+    async with user_simulation(
+        lambda: montar_erro(estado, "danificado", lambda: abertas.append("telas"))
+    ) as user:
+        await user.open("/")
+        user.find(marker=f"recuperar-{copia.name}").click()
+        for _ in range(100):
+            if abertas:
+                break
+            await asyncio.sleep(0.05)
+    assert abertas == ["telas"] and estado.titulares()
+
+
+@pytest.mark.asyncio
+async def test_comecar_do_zero_pergunta_e_guarda_os_backups(banco: Path) -> None:
+    copia = fazer_backup(banco, datetime(2026, 12, 24, 10))
+    assert copia is not None
+    banco.unlink()
+    abertas: list[str] = []
+    async with user_simulation(
+        lambda: montar_erro(_estado(banco), "sumiu", lambda: abertas.append("telas"))
+    ) as user:
+        await user.open("/")
+        user.find(marker="recuperar-do-zero").click()
+        await user.should_see("Começar um banco vazio?")
+        assert not abertas and copia.is_file()
+        user.find(marker="recuperar-do-zero-sim").click()
+        for _ in range(100):
+            if abertas:
+                break
+            await asyncio.sleep(0.05)
+    assert abertas == ["telas"] and not copia.exists()
+    assert len(list(copia.parent.glob(f"anteriores-*/{copia.name}"))) == 1

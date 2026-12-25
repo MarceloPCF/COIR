@@ -91,11 +91,27 @@ def _ler_config(ambiente: Mapping[str, str]) -> dict[str, object]:
     if arquivo is None or not arquivo.is_file():
         return {}
     try:
-        dados = json.loads(arquivo.read_text(encoding="utf-8"))
+        return _objeto(arquivo)
     except (OSError, ValueError) as erro:
-        raise ConfiguracaoError(f"configuração ilegível: {arquivo} ({erro})") from erro
+        try:  # queda de energia no meio da gravação: a cópia traz a pasta de dados escolhida
+            dados = _objeto(_copia(arquivo))
+        except (OSError, ValueError):
+            raise ConfiguracaoError(
+                f"configuração ilegível: {arquivo} ({erro}). Apague esse arquivo e escolha a "
+                "pasta de dados de novo"
+            ) from erro
+        log.warning("configuração ilegível (%s): vale a cópia", type(erro).__name__)
+        return dados
+
+
+def _copia(arquivo: Path) -> Path:
+    return arquivo.with_name(arquivo.name + ".copia")
+
+
+def _objeto(arquivo: Path) -> dict[str, object]:
+    dados = json.loads(arquivo.read_text(encoding="utf-8"))
     if not isinstance(dados, dict):
-        raise ConfiguracaoError(f"configuração ilegível: {arquivo} (esperado um objeto JSON)")
+        raise ValueError("esperado um objeto JSON")
     return dados  # type: ignore[return-value]
 
 
@@ -105,7 +121,12 @@ def _gravar_config(chave: str, valor: str, env: Mapping[str, str]) -> Path:
     if arquivo is None:
         raise ConfiguracaoError(f"sem lugar para a configuração: defina {VAR_CONFIG}")
     dados = {**_ler_config(env), chave: valor}
-    arquivos.gravar(arquivo, json.dumps(dados, ensure_ascii=False, indent=2).encode())
+    conteudo = json.dumps(dados, ensure_ascii=False, indent=2).encode()
+    try:
+        arquivos.gravar(arquivo, conteudo)
+        arquivos.gravar(_copia(arquivo), conteudo)
+    except OSError as erro:
+        raise ConfiguracaoError(f"não foi possível gravar a configuração: {erro}") from erro
     return arquivo
 
 

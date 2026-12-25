@@ -45,6 +45,11 @@ Em **Configurações › Backups**, escolha o backup e clique em restaurar. O CO
 banco atual antes de restaurar. Use isso se algo der errado depois de uma importação ou de uma
 atualização.
 
+Se o arquivo do banco estiver danificado ou tiver sumido, o COIR abre uma tela que explica o que houve e
+oferece os backups mais recentes: clique em **Restaurar** e siga usando. O que foi gravado depois do backup
+precisa ser importado ou lançado de novo. O arquivo danificado não é apagado: fica na pasta de dados, com
+o final `.danificado`.
+
 ## Banco de uma versão mais nova
 
 Se você abrir uma versão **mais antiga** do programa com um banco já migrado por uma versão mais

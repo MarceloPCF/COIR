@@ -39,6 +39,7 @@ class ResultadoPlanilha:
     linhas: int = 0
     novas: int = 0
     detalhe: str = ""
+    recusada: bool = False  # é da B3, mas tem um valor ilegível: nada dela foi gravado
 
 
 @dataclass
@@ -49,6 +50,10 @@ class RelatorioB3:
     @property
     def novas(self) -> int:
         return sum(a.novas for a in self.arquivos)
+
+    @property
+    def recusadas(self) -> int:
+        return sum(a.recusada for a in self.arquivos)
 
 
 def _chaves(titular: int, tipo: TipoPlanilha, linhas: Sequence[BaseModel]) -> list[str]:
@@ -67,7 +72,8 @@ def importar_planilhas(
     progresso: Callable[[int, int, str], None] | None = None,
 ) -> RelatorioB3:  # fmt: skip
     """Importa as planilhas numa transação; arquivo já importado (mesmo SHA-256) é ignorado. Backup
-    antes de gravar só quando há planilha nova: reimportar sem mudança não gira os backups."""
+    antes de gravar só quando há planilha nova: reimportar sem mudança não gira os backups. A
+    planilha com um valor ilegível é recusada inteira, com o motivo, e as outras entram."""
     migrar(banco, agora)
     with conectar(banco) as fabrica, fabrica() as s:
         if s.get(Titular, titular) is None:
@@ -76,15 +82,24 @@ def importar_planilhas(
     if conferir_planilhas(banco, arquivos).novos:
         rel.backup = fazer_backup(banco, agora)
     with conectar(banco) as fabrica, fabrica.begin() as s:
+        # o sqlite3 do Python não abre a transação antes de um SAVEPOINT, e soltar o primeiro
+        # gravaria a planilha dele de vez, mesmo que o resto do lote falhasse (regra 8)
+        s.connection().exec_driver_sql("BEGIN")
         for feitos, caminho in enumerate(arquivos):
             if progresso is not None:
                 progresso(feitos, len(arquivos), caminho.name)
-            rel.arquivos.append(r := _importar(s, caminho, titular, agora))
+            try:
+                with s.begin_nested():
+                    r = _importar(s, caminho, titular, agora)
+            except ImportacaoError as erro:
+                r = ResultadoPlanilha(caminho.name, None, detalhe=str(erro), recusada=True)
+            rel.arquivos.append(r)
             auditoria.evento("b3.planilha", arquivo=r.arquivo, linhas=r.linhas, novas=r.novas,
                              tipo=r.tipo.value if r.tipo else None)  # fmt: skip
         if progresso is not None:
             progresso(len(arquivos), len(arquivos), "")
-    log.info("planilhas B3: %d arquivo(s), %d linha(s) nova(s)", len(arquivos), rel.novas)
+    log.info("planilhas B3: %d arquivo(s), %d linha(s) nova(s), %d recusada(s)", len(arquivos),
+             rel.novas, rel.recusadas)  # fmt: skip
     return rel
 
 

@@ -11,13 +11,12 @@ por outro workflow e pode atrasar em relação ao release: sem a seção da vers
 deixa a página no topo.
 """
 
-import json
 import re
 from dataclasses import dataclass
 
 from coir.config import SITE, VERSAO
 from coir.erros import AtualizacaoError
-from coir.servicos.atualizacao import REPOSITORIO, Baixar, baixar
+from coir.servicos.atualizacao import REPOSITORIO, Baixar, baixar, ler_json
 
 ULTIMO = f"https://api.github.com/repos/{REPOSITORIO}/releases/latest"
 PAGINAS = f"https://github.com/{REPOSITORIO}/releases/"  # só valida o release; o aviso vai ao site
@@ -59,10 +58,7 @@ def chave(versao: str) -> tuple[int, int, int, int]:
 
 def ultima(obter: Baixar = baixar) -> VersaoRemota | None:
     """O último release publicado do programa (None se a resposta não tiver um)."""
-    try:
-        dados = json.loads(obter(ULTIMO))
-    except json.JSONDecodeError as erro:
-        raise AtualizacaoError("resposta inesperada da área de downloads") from erro
+    dados = ler_json(obter(ULTIMO))
     if not isinstance(dados, dict) or dados.get("draft") or dados.get("prerelease"):
         return None
     tag, pagina = str(dados.get("tag_name", "")), str(dados.get("html_url", ""))

@@ -83,6 +83,11 @@ def paginas(caminho: Path, senhas: Sequence[str] = ()) -> list[str]:
         documento = abrir(caminho, senhas)
         try:
             textos = [_texto(documento[i]) for i in range(len(documento))]
+        except pdfium.PdfiumError as erro:  # abre, mas uma das páginas está estragada
+            raise PdfError(
+                f"PDF danificado: {caminho.name} abre, mas uma das páginas não. Baixe a nota de "
+                "novo no site da corretora"
+            ) from erro
         finally:
             documento.close()
     if not any(t.strip() for t in textos):

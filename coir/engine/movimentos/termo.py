@@ -20,7 +20,7 @@ from coir.domain.fiscal import (
     TipoAtivo,
 )
 from coir.domain.formato import reais
-from coir.engine.movimentos.livro import Chave, Livro, _de, _Op
+from coir.engine.movimentos.livro import Chave, Livro, _categoria, _de, _Op
 from coir.engine.rateio import ratear
 from coir.erros import MotorError
 
@@ -224,7 +224,8 @@ def _venda_a_termo(livro: Livro, dia: date, chave: Chave, t: _Op) -> None:
         chave, dia, f"termo:{op.id}",
         "venda a termo liquidada: preço a termo - custos da venda - custo médio do dia da "
         "liquidação (IN 1.585 art. 62 II e III); nunca isento (art. 59 §2º IV)",
-        de=_de(t), categoria=Categoria.COMUM, cv="V", quantidade=op.quantidade, valor=t.valor,
-        custos=t.custos, baixa=baixa, venda_acao=op.total if acao else ZERO, isentavel=False,
+        de=_de(t), categoria=_categoria(op.tipo, day_trade=False), cv="V",
+        quantidade=op.quantidade, valor=t.valor, custos=t.custos, baixa=baixa,
+        venda_acao=op.total if acao else ZERO, isentavel=False,
         grupo=Grupo.TERMO,
     )  # fmt: skip

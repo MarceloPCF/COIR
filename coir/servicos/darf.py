@@ -18,6 +18,7 @@ from sqlalchemy import select
 
 from coir.db.modelos import DARF_CARNE_LEAO, DARF_RENDA_VARIAVEL, DarfPagamento, Titular
 from coir.db.sessao import conectar
+from coir.domain import limites
 from coir.domain.carne_leao import MesCarneLeao
 from coir.domain.fiscal import ZERO, JurosMora, MesApurado, MultaMora
 from coir.domain.parametros import ReferenciasFiscais
@@ -195,6 +196,9 @@ def registrar_pagamento(
     ``<dados>/comprovantes/<ano>/`` com nome sem CPF."""
     if not 1 <= mes <= 12:
         raise ImportacaoError(f"competência inválida: {mes:02d}/{ano}")
+    limites.ano(ano, "competência", agora.date())
+    limites.numero(valor, "valor pago", limites.CENTAVO)
+    observacao = limites.texto(observacao, "observação", 500)
     if valor <= 0:
         raise ImportacaoError("informe o valor pago")
     if data_pagamento > agora.date():
@@ -224,7 +228,7 @@ def registrar_pagamento(
             s.add(registro)
         registro.data_pagamento = data_pagamento
         registro.valor_pago = valor
-        registro.observacao = observacao.strip()
+        registro.observacao = observacao
         registro.registrado_em = agora
         if relativo is not None and comprovante is not None:
             try:  # dentro da transação: se o arquivo falhar, o registro não entra

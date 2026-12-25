@@ -11,20 +11,28 @@ Cuidados do formato (exportações de 2019-11 a 2026-09):
 - cabeçalho desconhecido falha alto (a B3 mudou o layout).
 """
 
+import re
+import zlib
 from collections import Counter
 from collections.abc import Iterator
 from datetime import date, datetime
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal
 from xml.etree.ElementTree import ParseError
 from zipfile import BadZipFile
 
 from coir.domain.b3 import LinhaMovimentacao, LinhaNegociacao, LinhaPosicao, TipoPlanilha
+from coir.domain.limites import ANOS, VALOR_MAXIMO
 from coir.erros import ImportacaoError
 
 if TYPE_CHECKING:
     from openpyxl.workbook.workbook import Workbook
+
+# o que o openpyxl e o zipfile levantam com o arquivo danificado, conforme onde está o estrago
+ILEGIVEL = (BadZipFile, ParseError, EOFError, KeyError, IndexError, ValueError, RuntimeError,
+            zlib.error)  # fmt: skip
+RE_NUMERO = re.compile(r"[+-]?\d+(\.\d+)?", re.ASCII)
 
 ABA_MOVIMENTACAO = "Movimentação"
 ABA_NEGOCIACAO = "Negociação"
@@ -70,7 +78,7 @@ def _abrir(caminho: Path, data_only: bool = False) -> "Workbook":
 
     try:
         return load_workbook(caminho, read_only=True, data_only=data_only)
-    except (BadZipFile, InvalidFileException, KeyError, EOFError, ParseError) as erro:
+    except (*ILEGIVEL, InvalidFileException) as erro:
         raise ImportacaoError(
             f"{caminho.name}: não é uma planilha do Excel válida (arquivo vazio, corrompido ou "
             "de outro tipo)"
@@ -93,7 +101,7 @@ def _linhas(caminho: Path, aba: str, exigidas: tuple[str, ...]) -> Iterator[dict
     livro = _abrir(caminho, data_only=True)
     try:
         yield from _linhas_da_folha(livro, caminho, aba, exigidas)
-    except (BadZipFile, ParseError, EOFError) as erro:  # read_only lê a aba aos poucos
+    except ILEGIVEL as erro:  # read_only lê a aba aos poucos
         raise ImportacaoError(
             f"{caminho.name}, aba {aba}: planilha corrompida (abra no Excel e salve de novo, ou "
             "exporte outra vez da Área do Investidor)"
@@ -116,10 +124,16 @@ def _linhas_da_folha(
     for valores in linhas:
         if valores is None or all(v in (None, "") for v in valores):
             continue
-        linha = dict(zip(cabecalho, valores, strict=False))
-        if _vazio(linha.get(exigidas[0])) or any(
+        linha: dict[str, Any] = dict.fromkeys(cabecalho)  # as últimas vazias podem não vir
+        linha.update(zip(cabecalho, valores, strict=False))
+        if _vazio(linha[exigidas[0]]) or any(
             str(v).strip() == "Total" for v in valores if v is not None
         ):
+            if 2 * sum(not _vazio(linha[c]) for c in exigidas) > len(exigidas):
+                raise ImportacaoError(  # preenchida demais para rodapé: não pode sumir calada
+                    f"{caminho.name}, aba {aba}: há uma linha com dados sem {exigidas[0]!r} (a "
+                    "planilha foi alterada? exporte outra vez da Área do Investidor)"
+                )
             continue  # rodapé do consolidado (linha "Total" ou só com o valor somado)
         yield linha
 
@@ -133,17 +147,39 @@ def _vazio(v: Any) -> bool:
 
 
 def _data(v: Any, contexto: str) -> date:
-    if isinstance(v, datetime):
-        return v.date()
     try:
-        return datetime.strptime(_texto(v), "%d/%m/%Y").date()
+        dia = v if isinstance(v, datetime) else datetime.strptime(_texto(v), "%d/%m/%Y")
     except ValueError as erro:
-        raise ImportacaoError(f"{contexto}: data ilegível {v!r}") from erro
+        raise ImportacaoError(f"{contexto}: data ilegível {_curto(v)}") from erro
+    if dia.year not in ANOS:
+        raise ImportacaoError(f"{contexto}: data fora do possível {_curto(v)}")
+    return dia.date()
+
+
+def _curto(v: Any) -> str:
+    """O valor na mensagem de erro, sem despejar uma célula enorme na tela."""
+    texto = repr(v)
+    return texto if len(texto) <= 40 else texto[:40] + "..."
 
 
 def _numero(v: Any, contexto: str) -> Decimal | None:
     if _vazio(v):
         return None
+    numero = _ler_numero(v, contexto)
+    if not numero.is_finite() or abs(numero) >= VALOR_MAXIMO:
+        raise ImportacaoError(f"{contexto}: número fora do possível {_curto(v)}")
+    return numero
+
+
+def _positivo(v: Any, contexto: str) -> Decimal | None:
+    """Quantidade, preço e valor das movimentações e dos negócios: o sentido vem noutra coluna."""
+    numero = _numero(v, contexto)
+    if numero is not None and numero < 0:
+        raise ImportacaoError(f"{contexto}: número negativo {_curto(v)}")
+    return numero
+
+
+def _ler_numero(v: Any, contexto: str) -> Decimal:
     if isinstance(v, bool):
         raise ImportacaoError(f"{contexto}: número ilegível {v!r}")
     if isinstance(v, int | float):
@@ -153,12 +189,10 @@ def _numero(v: Any, contexto: str) -> Decimal | None:
         texto = texto.replace(".", "").replace(",", ".")
     elif all(len(g) == 3 for g in texto.split(".")[1:]):  # 1.000 (milhar) ou 1000
         texto = texto.replace(".", "")
-    elif texto.count(".") > 1:  # 1.2.3: nem milhar nem decimal
-        raise ImportacaoError(f"{contexto}: número ilegível {v!r}")
-    try:  # "0.5": um ponto sem três casas depois é o decimal
-        return Decimal(texto)
-    except InvalidOperation as erro:
-        raise ImportacaoError(f"{contexto}: número ilegível {v!r}") from erro
+    # "0.5": um ponto sem três casas depois é o decimal; "NaN", "1e5" e "1.2.3" não são números
+    if not RE_NUMERO.fullmatch(texto):
+        raise ImportacaoError(f"{contexto}: número ilegível {_curto(v)}")
+    return Decimal(texto)
 
 
 def _codigo(produto: str) -> str:
@@ -185,9 +219,9 @@ def movimentacao(caminho: Path) -> list[LinhaMovimentacao]:
             data=_data(x["Data"], contexto), entrada=sentido == "Credito",
             movimentacao=_texto(x["Movimentação"]), produto=produto, codigo=_codigo(produto),
             instituicao=_texto(x["Instituição"]),
-            quantidade=_numero(x["Quantidade"], contexto) or Decimal(0),
-            preco=_numero(x["Preço unitário"], contexto),
-            valor=_numero(x["Valor da Operação"], contexto),
+            quantidade=_positivo(x["Quantidade"], contexto) or Decimal(0),
+            preco=_positivo(x["Preço unitário"], contexto),
+            valor=_positivo(x["Valor da Operação"], contexto),
         ))  # fmt: skip
     return saida
 
@@ -200,8 +234,8 @@ def negociacao(caminho: Path) -> list[LinhaNegociacao]:
         cv = {"Compra": "C", "Venda": "V"}.get(_texto(x["Tipo de Movimentação"]))
         if cv is None:
             raise ImportacaoError(f"{contexto}: Tipo de Movimentação {x['Tipo de Movimentação']!r}")
-        quantidade, preco, valor = (_numero(x[c], contexto) for c in ("Quantidade", "Preço",
-                                                                        "Valor"))  # fmt: skip
+        quantidade, preco, valor = (_positivo(x[c], contexto) for c in ("Quantidade", "Preço",
+                                                                          "Valor"))  # fmt: skip
         if quantidade is None or preco is None or valor is None:
             raise ImportacaoError(f"{contexto}: negócio sem quantidade, preço ou valor")
         saida.append(LinhaNegociacao(

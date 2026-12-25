@@ -140,7 +140,14 @@ def dados_banco(
     fiagro = {t for t, i in info.items() if i.tipo_b3 == "FIAGRO"}
     avisos_irpf += avisos_fii_fiagro(tid, ano, apuracao.movimentos, lista_proventos, fiagro,
                                      params)  # fmt: skip
-    obrigatoria = aviso_obrigatoriedade(tid, ano, apuracao.movimentos, apuracao.meses, params)
+    obrigatoria = aviso_obrigatoriedade(
+        tid,
+        ano,
+        [n for n in notas if n.data <= ate],
+        [e for e in eventos if e.data <= ate],
+        apuracao.meses,
+        params,
+    )
     if obrigatoria:
         avisos_irpf.append(obrigatoria)
     minimo = aviso_irpf_minimo(tid, ano, apuracao.meses, params)

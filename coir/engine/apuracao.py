@@ -55,6 +55,8 @@ from coir.erros import MotorError
 # dos arts. 27, 58 e 60 a 62)
 FORA_DA_APURACAO = frozenset({TipoAtivo.ETF_RF, TipoAtivo.FUNDO_INFRA})
 
+DOZE_CASAS = Decimal("1E-12")
+
 ALIQUOTAS = {
     Categoria.COMUM: "aliquota_comum",
     Categoria.DAY_TRADE: "aliquota_day_trade",
@@ -63,7 +65,11 @@ ALIQUOTAS = {
 
 
 def centavos(valor: Decimal) -> Decimal:
-    return valor.quantize(CENTAVO, rounding=ROUND_HALF_UP)
+    """Meio centavo para cima. Antes, 12 casas: o PM em dízima deixa -403,355 como
+    -403,35499999..., e o arredondamento direto perderia o centavo."""
+    return valor.quantize(DOZE_CASAS, rounding=ROUND_HALF_UP).quantize(
+        CENTAVO, rounding=ROUND_HALF_UP
+    )
 
 
 def truncar(valor: Decimal) -> Decimal:

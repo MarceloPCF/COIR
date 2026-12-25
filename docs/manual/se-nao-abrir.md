@@ -49,6 +49,13 @@ Controle Inteligente de Aplicativos**. Desligá-lo vale para o computador inteir
 desligado, o Windows não deixa ligar de novo sem reinstalar. Decida com calma: com ele ligado, o
 COIR não abre.
 
+## 5. "O banco não abriu" ou "a pasta de dados não foi encontrada"
+
+- **Pasta não encontrada**: se ela fica num HD externo, pen drive ou rede, conecte a unidade e abra o
+  COIR de novo. Se você mudou a pasta de lugar, clique em **Usar outra pasta de dados** e mostre a nova.
+- **Banco danificado, vazio ou fora do lugar**: clique em **Restaurar** no backup mais recente da lista.
+- **Banco em uso**: feche outras janelas do COIR e tente de novo.
+
 ## Ainda não abriu?
 
 Abra o **Prompt de Comando** na pasta do COIR e rode `coir-cli.exe ui`. A janela preta mostra o

@@ -14,6 +14,7 @@ from coir import auditoria
 from coir.db.modelos import CarneLeaoOutros, MovimentacaoB3, Titular
 from coir.db.modelos import InformeBdr as InformeBdrBanco
 from coir.db.sessao import conectar
+from coir.domain import limites
 from coir.domain.carne_leao import InformeBdr, MesCarneLeao, RecebimentoExterior
 from coir.domain.fiscal import ZERO, TipoAtivo
 from coir.domain.parametros import ReferenciasFiscais
@@ -84,6 +85,9 @@ def informar_outros(banco: Path, titular: int, ano: int, mes: int, valor: Decima
     """Grava (ou apaga, com None ou zero) os outros rendimentos do carnê-leão do mês."""
     if not 1 <= mes <= 12:
         raise ImportacaoError(f"mês inválido: {mes}")
+    limites.ano(ano, "ano do carnê-leão", agora.date())
+    if valor is not None:
+        limites.numero(valor, "outros rendimentos")
     if valor is not None and (valor < 0 or valor != round(valor, 2)):
         raise ImportacaoError("informe um valor em reais, com até 2 casas")
     with conectar(banco) as fabrica, fabrica() as s, s.begin():

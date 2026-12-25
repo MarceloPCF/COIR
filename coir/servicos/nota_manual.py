@@ -13,6 +13,7 @@ pendência: a manual não some sozinha.
 """
 
 import hashlib
+import re
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import date, datetime
@@ -25,6 +26,7 @@ from sqlalchemy.orm import Session
 from coir.db import repositorio as repo
 from coir.db.modelos import ArquivoImportado, Conta, NotaCorretagem, Titular
 from coir.db.sessao import conectar, fazer_backup
+from coir.domain import limites
 from coir.domain.fiscal import CENTAVO, ZERO
 from coir.domain.nota import (
     CV,
@@ -247,6 +249,13 @@ def _debito(valor: Decimal) -> Montante:
 
 
 def _validar(nota: NotaManual) -> None:
+    limites.dia(nota.data, "data do pregão")
+    limites.texto(nota.numero, "número da nota", 40)
+    limites.texto(nota.corretora, "corretora", 40)
+    limites.texto(nota.conta, "conta", 40)
+    for nome, valor in (("IRRF", nota.irrf), ("IRRF de day trade", nota.irrf_day_trade),
+                        *((ROTULOS[c], v) for c, v in nota.custos.items())):  # fmt: skip
+        limites.numero(valor, nome, CENTAVO)
     if not nota.numero.strip():
         raise ImportacaoError("informe o número da nota (o da corretora ou um seu, como M1)")
     linhas = nota.bovespa if nota.segmento is Segmento.BOVESPA else nota.bmf
@@ -255,6 +264,11 @@ def _validar(nota: NotaManual) -> None:
     if nota.bovespa and nota.bmf:
         raise ImportacaoError("uma nota é só Bovespa ou só BM&F")
     for i, linha in enumerate(linhas, start=1):
+        limites.numero(linha.quantidade, f"operação {i}, quantidade", Decimal(1))
+        limites.numero(linha.preco, f"operação {i}, preço", limites.CASAS_PRECO)
+        limites.numero(linha.quantidade * linha.preco, f"operação {i}, valor")
+        if isinstance(linha, LinhaBMF):
+            limites.numero(linha.ajuste, f"operação {i}, valor do ajuste", CENTAVO)
         ajuste = isinstance(linha, LinhaBMF) and linha.tipo == "AJUPOS"
         if linha.quantidade == 0 or (linha.quantidade < 0 and not ajuste):
             raise ImportacaoError(f"operação {i}: a quantidade deve ser maior que zero")
@@ -272,8 +286,8 @@ def _validar(nota: NotaManual) -> None:
             raise ImportacaoError(f"operação {i}: informe o código do ativo")
         if linha.mercado in OPCOES and not _vencimento_opcao(linha.prazo):
             raise ImportacaoError(f"operação {i}: informe o vencimento da opção (MM/AA)")
-        if linha.mercado == "TERMO" and not linha.prazo.strip().isdigit():
-            raise ImportacaoError(f"operação {i}: informe o prazo do termo, em dias")
+        if linha.mercado == "TERMO" and not re.fullmatch("[1-9][0-9]{0,2}", linha.prazo.strip()):
+            raise ImportacaoError(f"operação {i}: informe o prazo do termo, em dias (1 a 999)")
     for categoria, valor in nota.custos.items():
         if valor < 0:
             raise ImportacaoError(f"{ROTULOS[categoria]}: custo negativo não existe")
@@ -286,9 +300,7 @@ def _validar(nota: NotaManual) -> None:
 
 
 def _vencimento_opcao(prazo: str) -> bool:
-    partes = prazo.strip().split("/")
-    return (len(partes) == 2 and all(p.isdigit() and len(p) == 2 for p in partes)
-            and 1 <= int(partes[0]) <= 12)  # fmt: skip
+    return re.fullmatch(r"(0[1-9]|1[0-2])/[0-9]{2}", prazo.strip()) is not None
 
 
 def _valor(quantidade: Decimal, preco: Decimal) -> Decimal:
@@ -437,6 +449,7 @@ def gravar(
     está nas tabelas, se a nota não fecha ou se o livro passar a ter pendência por causa dela.
     Com nota já gravada na mesma conta, dia e segmento, levanta ``NotaParecida`` (pode ser a mesma
     nota com outro número), salvo com ``confirmar_parecidas``."""
+    limites.dia(nota.data, "data do pregão", agora.date())
     with conectar(banco) as fabrica, fabrica() as s:  # confere antes do backup (nada é gravado)
         conta = _conta(s, titular, nota)
         extraida = _extrair(nota, conta)

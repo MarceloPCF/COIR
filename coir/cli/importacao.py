@@ -525,6 +525,8 @@ def b3_importar(
         titular = ids[0]
     rel = importar_planilhas(caminho, arquivos, titular, agora)
     for a in rel.arquivos:
-        tipo = a.tipo.value if a.tipo else "ignorado"
+        tipo = a.tipo.value if a.tipo else "RECUSADA" if a.recusada else "ignorado"
         print(f"  {a.arquivo}: {tipo}, {a.novas} nova(s) de {a.linhas} ({a.detalhe})")
     print(f"Linhas novas: {rel.novas}")
+    if rel.recusadas:
+        raise typer.Exit(1)

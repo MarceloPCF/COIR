@@ -8,6 +8,7 @@ que veio na instalação ou o pacote mais novo baixado em ``<dados>/referencias/
 """
 
 import json
+import logging
 from datetime import date
 from decimal import Decimal
 from functools import cache
@@ -16,7 +17,7 @@ from pathlib import Path
 import yaml
 from pydantic import ValidationError
 
-from coir import fontes
+from coir import arquivos, fontes
 from coir.domain.fiscal import TipoAtivo
 from coir.domain.irpf import MapeamentoIrpf
 from coir.domain.parametros import (
@@ -36,6 +37,7 @@ from coir.fontes.provedores import b3, bcb, cvm
 from coir.parsing.numeros import compactar
 from coir.recursos import pasta_data
 
+log = logging.getLogger(__name__)
 FORMATO = 4  # esquema de data/ desta versão (igual ao de coir/coleta/gerar.py)
 # 2: eventos juntos e saidas_b3.csv; 3: um arquivo por origem, com as tabelas da bolsa; 4: sem elas
 # (ADR 0006). A 3.1.x não lê o 4: ficaria sem as tabelas da bolsa, que só vinham no pacote
@@ -73,8 +75,16 @@ def pasta_efetiva(dados: Path | None) -> Path:
     baixada = dados / PASTA_BAIXADA
     b, e = info_pacote(baixada), info_pacote(embutida)
     if b is not None and b[0] in FORMATOS_ACEITOS and (e is None or b[1] > e[1]):
-        return baixada
+        if arquivos.integra(baixada):
+            return baixada
+        log.warning("tabelas baixadas danificadas: valem as da instalação")
     return embutida
+
+
+def pacote_danificado(dados: Path) -> bool:
+    """Há um pacote baixado, e algum arquivo dele não está como foi gravado?"""
+    baixada = dados / PASTA_BAIXADA
+    return baixada.is_dir() and not arquivos.integra(baixada)
 
 
 def pasta_b3_local(dados: Path) -> Path:

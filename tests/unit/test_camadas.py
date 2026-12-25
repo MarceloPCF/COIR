@@ -28,7 +28,8 @@ INTERNOS_PERMITIDOS = {
     "gabarito": (
         "coir.gabarito", "coir.domain", "coir.erros", "coir.parsing", "coir.recursos",
     ),
-    "db": ("coir.db", "coir.domain", "coir.erros"),
+    # coir.arquivos: troca de arquivo que insiste quando outro programa o segura (só stdlib)
+    "db": ("coir.db", "coir.domain", "coir.erros", "coir.arquivos"),
     # leitura de arquivos de entrada (planilhas da B3, DIRPF em PDF pelo texto do parsing)
     "importers": ("coir.importers", "coir.domain", "coir.erros", "coir.parsing"),
     "reports": ("coir.reports", "coir.domain", "coir.erros"),

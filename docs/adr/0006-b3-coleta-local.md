@@ -135,8 +135,8 @@ imposto.
 
 ## Situação da coleta pública
 O workflow `referencias.yml` foi religado em 23/12/2026, só para CVM e Banco Central. O
-`publicar-referencias.yml` continua desligado: religá-lo depende do mantenedor, e só depois de o
-formato 4 estar na `main`. O pacote já tem data nova (2026-12-23), porque existe release com a de
+`publicar-referencias.yml` foi religado em 24/12/2026, com o formato 4 na `main`. Ele só publica pacote com
+data nova, e por isso a coleta semanal grava a data do dia em `pacote.json` quando uma tabela muda. O pacote já tem data nova (2026-12-23), porque existe release com a de
 2026-11-11, e release publicado não é trocado.
 
 ## Consequências

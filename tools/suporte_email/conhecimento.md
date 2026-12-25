@@ -342,6 +342,10 @@ Ofertas (IPO). [fonte: docs/manual/telas/eventos.md]
   "Bonificação sem custo atribuído" (**Corrigir** abre o evento em Lançados); "Ativo que parou de
   negociar" (sem negócio há mais de 90 dias; **Ignorar** tira o aviso daqui e do sino).
   [fonte: docs/manual/telas/eventos.md#A conferir]
+- **"Quantidade mudou":** o COIR tinha lançado o evento e o usuário importou depois notas de antes
+  dele; **Gravar** corrige o evento existente. **Venda a descoberto:** desdobramento, grupamento e
+  bonificação aparecem para conferir, nunca entram sozinhos; cisão, subscrição, outra classe e
+  restituição de capital só avisam. [fonte: docs/manual/telas/eventos.md#A conferir]
 - Propostas incluem restituição de capital em dinheiro (como redução de capital, só com o valor) e
   direito não exercido. Caixa "mostrar lançadas, ignoradas e posteriores". [fonte: docs/manual/telas/eventos.md#A conferir]
 - **Uma a uma:** clicar na proposta, conferir, **Gravar** ou **Ignorar proposta**. A movimentação da
@@ -680,7 +684,9 @@ tabelas da B3; exercício na linha do ativo-objeto sem isenção; IRRF até R$ 1
 - **Ainda não abriu:** Prompt de Comando na pasta do COIR, `coir-cli.exe ui`; copiar a mensagem (sem
   CPF, contas ou valores) e enviar ao suporte. [fonte: docs/manual/se-nao-abrir.md#Ainda não abriu?]
 - **Banco corrompido:** tela "o banco não abriu" com o caminho dos backups; restaurar um backup.
-  [fonte: CHANGELOG.md#3.1.1 Corrigido]
+  [fonte: CHANGELOG.md#3.1.1 Corrigido] Na versão seguinte à 3.2.1, a própria tela restaura (botão
+  **Restaurar**), deixa escolher outra pasta de dados e avisa quando a pasta ou o banco sumiram; o arquivo
+  estragado fica com o final `.danificado`. [fonte: docs/manual/se-nao-abrir.md#5]
 - **Banco de versão mais nova:** ver 1.6. [fonte: docs/manual/atualizacao.md]
 - **"Conexão perdida" após trocar de tela rápido, WinError 64/10054 no registro, ou "Erro inesperado"
   em campos e envios:** corrigidos na 3.1.1; atualizar. [fonte: CHANGELOG.md#3.1.1 Corrigido]

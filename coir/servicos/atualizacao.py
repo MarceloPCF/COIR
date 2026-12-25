@@ -10,6 +10,7 @@ Sem rede: mensagem, nada muda (vale o pacote em uso ou o da instalação).
 
 import csv
 import hashlib
+import http.client
 import io
 import json
 import logging
@@ -17,10 +18,12 @@ import re
 import urllib.error
 import urllib.request
 import zipfile
+import zlib
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
+from typing import Any
 
 from coir import arquivos, fontes, referencias
 from coir.config import VERSAO
@@ -55,7 +58,7 @@ def baixar(url: str) -> bytes:
             else f"a área de downloads respondeu {erro.code}"
         )
         raise AtualizacaoError(f"{motivo}; nada foi alterado") from erro
-    except (urllib.error.URLError, TimeoutError, OSError) as erro:
+    except (OSError, http.client.HTTPException) as erro:  # rede, SSL, resposta cortada
         raise AtualizacaoError(
             f"sem conexão com a área de downloads do COIR ({erro}); nada foi alterado"
         ) from erro
@@ -105,12 +108,17 @@ def situacao(dados: Path) -> Situacao:
                     anterior=ant[1] if ant and aceita else None)  # fmt: skip
 
 
+def ler_json(bruto: bytes) -> Any:
+    """A resposta da área de downloads; a página de aviso de um provedor ou proxy não é JSON."""
+    try:
+        return json.loads(bruto)
+    except (ValueError, RecursionError) as erro:
+        raise AtualizacaoError("resposta inesperada da área de downloads") from erro
+
+
 def verificar(obter: Baixar = baixar) -> PacoteRemoto | None:
     """O release de referências mais novo (None se não houver nenhum)."""
-    try:
-        lista = json.loads(obter(RELEASES))
-    except json.JSONDecodeError as erro:
-        raise AtualizacaoError("resposta inesperada da área de downloads") from erro
+    lista = ler_json(obter(RELEASES))
     pacotes: list[PacoteRemoto] = []
     for r in lista if isinstance(lista, list) else []:
         if not isinstance(r, dict):
@@ -148,7 +156,7 @@ def _conferir(bruto: bytes) -> dict[str, bytes]:
             if sum(i.file_size for i in itens) > LIMITE:
                 raise AtualizacaoError("pacote grande demais")
             conteudo = {i.filename: z.read(i) for i in itens}
-    except (zipfile.BadZipFile, OSError, ValueError) as erro:
+    except (zipfile.BadZipFile, zlib.error, EOFError, RuntimeError, OSError, ValueError) as erro:
         raise AtualizacaoError("o pacote baixado não é um zip válido") from erro
     if MANIFESTO not in conteudo:
         raise AtualizacaoError("pacote sem manifesto")
@@ -176,7 +184,8 @@ def _linhas(pasta: Path, nome: str) -> set[tuple[str, ...]]:
     caminho = pasta / nome
     if not caminho.is_file():
         return set()
-    with caminho.open(encoding="utf-8", newline="") as f:
+    # a tabela em uso pode estar danificada, e é o pacote novo que a conserta
+    with caminho.open(encoding="utf-8", errors="replace", newline="") as f:
         return {tuple(r) for r in list(csv.reader(f))[1:]}
 
 
@@ -186,6 +195,16 @@ EVENTOS_CVM = "eventos_cvm.csv"
 def _chave_evento(r: tuple[str, ...]) -> tuple[str, ...]:
     """Emissor, ISIN, tipo, fator, data com e ISIN emitido (colunas iguais nos dois arquivos)."""
     return (*r[:5], r[6] if len(r) > 6 else "")
+
+
+def _encolhidas(atual: Path, nova: Path) -> list[str]:
+    """Tabelas que perderam mais da metade das linhas: foram geradas pela metade na origem (o hash
+    confere, mas os dados não estão lá). Cadastro e histórico só crescem. A tabela que o pacote
+    deixou de trazer não entra: quem a exige é a carga."""
+    return [p.name for p in sorted(atual.glob("*.csv"))
+            if p.name not in b3.ARQUIVOS and (nova / p.name).is_file()
+            and (antes := len(_linhas(atual, p.name))) > 10
+            and 2 * len(_linhas(nova, p.name)) < antes]  # fmt: skip
 
 
 def _mudancas(atual: Path, nova: Path) -> Mudancas:
@@ -227,10 +246,17 @@ def preparar(dados: Path, remoto: PacoteRemoto, obter: Baixar = baixar) -> Mudan
         # sem o cache de carregar(): a pasta "novo" é a mesma a cada pacote preparado
         referencias.conferir_pasta(nova)
         fontes.validar_pacote(nova)
+        if encolhidas := _encolhidas(referencias.pasta_efetiva(dados), nova):
+            raise AtualizacaoError(f"tabela incompleta: {', '.join(encolhidas)}")
     except (AtualizacaoError, ConfiguracaoError, ValueError, KeyError) as erro:
         arquivos.apagar_pasta(nova, tolerar=True)
         raise AtualizacaoError(f"pacote recusado: {erro}") from erro
-    return _mudancas(referencias.pasta_efetiva(dados), nova)
+    mudancas = _mudancas(referencias.pasta_efetiva(dados), nova)
+    try:
+        arquivos.selar(nova)
+    except OSError as erro:
+        raise AtualizacaoError(f"não foi possível gravar o pacote: {erro}") from erro
+    return mudancas
 
 
 def aplicar(dados: Path) -> None:

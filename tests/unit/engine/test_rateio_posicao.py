@@ -65,3 +65,16 @@ def test_comprar_e_vender_tudo_zera_e_resultado_fecha(
     resultado = p.vender(total_q, venda).resultado
     assert (p.quantidade, p.custo) == (0, 0)
     assert resultado == venda - sum(v for _, v in compras)
+
+
+@pytest.mark.parametrize("total, pesos, certo", [
+    # 3,12 x 22, 43 e 16 / 81: 84,74, 165,63 e 61,63 centavos (faltam 2 centavos): os restos de 43 e
+    # de 16 empatam (51/81), e o centavo é da operação que vem antes na nota
+    ("3.12", (2200, 4300, 1600), ("0.85", "1.66", "0.61")),
+    ("3.04", (4400, 3500, 3500), ("1.18", "0.93", "0.93")),
+])  # fmt: skip
+def test_empate_no_rateio_e_da_primeira_operacao(
+    total: str, pesos: tuple[int, ...], certo: tuple[str, ...]
+) -> None:
+    """O ruído da última casa da dízima decidia o empate (visto em 24/12/2026)."""
+    assert ratear(D(total), [D(p) for p in pesos]) == [D(c) for c in certo]

@@ -7,7 +7,7 @@ from datetime import datetime
 from pathlib import Path
 
 from coir.config import ler_registro
-from coir.db.sessao import fazer_backup, listar_backups, restaurar_backup
+from coir.db.sessao import fazer_backup, guardar_backups, listar_backups, restaurar_backup
 from coir.erros import BancoError
 
 
@@ -39,6 +39,14 @@ def fazer_agora(banco: Path, agora: datetime) -> Path:
 
 def restaurar(banco: Path, origem: Path, agora: datetime) -> Path | None:
     return restaurar_backup(banco, origem, agora)
+
+
+def comecar_do_zero(banco: Path, agora: datetime) -> Path | None:
+    """Banco novo onde já houve outro: os backups do anterior vão para uma pasta à parte, fora da
+    rotação. Devolve a pasta (None: não havia backups). Quem chama cria o banco."""
+    if banco.is_file():
+        raise BancoError("já existe um banco nesta pasta")
+    return guardar_backups(banco, agora)
 
 
 # ------------------------------------------------------------------------ desfazer a importação

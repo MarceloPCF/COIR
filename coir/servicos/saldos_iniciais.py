@@ -5,7 +5,6 @@ titular, e entra na apuração como o prejuízo anterior de janeiro seguinte (en
 
 import logging
 from datetime import datetime
-from decimal import Decimal
 from pathlib import Path
 
 from sqlalchemy import select
@@ -13,6 +12,7 @@ from sqlalchemy.orm import Session
 
 from coir.db.modelos import PrejuizoInicial
 from coir.db.sessao import conectar
+from coir.domain import limites
 from coir.domain.fiscal import SaldoInicial
 from coir.erros import ImportacaoError
 
@@ -37,10 +37,12 @@ def ler(banco: Path, titular: int) -> SaldoInicial | None:
 def gravar(banco: Path, saldo: SaldoInicial | None, titular: int, agora: datetime) -> None:
     """Grava o prejuízo em 31/12 (``None`` apaga). Valores positivos, em reais e centavos."""
     if saldo is not None:
+        limites.ano(saldo.ano, "ano do prejuízo", agora.date())
         for nome, valor in (("prejuízo comum", saldo.comum),
                             ("prejuízo day trade", saldo.day_trade), ("prejuízo FII", saldo.fii),
                             ("imposto acumulado", saldo.darf_acumulado)):  # fmt: skip
-            if valor < 0 or valor != valor.quantize(Decimal("0.01")):
+            limites.numero(valor, nome, limites.CENTAVO)
+            if valor < 0:
                 raise ImportacaoError(f"{nome}: informe um valor positivo, em reais")
     with conectar(banco) as fabrica, fabrica.begin() as s:
         atual = s.scalar(select(PrejuizoInicial).where(PrejuizoInicial.titular_id == titular))

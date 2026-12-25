@@ -3,6 +3,7 @@ posição na data com, ajuste das séries de opção e restituições de capital
 
 import hashlib
 from collections import defaultdict
+from collections.abc import Sequence
 from dataclasses import replace
 from datetime import date, timedelta
 from decimal import ROUND_FLOOR, ROUND_HALF_UP, Decimal
@@ -14,6 +15,7 @@ from sqlalchemy.orm import Session
 from coir import fontes
 from coir.db.modelos import (
     Conta,
+    EventoCorporativo,
     SerieOpcao,
     TickerHistorico,
 )
@@ -32,6 +34,7 @@ from coir.engine.calendario import proximo_pregao
 from coir.engine.movimentos import movimentar
 from coir.erros import MotorError, ReferenciaError
 from coir.servicos.apuracao import Entradas, entradas
+from coir.servicos.eventos.contas import conferir_contas, evento_na_vendida
 from coir.servicos.eventos.dados import DadosEvento, Proposta, _ja_lancado
 
 # eventos do pacote público (rótulos como a B3 escreve) -> tipo do evento
@@ -116,7 +119,7 @@ def _na_data(historico: list[tuple[date, Decimal]], dia: date) -> Decimal:
 
 def _do_pacote(
     s: Session, titular: int, refs: Referencias, fiscais: ReferenciasFiscais, pasta: Path,
-    contas: list[Conta], ignoradas: set[str], lancados: list[tuple[int, int | None, date]],
+    contas: list[Conta], ignoradas: set[str], gravados: Sequence[EventoCorporativo],
     base: Entradas | None = None,
 ) -> list[Proposta]:  # fmt: skip
     """Para cada evento do pacote de ativo que o titular tinha na data com (por conta), o evento
@@ -125,6 +128,7 @@ def _do_pacote(
     if not eventos:
         return []
     por_isin = fontes.tickers_por_isin(pasta)
+    lancados = [(e.ativo_id, e.ativo_destino_id, e.data) for e in gravados]
     notas, evs = base if base is not None else entradas(s, refs, fiscais)
     notas = [n for n in notas if n.titular == titular]
     evs = [e for e in evs if e.titular == titular]
@@ -146,6 +150,7 @@ def _do_pacote(
     custos = _custos(movs)
     inicio = min((m.data for m in movs), default=date.max)
     tickers_serie = {m.ativo: m.ticker for m in movs if m.tipo is TipoAtivo.OPCAO and m.ativo}
+    series = set(tickers_serie.values())
     objeto_da_serie = {
         s_.serie: s_.serie[:4] + refs.classes[s_.classe]
         for s_ in s.scalars(select(SerieOpcao))
@@ -153,7 +158,7 @@ def _do_pacote(
     }
     nome_conta = {c.id: c.corretora.nome for c in contas}
     historico_tickers = _HistoricoTickers(s)
-    saida: list[Proposta] = []
+    por_evento: list[list[Proposta]] = []
     for ev in eventos:
         tipo = TIPOS_PACOTE.get(ev.tipo)
         cisao = ev.tipo.startswith("CIS") and ev.isin_emitido != ev.isin
@@ -175,6 +180,7 @@ def _do_pacote(
         ativos = historico_tickers.ativos(ticker)
         nomes = historico_tickers.nomes(ticker, ativos)
         ajusta = tipo is not None and tipo in AJUSTA_SERIE
+        nas_contas: list[Proposta] = []
         for (conta, ativo), hist in historico.items():
             serie = tickers_serie.get(ativo)
             # só as posições que o evento atinge (a ação dele ou a série de opção sobre ela): a
@@ -189,7 +195,11 @@ def _do_pacote(
             q = _na_data(hist, data_com)
             if not q or conta not in nome_conta or data_ex > parou_em.get(ativo, date.max):
                 continue  # depois de onde o ativo parou, a posição na data com não é conhecida
-            if ativo in ativos and serie is None and tipo is TipoEvento.REDUCAO_CAPITAL:
+            so_aviso = False
+            if ativo in ativos and serie is None and q < 0:
+                dados, nota, so_aviso = _na_vendida(ev, tipo, cisao, ticker, conta, q, fator,
+                                                    data_ex, por_isin)  # fmt: skip
+            elif ativo in ativos and serie is None and tipo is TipoEvento.REDUCAO_CAPITAL:
                 dados, nota = _resgate(ev, ticker, conta, q, _na_data(custos[(conta, ativo)],
                                                                       data_com), fator, data_ex,
                                        por_isin)  # fmt: skip
@@ -214,21 +224,22 @@ def _do_pacote(
                 situacao = "lançado"
             else:
                 situacao = "pendente"
-            saida.append(Proposta(
+            nas_contas.append(Proposta(
                 chave, dados.data, f"{ev.tipo.capitalize()} (eventos da B3)", dados.ticker, q,
                 None, nome_conta[conta], situacao, dados,
                 "; ".join(x for x in (NOTA_PACOTE.format(data_com=f"{data_com:%d/%m/%Y}"), nota)
                           if x),
-                segura=(serie is None and ev.isin_emitido in ("", ev.isin)
+                segura=(serie is None and q > 0 and ev.isin_emitido in ("", ev.isin)
                         and _segura(dados, fator, ev.origem)),
-                custo_por_acao=(Decimal(ev.custo_atribuido) if serie is None
+                custo_por_acao=(Decimal(ev.custo_atribuido) if serie is None and q > 0
                                 and dados.tipo is TipoEvento.BONIFICACAO
                                 and ev.custo_atribuido else None),
-                referencia=ev.referencia, data_ex=data_ex))  # fmt: skip
-    saida += _propor_restituicoes(s, refs, fiscais, pasta, por_isin, historico, nome_conta,
-                                  tickers_serie, parou_em, inicio, limite, ignoradas,
-                                  lancados, historico_tickers)  # fmt: skip
-    return saida
+                referencia=ev.referencia, data_ex=data_ex, so_aviso=so_aviso))  # fmt: skip
+        por_evento.append(nas_contas)
+    saida = conferir_contas(s, por_evento, gravados, series)
+    return saida + _propor_restituicoes(
+        s, refs, fiscais, pasta, por_isin, historico, nome_conta, tickers_serie, parou_em, inicio,
+        limite, ignoradas, gravados, historico_tickers)  # fmt: skip
 
 
 REST_CAP = "REST CAP DIN"  # restituição de capital em dinheiro nos proventos da B3
@@ -265,14 +276,15 @@ def _propor_restituicoes(
     s: Session, refs: Referencias, fiscais: ReferenciasFiscais, pasta: Path,
     por_isin: dict[str, str], historico: dict[tuple[int, int], list[tuple[date, Decimal]]],
     nome_conta: dict[int, str], tickers_serie: dict[int, str], parou_em: dict[int, date],
-    inicio: date, limite: date, ignoradas: set[str], lancados: list[tuple[int, int | None, date]],
+    inicio: date, limite: date, ignoradas: set[str], gravados: Sequence[EventoCorporativo],
     historico_tickers: _HistoricoTickers,
 ) -> list[Proposta]:  # fmt: skip
     """Restituição de capital em dinheiro como redução de capital só com o valor (posição na data
     com vezes o valor por ação, truncado no centavo), na data ex. Pede conferência: a B3 credita
     o valor da conta, que a movimentação mostra."""
     cal = fiscais.calendario
-    saida: list[Proposta] = []
+    lancados = [(e.ativo_id, e.ativo_destino_id, e.data) for e in gravados]
+    por_evento: list[list[Proposta]] = []
     for ticker, data_com, valor in _restituicoes(pasta, refs, por_isin):
         if not cal.primeiro_ano <= data_com.year <= cal.ultimo_ano or data_com < inicio:
             continue
@@ -283,13 +295,14 @@ def _propor_restituicoes(
         if data_ex > limite:
             continue
         ativos = historico_tickers.ativos(ticker)
+        nas_contas: list[Proposta] = []
         for (conta, ativo), hist in historico.items():
             if ativo not in ativos or ativo in tickers_serie:
                 continue  # posição de outro ativo: nem calcula a da data com
             q = _na_data(hist, data_com)
-            if q <= 0 or conta not in nome_conta or data_ex > parou_em.get(ativo, date.max):
+            if not q or conta not in nome_conta or data_ex > parou_em.get(ativo, date.max):
                 continue  # fmt: skip
-            total = (q * valor).quantize(Decimal("0.01"), rounding=ROUND_FLOOR)
+            total = (abs(q) * valor).quantize(Decimal("0.01"), rounding=ROUND_FLOOR)
             if total <= 0:
                 continue
             dados = DadosEvento(
@@ -297,6 +310,10 @@ def _propor_restituicoes(
                 quantidade=None, valor=total, origem="b3",
                 observacao="pacote público da B3: restituição de capital em dinheiro",
             )  # fmt: skip
+            nota = NOTA_RESTITUICAO.format(valor=valor, data_com=f"{data_com:%d/%m/%Y}")
+            if q < 0:
+                dados, nota, _ = evento_na_vendida(dados, q, Decimal(0), False, False)
+                assert dados is not None  # sem norma: sempre só o aviso
             chave = hashlib.sha256(f"b3rest|{ticker}|{data_com}|{valor}|{conta}"
                                    .encode()).hexdigest()  # fmt: skip
             if chave in ignoradas:
@@ -305,11 +322,12 @@ def _propor_restituicoes(
                 situacao = "lançado"
             else:
                 situacao = "pendente"
-            saida.append(Proposta(
-                chave, data_ex, "Restituição de capital (proventos da B3)", ticker, q, total,
-                nome_conta[conta], situacao, dados,
-                NOTA_RESTITUICAO.format(valor=valor, data_com=f"{data_com:%d/%m/%Y}")))  # fmt: skip
-    return saida
+            nas_contas.append(Proposta(
+                chave, data_ex, "Restituição de capital (proventos da B3)", ticker, q,
+                None if q < 0 else total, nome_conta[conta], situacao, dados, nota,
+                so_aviso=q < 0))  # fmt: skip
+        por_evento.append(nas_contas)
+    return conferir_contas(s, por_evento, gravados, tickers_serie.values())
 
 
 def _segura(d: DadosEvento, fator: Decimal, origem: str) -> bool:
@@ -349,8 +367,6 @@ def _resgate(
     """Dinheiro junto de uma incorporação: a parte do custo que era da ação resgatada sai das ações
     recebidas, sem resultado na bolsa (SC Cosit 37/2020; parecer do especialista de 07/11/2026). O
     valor do evento é esse custo, nunca o dinheiro. O resgate é alienação fora de bolsa."""
-    if q <= 0:
-        return None, ""
     destino = por_isin.get(ev.isin_emitido, ticker)
     valor = (custo * parte).quantize(Decimal("0.01"), ROUND_HALF_UP)
     dinheiro = (q * Decimal(ev.preco or 0)).quantize(Decimal("0.01"), ROUND_HALF_UP)
@@ -369,12 +385,24 @@ def _resgate(
     ), nota  # fmt: skip
 
 
+def _na_vendida(
+    ev: fontes.Evento, tipo: TipoEvento | None, cisao: bool, ticker: str, conta: int,
+    q: Decimal, fator: Decimal, data_ex: date, por_isin: dict[str, str],
+) -> tuple[DadosEvento | None, str, bool]:  # fmt: skip
+    """Venda a descoberto na data com: o que o doador das ações tem a receber."""
+    outra = ev.isin_emitido not in ("", ev.isin)
+    base = DadosEvento(
+        tipo=tipo or TipoEvento.CISAO, data=data_ex, conta=conta, ticker=ticker, origem="b3",
+        observacao=f"pacote público da B3: {ev.tipo} {_fator(ev, tipo)} (data com "
+                   f"{ev.data_com})",
+    )  # fmt: skip
+    return evento_na_vendida(base, q, fator, cisao, outra)
+
+
 def _evento_acao(
     ev: fontes.Evento, tipo: TipoEvento | None, cisao: bool, ticker: str, conta: int,
     q: Decimal, fator: Decimal, data_ex: date, por_isin: dict[str, str],
 ) -> tuple[DadosEvento | None, str]:  # fmt: skip
-    if q < 0:
-        return None, ""  # venda a descoberto na data com: sem proposta (o motor falha alto)
     # subscrição e bonificação podem entregar outra classe (quem tem PN recebe ON): o crédito é na
     # classe emitida, não na ação que o titular tem
     outra = (tipo in (TipoEvento.BONIFICACAO, TipoEvento.SUBSCRICAO)
@@ -394,10 +422,12 @@ def _evento_acao(
     )  # fmt: skip
     if cisao:
         destino = por_isin.get(ev.isin_emitido)
-        if destino is None:
-            return None, ""
         recebida, _ = _fracao(q * fator)
-        nota = f"informe o percentual do custo que vai para {destino} (aviso aos acionistas)"
+        # a companhia nova que o COIR não identificou não pode calar a cisão: o usuário a informa
+        nota = (f"informe o percentual do custo que vai para {destino} (aviso aos acionistas)"
+                if destino else "o COIR não identificou a companhia que nasceu da cisão: informe "
+                "o código dela e o percentual do custo que vai para ela (aviso aos "
+                "acionistas)")  # fmt: skip
         return replace(base, tipo=TipoEvento.CISAO, cv=None, quantidade=q, ticker_destino=destino,
                        quantidade_destino=recebida), nota  # fmt: skip
     if tipo is TipoEvento.GRUPAMENTO:

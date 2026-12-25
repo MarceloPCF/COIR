@@ -8,7 +8,7 @@ from decimal import Decimal
 from io import BytesIO
 from pathlib import Path
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import selectinload
 
 from coir.db.modelos import ArquivoImportado, Conta, NotaAnterior, NotaCorretagem
@@ -182,6 +182,15 @@ def pagina_png(pdf: Path, pagina: int, largura: int = 1100, senhas: Sequence[str
             return saida.getvalue()
         finally:
             documento.close()
+
+
+def depois_de(banco: Path, titular: int, hoje: date) -> int:
+    """Quantas notas do titular têm pregão depois de ``hoje``."""
+    with conectar(banco) as fabrica, fabrica() as s:
+        return s.scalar(select(func.count()).select_from(NotaCorretagem)
+                        .join(Conta, NotaCorretagem.conta_id == Conta.id)
+                        .where(Conta.titular_id == titular,
+                               NotaCorretagem.data_pregao > hoje)) or 0  # fmt: skip
 
 
 def arquivos_incompletos(banco: Path) -> list[str]:

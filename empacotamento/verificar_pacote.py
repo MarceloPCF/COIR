@@ -103,6 +103,13 @@ def mensagem(problemas: list[str]) -> str:
     return "\n".join(linhas)
 
 
+def avisar(texto: str, janela: bool) -> None:
+    if janela and sys.platform == "win32":
+        ctypes.windll.user32.MessageBoxW(None, texto, "COIR", MB_ICONERRO)
+    else:
+        sys.stderr.write(texto + "\n")
+
+
 def verificar_e_avisar(janela: bool) -> None:
     """Só no programa empacotado: se algo estiver errado, avisa e encerra antes de importar o
     COIR. `janela=True` (COIR.exe, sem console) usa uma caixa de mensagem do Windows."""
@@ -112,9 +119,5 @@ def verificar_e_avisar(janela: bool) -> None:
     problemas = conferir(pasta_interna)
     if not problemas:
         return
-    texto = mensagem(problemas)
-    if janela and sys.platform == "win32":
-        ctypes.windll.user32.MessageBoxW(None, texto, "COIR", MB_ICONERRO)
-    else:
-        sys.stderr.write(texto + "\n")
+    avisar(mensagem(problemas), janela)
     raise SystemExit(CODIGO_DE_SAIDA)

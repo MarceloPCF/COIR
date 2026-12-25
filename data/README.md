@@ -42,8 +42,10 @@ Os arquivos **gerados** saem das ferramentas públicas de `tools/referencias`, s
 (GitHub Actions, no primeiro dia com pregão; se falhar, abre uma issue e tenta no dia seguinte;
 `.github/workflows/referencias.yml`) busca só os dados abertos da CVM (`valores_mobiliarios_cvm.csv`,
 `fundos_cvm.csv`, `setores_cvm.csv`) e do Banco Central (`selic_mensal.csv`, `dolar_quinzena.csv`). Ela não
-consulta a B3 e falha se uma tabela `*_b3.csv` aparecer. Se algo mudou, abre um PR com o resumo; as tabelas
-seguem na próxima versão do programa. Não edite os gerados à mão:
+consulta a B3 e falha se uma tabela `*_b3.csv` aparecer. Se algo mudou, abre um PR com o resumo e a data nova em `pacote.json`; ao juntá-lo, sai o pacote
+que os programas instalados baixam. Mudança à mão em `data/` também precisa de data nova para chegar a eles:
+`uv run python -m tools.referencias datar`. A coleta avisa, por uma issue, das tabelas mantidas à mão que
+estão perto de vencer (calendário de pregões e fichas do IRPF: `... validade`). Não edite os gerados à mão:
 corrija na tabela curada correspondente, que vale por cima.
 
 `ativos.csv` e `opcoes_raiz.csv` vieram de `legacy/dados/` (v2.1.1). Na migração, nomes repetidos com dois

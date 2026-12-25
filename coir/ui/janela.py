@@ -69,16 +69,22 @@ def so_este_computador() -> None:
 def iniciar(estado: Estado, *, navegador: bool = False, porta: int | None = None,
             abrir: bool = True) -> None:  # fmt: skip
     conexao.instalar_filtro()
-    configurar_registro(estado.dados)
+    erro = estado.falha_ao_abrir()
+    if erro is None or estado.dados.is_dir():
+        # a pasta que sumiu não é criada de novo: na próxima abertura pareceria o primeiro uso
+        try:
+            configurar_registro(estado.dados)
+        except OSError as falha:  # sem permissão, ou a unidade saiu do ar: a janela abre e explica
+            erro = erro or f"A pasta de dados {estado.dados} não pode ser usada: {falha}"
     log.info("COIR %s aberto (pasta de dados: %s)", VERSAO, estado.dados)
     if sys.platform == "win32" and getattr(sys, "frozen", False):
         if tiradas := desbloquear_dlls(Path(sys.executable).parent):
             log.info("marca de arquivo baixado tirada de %d DLL(s) do programa", tiradas)
-    erro: str | None = None
-    if estado.existe:  # banco de versão anterior: migra (com backup) antes de abrir as telas
+    # banco de versão anterior: migra (com backup) antes de abrir as telas
+    if erro is None and estado.existe:
         try:
             estado.preparar(datetime.now())
-        except CoirError as falha:  # a janela abre e explica (banco mais novo, migração falhou)
+        except (CoirError, OSError) as falha:  # a janela abre e explica (banco mais novo, estrago)
             log.exception("o banco não abriu")
             erro = str(falha)
         else:  # tabelas da bolsa em segundo plano, se a última coleta tem alguns dias (ADR 0006)
@@ -93,8 +99,20 @@ def iniciar(estado: Estado, *, navegador: bool = False, porta: int | None = None
     # tamanho ao restaurar a janela
     app.native.window_args["maximized"] = True
     so_este_computador()
+    pendente = [erro]  # vazio depois que o usuário recupera o banco
+
+    def resolvido() -> None:
+        pendente[0] = None
+        ui.navigate.reload()
+
+    def raiz() -> None:
+        if pendente[0]:
+            montar_erro(estado, pendente[0], resolvido)
+        else:
+            montar(estado)
+
     ui.run(
-        (lambda: montar_erro(estado, erro)) if erro else (lambda: montar(estado)),
+        raiz,
         title=f"COIR {VERSAO}", favicon=tema.ICONE, host="127.0.0.1",
         port=porta or native.find_open_port(),
         native=nativo, window_size=(1440, 900) if nativo else None, reload=False,
