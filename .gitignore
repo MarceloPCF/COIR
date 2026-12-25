@@ -21,6 +21,8 @@ Resultado/
 *.sqlite
 *.sqlite3
 *.sqlite-*
+*.chave
+*.chave.anterior
 *.bak
 *.zip
 *.7z

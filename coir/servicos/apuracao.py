@@ -13,13 +13,15 @@ from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
+from typing import Any
 
-from sqlalchemy import func, select
-from sqlalchemy.orm import Session, selectinload
+from sqlalchemy import Row, Text, func, select, type_coerce
+from sqlalchemy.orm import Session
 
 from coir import auditoria
 from coir.db.modelos import (
     Conta,
+    Corretora,
     EventoCorporativo,
     MovimentacaoB3,
     NotaCorretagem,
@@ -55,7 +57,7 @@ from coir.engine.apuracao import apurar
 from coir.engine.apuracao import conta_na_isencao as conta_na_isencao  # também para a tela
 from coir.engine.calendario import liquidacao_termo, vencimento_opcao
 from coir.engine.futuros import movimentos_futuros
-from coir.engine.movimentos import carteira, carteiras, movimentar, termos_em_aberto
+from coir.engine.movimentos import Passadas, carteira, carteiras, movimentar, termos_em_aberto
 from coir.erros import ReferenciaError
 from coir.parsing import futuros
 from coir.servicos import outros_custos, saldos_iniciais, trilha
@@ -66,6 +68,9 @@ RE_SEMANAL = re.compile(r"\dW(?P<semana>[1-5])$")  # strike + Wn; "ABEVW5" é pu
 # linha da apuração de cada contrato: coluna grupo de data/contratos_futuros.csv; grupo sem linha
 # falha alto em vez de cair em "outros" calado
 GRUPOS_FUTUROS = {Grupo.INDICE, Grupo.DOLAR, Grupo.JUROS, Grupo.COMMODITY}
+
+
+_Linha = Row[Any]  # linha de uma consulta por colunas
 
 
 class Tickers:
@@ -130,11 +135,11 @@ def _objeto_tipo(serie: str, publicas: Referencias, refs: ReferenciasFiscais) ->
 
 
 def _nota_bovespa(
-    registro: NotaCorretagem, nota: NotaExtraida, refs: ReferenciasFiscais, tickers: Tickers,
-    publicas: Referencias, termos: dict[int, Liquidacao],
+    registro: _Linha, operacoes: Sequence[_Linha], nota: NotaExtraida, refs: ReferenciasFiscais,
+    tickers: Tickers, publicas: Referencias, termos: dict[int, Liquidacao],
 ) -> tuple[OperacaoMotor, ...]:  # fmt: skip
     ops: list[OperacaoMotor] = []
-    for o, negocio in zip(registro.operacoes, nota.negocios_bovespa, strict=True):
+    for o, negocio in zip(operacoes, nota.negocios_bovespa, strict=True):
         opcao = o.mercado in ("CALL", "PUT")
         tipo = TipoAtivo.OPCAO if opcao else refs.tipos.tipo_ou_sem(o.papel)
         exercida = None
@@ -149,7 +154,7 @@ def _nota_bovespa(
         op = OperacaoMotor(
             id=o.id, ordem=o.ordem, ativo=o.ativo_id, ticker=o.papel, tipo=tipo,
             mercado=o.mercado, cv=o.cv,  # type: ignore[arg-type]
-            quantidade=o.quantidade, preco=o.preco, total=o.total,
+            quantidade=Decimal(o.quantidade), preco=Decimal(o.preco), total=Decimal(o.total),
             vencimento=_vencimento(negocio.prazo, o.papel, refs) if opcao else None,
             opcao=exercida, pme_ate=pme_ate, pme_media_fim=pme_media,
             marcada_dt=negocio.day_trade,
@@ -184,41 +189,27 @@ def _partes_do_termo(op: OperacaoMotor, liq: Liquidacao) -> list[OperacaoMotor]:
 
 
 def _termos(
-    sessao: Session, registros: Sequence[NotaCorretagem], refs: Referencias,
-    fiscais: ReferenciasFiscais, tickers: Tickers,
+    sessao: Session, registros: Sequence[_Linha], operacoes: dict[int, list[_Linha]],
+    refs: Referencias, fiscais: ReferenciasFiscais, tickers: Tickers,
 ) -> dict[int, Liquidacao]:  # fmt: skip
     """Liquidação de cada compra e venda a termo (id da operação), pela movimentação da B3."""
     contratos = [
-        Contrato(chave=o.id, titular=r.conta.titular_id, corretora=r.conta.corretora.nome,
+        Contrato(chave=o.id, titular=r.titular_id, corretora=r.corretora,
                  ativo=o.ativo_id, ticker=o.papel, cv=o.cv, pregao=r.data_pregao,
                  vencimento=liquidacao_termo(r.data_pregao, o.prazo_termo_dias, fiscais.calendario),
-                 quantidade=o.quantidade, preco=o.preco)
-        for r in registros for o in r.operacoes
+                 quantidade=Decimal(o.quantidade), preco=Decimal(o.preco))
+        for r in registros for o in operacoes.get(r.id, ())
         if o.mercado == "TERMO" and o.prazo_termo_dias is not None
     ]  # fmt: skip
     if not contratos:
         return {}
-    linhas = ler_linhas(
-        sessao.execute(select(
-            MovimentacaoB3.titular_id, MovimentacaoB3.movimentacao, MovimentacaoB3.produto,
-            MovimentacaoB3.codigo, MovimentacaoB3.instituicao, MovimentacaoB3.entrada,
-            MovimentacaoB3.data, MovimentacaoB3.quantidade, MovimentacaoB3.preco,
-        ).where(MovimentacaoB3.movimentacao.ilike("%termo%"))
-         .order_by(MovimentacaoB3.id)).all(),
-        refs.corretora_b3, tickers.ativo,
-    )  # fmt: skip
-    periodo = {
-        t: (ini, fim)
-        for t, ini, fim in sessao.execute(
-            select(MovimentacaoB3.titular_id, func.min(MovimentacaoB3.data),
-                   func.max(MovimentacaoB3.data)).group_by(MovimentacaoB3.titular_id)
-        ).all()
-    }  # fmt: skip
+    linhas = ler_linhas(sessao.execute(_LINHAS_TERMO).all(), refs.corretora_b3, tickers.ativo)
+    periodo = {t: (ini, fim) for t, ini, fim in sessao.execute(_PERIODO_B3).all()}
     vendas: dict[tuple[int, int], list[date]] = {}
     for r in registros:
-        for o in r.operacoes:
+        for o in operacoes.get(r.id, ()):
             if o.cv == "V" and o.mercado != "TERMO":
-                vendas.setdefault((r.conta.titular_id, o.ativo_id), []).append(r.data_pregao)
+                vendas.setdefault((r.titular_id, o.ativo_id), []).append(r.data_pregao)
     return liquidacoes(contratos, linhas, periodo, vendas)
 
 
@@ -284,66 +275,163 @@ def _assinado(n: NegocioBMF) -> Decimal:
     return n.valor if n.dc == "C" else -n.valor  # como na conciliação (sem indicador: débito)
 
 
-Entradas = tuple[Sequence[NotaMotor], Sequence[Evento]]  # o que o motor lê do banco
+class Entradas(tuple[Sequence[NotaMotor], Sequence[Evento]]):
+    """O que o motor lê do banco (notas, eventos), com as passadas do livro já feitas sobre esta
+    leitura e as linhas de onde ela saiu: a leitura seguinte reaproveita o que não mudou."""
+
+    passadas: Passadas
+    linhas: "_Linhas | None"
+
+    def __new__(
+        cls, notas: Sequence[NotaMotor], eventos: Sequence[Evento], linhas: "_Linhas | None" = None
+    ) -> "Entradas":
+        nova = super().__new__(cls, (notas, eventos))
+        nova.passadas, nova.linhas = Passadas(), linhas
+        return nova
 
 
-def ler_entradas(banco: Path, refs: Referencias, fiscais: ReferenciasFiscais) -> Entradas:
+@dataclass(frozen=True)
+class _Linhas:
+    """As linhas do banco que decidem as entradas, como lidas, e as tabelas usadas com elas."""
+
+    notas: tuple[Sequence[_Linha], ...]  # notas, operações, tickers e movimentação do termo
+    eventos: tuple[Sequence[_Linha], ...]
+    refs: Referencias
+    fiscais: ReferenciasFiscais
+
+
+def ler_entradas(
+    banco: Path, refs: Referencias, fiscais: ReferenciasFiscais, anterior: Entradas | None = None
+) -> Entradas:
     """As entradas do motor numa sessão própria (o ``Estado`` guarda e reaproveita entre telas:
     ler e validar todas as notas do banco é a parte mais cara de cada consulta)."""
     with conectar(banco) as fabrica, fabrica() as sessao:
-        return entradas(sessao, refs, fiscais)
+        return entradas(sessao, refs, fiscais, anterior)
 
 
-def entradas(sessao: Session, refs: Referencias, fiscais: ReferenciasFiscais) -> Entradas:
+# colunas soltas em vez dos objetos do ORM: o livro inteiro é lido de uma vez, e montar um objeto
+# por operação custava mais que o resto da leitura. Valor em Decimal fica no texto gravado, e quem
+# usa converte
+_NOTAS = (
+    select(
+        NotaCorretagem.id, NotaCorretagem.numero, NotaCorretagem.data_pregao,
+        NotaCorretagem.segmento, NotaCorretagem.custos_total, NotaCorretagem.irrf,
+        NotaCorretagem.irrf_day_trade, NotaCorretagem.json_nota, NotaCorretagem.conta_id,
+        Conta.titular_id, Corretora.nome.label("corretora"),
+    )
+    .join(Conta, NotaCorretagem.conta_id == Conta.id)
+    .join(Corretora, Conta.corretora_id == Corretora.id)
+    .order_by(NotaCorretagem.data_pregao, NotaCorretagem.id)
+)  # fmt: skip
+_OPERACOES = select(
+    Operacao.nota_id, Operacao.id, Operacao.ordem, Operacao.ativo_id, Operacao.papel,
+    Operacao.mercado, Operacao.cv, Operacao.ativo_objeto, Operacao.prazo_termo_dias,
+    type_coerce(Operacao.quantidade, Text).label("quantidade"),
+    type_coerce(Operacao.preco, Text).label("preco"),
+    type_coerce(Operacao.total, Text).label("total"),
+).order_by(Operacao.nota_id, Operacao.ordem)  # fmt: skip
+_LINHAS_TERMO = (
+    select(
+        MovimentacaoB3.titular_id, MovimentacaoB3.movimentacao, MovimentacaoB3.produto,
+        MovimentacaoB3.codigo, MovimentacaoB3.instituicao, MovimentacaoB3.entrada,
+        MovimentacaoB3.data, MovimentacaoB3.quantidade, MovimentacaoB3.preco,
+    )
+    .where(MovimentacaoB3.movimentacao.ilike("%termo%"))
+    .order_by(MovimentacaoB3.id)
+)  # fmt: skip
+_PERIODO_B3 = select(
+    MovimentacaoB3.titular_id, func.min(MovimentacaoB3.data), func.max(MovimentacaoB3.data)
+).group_by(MovimentacaoB3.titular_id)
+
+
+def _ler_linhas(sessao: Session, refs: Referencias, fiscais: ReferenciasFiscais) -> _Linhas:
+    def tudo(consulta: Any) -> Sequence[_Linha]:
+        return sessao.execute(consulta).all()
+
+    historico = tudo(select(TickerHistorico.__table__).order_by(TickerHistorico.id))
+    return _Linhas(
+        notas=(tudo(_NOTAS), tudo(_OPERACOES), historico, tudo(_LINHAS_TERMO), tudo(_PERIODO_B3)),
+        eventos=(
+            tudo(select(EventoCorporativo.__table__).order_by(EventoCorporativo.id)),
+            tudo(select(Conta.id, Conta.titular_id, Corretora.nome.label("corretora"))
+                 .join(Corretora, Conta.corretora_id == Corretora.id).order_by(Conta.id)),
+            historico,
+        ),
+        refs=refs, fiscais=fiscais,
+    )  # fmt: skip
+
+
+def entradas(
+    sessao: Session, refs: Referencias, fiscais: ReferenciasFiscais,
+    anterior: Entradas | None = None,
+) -> Entradas:  # fmt: skip
+    """``anterior``: a última leitura. Se as linhas de agora são iguais às dela, com as mesmas
+    tabelas, ela vale inteira (com as passadas do motor); mudando só os eventos, valem as notas."""
+    linhas = _ler_linhas(sessao, refs, fiscais)
+    velhas = anterior.linhas if anterior is not None else None
+    if velhas is not None and (velhas.refs is not refs or velhas.fiscais is not fiscais):
+        velhas = None
+    if anterior is not None and velhas is not None and velhas.notas == linhas.notas:
+        if velhas.eventos == linhas.eventos:
+            return anterior
+        return Entradas(anterior[0], _eventos(sessao, linhas, refs, fiscais), linhas)
+    return Entradas(_notas(sessao, linhas, refs, fiscais),
+                    _eventos(sessao, linhas, refs, fiscais), linhas)  # fmt: skip
+
+
+def _notas(
+    sessao: Session, linhas: _Linhas, refs: Referencias, fiscais: ReferenciasFiscais
+) -> list[NotaMotor]:
     tickers = Tickers(sessao)
+    registros = linhas.notas[0]
+    operacoes: dict[int, list[_Linha]] = {}
+    for o in linhas.notas[1]:
+        operacoes.setdefault(o.nota_id, []).append(o)
+    termos = _termos(sessao, registros, operacoes, refs, fiscais, tickers)
     notas: list[NotaMotor] = []
-    registros = list(sessao.scalars(
-        select(NotaCorretagem)
-        .options(
-            selectinload(NotaCorretagem.operacoes),
-            selectinload(NotaCorretagem.conta).selectinload(Conta.corretora),
-        )
-        .order_by(NotaCorretagem.data_pregao, NotaCorretagem.id)
-    ))  # fmt: skip
-    termos = _termos(sessao, registros, refs, fiscais, tickers)
     for r in registros:
         nota = NotaExtraida.model_validate_json(r.json_nota)
         bovespa = r.segmento == "bovespa"
         notas.append(
             NotaMotor(
-                id=r.id, titular=r.conta.titular_id, conta=r.conta_id,
-                corretora=r.conta.corretora.nome, numero=r.numero, data=r.data_pregao,
+                id=r.id, titular=r.titular_id, conta=r.conta_id,
+                corretora=r.corretora, numero=r.numero, data=r.data_pregao,
                 custos=custos_dedutiveis(nota, r.custos_total, fiscais.parametros),
                 irrf=r.irrf, irrf_day_trade=r.irrf_day_trade, tta=tarifa_transferencia(nota),
-                operacoes=_nota_bovespa(r, nota, fiscais, tickers, refs, termos) if bovespa else (),
+                operacoes=_nota_bovespa(r, operacoes.get(r.id, ()), nota, fiscais, tickers, refs,
+                                        termos) if bovespa else (),
                 ajustes=() if bovespa else _ajustes(nota, refs),
             )
         )  # fmt: skip
+    return notas
+
+
+def _eventos(
+    sessao: Session, linhas: _Linhas, refs: Referencias, fiscais: ReferenciasFiscais
+) -> list[Evento]:
+    registros, donos, _ = linhas.eventos
+    contas = {c.id: c for c in donos}
+    tickers = Tickers(sessao)
+    atual = codigo_atual(refs)
     eventos: list[Evento] = []
-    for e in sessao.scalars(
-        select(EventoCorporativo)
-        .options(
-            selectinload(EventoCorporativo.conta).selectinload(Conta.corretora),
-            selectinload(EventoCorporativo.conta_destino).selectinload(Conta.corretora),
-        )
-        .order_by(EventoCorporativo.id)
-    ):
+    for e in registros:
         ticker = tickers.ticker(e.ativo_id, e.data)
         destino = None if e.ativo_destino_id is None else tickers.ticker(e.ativo_destino_id,
                                                                          e.data)  # fmt: skip
         tipo = TipoEvento(e.tipo)
-        isencao = fiscais.pme.get(codigo_atual(refs)(ticker))
+        isencao = fiscais.pme.get(atual(ticker))
         no_lote = (isencao is not None and tipo in EVENTOS_DO_LOTE_PME
                    and isencao.compra_elegivel(e.data))  # fmt: skip
         eventos.append(
             Evento(
-                id=e.id, data=e.data, titular=e.conta.titular_id, conta=e.conta_id,
-                corretora=e.conta.corretora.nome, ativo=e.ativo_id, ticker=ticker,
-                tipo=TipoEvento(e.tipo),
+                id=e.id, data=e.data, titular=contas[e.conta_id].titular_id, conta=e.conta_id,
+                corretora=contas[e.conta_id].corretora, ativo=e.ativo_id, ticker=ticker,
+                tipo=tipo,
                 tipo_ativo=_tipo_evento(fiscais, ticker),
-                cv=e.cv,  # type: ignore[arg-type]
+                cv=e.cv,
                 quantidade=e.quantidade, valor=e.valor, conta_destino=e.conta_destino_id,
-                corretora_destino=e.conta_destino.corretora.nome if e.conta_destino else None,
+                corretora_destino=(None if e.conta_destino_id is None
+                                   else contas[e.conta_destino_id].corretora),
                 ativo_destino=e.ativo_destino_id, ticker_destino=destino,
                 tipo_ativo_destino=None if destino is None else _tipo_evento(fiscais, destino),
                 quantidade_destino=e.quantidade_destino,
@@ -356,7 +444,7 @@ def entradas(sessao: Session, refs: Referencias, fiscais: ReferenciasFiscais) ->
                 and tipo is TipoEvento.CUSTODIA_INICIAL else "",
             )
         )  # fmt: skip
-    return notas, eventos
+    return eventos
 
 
 EVENTOS_DO_LOTE_PME = (TipoEvento.BONIFICACAO, TipoEvento.SUBSCRICAO, TipoEvento.CUSTODIA_INICIAL,
@@ -394,9 +482,10 @@ def carteira_banco(
     isolado (pendência, ver ``apurar``) fica fora: a apuração é que lista e avisa. ``base``: as
     entradas já lidas (``ler_entradas``); sem ela, lidas aqui."""
     with conectar(banco) as fabrica, fabrica() as sessao:
-        notas, eventos = base if base is not None else entradas(sessao, refs, fiscais)
+        base = base if base is not None else entradas(sessao, refs, fiscais)
         contas = {c.id: c.numero for c in sessao.scalars(select(Conta))}
-    return carteira(notas, eventos, fiscais.parametros, ate, visao, isolados=[]), contas
+    return carteira(*base, fiscais.parametros, ate, visao, isolados=[],
+                    passadas=base.passadas), contas  # fmt: skip
 
 
 def termos_banco(
@@ -414,8 +503,8 @@ def carteiras_banco(
 ) -> dict[date, list[PosicaoAtivo]]:  # fmt: skip
     """Posições em várias datas lendo o banco uma vez só e numa passada só do motor
     (conciliação com a B3)."""
-    notas, eventos = base if base is not None else ler_entradas(banco, refs, fiscais)
-    return carteiras(notas, eventos, fiscais.parametros, datas, visao, isolados=[])
+    base = base if base is not None else ler_entradas(banco, refs, fiscais)
+    return carteiras(*base, fiscais.parametros, datas, visao, isolados=[], passadas=base.passadas)
 
 
 def movimentos_banco(
@@ -423,10 +512,10 @@ def movimentos_banco(
     base: Entradas | None = None,
 ) -> list[Movimento]:  # fmt: skip
     """Movimentos (com futuros) na visão pedida; a apuração usa só a por titular."""
-    notas, eventos = base if base is not None else ler_entradas(banco, refs, fiscais)
+    base = base if base is not None else ler_entradas(banco, refs, fiscais)
     return movimentar(
-        notas, eventos, fiscais.parametros, ate, visao, isolados=[]
-    ) + movimentos_futuros(notas, ate)
+        *base, fiscais.parametros, ate, visao, isolados=[], passadas=base.passadas
+    ) + movimentos_futuros(base[0], ate)
 
 
 @auditoria.operacao("apuracao")
@@ -437,11 +526,12 @@ def apurar_banco(
     """`saldos`: prejuízos iniciais no lugar dos gravados no banco (comparação com um gabarito
     que começa num marco); None usa os do banco. ``base``: as entradas já lidas."""
     with conectar(banco) as fabrica, fabrica() as sessao:
-        notas, eventos = base if base is not None else entradas(sessao, refs, fiscais)
+        base = base if base is not None else entradas(sessao, refs, fiscais)
         custos = outros_custos.do_banco(sessao)
         if saldos is None:
             saldos = saldos_iniciais.do_banco(sessao)
-    res = apurar(notas, eventos, fiscais.parametros, fiscais.calendario, ate, custos, saldos)
+    res = apurar(*base, fiscais.parametros, fiscais.calendario, ate, custos, saldos,
+                 passadas=base.passadas)  # fmt: skip
     trilha.apuracao(res)
     return res
 

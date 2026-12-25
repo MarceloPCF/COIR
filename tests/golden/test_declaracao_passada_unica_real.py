@@ -12,6 +12,7 @@ import pytest
 from coir.domain.fiscal import AtivoIsolado, Evento, NotaMotor, PosicaoAtivo, Visao
 from coir.domain.parametros import ParametrosFiscais
 from coir.engine.movimentos import carteira
+from coir.engine.movimentos.passadas import Passadas
 from coir.servicos import relatorios
 from coir.servicos.estado import Estado
 
@@ -22,9 +23,10 @@ AGORA = datetime(2026, 12, 11, 12, 0, 0)
 def _uma_passada_por_data(
     notas: Iterable[NotaMotor], eventos: Iterable[Evento], parametros: ParametrosFiscais,
     datas: Iterable[date], visao: Visao = Visao.TITULAR,
-    isolados: list[AtivoIsolado] | None = None,
+    isolados: list[AtivoIsolado] | None = None, passadas: Passadas | None = None,
 ) -> dict[date, list[PosicaoAtivo]]:  # fmt: skip
-    """Como ``dados_banco`` calculava antes: uma passada do motor para cada data."""
+    """Como ``dados_banco`` calculava antes: uma passada do motor para cada data, sem
+    aproveitar as guardadas (``passadas`` é ignorado de propósito)."""
     notas, eventos = list(notas), list(eventos)
     return {d: carteira(notas, eventos, parametros, d, visao, isolados)
             for d in dict.fromkeys(datas)}  # fmt: skip

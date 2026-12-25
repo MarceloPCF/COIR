@@ -35,7 +35,7 @@ MARCA_ACEITE = "dados-pessoais: ok"
 EXTENSOES_PROIBIDAS = frozenset(
     {
         ".pdf", ".xls", ".xlsx", ".xlsm", ".xlsb", ".ods", ".ofx",
-        ".db", ".db-wal", ".db-shm", ".db-journal", ".sqlite", ".sqlite3", ".bak",
+        ".db", ".db-wal", ".db-shm", ".db-journal", ".sqlite", ".sqlite3", ".bak", ".chave",
         ".zip", ".7z", ".rar", ".tar", ".gz",
     }
 )  # fmt: skip

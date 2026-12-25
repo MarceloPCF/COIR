@@ -20,8 +20,6 @@ from collections.abc import Callable, Iterable
 from datetime import date
 from functools import partial
 
-from rapidfuzz import process
-
 from coir.domain.fiscal import TipoAjuste
 from coir.domain.nota import NegocioBMF, NegocioBovespa, NotaExtraida, OperacaoExtraida, Segmento
 from coir.domain.referencias import Referencias
@@ -390,6 +388,8 @@ def _dois_codigos(
 
 def _sem_cadastro(especificacao: str, refs: Referencias) -> str:
     """Só sugere nome muito parecido: sugestão fraca já levou a procurar o ativo errado."""
+    from rapidfuzz import process  # só para o nome sem cadastro: não pesa na abertura
+
     parecidos = process.extract(compactar(especificacao), list(refs.ativos), limit=3,
                                 score_cutoff=90)  # fmt: skip
     nomes = ", ".join(refs.ativos[s] + "=" + s for s, _, _ in parecidos)

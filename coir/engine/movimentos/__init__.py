@@ -28,7 +28,8 @@ Fontes:
   entregar, o motor para. Parecer do especialista de 13/11/2026.
 """
 
+from coir.engine.movimentos.passadas import Passadas
 from coir.engine.movimentos.percurso import carteira, carteiras, movimentar
 from coir.engine.movimentos.termo import termos_em_aberto
 
-__all__ = ["carteira", "carteiras", "movimentar", "termos_em_aberto"]
+__all__ = ["Passadas", "carteira", "carteiras", "movimentar", "termos_em_aberto"]

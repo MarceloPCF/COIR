@@ -12,17 +12,22 @@ from nicegui.events import ValueChangeEventArguments
 
 from coir import auditoria
 from coir.config import ARQUIVO_REGISTRO
-from coir.erros import CoirError
+from coir.erros import BancoBloqueadoError, CoirError
+from coir.servicos import acesso
 from coir.servicos.estado import Estado, Pendencia
 from coir.ui import (
     ajuda,
     andamento,
     autorizacao_b3,
+    cabecalho,
+    inatividade,
+    janelas,
     mascara,
     ocupado,
     pasta_dados,
     preferencias,
     recuperacao,
+    senha,
     tema,
 )
 from coir.ui.telas import (
@@ -130,6 +135,9 @@ def _nota(estado: Estado, avisar: Avisar) -> Callable[[str], None]:
 def _erro_inesperado(erro: Exception) -> None:
     """Erro não previsto numa tela: avisa na própria janela (o detalhe vai para o registro de
     atividades) em vez de deixar a tela calada ou girando."""
+    if isinstance(erro, BancoBloqueadoError):
+        ui.navigate.reload()  # bloqueado aqui, ou protegido por outro processo: a senha primeiro
+        return
     ui.notify(
         f"Erro inesperado: {erro!r}. O detalhe está em Configurações > Registro de atividades. "
         "Para mandar ao suporte, sem dados pessoais: Suporte > Enviar o registro.",
@@ -145,10 +153,17 @@ def _itens(telas: tuple[Tela, ...]) -> None:
             ui.item_section(t.rotulo)
 
 
-def _marca() -> None:
-    with ui.row().classes("items-center gap-3 no-wrap").mark("marca"):
-        ui.label("COIR").classes("coir-marca")
-        ui.label("Controle de Operações e Imposto de Renda").classes("coir-marca-nome gt-sm")
+def pagina_raiz(estado: Estado) -> None:
+    """A porta de entrada de cada janela: sem a senha, nada do banco é lido (ADR 0007)."""
+
+    if estado.bloqueado:
+        senha.desbloquear(estado)
+    elif estado.erro_abertura is not None:
+        montar_erro(estado, estado.erro_abertura, janelas.recarregar_todas)
+    elif estado.falta_senha:
+        senha.criar_senha(estado)
+    else:
+        montar(estado)
 
 
 def montar_erro(
@@ -157,10 +172,7 @@ def montar_erro(
     """O banco não abriu (ex.: gravado por uma versão mais nova do COIR, ou a migração falhou):
     a janela explica o que houve e onde estão os dados e os backups, em vez de não abrir.
     ``resolvido``: abre as telas depois de o usuário voltar a um backup ou trocar de pasta."""
-    tema.aplicar()
-    preferencias.aplicar_tema()
-    with ui.header().classes("coir-topo items-center gap-4 pl-6 pr-4 py-2"):
-        _marca()
+    cabecalho.pagina_simples()
     with ui.column().classes("w-full max-w-[900px] mx-auto px-6 py-8 gap-4"):
         ui.label("O banco de dados não pôde ser aberto").classes("coir-titulo-pagina")
         ui.label(mensagem).classes("coir-negativo").mark("erro-abertura")
@@ -169,6 +181,14 @@ def montar_erro(
             ui.label(f"Backups do banco: {estado.dados / 'backups'}").classes("coir-numero")
             ui.label(f"Registro de atividades: {estado.dados / ARQUIVO_REGISTRO}").classes(
                 "coir-numero")  # fmt: skip
+        if acesso.situacao(estado.banco) is acesso.Situacao.ILEGIVEL:
+            pergunta = "O banco tinha senha e o arquivo da chave (coir.db.chave) sumiu?"
+            with ui.expansion(pergunta, icon="key").classes("coir-folha w-full").mark(
+                "tenho-chave"
+            ):  # fmt: skip
+                ui.label("Com a chave de recuperação, crie uma senha nova.").classes(
+                    "coir-subtitulo text-sm")  # fmt: skip
+                senha.formulario_recuperacao(estado)
         if resolvido is not None:
             recuperacao.opcoes(estado, resolvido)
         ui.label(
@@ -191,6 +211,7 @@ def montar(estado: Estado) -> None:
     """Página raiz (uma por janela)."""
     tema.aplicar()
     ui.on_exception(_erro_inesperado)
+    inatividade.montar(estado)
     preferencias.aplicar_tema()  # sistema, claro ou escuro (Configurações)
     estado.escolher_padrao(estado.agora().date())
     paginas: ui.sub_pages | None = None
@@ -321,13 +342,17 @@ def montar(estado: Estado) -> None:
             'flat round dense color=white aria-label="Mostrar ou ocultar o menu"'
         ).tooltip("Mostrar ou ocultar o menu").mark(
             "alternar-menu")  # fmt: skip
-        _marca()
+        cabecalho.marca()
         ui.space()
         andamento.montar(estado.segundo_plano, lambda: sino.refresh())
         with ui.row().classes("items-center gap-4"):
             seletores()
         olho()
         sino()
+        if acesso.situacao(estado.banco) is acesso.Situacao.ABERTO:
+            ui.button(icon="lock", on_click=lambda: inatividade.bloquear(estado)).props(
+                'flat round color=white aria-label="Bloquear o COIR"'
+            ).tooltip("Bloquear o COIR").mark("bloquear")
         ui.button(icon="contrast", on_click=preferencias.alternar_tema).props(
             'flat round color=white aria-label="Tema claro ou escuro"'
         ).tooltip("Tema claro ou escuro").mark(

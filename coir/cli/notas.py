@@ -125,7 +125,6 @@ def notas_anonimizar(
     muda, sempre pela mesma fictícia) e nenhum dado pessoal do original pode sobrar. Sai com
     código 1 se alguma nota for recusada (a recusa diz a nota e o campo, nunca o valor).
     """
-    from coir.db.sessao import NOME_BANCO
     from coir.servicos import suporte
 
     dados = dados_dir(exigir=True)
@@ -137,7 +136,7 @@ def notas_anonimizar(
         saida or dados / suporte.PASTA_SUPORTE / "notas-anonimizadas",
         mapa or dados / suporte.ARQUIVO_MAPA,
         suporte.termos_sensiveis(dados),
-        informados=suporte.dados_para_ocultar(dados, dados / NOME_BANCO),
+        informados=suporte.dados_para_ocultar(dados, _banco(None)),
         imagens=imagens,
     )
     recusados = [r for r in resultados if r.destino is None]

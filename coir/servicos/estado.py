@@ -9,7 +9,7 @@ import logging
 import os
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from threading import Lock, Thread
 from typing import TypeVar
@@ -41,6 +41,7 @@ from coir.db.sessao import (
     Migracao,
     conectar,
     integro,
+    limpar_sobras,
     listar_backups,
     migrar,
 )
@@ -55,6 +56,7 @@ from coir.erros import AtualizacaoError, CoirError, ConfiguracaoError, Exportaca
 from coir.parsing.texto_pdf import senhas_do_cpf
 from coir.reports.irpf import fichas
 from coir.servicos import (
+    acesso,
     atualizacao,
     carteira,
     coleta_b3,
@@ -187,8 +189,12 @@ class Estado:
         self.versao_verificada = False
         self.darf_escolhida: tuple[int, int] | None = None  # o Painel abre a DARF desta competência
         self.importacao: manutencao.ImportacaoFeita | None = None  # a última, para desfazer
+        self.exige_senha = False  # a janela do programa só abre as telas com o banco protegido
+        self._usado_em: datetime | None = None  # o último uso da janela (ver ``sem_uso``)
+        self.erro_abertura: str | None = None  # por que o banco não abriu (a janela explica)
         self.outra_pasta: PastaEscolhida | None = None  # conferir_pasta_escolhida
         self._cache: dict[tuple[object, ...], object] = {}
+        self._entradas: Entradas | None = None  # a última leitura das notas (ver ``entradas``)
         self._geracao = 0  # muda a cada invalidar(): cálculo de antes não fica guardado
         self._trava = Lock()
         self._travas: dict[tuple[object, ...], Lock] = {}
@@ -235,6 +241,70 @@ class Estado:
         """Banco criado e ao menos um titular: senão, a interface abre o assistente."""
         return self.existe and bool(self.titulares())
 
+    # ------------------------------------------------------------------------ senha (ADR 0007)
+    @property
+    def bloqueado(self) -> bool:
+        return acesso.situacao(self.banco) is acesso.Situacao.BLOQUEADO
+
+    @property
+    def falta_senha(self) -> bool:
+        """O banco existe e ainda não tem senha, e esta janela exige uma."""
+        return self.exige_senha and acesso.situacao(self.banco) is acesso.Situacao.SEM_SENHA
+
+    def usado(self) -> None:
+        self._usado_em = self.agora()
+
+    def sem_uso(self) -> timedelta:
+        """Há quanto tempo ninguém mexe no COIR, pela hora do computador."""
+        agora = self.agora()
+        if self._usado_em is None or self._usado_em > agora:  # acertaram o relógio para trás
+            self._usado_em = agora
+        return agora - self._usado_em
+
+    def bloquear(self) -> None:
+        """Esquece a chave e tudo o que já foi lido do banco; só a senha traz de volta."""
+        acesso.bloquear(self.banco)
+        self._esquecer_dados()
+        log.info("COIR bloqueado")
+
+    def desbloquear(self, senha: str) -> None:
+        acesso.desbloquear(self.banco, senha)
+        self._abrir_protegido()
+
+    def proteger(self, senha: str, chave: acesso.ChaveNova) -> list[Path]:
+        """Põe a senha no banco em uso; ele continua aberto. Devolve o que ficou sem ela."""
+        abertos = acesso.proteger(self.banco, senha, chave, self.agora())
+        self.invalidar()
+        return abertos
+
+    def recuperar_acesso(self, chave: str, nova: str) -> None:
+        """Senha nova pela chave de recuperação (esqueceu a senha, ou o arquivo dela sumiu)."""
+        acesso.recuperar(self.banco, chave, nova)
+        self._abrir_protegido()
+
+    def _abrir_protegido(self) -> None:
+        """Depois da senha: o que a abertura do programa faz com um banco sem ela. O banco que não
+        abre fica em ``erro_abertura``, com a chave na memória para poder voltar a um backup."""
+        self._esquecer_dados()
+        self.erro_abertura = self.falha_ao_abrir()
+        if self.erro_abertura is not None or not self.existe:
+            return
+        try:
+            self.preparar(self.agora())
+        except (CoirError, OSError) as erro:
+            log.exception("o banco não abriu")
+            self.erro_abertura = str(erro)
+            return
+        acesso.proteger_copias(self.banco)  # backup aberto que alguém pôs de volta na pasta
+
+    def _esquecer_dados(self) -> None:
+        self.titular = self.ano = None
+        self.importacao = None
+        self.darf_escolhida = None
+        self.senhas_informadas.clear()
+        self.invalidar()
+        self._entradas = None  # depois de invalidar: ver ``entradas``
+
     def falha_ao_abrir(self) -> str | None:
         """Por que não abrir como se fosse o primeiro uso (None: siga). A pasta escolhida que sumiu
         e o banco que saiu do lugar não podem virar, calados, um banco vazio."""
@@ -269,17 +339,25 @@ class Estado:
         banco = pasta / NOME_BANCO
         if not mesma_pasta(pasta, self.dados):
             pasta.mkdir(parents=True, exist_ok=True)
-            migracao = migrar(banco, agora)
+            # com senha, o banco só é migrado depois de desbloqueado
+            sem_chave = acesso.sem_chave(banco)
+            trancado = sem_chave or acesso.situacao(banco) is acesso.Situacao.BLOQUEADO
+            migracao = None if trancado else migrar(banco, agora)
             salvar(pasta)
+            acesso.bloquear(self.banco)  # voltar à pasta anterior pede a senha dela
             self.migracao = migracao  # a anterior era do banco da outra pasta
             self.banco = banco
-            self.titular = self.ano = None
-            self.importacao = None  # o backup dela é da outra pasta
+            self._esquecer_dados()  # o backup da última importação também é da outra pasta
             self.outra_pasta = None
             self.recarregar_referencias()
+            if sem_chave:  # a tela do erro pede a chave de recuperação
+                self.erro_abertura = acesso.SEM_CHAVE
+                return
         elif self.outra_pasta is not None:
             self.manter_pasta(salvar)
-        self.preparar(agora)
+        if not self.bloqueado:
+            self.preparar(agora)
+        self.erro_abertura = None
 
     def conferir_pasta_escolhida(self) -> PastaEscolhida | None:
         """Confere se a pasta em uso é a última escolhida no programa: com ``COIR_DADOS`` apontando
@@ -366,6 +444,7 @@ class Estado:
         """Cria ou migra o banco (com backup antes de migrar um banco existente) e aplica as
         tabelas de data/ que mudaram depois da importação (ex.: troca de ticker nova)."""
         self.banco.parent.mkdir(parents=True, exist_ok=True)
+        limpar_sobras(self.banco)
         # o programa fechou no meio da troca das pastas; ou é a primeira vez nesta versão, e as
         # tabelas da bolsa da anterior passam a valer antes de qualquer coleta
         if coleta_b3.recuperar(self.dados) or (
@@ -638,9 +717,18 @@ class Estado:
         """Notas e eventos do banco prontos para o motor, lidos uma vez por marca do banco: cada
         tela (apuração, carteira, propostas, relatórios) recalcula pelo motor, mas sem reler e
         validar todas as notas de novo. Não alterar as listas."""
-        return self._guardado(
-            ("entradas",), lambda: ler_entradas(self.banco, self.refs, self.fiscais)
-        )
+
+        def ler() -> Entradas:
+            # depois de uma gravação que não mexe em notas nem eventos (um DARF pago, por exemplo),
+            # a leitura anterior continua valendo, com o que o motor já percorreu
+            geracao = self._geracao
+            lidas = ler_entradas(self.banco, self.refs, self.fiscais, self._entradas)
+            with self._trava:
+                if self._geracao == geracao:  # senão, o COIR pode ter sido bloqueado no meio
+                    self._entradas = lidas
+            return lidas
+
+        return self._guardado(("entradas",), ler)
 
     def apuracao(self, ate: date) -> Apuracao:
         """Apuração de todos os titulares até `ate` (o motor recalcula do livro inteiro)."""
@@ -953,10 +1041,12 @@ class Estado:
             datas = conciliacao.datas_b3(self.banco, titular)
             carteiras = carteiras_banco(self.banco, self.refs, self.fiscais, datas,
                                         Visao.CORRETORA, base=self.entradas())  # fmt: skip
-            for dia in datas:
-                saida.append(conciliacao.conciliar(self.banco, self.refs, self.fiscais, titular,
-                                                   dia, anterior, carteiras[dia]))  # fmt: skip
-                anterior = dia
+            with conectar(self.banco) as fabrica, fabrica() as s:
+                for dia in datas:
+                    saida.append(conciliacao.conciliar(
+                        self.banco, self.refs, self.fiscais, titular, dia, anterior,
+                        carteiras[dia], s))  # fmt: skip
+                    anterior = dia
             return saida
 
         return self._guardado(("conciliacoes", titular), calcular)

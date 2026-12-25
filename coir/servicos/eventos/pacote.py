@@ -129,7 +129,8 @@ def _do_pacote(
         return []
     por_isin = fontes.tickers_por_isin(pasta)
     lancados = [(e.ativo_id, e.ativo_destino_id, e.data) for e in gravados]
-    notas, evs = base if base is not None else entradas(s, refs, fiscais)
+    base = base if base is not None else entradas(s, refs, fiscais)
+    notas, evs = base
     notas = [n for n in notas if n.titular == titular]
     evs = [e for e in evs if e.titular == titular]
     limite = date.max
@@ -137,7 +138,8 @@ def _do_pacote(
     try:
         # o ativo que não fecha sai do cálculo a partir do problema, e os outros seguem: um ativo
         # travado não pode esconder os eventos de toda a carteira
-        movs = movimentar(notas, evs, fiscais.parametros, limite, Visao.CONTA, isolados=isolados)
+        movs = movimentar(notas, evs, fiscais.parametros, limite, Visao.CONTA, isolados=isolados,
+                          passadas=base.passadas)  # fmt: skip
     except MotorError as erro:
         if erro.data is None:
             raise
@@ -158,6 +160,17 @@ def _do_pacote(
     }
     nome_conta = {c.id: c.corretora.nome for c in contas}
     historico_tickers = _HistoricoTickers(s)
+    # as posições de cada ativo e as das séries de cada ativo-objeto, na ordem do livro: percorrer a
+    # carteira inteira a cada evento do pacote custava mais que o próprio cálculo
+    do_ativo: dict[int, list[int]] = defaultdict(list)
+    do_objeto: dict[str, list[int]] = defaultdict(list)
+    posicoes = list(historico.items())
+    for i, ((_, ativo), _) in enumerate(posicoes):
+        serie = tickers_serie.get(ativo)
+        if serie is None:
+            do_ativo[ativo].append(i)
+        elif objeto := objeto_da_serie.get(serie) or refs.opcoes_raiz.get(serie[:4]):
+            do_objeto[objeto].append(i)
     por_evento: list[list[Proposta]] = []
     for ev in eventos:
         tipo = TIPOS_PACOTE.get(ev.tipo)
@@ -181,17 +194,12 @@ def _do_pacote(
         nomes = historico_tickers.nomes(ticker, ativos)
         ajusta = tipo is not None and tipo in AJUSTA_SERIE
         nas_contas: list[Proposta] = []
-        for (conta, ativo), hist in historico.items():
+        # só as posições que o evento atinge: a ação dele ou a série de opção sobre ela
+        atingidas = [i for a in ativos for i in do_ativo.get(a, ())]
+        if ajusta:
+            atingidas += [i for n in nomes for i in do_objeto.get(n, ())]
+        for (conta, ativo), hist in (posicoes[i] for i in sorted(atingidas)):
             serie = tickers_serie.get(ativo)
-            # só as posições que o evento atinge (a ação dele ou a série de opção sobre ela): a
-            # posição na data com, mais cara, sai só delas
-            if serie is None:
-                atingida = ativo in ativos
-            else:
-                objeto = objeto_da_serie.get(serie) or refs.opcoes_raiz.get(serie[:4])
-                atingida = ajusta and objeto in nomes
-            if not atingida:
-                continue
             q = _na_data(hist, data_com)
             if not q or conta not in nome_conta or data_ex > parou_em.get(ativo, date.max):
                 continue  # depois de onde o ativo parou, a posição na data com não é conhecida

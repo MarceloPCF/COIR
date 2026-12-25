@@ -4,8 +4,8 @@ O zip leva `COIR.exe` (janela), `coir-cli.exe` (linha de comando), `_internal/` 
 bibliotecas), `LEIA-ME.txt`, `LICENSE`, `AVISOS-DE-TERCEIROS.txt` (texto integral das licenças de
 terceiros; ver tools/licencas.py) e o endereço do código-fonte da versão (AGPL). Depois de montar,
 o teste de fumaça roda os executáveis com o PATH sem Python, numa pasta de dados temporária:
-versão, migração de um banco antigo (com backup) e a interface respondendo. Nada da pasta de dados
-do usuário é lido nem gravado.
+versão, migração de um banco antigo (com backup), banco com senha e a interface respondendo. Nada
+da pasta de dados do usuário é lido nem gravado.
 
 Uso: uv run python -m tools.empacotar [--sem-fumaca] [--saida dist]
 """
@@ -67,6 +67,9 @@ Para abrir: dê dois cliques em COIR.exe. Não é preciso instalar nada.
 Na primeira vez, o COIR pergunta onde guardar os seus dados (notas, banco, backups e relatórios).
 Escolha uma pasta FORA desta pasta do programa: assim, para atualizar, basta trocar esta pasta
 pela da versão nova; os dados continuam onde estão e o banco é migrado com backup.
+
+O banco é guardado com criptografia e abre só com a senha que você cria na primeira vez. Guarde
+também a chave de recuperação, fora do computador: sem a senha e sem ela, ninguém abre o banco.
 
 Se não abrir (aviso do Windows, antivírus), veja:
 https://coir.com.br/docs/manual/se-nao-abrir.html
@@ -150,6 +153,7 @@ def fumaca(pasta: Path) -> None:
             raise SystemExit(f"fumaça: migração {REVISAO_ANTIGA}->{revisao}, {len(backups)} backup")
         print(f"fumaça: banco {REVISAO_ANTIGA} -> {revisao}, com backup")
         _importar_em_processos(cli, env, dados, banco)
+        _abrir_com_senha(cli, env, banco)
         ui = subprocess.Popen([cli, "ui", "--navegador", "--no-abrir", "--porta",
                                str(PORTA_FUMACA)], env=env)  # fmt: skip
         try:
@@ -176,6 +180,23 @@ def _importar_em_processos(cli: str, env: dict[str, str], dados: Path, banco: Pa
     if notas < len(pdfs):
         raise SystemExit(f"fumaça: {len(pdfs)} PDFs e só {notas} notas no banco")
     print(f"fumaça: {len(pdfs)} PDFs lidos em processos, {notas} notas gravadas")
+
+
+def _abrir_com_senha(cli: str, env: dict[str, str], banco: Path) -> None:
+    """O programa empacotado leva as bibliotecas de criptografia: abre um banco com senha, recusa a
+    senha errada e a falta dela. A interface, logo depois, abre na tela de desbloqueio."""
+    from coir.config import VAR_SENHA
+    from coir.servicos import acesso
+
+    certa = "senha fictícia da fumaça"
+    acesso.proteger(banco, certa, acesso.ChaveNova(), datetime.now())
+    for senha, codigo in ((certa, 0), ("errada", 1), (None, 1)):
+        ambiente = env if senha is None else env | {VAR_SENHA: senha}
+        saida = subprocess.run([cli, "titular", "listar"], env=ambiente, timeout=120,
+                               stdin=subprocess.DEVNULL, capture_output=True)  # fmt: skip
+        if saida.returncode != codigo:
+            raise SystemExit(f"fumaça: banco com senha saiu com {saida.returncode}, não {codigo}")
+    print("fumaça: banco com senha abre só com ela")
 
 
 def _esperar_http(url: str, segundos: int) -> None:

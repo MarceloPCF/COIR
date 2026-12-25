@@ -242,7 +242,7 @@ def importar_arquivos(
                                     if s not in conhecidas})  # fmt: skip
         series = {**classes_das_series(lote.notas, refs), **conhecidas}
         # antes de gravar o lote: só as notas antigas podem ter normalização desatualizada
-        rel.notas_renormalizadas = _renormalizar(sessao, refs, series, ativos)
+        rel.notas_renormalizadas = len(_renormalizar(sessao, refs, series, ativos))
 
         padrao = _titular(sessao, titular)
         for nota in lote.notas:
@@ -286,24 +286,29 @@ def importar_arquivos(
 
 
 def _renormalizar(
-    sessao: Session, refs: Referencias, series: dict[str, str], ativos: repo.Ativos
-) -> int:
+    sessao: Session, refs: Referencias, series: dict[str, str], ativos: repo.Ativos,
+    notas: Collection[int] | None = None,
+) -> list[int]:  # fmt: skip
     """As operações são derivadas da nota gravada (json_nota) e de data/: quando a normalização
-    ou as tabelas mudam, as operações das notas antigas são regravadas. O livro não muda."""
-    mudadas = 0
-    for registro, novas in _desatualizadas(sessao, refs, series):
+    ou as tabelas mudam, as operações das notas antigas são regravadas. O livro não muda. Devolve
+    as notas regravadas; com ``notas``, só essas são conferidas."""
+    mudadas: list[int] = []
+    for registro, novas in _desatualizadas(sessao, refs, series, notas):
         repo.substituir_operacoes(sessao, registro, novas, ativos)
-        mudadas += 1
+        mudadas.append(registro.id)
     if mudadas:
-        log.info("%d nota(s) com operações renormalizadas", mudadas)
+        log.info("%d nota(s) com operações renormalizadas", len(mudadas))
     return mudadas
 
 
 def _desatualizadas(
-    sessao: Session, refs: Referencias, series: dict[str, str]
-) -> Iterator[tuple[NotaCorretagem, list[OperacaoExtraida]]]:
+    sessao: Session, refs: Referencias, series: dict[str, str],
+    notas: Collection[int] | None = None,
+) -> Iterator[tuple[NotaCorretagem, list[OperacaoExtraida]]]:  # fmt: skip
     """Notas gravadas cujas operações mudam com a normalização e as tabelas atuais."""
     for registro in repo.notas_gravadas(sessao):
+        if notas is not None and registro.id not in notas:
+            continue
         nota = NotaExtraida.model_validate_json(registro.json_nota)
         gravadas = repo.operacoes_gravadas(registro)
         try:
@@ -773,24 +778,28 @@ def _aplicar_no_banco(banco: Path, refs: Referencias, agora: datetime) -> bool:
         with fabrica() as sessao:
             transacao = sessao.begin()
             try:
-                mudou = _aplicar_tabelas(sessao, refs)
+                trocou, notas = _aplicar_tabelas(sessao, refs)
             finally:
                 transacao.rollback()  # só a verificação: grava depois do backup
-        if not mudou:
+        if not trocou and not notas:
             return False
         fazer_backup(banco, agora)
         with fabrica() as sessao, sessao.begin():
-            _aplicar_tabelas(sessao, refs)
+            _aplicar_tabelas(sessao, refs, notas)
     log.info("tabelas de data/ aplicadas ao banco já importado")
     return True
 
 
-def _aplicar_tabelas(sessao: Session, refs: Referencias) -> bool:
+def _aplicar_tabelas(
+    sessao: Session, refs: Referencias, notas: Collection[int] | None = None
+) -> tuple[bool, list[int]]:
+    """Se alguma troca de ticker entrou e as notas que mudaram. ``notas``: as que a verificação já
+    achou, para não normalizar o livro inteiro duas vezes."""
     if sessao.scalar(select(NotaCorretagem.id).limit(1)) is None:
-        return False  # banco sem notas: a primeira importação sincroniza as trocas
+        return False, []  # banco sem notas: a primeira importação sincroniza as trocas
     ativos = repo.Ativos(sessao)
     trocou = ativos.sincronizar_trocas(refs.trocas)
-    return _renormalizar(sessao, refs, repo.series(sessao), ativos) > 0 or trocou
+    return trocou, _renormalizar(sessao, refs, repo.series(sessao), ativos, notas)
 
 
 def destinos_na_pasta(

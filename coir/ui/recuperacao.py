@@ -17,26 +17,10 @@ def quando(b: manutencao.Backup) -> str:
     return f"{b.feito_em:%d/%m/%Y %H:%M:%S}" if b.feito_em else b.caminho.name
 
 
-def opcoes(estado: Estado, resolvido: Callable[[], object]) -> None:
-    """``resolvido``: abre as telas normais depois da recuperação."""
-
-    @clique.unico
-    async def voltar(b: manutencao.Backup) -> None:
-        try:
-            with ocupado.processando("Restaurando o backup"):
-                await run.io_bound(manutencao.restaurar, estado.banco, b.caminho, estado.agora())
-                await run.io_bound(estado.preparar, estado.agora())
-        except (CoirError, OSError) as erro:
-            ui.notify(f"Restauração não feita: {erro}", type="negative", multi_line=True,
-                      timeout=0, close_button="OK")  # fmt: skip
-            return
-        resolvido()
-
-    @clique.unico
-    async def outra_pasta() -> None:
-        pasta = await dialogos.escolher_pasta(estado.dados.parent)
-        if pasta is not None and await pasta_dados.trocar(estado, pasta):
-            resolvido()
+def botao_do_zero(estado: Estado, resolvido: Callable[[], object]) -> None:
+    """Só onde não há banco: os backups e a chave do anterior vão para uma pasta à parte."""
+    if estado.existe or not estado.dados.is_dir():
+        return
 
     @clique.unico
     async def do_zero() -> None:
@@ -57,7 +41,35 @@ def opcoes(estado: Estado, resolvido: Callable[[], object]) -> None:
         except CoirError as erro:
             ui.notify(str(erro), type="negative", multi_line=True)
             return
+        estado.erro_abertura = None
         resolvido()
+
+    ui.button("Começar um banco novo", icon="note_add", on_click=do_zero).props("flat").mark(
+        "recuperar-do-zero"
+    )
+
+
+def opcoes(estado: Estado, resolvido: Callable[[], object]) -> None:
+    """``resolvido``: abre as telas normais depois da recuperação."""
+
+    @clique.unico
+    async def voltar(b: manutencao.Backup) -> None:
+        try:
+            with ocupado.processando("Restaurando o backup"):
+                await run.io_bound(manutencao.restaurar, estado.banco, b.caminho, estado.agora())
+                await run.io_bound(estado.preparar, estado.agora())
+        except (CoirError, OSError) as erro:
+            ui.notify(f"Restauração não feita: {erro}", type="negative", multi_line=True,
+                      timeout=0, close_button="OK")  # fmt: skip
+            return
+        estado.erro_abertura = None
+        resolvido()
+
+    @clique.unico
+    async def outra_pasta() -> None:
+        pasta = await dialogos.escolher_pasta(estado.dados.parent)
+        if pasta is not None and await pasta_dados.trocar(estado, pasta):
+            resolvido()
 
     lista = manutencao.backups(estado.banco)[:MOSTRAR]
     with ui.column().classes("coir-folha w-full gap-2").mark("recuperacao"):
@@ -74,7 +86,5 @@ def opcoes(estado: Estado, resolvido: Callable[[], object]) -> None:
         with ui.row().classes("gap-3"):
             ui.button("Usar outra pasta de dados", icon="folder_open", on_click=outra_pasta).props(
                 "outline").mark("recuperar-outra-pasta")  # fmt: skip
-            if not estado.existe and estado.dados.is_dir():
-                ui.button("Começar um banco novo", icon="note_add", on_click=do_zero).props(
-                    "flat").mark("recuperar-do-zero")  # fmt: skip
+            botao_do_zero(estado, resolvido)
     ocupado.montar()

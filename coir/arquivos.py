@@ -68,6 +68,11 @@ def integra(pasta: Path) -> bool:
         return False
 
 
+def trocar(origem: Path, destino: Path) -> None:
+    """``origem`` toma o lugar de ``destino`` de uma vez."""
+    _insistir(lambda: os.replace(origem, destino))
+
+
 def renomear(origem: Path, destino: Path) -> None:
     """Renomeia arquivo ou pasta."""
     _insistir(lambda: origem.rename(destino))

@@ -2,13 +2,34 @@
 
 ![Configurações (banco de demonstração)](../imagens/configuracoes.png)
 
-Pasta de dados, aparência (tema do Windows, claro ou escuro), **backups** (fazer agora, restaurar) e o **registro de atividades** (importações, backups, migrações e erros, com filtro e botão para abrir a pasta). A versão do programa e as tabelas da CVM, do Banco Central e da B3 ficam na tela [Atualizações](atualizacoes.md).
+Pasta de dados, aparência (tema do Windows, claro ou escuro), **senha e proteção**, **backups** (fazer agora, restaurar) e o **registro de atividades** (importações, backups, migrações e erros, com filtro e botão para abrir a pasta). A versão do programa e as tabelas da CVM, do Banco Central e da B3 ficam na tela [Atualizações](atualizacoes.md).
 
 No fim da tela, **Licença e código-fonte**: o COIR é software livre (AGPL-3.0-or-later), oferecido sem garantia; os links abrem o código-fonte da versão instalada e o texto da licença. O `LICENSE.txt` e os avisos das bibliotecas de terceiros (`AVISOS-DE-TERCEIROS.txt`) ficam na pasta do programa.
 
 **Corretoras escolhidas** (só aparece se houver alguma): as corretoras que você disse quais são, na tela [Importar](importar.md), para notas que o COIR não identifica sozinho, com o código ou o CNPJ impresso na nota. **Esquecer** apaga a escolha, e a pergunta volta na próxima importação; as notas já gravadas ficam como entraram. A escolha de uma corretora conhecida que já gravou notas aparece com "já gravou notas" e não pode ser esquecida nem trocada: lidas de novo com outro nome, essas notas entrariam em dobro. Para mudar, desfaça antes a importação que as gravou (ou restaure o backup feito antes dela): apagar as notas na tela Notas não libera a escolha.
 
 Para enviar uma nota que o COIR não lê, veja a tela [Suporte](suporte.md) ou, para mandar só o esqueleto das linhas com problema, o detalhe das notas não lidas na tela [Importar](importar.md).
+
+## Senha e proteção
+
+O banco do COIR e os backups dele ficam guardados com criptografia e só abrem com a sua senha, criada no [primeiro uso](../primeiro-uso.md). Quem copiar o arquivo sem a senha não lê nada.
+
+- **Trocar a senha**: pede a atual. A chave de recuperação e os backups antigos continuam valendo, já com a senha nova.
+- **Ver a chave de recuperação**: pede a senha e mostra a chave de 28 letras e números. Ela abre o banco se você esquecer a senha. Guarde-a **fora do computador**, no papel, por exemplo: quem tem a chave não precisa da senha.
+- **Bloquear agora**: o mesmo que o cadeado do topo. O COIR esquece os dados e volta à tela da senha. O que estiver digitado e não gravado se perde.
+- **Bloquear sozinho depois de ficar sem uso por**: 15 minutos, se você não mudar. Uma importação em andamento não conta como falta de uso.
+
+**Esqueceu a senha?** Na tela de desbloqueio, clique em **Esqueci a senha**, digite a chave de recuperação e crie outra. Sem a senha **e** sem a chave, ninguém abre o banco, nem o COIR: seria preciso começar um banco novo e importar tudo de novo.
+
+**O que a senha não protege:** os PDFs das notas, as planilhas da B3, os comprovantes, os relatórios que você exporta e o registro de atividades continuam abrindo sem senha. O mesmo vale para as versões antigas do banco que o Dropbox, o OneDrive ou outro programa de backup já tenha guardado: se quiser, apague o histórico de versões no site do serviço. Se o COIR achar na pasta de dados outra cópia do banco sem senha, ela aparece nesta seção; ele não a apaga.
+
+**Não apague o arquivo `coir.db.chave`**, que fica ao lado do banco. É ele que liga a sua senha ao banco. Há uma cópia na pasta `backups`; se as duas sumirem, só a chave de recuperação abre. Ao copiar o banco para outro computador, leve os dois arquivos.
+
+**Pasta "anteriores"**: se você criar uma senha nova porque o banco com senha foi trocado por uma versão antiga, sem senha, os backups e a chave do banco anterior vão para `backups\anteriores-<data>`. Para abrir um deles, copie para uma pasta vazia o backup, com o nome `coir.db`, e o arquivo `.chave.anterior`, com o nome `coir.db.chave`; escolha essa pasta em **Trocar a pasta** e use a senha daquela época.
+
+### Linha de comando
+
+`coir-cli.exe` pede a senha no terminal. Também há `coir-cli banco proteger`, `coir-cli banco trocar-senha` e `coir-cli banco recuperar`. Numa tarefa agendada, sem ninguém para digitar, a senha vem da variável `COIR_SENHA`: defina-a só para aquela tarefa, porque quem lê a tarefa lê a senha.
 
 ## A variável COIR_DADOS
 

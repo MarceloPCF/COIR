@@ -12,11 +12,12 @@ from pathlib import Path
 from nicegui import app, native, ui
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
+from coir import memoria
 from coir.config import VERSAO, configurar_registro
 from coir.erros import CoirError
 from coir.servicos.estado import Estado
-from coir.ui import conexao, tema
-from coir.ui.app import montar, montar_erro
+from coir.ui import conexao, inatividade, tema
+from coir.ui.app import pagina_raiz
 
 log = logging.getLogger(__name__)
 ENDERECOS = ("127.0.0.1", "localhost")  # os únicos nomes pelos quais a janela responde
@@ -67,7 +68,10 @@ def so_este_computador() -> None:
 
 
 def iniciar(estado: Estado, *, navegador: bool = False, porta: int | None = None,
-            abrir: bool = True) -> None:  # fmt: skip
+            abrir: bool = True, exigir_senha: bool = True) -> None:  # fmt: skip
+    """``exigir_senha``: falso só nas ferramentas que abrem o banco fictício (capturas)."""
+    memoria.ajustar()
+    estado.exige_senha = exigir_senha
     conexao.instalar_filtro()
     erro = estado.falha_ao_abrir()
     if erro is None or estado.dados.is_dir():
@@ -80,15 +84,18 @@ def iniciar(estado: Estado, *, navegador: bool = False, porta: int | None = None
     if sys.platform == "win32" and getattr(sys, "frozen", False):
         if tiradas := desbloquear_dlls(Path(sys.executable).parent):
             log.info("marca de arquivo baixado tirada de %d DLL(s) do programa", tiradas)
-    # banco de versão anterior: migra (com backup) antes de abrir as telas
-    if erro is None and estado.existe:
+    # banco de versão anterior: migra (com backup) antes de abrir as telas. Com senha, a janela abre
+    # primeiro e pede a senha; o resto vem depois dela (Estado.desbloquear)
+    if erro is None and estado.existe and not estado.bloqueado:
         try:
             estado.preparar(datetime.now())
         except (CoirError, OSError) as falha:  # a janela abre e explica (banco mais novo, estrago)
             log.exception("o banco não abriu")
             erro = str(falha)
         else:  # tabelas da bolsa em segundo plano, se a última coleta tem alguns dias (ADR 0006)
-            estado.coletar_b3_ao_abrir()
+            if not estado.falta_senha:  # senão, depois de criada: a conversão quer o banco parado
+                estado.coletar_b3_ao_abrir()
+    estado.erro_abertura = erro
     nativo = not navegador and tem_webview2()
     if not navegador and not nativo:
         log.warning("WebView2 não encontrado: o COIR abre no navegador padrão")
@@ -99,20 +106,9 @@ def iniciar(estado: Estado, *, navegador: bool = False, porta: int | None = None
     # tamanho ao restaurar a janela
     app.native.window_args["maximized"] = True
     so_este_computador()
-    pendente = [erro]  # vazio depois que o usuário recupera o banco
-
-    def resolvido() -> None:
-        pendente[0] = None
-        ui.navigate.reload()
-
-    def raiz() -> None:
-        if pendente[0]:
-            montar_erro(estado, pendente[0], resolvido)
-        else:
-            montar(estado)
-
+    inatividade.vigiar(estado)
     ui.run(
-        raiz,
+        lambda: pagina_raiz(estado),
         title=f"COIR {VERSAO}", favicon=tema.ICONE, host="127.0.0.1",
         port=porta or native.find_open_port(),
         native=nativo, window_size=(1440, 900) if nativo else None, reload=False,

@@ -19,7 +19,7 @@ from coir import referencias
 from coir.db.sessao import conectar
 from coir.domain.fiscal import NotaMotor, OperacaoMotor, TipoAtivo, Visao
 from coir.engine.rateio import ratear
-from coir.servicos.apuracao import apurar_banco, carteira_banco, entradas, termos_banco
+from coir.servicos.apuracao import Entradas, apurar_banco, carteira_banco, entradas, termos_banco
 from coir.servicos.b3 import importar_planilhas
 from coir.servicos.termo import (
     Contrato,
@@ -516,7 +516,7 @@ def test_banco_compra_a_termo_que_fecha_posicao_ja_vendida_avisa(termo: Path) ->
                                  tipo=TipoAtivo.ACAO, mercado="VISTA", cv="V", quantidade=D(300),
                                  preco=D(70), total=D(21000)),),
     )  # fmt: skip
-    base = (sorted([*notas, venda], key=lambda n: n.data), eventos)
+    base = Entradas(sorted([*notas, venda], key=lambda n: n.data), eventos)
     ap = apurar_banco(termo, REFS, FISCAIS, date(2008, 12, 31), base=base)
     [aviso] = [a for a in ap.avisos if a.startswith("Termo:")]
     assert aviso.startswith("Termo: a posição de GGBR4 já estava vendida (-300) no fim do pregão")

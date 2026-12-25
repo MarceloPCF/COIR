@@ -59,6 +59,8 @@ from coir.engine.movimentos.livro import (
     _ordem_negocio,
     _proporcao,
 )
+from coir.engine.movimentos.passadas import Foto as _Foto
+from coir.engine.movimentos.passadas import Passadas
 from coir.engine.movimentos.posicao import _aplicar, _exercicio, _fim_da_isencao, _lote_pme
 from coir.engine.movimentos.termo import _avisar_compras_a_termo, _venda_a_termo
 from coir.engine.posicao import Posicao
@@ -74,6 +76,7 @@ def movimentar(
     visao: Visao = Visao.TITULAR,
     avisos: list[str] | None = None,
     isolados: list[AtivoIsolado] | None = None,
+    passadas: Passadas | None = None,
 ) -> list[Movimento]:
     """Movimentos de posição até a data `ate` (inclusive) na visão pedida (a apuração usa só a
     por titular). Situações aceitas mas que pedem conferência (ex.: venda que passa de comprado a
@@ -81,11 +84,12 @@ def movimentar(
 
     Sem `isolados`, um ativo que o motor não consegue apurar para tudo (MotorError). Com a lista,
     esse ativo sai do cálculo a partir do dia do problema, o resto segue, e ele entra na lista
-    (pendência para o usuário resolver, em geral um evento corporativo que falta)."""
-    livro = _executar(notas, eventos, parametros, ate, visao, isolados)
+    (pendência para o usuário resolver, em geral um evento corporativo que falta). `passadas`:
+    as já feitas para esta leitura (ver ``Passadas``), aqui e nas funções abaixo."""
+    livro = _executar(notas, eventos, parametros, ate, visao, isolados, passadas=passadas)
     if avisos is not None:
         avisos += livro.avisos
-    return livro.movimentos
+    return list(livro.movimentos)
 
 
 def carteira(
@@ -95,12 +99,13 @@ def carteira(
     ate: date,
     visao: Visao = Visao.TITULAR,
     isolados: list[AtivoIsolado] | None = None,
+    passadas: Passadas | None = None,
 ) -> list[PosicaoAtivo]:
     """Posições abertas no fim do dia `ate`. Por titular é o custo médio fiscal (apuração e
     IRPF); por corretora e por conta é a visão operacional, que não entra no imposto. Compras a
     termo ainda não liquidadas não estão na carteira. Com `isolados` (ver `movimentar`), o ativo
     isolado fica fora da carteira: a posição dele não é conhecida."""
-    livro = _executar(notas, eventos, parametros, ate, visao, isolados)
+    livro = _executar(notas, eventos, parametros, ate, visao, isolados, passadas=passadas)
     return _posicoes(livro, _foto(livro), livro.tickers, livro.tipos)
 
 
@@ -111,6 +116,7 @@ def carteiras(
     datas: Iterable[date],
     visao: Visao = Visao.TITULAR,
     isolados: list[AtivoIsolado] | None = None,
+    passadas: Passadas | None = None,
 ) -> dict[date, list[PosicaoAtivo]]:
     """A ``carteira`` no fim de cada uma das `datas`, numa passada só do livro até a última: o
     mesmo cálculo, com a fotografia das posições guardada ao fim de cada data pedida. O resultado
@@ -128,7 +134,7 @@ def carteiras(
     proprios: list[AtivoIsolado] | None = None if isolados is None else []
     livro: Livro | None
     try:
-        livro = _executar(notas, eventos, parametros, ultima, visao, proprios, fotos)
+        livro = _executar(notas, eventos, parametros, ultima, visao, proprios, fotos, passadas)
     except CoirError:
         livro = None  # cada data refaz a sua passada abaixo e falha onde falhava
     saida: dict[date, list[PosicaoAtivo]] = {}
@@ -143,11 +149,8 @@ def carteiras(
             if _foto_vale(livro, cadastro, notas, eventos, dia):
                 saida[dia] = _posicoes(livro, fotos[dia], cadastro.tickers, cadastro.tipos)
                 continue
-        saida[dia] = carteira(notas, eventos, parametros, dia, visao, isolados)
+        saida[dia] = carteira(notas, eventos, parametros, dia, visao, isolados, passadas)
     return saida
-
-
-_Foto = list[tuple[Chave, Decimal, Decimal]]  # posições abertas: chave, quantidade e custo
 
 
 def _foto(livro: Livro) -> _Foto:
@@ -245,10 +248,18 @@ def _executar(
     visao: Visao,
     isolados: list[AtivoIsolado] | None = None,
     fotos: dict[date, _Foto] | None = None,
+    passadas: Passadas | None = None,
 ) -> Livro:
     """Percorre o livro; com `isolados`, refaz sem o ativo em que parou até fechar. Com `fotos`,
-    guarda nelas as posições abertas no fim de cada data (anterior a `ate`) que a chave pede."""
+    guarda nelas as posições abertas no fim de cada data (anterior a `ate`) que a chave pede. Com
+    `passadas` e `isolados`, a mesma passada já feita vale (sem `isolados`, o motor para no
+    primeiro problema: outra conta)."""
     notas, eventos = list(notas), list(eventos)
+    if passadas is not None and isolados is not None:
+        return passadas.obter(
+            notas, eventos, parametros, ate, visao, isolados, {} if fotos is None else fotos,
+            lambda i, f: _executar(notas, eventos, parametros, ate, visao, i, f),
+        )  # fmt: skip
     cortes: dict[tuple[int, int], tuple[date, str]] = {}
     while True:
         livro = Livro(visao)

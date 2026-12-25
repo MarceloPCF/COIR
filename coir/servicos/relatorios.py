@@ -88,7 +88,8 @@ def dados_banco(
             escolhido = next((t for t in todos if t.id == titular), None)
             if escolhido is None:
                 raise ExportacaoError(f"titular {titular} não cadastrado")
-        notas, eventos = base if base is not None else entradas(sessao, refs, fiscais)
+        base = base if base is not None else entradas(sessao, refs, fiscais)
+        notas, eventos = base
         custos = outros_custos.do_banco(sessao) if apuracao_ate is None else ()
         saldos = saldos_iniciais.do_banco(sessao) if apuracao_ate is None else ()
         livro = tuple(NotaDoLivro(nota=n, operacoes=tuple(ops))
@@ -104,10 +105,11 @@ def dados_banco(
     isolados: list[AtivoIsolado] = []
     fim_anterior = date(ano - 1, 12, 31)
     # uma passada do motor por visão para as duas datas (a fotografia de 31/12 do ano anterior)
-    por_titular = carteiras(notas, eventos, params, (ate, fim_anterior), Visao.TITULAR, isolados)
+    por_titular = carteiras(notas, eventos, params, (ate, fim_anterior), Visao.TITULAR, isolados,
+                             base.passadas)  # fmt: skip
     fiscal, anterior = por_titular[ate], por_titular[fim_anterior]
     na_data = fiscal if (visao, dia) == (Visao.TITULAR, ate) else carteira(
-        notas, eventos, params, dia, visao, [])  # fmt: skip
+        notas, eventos, params, dia, visao, [], base.passadas)  # fmt: skip
     # custódia por corretora: só a discriminação dos bens; se a visão operacional falhar, os
     # relatórios seguem e a declaração avisa (o custo dos bens é o fiscal, por titular)
     avisos_irpf: list[str] = [
@@ -117,7 +119,7 @@ def dados_banco(
     ]
     try:
         por_corretora = carteiras(notas, eventos, params, (ate, fim_anterior), Visao.CORRETORA,
-                                  [])  # fmt: skip
+                                  [], base.passadas)  # fmt: skip
         custodia, custodia_anterior = por_corretora[ate], por_corretora[fim_anterior]
     except MotorError as erro:
         custodia, custodia_anterior = [], []
@@ -126,7 +128,7 @@ def dados_banco(
     apuracao = (
         apuracao_ate(ate)
         if apuracao_ate is not None
-        else apurar(notas, eventos, params, fiscais.calendario, ate, custos, saldos)
+        else apurar(notas, eventos, params, fiscais.calendario, ate, custos, saldos, base.passadas)
     )
     try:
         irpf = referencias.carregar_irpf(ano)

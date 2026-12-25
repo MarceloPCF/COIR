@@ -45,11 +45,11 @@ INTERNOS_PERMITIDOS = {
     "fontes": ("coir.fontes", "coir.domain", "coir.erros", "coir.parsing", "coir.recursos"),
     # interface: só apresenta; dados e cálculos vêm dos serviços (nunca motor ou banco direto)
     "ui": ("coir.ui", "coir.servicos", "coir.reports", "coir.domain", "coir.config", "coir.erros",
-           "coir.auditoria", "coir.recursos"),
+           "coir.auditoria", "coir.recursos", "coir.memoria"),
 }  # fmt: skip
 EXTERNOS_LIBERADOS = {
     "gabarito": ("pyxlsb", "openpyxl"),
-    "db": ("sqlalchemy", "alembic", "sqlite3"),
+    "db": ("sqlalchemy", "alembic", "sqlite3", "sqlcipher3", "cryptography"),
     "importers": ("openpyxl",),
     "reports": ("xlsxwriter", "reportlab"),
     "servicos": ("sqlalchemy",),
@@ -57,7 +57,7 @@ EXTERNOS_LIBERADOS = {
 }
 EXTERNOS_PROIBIDOS = (
     "sqlalchemy", "alembic", "sqlite3", "nicegui", "webview", "typer",
-    "openpyxl", "xlsxwriter", "pyxlsb", "reportlab",
+    "openpyxl", "xlsxwriter", "pyxlsb", "reportlab", "sqlcipher3", "cryptography",
 )  # fmt: skip
 NAO_DETERMINISTICOS = ("random", "time", "secrets", "uuid")
 ATRIBUTOS_RELOGIO = {"now", "today", "utcnow"}

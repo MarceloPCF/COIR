@@ -21,6 +21,7 @@ VERSAO = __version__  # para as camadas que não importam o pacote raiz
 
 VAR_DADOS = "COIR_DADOS"
 VAR_CONFIG = "COIR_CONFIG"  # outro arquivo de configuração (testes, instalação portátil)
+VAR_SENHA = "COIR_SENHA"  # senha do banco para a linha de comando sem terminal (nunca gravada)
 PASTA_PADRAO = "COIR-dados"
 RAIZ_REPOSITORIO = Path(__file__).resolve().parents[1]
 SITE = "https://coir.com.br"  # site do COIR (novidades, manual e download)

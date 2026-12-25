@@ -46,7 +46,8 @@ TOLERANCIA_VALOR = Decimal("0.01")  # diferença relativa do valor por ação (a
 
 
 def linhas_banco(banco: Path, titular: int | None = None) -> list[LinhaB3]:
-    consulta = select(MovimentacaoB3).order_by(MovimentacaoB3.data, MovimentacaoB3.id)
+    # a tabela, e não o objeto do ORM: são milhares de linhas só para ler
+    consulta = select(MovimentacaoB3.__table__).order_by(MovimentacaoB3.data, MovimentacaoB3.id)
     if titular is not None:
         consulta = consulta.where(MovimentacaoB3.titular_id == titular)
     with conectar(banco) as fabrica, fabrica() as s:
@@ -78,7 +79,7 @@ def linhas_banco(banco: Path, titular: int | None = None) -> list[LinhaB3]:
                 credito_origem="informada" if m.chave in informados else "",
                 reembolso_informado=reembolsos.get(m.chave, ""),
             )
-            for m in s.scalars(consulta)
+            for m in s.execute(consulta)
         ]
 
 

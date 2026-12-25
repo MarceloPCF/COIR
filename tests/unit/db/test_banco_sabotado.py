@@ -9,8 +9,9 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from alembic import command
 from sqlalchemy import event
-from sqlalchemy.exc import DatabaseError
+from sqlalchemy.exc import DBAPIError
 
 from coir.db import sessao
 from coir.db.sessao import (
@@ -161,8 +162,7 @@ def test_migracao_interrompida_nao_deixa_o_banco_pela_metade(
     primeira = min(sessao.revisoes_conhecidas())
     with monkeypatch.context() as m:
         m.setattr(sessao, "revisao_final", lambda: primeira)
-        m.setattr(sessao.command, "upgrade",
-                  lambda c, _r, f=sessao.command.upgrade: f(c, primeira))  # fmt: skip
+        m.setattr(command, "upgrade", lambda c, _r, f=command.upgrade: f(c, primeira))
         migrar(base, AGORA)
     antes = _esquema(base)
     engine_real = sessao._engine_de_migracao
@@ -233,7 +233,7 @@ def test_banco_novo_nao_nasce_em_cima_dos_backups(banco: Path) -> None:
 
 def test_erro_do_programa_nao_vira_banco_danificado(banco: Path) -> None:
     """Dizer "restaure um backup" por um erro nosso faria o usuário perder o que lançou."""
-    with pytest.raises(DatabaseError), sessao.conectar(banco) as fabrica, fabrica() as s:
+    with pytest.raises(DBAPIError), sessao.conectar(banco) as fabrica, fabrica() as s:
         s.connection().exec_driver_sql("SELECT ?", (object(),))
 
 
