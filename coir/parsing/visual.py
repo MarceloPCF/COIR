@@ -11,6 +11,8 @@ dois ou mais, e cada célula na coluna proporcional à posição dela, para acha
 embaixo do rótulo.
 """
 
+import ctypes
+import math
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -26,6 +28,9 @@ PONTOS_POR_COLUNA = 2.0  # largura de uma coluna do texto remontado, em pontos d
 VAO_PALAVRA = 0.15
 VAO_CELULA = 0.8
 SOBREPOSICAO_LINHA = 0.5  # quanto duas letras precisam se cobrir na vertical para ser a mesma linha
+# quanto a letra sobe e desce da linha de base, em frações do corpo (as medidas da Arial)
+ACIMA_DA_BASE = 0.905
+ABAIXO_DA_BASE = 0.212
 MESMA_POSICAO = 0.5  # pontos: letra desenhada duas vezes no mesmo lugar (negrito simulado)
 
 
@@ -94,6 +99,25 @@ def montar(letras: Iterable[Letra]) -> str:
     return "\n".join(_montar_linha(linha, esquerda) for linha in _linhas(visiveis))
 
 
+def _vertical(
+    textpage: pdfium.PdfTextPage, i: int, baixo: float, alto: float
+) -> tuple[float, float]:
+    """O pé e o topo da letra pela linha de base e pelo corpo, que estão no PDF. A caixa do PDFium
+    usa a altura declarada pela fonte, e a fonte que não vem embutida é trocada pela do computador:
+    a mesma nota teria linhas diferentes em cada um. Letra inclinada ou sem corpo fica na caixa."""
+    matriz = pdfium_c.FS_MATRIX()
+    x, base = ctypes.c_double(), ctypes.c_double()
+    if not (
+        pdfium_c.FPDFText_GetMatrix(textpage, i, ctypes.byref(matriz))
+        and pdfium_c.FPDFText_GetCharOrigin(textpage, i, ctypes.byref(x), ctypes.byref(base))
+    ):
+        return baixo, alto
+    corpo = pdfium_c.FPDFText_GetFontSize(textpage, i) * matriz.d
+    if not (math.isfinite(corpo) and corpo > 0) or abs(matriz.b) > 0.01 * abs(matriz.a):
+        return baixo, alto
+    return base.value - ABAIXO_DA_BASE * corpo, base.value + ACIMA_DA_BASE * corpo
+
+
 def _letras(pagina: pdfium.PdfPage) -> list[Letra]:
     textpage = pagina.get_textpage()
     try:
@@ -104,7 +128,7 @@ def _letras(pagina: pdfium.PdfPage) -> list[Letra]:
             if codigo <= 32 or codigo > 0x10FFFF or pdfium_c.FPDFText_IsGenerated(textpage, i) == 1:
                 continue
             x0, baixo, x1, alto = textpage.get_charbox(i, loose=True)
-            saida.append(Letra(chr(codigo), x0, x1, baixo, alto))
+            saida.append(Letra(chr(codigo), x0, x1, *_vertical(textpage, i, baixo, alto)))
         return saida
     finally:
         textpage.close()

@@ -7,6 +7,7 @@ from collections.abc import Sequence
 from decimal import Decimal
 from pathlib import Path
 
+import pypdfium2 as pdfium
 import pytest
 
 from coir.domain.nota import NotaExtraida
@@ -49,6 +50,23 @@ def test_celulas_separadas_por_dois_espacos_e_palavras_por_um() -> None:
     assert linhas[0].split("  ")[0] == "Taxa de" and linhas[0].endswith("  10,00")
     assert linhas[1] == "Total"
     assert montar([]) == ""
+
+
+def test_altura_declarada_pela_fonte_nao_muda_as_linhas(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Defeito achado no CI do Linux em 25/12/2026: sem a fonte embutida, a substituta do sistema
+    declarava letras mais altas, duas linhas próximas viravam uma e um valor se perdia."""
+    pdf = nv.gravar(tmp_path / "nota.pdf", [[*nv.nota(), (200, 60, "Nr. nota"), (200, 71, "9999")]])
+    esperado = visual.paginas(pdf, [0])
+    caixa = pdfium.PdfTextPage.get_charbox
+
+    def mais_alta(self: pdfium.PdfTextPage, index: int, loose: bool = False) -> tuple[float, ...]:
+        x0, baixo, x1, alto = caixa(self, index, loose)
+        return x0, baixo - 1, x1, alto + 2
+
+    monkeypatch.setattr(pdfium.PdfTextPage, "get_charbox", mais_alta)
+    assert visual.paginas(pdf, [0]) == esperado
 
 
 def test_coordenada_absurda_nao_vira_linha_sem_fim() -> None:
