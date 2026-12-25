@@ -16,6 +16,10 @@ O formato deste arquivo segue o [Keep a Changelog](https://keepachangelog.com/pt
 ### Alterado
 - **Tela Futuros**: o grupo "Commodity" passa a se chamar "Outros", o nome da linha na declaração.
 
+### Corrigido
+- **Nota de futuros com quantidade zero**: o COIR passa a recusar a nota, com o motivo. Antes ela entrava sem aviso e, se houvesse posição aberta no mesmo contrato, a apuração parava com um erro técnico em todos os meses.
+- **Futuros cotados em dólar (café, soja, S&P 500, bitcoin em dólar, ether e solana)**: a nota, do PDF ou digitada, é recusada quando o ajuste em reais não corresponde ao dólar da época, como no sinal trocado ou na vírgula fora do lugar. Antes o COIR aceitava o valor sem conferir quando não havia outra linha com que comparar. A conferência depende do preço de ajuste do dia ou de compra e venda que se fecham no dia: a nota que só abre posição, sem a linha de ajuste, continua sem ela. As notas já importadas não mudam; reprocessar mostra as que não passam na conferência, mas não as retira.
+
 ## [3.2.2] - 2026-12-25
 
 ### Adicionado

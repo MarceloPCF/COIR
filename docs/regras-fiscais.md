@@ -515,6 +515,16 @@ Parecer do `especialista-fiscal-b3` e decisões do usuário; casos em
   do dia (linha AJUPOS) ou com os negócios que se fecham no dia, valor = (PA − preço) × quantidade ×
   multiplicador × câmbio; contrato em R$ tem câmbio 1 (confere o multiplicador nota a nota), em US$ o
   mesmo câmbio em todas as linhas. As 624 notas BM&F reais passam.
+- Só na entrada da nota, do PDF ou digitada (critério do COIR, 25/12/2026; casos em
+  `tests/fiscal_cases/test_futuros_conferencia.py`): em contrato em US$, o ajuste em reais tem de
+  corresponder a um câmbio entre a metade e o dobro do dólar da época (última cotação de
+  `data/dolar_quinzena.csv` até o pregão). Com um valor só na nota, o câmbio saía dele mesmo, e sinal
+  trocado ou casa decimal errada passavam. Só dá para conferir com o preço de ajuste na nota (linha
+  AJUPOS) ou com os negócios que se fecham no dia: a abertura sem essa linha entra sem a conferência.
+  A cotação só confere: não entra em nenhum cálculo.
+- Negócio com quantidade zero também é recusado na entrada (a taxa de permanência, que não é negócio,
+  não). Nota já gravada não passa por essas duas conferências, para não impedir as outras de entrar; no
+  motor, negócio comum zerado sem valor nem custo não tem efeito, e com valor ou custo falha alto.
 - Rateio de custos numa nota que mistura contratos em R$ e em US$: o volume em US$ é convertido pelo
   câmbio implícito da própria nota; sem ele, a nota não entra. Nota de uma moeda só: sem conversão.
 - Fora do escopo, com falha alta: tipo de negócio além de NORMAL, DAY TRADE, AJUPOS e taxa de

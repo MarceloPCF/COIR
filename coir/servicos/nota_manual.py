@@ -46,7 +46,7 @@ from coir.domain.parametros import ReferenciasFiscais
 from coir.domain.referencias import Referencias
 from coir.erros import ExtracaoError, ImportacaoError
 from coir.parsing.conciliar import conciliar
-from coir.parsing.normalizar import classes_das_series, operacoes
+from coir.parsing.normalizar import classes_das_series, operacoes_novas
 from coir.servicos import trilha
 from coir.servicos.eventos import conferir_no_motor, pendencia_antes
 
@@ -456,7 +456,7 @@ def gravar(
         _mesma_chave(s, extraida, substituir)
         if not confirmar_parecidas:
             try:
-                previas = operacoes(extraida, refs, {
+                previas = operacoes_novas(extraida, refs, {
                     **classes_das_series([extraida], refs), **repo.series(s)})  # fmt: skip
             except ExtracaoError as erro:
                 raise ImportacaoError(str(erro)) from erro
@@ -485,7 +485,7 @@ def gravar(
         ativos = repo.Ativos(s)
         ativos.sincronizar_trocas(refs.trocas)
         try:
-            ops = operacoes(extraida, refs, {**novas, **conhecidas})
+            ops = operacoes_novas(extraida, refs, {**novas, **conhecidas})
         except ExtracaoError as erro:
             raise ImportacaoError(str(erro)) from erro
         sha = _sha(extraida)

@@ -9,6 +9,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
 
+from coir.domain.parametros import CotacaoDolar
+
 RE_SERIE_OPCAO = re.compile(r"^[A-Z0-9]{4}[A-X]\d")
 DIAS_NOME_PROXIMO = 365
 # o que a B3 escreve depois do nome no direito de subscrição (nome compacto): DIR, DIR ORD,
@@ -89,6 +91,14 @@ class Referencias(BaseModel):
     instituicoes_b3: dict[str, str] = {}  # prefixo do nome compactado -> corretora (perfil)
     # histórico da B3: nome compacto -> (primeiro negócio, último negócio, ticker), datas ISO
     nomes_historicos: dict[str, tuple[tuple[str, str, str], ...]] = {}
+    # dólar (PTAX, BCB) de uma data por mês, da mais antiga à mais nova: ordem de grandeza do câmbio
+    # nas notas de contratos em US$ (não entra em nenhum cálculo)
+    dolar: tuple[CotacaoDolar, ...] = ()
+
+    def dolar_em(self, dia: date) -> CotacaoDolar | None:
+        """A última cotação até ``dia`` (antes da tabela, a primeira); None sem a tabela."""
+        ate = [c for c in self.dolar if c.data <= dia]
+        return ate[-1] if ate else next(iter(self.dolar), None)
 
     def nome_na_data(self, chave: str, dia: date) -> str | None:
         """Ticker do nome de pregão em ``dia``. Nome usado por dois tickers: vale o do período; fora

@@ -46,7 +46,7 @@ from coir.domain.nota import Cliente, NegocioBovespa, NotaExtraida, OperacaoExtr
 from coir.domain.referencias import Referencias
 from coir.erros import ExtracaoError, ImportacaoError, NomeAmbiguoError
 from coir.parsing.extrair import PerguntaCorretora, Rejeitada, ResultadoExtracao, sem_duplicadas
-from coir.parsing.normalizar import Desempate, classes_das_series, operacoes
+from coir.parsing.normalizar import Desempate, classes_das_series, operacoes, operacoes_novas
 from coir.parsing.paginas import OUTRA, TESOURO_DIRETO, carregar_perfis, nome_da_chave
 from coir.parsing.texto_pdf import senhas_do_cpf
 from coir.servicos import extracao, trilha
@@ -550,7 +550,7 @@ def _normalizar(
     decidir: Desempate | None = None,
 ) -> list[OperacaoExtraida] | None:
     try:
-        return operacoes(nota, refs, series, decidir)
+        return operacoes_novas(nota, refs, series, decidir)
     except ExtracaoError as erro:
         if isinstance(erro, NomeAmbiguoError):
             rel.ambiguos.append(NomeAmbiguo(nota.arquivo, nota.corretora, nota.conta,
@@ -748,7 +748,8 @@ def importar_lista(
 def marca_das_tabelas(refs: Referencias) -> int:
     """Resumo de data/ e da versão do COIR (o que muda a normalização), em 31 bits: fica no
     ``PRAGMA user_version`` do banco, que o Alembic não usa."""
-    texto = f"{VERSAO}|{refs.model_dump_json()}"
+    # o dólar só confere a nota que entra: cotação nova não muda as operações gravadas
+    texto = f"{VERSAO}|{refs.model_dump_json(exclude={'dolar'})}"
     return int(hashlib.sha256(texto.encode()).hexdigest()[:7], 16)
 
 

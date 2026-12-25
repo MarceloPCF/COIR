@@ -74,6 +74,20 @@ def operacoes(
     ]
 
 
+def operacoes_novas(
+    nota: NotaExtraida,
+    refs: Referencias,
+    series: dict[str, str],
+    desempate: Desempate | None = None,
+) -> list[OperacaoExtraida]:
+    """``operacoes`` da nota que está entrando (PDF ou digitada), com as conferências só da entrada.
+    As já gravadas, relidas ao abrir e a cada importação, usam ``operacoes``: uma nota que uma
+    versão anterior aceitou não pode impedir as outras de entrar."""
+    if nota.segmento is Segmento.BMF:
+        futuros.conferir_entrada(nota, refs)
+    return operacoes(nota, refs, series, desempate)
+
+
 def _negocio_bmf(n: NegocioBMF) -> bool:
     """Ajuste de posição e taxa de permanência não são negócios."""
     return n.quantidade != 0 and futuros.tipo(n) in (TipoAjuste.NORMAL, TipoAjuste.DAY_TRADE)

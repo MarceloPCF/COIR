@@ -40,7 +40,7 @@ def notas_extrair(
     from coir.gabarito.exportar import ARQUIVO_MAPA, PASTA_PRIVADA, exigir_fora_do_repositorio
     from coir.gabarito.pseudonimos import MapaPseudonimos
     from coir.parsing.extrair import Rejeitada, extrair_pasta
-    from coir.parsing.normalizar import classes_das_series, operacoes
+    from coir.parsing.normalizar import classes_das_series, operacoes_novas
 
     dados = dados_dir(exigir=True)
     pasta_pdf = origem or dados / "_notas-corretagens"
@@ -63,7 +63,7 @@ def notas_extrair(
     series = classes_das_series(res.notas, refs)
     for nota in res.notas:
         try:
-            normalizadas.append((nota, operacoes(nota, refs, series)))
+            normalizadas.append((nota, operacoes_novas(nota, refs, series)))
         except ExtracaoError as erro:
             motivo = f"nota {nota.numero}: {erro}"
             res.rejeitadas.append(
