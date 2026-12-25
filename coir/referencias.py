@@ -227,6 +227,7 @@ def _carregar(pasta: Path | None, _geracao: int) -> Referencias:
         classes=mapa(base / "classes_acao.csv", "classe", "digito"),
         mercados_bovespa=mapa(base / "mercados_bovespa.csv", "tipo_mercado", "mercado"),
         contratos=_contratos(base),
+        dolar=tuple(sorted(bcb.dolar_quinzena(base).values(), key=lambda c: c.data)),
         sufixos=tuple(compactar(s["sufixo"]) for s in linhas(base / "sufixos_especificacao.csv")),
         trocas=tuple(
             TrocaTicker(

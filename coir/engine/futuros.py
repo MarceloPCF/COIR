@@ -33,6 +33,7 @@ from coir.domain.fiscal import (
     TipoAjuste,
     TipoAtivo,
 )
+from coir.domain.formato import reais
 from coir.engine.rateio import ratear
 from coir.erros import MotorError
 
@@ -145,6 +146,12 @@ def _linha(
         return []
     sinal = Decimal(1) if a.cv == "C" else Decimal(-1)
     q = a.quantidade
+    if q == 0:  # a leitura recusa; só chega aqui nota gravada por uma versão que não conferia
+        if a.valor == 0 and custo == 0:
+            return []
+        raise MotorError(f"nota {nota.numero} de {nota.data:%d/%m/%Y}: negócio de {a.mercadoria} "
+                         f"com quantidade zero, ajuste de {reais(a.valor)} e custos de "
+                         f"{reais(custo)}; mande a nota pela tela Suporte", nota.data)  # fmt: skip
     if c.quantidade == 0 or (c.quantidade > 0) == (sinal > 0):
         c.origens.add(de)
         c.quantidade += sinal * q

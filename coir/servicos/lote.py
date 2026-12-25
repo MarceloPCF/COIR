@@ -31,7 +31,7 @@ from coir.domain.nota import NotaExtraida
 from coir.domain.referencias import Referencias
 from coir.erros import ExtracaoError, ImportacaoError
 from coir.parsing.extrair import PerguntaCorretora, ResultadoExtracao, sem_duplicadas
-from coir.parsing.normalizar import classes_das_series, operacoes
+from coir.parsing.normalizar import classes_das_series, operacoes_novas
 from coir.parsing.paginas import nome_da_chave
 from coir.parsing.texto_pdf import senhas_do_cpf
 from coir.servicos import extracao, repetidas
@@ -320,7 +320,7 @@ def _titulares_novos(
         if (nota.corretora, nota.conta) in contas:
             return False
         try:
-            operacoes(nota, refs, series, desempate(s, nota, None))
+            operacoes_novas(nota, refs, series, desempate(s, nota, None))
         except ExtracaoError:
             return False
         return True

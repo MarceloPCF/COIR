@@ -30,7 +30,7 @@ from coir.domain.nota import NotaExtraida, OperacaoExtraida
 from coir.domain.referencias import Referencias
 from coir.erros import ExtracaoError
 from coir.parsing.extrair import ResultadoExtracao
-from coir.parsing.normalizar import classes_das_series, operacoes
+from coir.parsing.normalizar import classes_das_series, operacoes, operacoes_novas
 from coir.parsing.paginas import PREFIXO_GENERICO
 from coir.servicos.importacao import Chave, desempate
 
@@ -76,8 +76,8 @@ class _Leitor:
     def do_lote(self, nota: NotaExtraida, titular: int | None) -> Negocios | None:
         """None: a nota seria recusada (ativo sem cadastro, nome em dúvida), então não dobra."""
         try:
-            return _negocios(operacoes(nota, self._refs, self._series,
-                                       desempate(self._sessao, nota, titular)))  # fmt: skip
+            return _negocios(operacoes_novas(nota, self._refs, self._series,
+                                             desempate(self._sessao, nota, titular)))  # fmt: skip
         except ExtracaoError:
             return None
 
