@@ -28,8 +28,11 @@ def especie_opcao(serie: str) -> str:
     return "compra" if opcao_de_compra(serie) else "venda"
 
 
+RE_VENCIMENTO = re.compile(r"^[FGHJKMNQUVXZ](?P<ano>\d{2})(?!\d)")  # letra do mês e ano
+
+
 class ContratoFuturo(BaseModel):
-    """Contrato futuro da B3 (data/contratos_futuros.csv).
+    """Contrato futuro da B3 (data/contratos_futuros*.csv).
 
     ``moeda``: da cotação (café e soja CME em US$; o ajuste impresso na nota já vem em R$).
     ``liquidacao``: FISICA = entrega da mercadoria no vencimento (fora do escopo: o COIR avisa).
@@ -45,9 +48,22 @@ class ContratoFuturo(BaseModel):
     grupo: str = "indice"
     inicio: date | None = None
     fim: date | None = None
+    # (data, fator): a bolsa mudou o tamanho do contrato nessa data e multiplicou a quantidade das
+    # posições abertas pelo fator (coluna fator_posicao)
+    conversoes: tuple[tuple[date, Decimal], ...] = ()
 
     def vigente(self, dia: date) -> bool:
         return (self.inicio is None or self.inicio <= dia) and (self.fim is None or dia <= self.fim)
+
+    def e_codigo(self, ticker: str) -> bool:
+        """O código é deste contrato (WINZ24)? Com início conhecido, o vencimento tem de ser depois
+        dele: BITH11 e SOLH11 são fundos, não contratos de março de 2011."""
+        if not ticker.startswith(self.raiz):
+            return False
+        if self.inicio is None:
+            return True
+        m = RE_VENCIMENTO.match(ticker[len(self.raiz) :])
+        return m is not None and 2000 + int(m["ano"]) >= self.inicio.year
 
 
 class TrocaTicker(BaseModel):

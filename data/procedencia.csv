@@ -7,6 +7,7 @@ tolerancias.toml,projeto,AGPL-3.0-or-later,COIR
 ativos.csv,curadoria,AGPL-3.0-or-later,nomes de pregão impressos nas notas de corretagem (herdada da v2.1.1)
 classes_acao.csv,curadoria,AGPL-3.0-or-later,convenção dos códigos de negociação (classe -> dígito)
 contratos_futuros.csv,curadoria,AGPL-3.0-or-later,especificações dos contratos futuros
+contratos_futuros_cripto.csv,curadoria,AGPL-3.0-or-later,especificações dos contratos futuros de criptoativos (ofícios circulares da B3)
 eventos_excluidos.csv,curadoria,AGPL-3.0-or-later,"eventos retirados das propostas, com o motivo e a fonte de cada linha"
 emissores.csv,curadoria,AGPL-3.0-or-later,"CNPJ conferido à mão (Receita Federal, CVM)"
 instituicoes_b3.csv,curadoria,AGPL-3.0-or-later,código da corretora impresso nas notas de corretagem

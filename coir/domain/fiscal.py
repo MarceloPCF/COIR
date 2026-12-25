@@ -127,6 +127,8 @@ class AjusteFuturo(Modelo):
     quantidade: Decimal = ZERO  # contratos do negócio
     vencimento: date | None = None  # vencimento do contrato (encerra a posição que sobrar)
     entrega_fisica: bool = False  # contrato liquidado por entrega (ex.: café): fora do escopo
+    # (data, fator) de cada mudança do tamanho do contrato: a posição aberta é multiplicada
+    conversoes: tuple[tuple[date, Decimal], ...] = ()
 
     @property
     def day_trade(self) -> bool:
