@@ -9,8 +9,8 @@ que veio na instalação ou o pacote mais novo baixado em ``<dados>/referencias/
 
 import json
 import logging
-from datetime import date
-from decimal import Decimal
+from datetime import date, timedelta
+from decimal import Decimal, InvalidOperation
 from functools import cache
 from pathlib import Path
 
@@ -170,10 +170,39 @@ def conferir_pasta(pasta: Path) -> None:
     _carregar_fiscais.__wrapped__(pasta, -1)
 
 
-@cache
-def _carregar(pasta: Path | None, _geracao: int) -> Referencias:
-    base = pasta or pasta_data()
-    contratos = tuple(
+def _mudanca(c: dict[str, str], lidas: list[dict[str, str]]) -> tuple[date, Decimal]:
+    """(data, fator) da mudança de tamanho da linha. O valor da posição não muda: contratos x
+    tamanho dá o mesmo antes e depois; tabela que não fecha falha alto."""
+    try:
+        inicio, fator = date.fromisoformat(c["inicio"]), Decimal(c["fator_posicao"])
+        vespera = (inicio - timedelta(days=1)).isoformat()
+        antes = [Decimal(x["multiplicador"]) for x in lidas
+                 if x["raiz"] == c["raiz"] and x["fim"] == vespera]  # fmt: skip
+        fecha = antes == [Decimal(c["multiplicador"]) * fator]
+    except (ValueError, InvalidOperation) as erro:
+        raise ConfiguracaoError(
+            f"contratos futuros: mudança de {c['raiz']} com data ou número inválido"
+        ) from erro
+    if not fecha:
+        raise ConfiguracaoError(f"contratos futuros: a mudança de {c['raiz']} em {inicio} não "
+                                "combina com o tamanho anterior")  # fmt: skip
+    return inicio, fator
+
+
+def _contratos(base: Path) -> tuple[ContratoFuturo, ...]:
+    """Contratos futuros, com as mudanças de tamanho de cada raiz. Os de criptoativos ficam num
+    arquivo à parte porque as versões até a 3.2.2, que também recebem o pacote de tabelas, não
+    convertem a posição aberta do bitcoin e tirariam da coleta o ETF BITH11, que começa igual: sem
+    ler o arquivo, elas seguem recusando a nota com aviso."""
+    lidas = [
+        *linhas(base / "contratos_futuros.csv"),
+        *opcionais(base / "contratos_futuros_cripto.csv"),
+    ]
+    conversoes: dict[str, tuple[tuple[date, Decimal], ...]] = {}
+    for c in lidas:
+        if c.get("fator_posicao"):
+            conversoes[c["raiz"]] = (*conversoes.get(c["raiz"], ()), _mudanca(c, lidas))
+    return tuple(
         ContratoFuturo(
             raiz=c["raiz"],
             mercado=c["mercado"],
@@ -183,15 +212,21 @@ def _carregar(pasta: Path | None, _geracao: int) -> Referencias:
             grupo=c["grupo"],
             inicio=_data(c["inicio"]),
             fim=_data(c["fim"]),
+            conversoes=conversoes.get(c["raiz"], ()),
         )
-        for c in linhas(base / "contratos_futuros.csv")
-    )  # fmt: skip
+        for c in lidas
+    )
+
+
+@cache
+def _carregar(pasta: Path | None, _geracao: int) -> Referencias:
+    base = pasta or pasta_data()
     return Referencias(
         ativos=b3.ativos(base) | mapa(base / "ativos.csv", "nome_pregao", "ticker", compacta=True),
         opcoes_raiz=b3.opcoes_raiz(base) | mapa(base / "opcoes_raiz.csv", "raiz", "ticker"),
         classes=mapa(base / "classes_acao.csv", "classe", "digito"),
         mercados_bovespa=mapa(base / "mercados_bovespa.csv", "tipo_mercado", "mercado"),
-        contratos=contratos,
+        contratos=_contratos(base),
         sufixos=tuple(compactar(s["sufixo"]) for s in linhas(base / "sufixos_especificacao.csv")),
         trocas=tuple(
             TrocaTicker(

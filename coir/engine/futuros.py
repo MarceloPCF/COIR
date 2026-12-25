@@ -10,6 +10,10 @@ do dia do negócio que abriu) e os custos rateados da abertura ficam acumulados;
 parcial sai a parte proporcional (preço médio, critério do COIR de 15/10/2026), somada ao ajuste
 e aos custos do negócio que encerra. No vencimento, sai o que sobrar. Day trade (IN 1.585 art. 65
 §§10 e 11) e taxas sem negócio (permanência) têm resultado no próprio dia.
+
+Mudança do tamanho do contrato (ex.: bitcoin, de 0,1 para 0,01 em 16/06/2025, OC B3 013/2025-VPC): a
+bolsa multiplica a quantidade da posição aberta para preservar o valor. Não é encerramento: o
+acumulado segue igual e só a quantidade muda, antes dos negócios do dia.
 """
 
 from collections import defaultdict
@@ -40,6 +44,7 @@ class _Contrato:
     acumulado: Decimal = ZERO  # ajustes e custos da posição aberta, ainda não realizados
     vencimento: date | None = None
     entrega_fisica: bool = False
+    conversoes: tuple[tuple[date, Decimal], ...] = ()  # ainda não aplicadas
     origens: set[tuple[int, str]] = field(default_factory=lambda: set[tuple[int, str]]())
 
     def origem(self) -> tuple[int | None, str | None]:
@@ -48,6 +53,13 @@ class _Contrato:
             return next(iter(self.origens))
         corretoras = {c for _, c in self.origens}
         return (None, next(iter(corretoras)) if len(corretoras) == 1 else None)
+
+    def converter(self, dia: date) -> None:
+        """Aplica à posição aberta as mudanças de tamanho do contrato que já valem em `dia`."""
+        for quando, fator in self.conversoes:
+            if quando <= dia:
+                self.quantidade *= fator
+        self.conversoes = tuple(c for c in self.conversoes if c[0] > dia)
 
 
 def movimentos_futuros(
@@ -73,6 +85,8 @@ def movimentos_futuros(
         for nota in sorted(por_dia.get(dia, []), key=lambda n: (n.numero.zfill(20), n.id)):
             custos = ratear(nota.custos, [a.volume for a in nota.ajustes])
             linhas += [(nota, a, c) for a, c in zip(nota.ajustes, custos, strict=True)]
+        for c in contratos.values():
+            c.converter(dia)
         # ajuste da posição carregada antes dos negócios do dia, em todas as notas (contas) do dia
         for nota, a, custo in sorted(linhas, key=lambda x: x[1].tipo is not TipoAjuste.AJUPOS):
             saida += _linha(contratos, nota, a, custo, avisos)
@@ -88,6 +102,7 @@ def movimentos_futuros(
                 c.quantidade, c.acumulado = ZERO, ZERO
                 c.origens.clear()
     for (titular, mercadoria), c in sorted(contratos.items()):
+        c.converter(ate)
         if c.quantidade and abertas is not None:
             abertas.append(PosicaoFuturo(titular=titular, mercadoria=mercadoria, grupo=c.grupo,
                                          quantidade=c.quantidade, acumulado=c.acumulado,
@@ -111,7 +126,11 @@ def _linha(
         return [_mov(nota.data, nota.titular, de, a.mercadoria, a.grupo, categoria, regra,
                      a.valor - custo, custo, origem)]  # fmt: skip
     chave = (nota.titular, a.mercadoria)
-    c = contratos.setdefault(chave, _Contrato(a.grupo))
+    if chave not in contratos:  # aberto hoje: só as mudanças futuras o alcançam
+        contratos[chave] = _Contrato(
+            a.grupo, conversoes=tuple(x for x in a.conversoes if x[0] > nota.data)
+        )
+    c = contratos[chave]
     c.vencimento = a.vencimento or c.vencimento
     c.entrega_fisica = c.entrega_fisica or a.entrega_fisica
     if a.tipo is TipoAjuste.AJUPOS:

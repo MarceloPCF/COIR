@@ -1,0 +1,6 @@
+raiz,mercado,multiplicador,moeda,liquidacao,grupo,inicio,fim,fator_posicao
+BIT,BITCOIN,0.1,BRL,FINANCEIRA,commodity,2024-04-17,2025-06-15,
+BIT,BITCOIN,0.01,BRL,FINANCEIRA,commodity,2025-06-16,,10
+ETR,ETHER,0.25,USD,FINANCEIRA,commodity,2025-06-16,,
+SOL,SOLANA,5,USD,FINANCEIRA,commodity,2025-06-16,,
+BTC,BITCOIN_USD,0.01,USD,FINANCEIRA,commodity,2026-09-21,,

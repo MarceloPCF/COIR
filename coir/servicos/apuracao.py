@@ -245,6 +245,7 @@ def _ajustes(nota: NotaExtraida, refs: Referencias) -> tuple[AjusteFuturo, ...]:
                 vencimento=n.vencimento,
                 volume=Decimal(0) if sem_negocio else volume * conversao.get(n.mercadoria, 1),
                 entrega_fisica=contrato.liquidacao == "FISICA",
+                conversoes=contrato.conversoes,
             )
         )  # fmt: skip
     return tuple(saida)

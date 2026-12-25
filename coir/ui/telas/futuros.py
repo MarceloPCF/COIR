@@ -16,7 +16,7 @@ from coir.ui.aviso import aviso
 
 T = TipoColuna
 GRUPOS = {Grupo.INDICE: "Índice", Grupo.DOLAR: "Dólar", Grupo.JUROS: "Juros",
-          Grupo.COMMODITY: "Commodity"}  # fmt: skip
+          Grupo.COMMODITY: "Outros"}  # fmt: skip
 COLUNAS_ABERTAS = (
     Coluna("Contrato"),
     Coluna("Grupo"),

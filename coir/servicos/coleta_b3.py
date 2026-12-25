@@ -78,6 +78,7 @@ from coir.db.modelos import (
     TickerHistorico,
 )
 from coir.db.sessao import conectar
+from coir.domain.referencias import ContratoFuturo
 from coir.erros import CoirError, ConfiguracaoError, NomeSemCadastroError
 from coir.fontes.composicao import RE_TICKER_PADRAO
 from coir.fontes.provedores import b3 as provedor
@@ -367,12 +368,12 @@ def tickers_do_banco(banco: Path) -> set[str]:
     return {c.strip().upper() for c in codigos if c}
 
 
-def raizes(tickers: Iterable[str], futuros: Collection[str] = ()) -> set[str]:
+def raizes(tickers: Iterable[str], futuros: Collection[ContratoFuturo] = ()) -> set[str]:
     """Código de 4 letras do emissor de cada ticker (PETR4 -> PETR, HGLG11 -> HGLG, opção
-    PETRK380 -> PETR). Contrato futuro (WINZ24) fica de fora pela raiz do contrato."""
+    PETRK380 -> PETR). Contrato futuro (WINZ24) fica de fora; ETF que começa igual (BITH11), não."""
     saida: set[str] = set()
     for t in tickers:
-        if len(t) < 5 or t[0] not in RE_RAIZ_VALIDA or any(t.startswith(f) for f in futuros):
+        if len(t) < 5 or t[0] not in RE_RAIZ_VALIDA or any(c.e_codigo(t) for c in futuros):
             continue
         saida.add(t[:4])
     return saida
@@ -677,8 +678,7 @@ def _coletar(dados: Path, banco: Path, agora: datetime, obter: consultas.Baixar,
     tentar(FUNDOS, baixar_fundos)
 
     refs = referencias.carregar(referencias.pasta_efetiva(dados))
-    futuros = {c.raiz for c in refs.contratos}
-    alvos = raizes(tickers_do_banco(banco) | extras, futuros)
+    alvos = raizes(tickers_do_banco(banco) | extras, refs.contratos)
     # quem ficou sem resposta da última vez vai para o fim: no começo, as mesmas três parariam
     # toda coleta (limite de falhas seguidas) antes de chegar às outras. Das demais, primeiro a
     # nunca consultada e a de consulta mais antiga: se a bolsa parar no meio, a próxima completa

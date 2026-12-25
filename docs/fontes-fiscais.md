@@ -22,7 +22,7 @@ O que cada norma diz (vigência, artigos, pontos em aberto) está na base normat
 | Lei 9.779/1999 | 2 | [lei-9779-1999.md](normas/lei-9779-1999.md) |
 | Lei 9.959/2000 | 8 | [lei-9959-2000.md](normas/lei-9959-2000.md) |
 | Lei 11.033/2004 | 64 | [lei-11033-2004.md](normas/lei-11033-2004.md) |
-| Lei 11.051/2004 | 5 | [lei-11051-2004.md](normas/lei-11051-2004.md) |
+| Lei 11.051/2004 | 7 | [lei-11051-2004.md](normas/lei-11051-2004.md) |
 | Lei 11.196/2005 | 1 | [lei-11196-2005.md](normas/lei-11196-2005.md) |
 | Lei 11.312/2006 | 6 | — |
 | Lei 11.478/2007 | 9 | [lei-11478-2007.md](normas/lei-11478-2007.md) |
@@ -43,7 +43,7 @@ O que cada norma diz (vigência, artigos, pontos em aberto) está na base normat
 | MP 497/2010 | 3 | [mp-497-2010.md](normas/mp-497-2010.md) |
 | IN RFB 1.022/2010 | 5 | [in-rfb-1022-2010.md](normas/in-rfb-1022-2010.md) |
 | IN RFB 1.500/2014 | 6 | [in-rfb-1500-2014.md](normas/in-rfb-1500-2014.md) |
-| IN RFB 1.585/2015 | 201 | [in-rfb-1585-2015.md](normas/in-rfb-1585-2015.md) |
+| IN RFB 1.585/2015 | 203 | [in-rfb-1585-2015.md](normas/in-rfb-1585-2015.md) |
 | IN RFB 1.700/2017 | 2 | [in-rfb-1700-2017.md](normas/in-rfb-1700-2017.md) |
 | IN RFB 1.916/2019 | 1 | [in-rfb-1916-2019.md](normas/in-rfb-1916-2019.md) |
 | Res. CMN 4.880/2020 | 2 | [res-cmn-4880-2020.md](normas/res-cmn-4880-2020.md) |
@@ -541,9 +541,11 @@ Licenças e atribuição (`data/LICENCA_DADOS.md` acompanha as tabelas):
 
 - `coir/engine/futuros.py` — módulo: Futuros (índice, dólar, commodities): resultado no encerramento da posição. Lei 11.051/2004 art. 32 (caput e §2º II): os resultados em mercados de liquidação futura sujeitos a ajustes…
 - `docs/regras-fiscais.md` — Critérios do COIR: Futuros no encerramento (Lei 11.051/2004 art. 32), encerramento parcial pelo preço médio.
+- `docs/regras-fiscais.md` — Futuros de S&P 500 e de criptoativos: Regime: o de qualquer futuro em bolsa (Lei 11.051/2004 art. 32; IN RFB 1.585/2015 arts. 57, 61, 63
 - `docs/regras-fiscais.md` — R11: …no dia | Ajustes da posição aberta acumulados por contrato e realizados no encerramento ou vencimento | Lei 11.051/2004 art. 32 (caput e §2º II); IN RFB 1.585/2015 art. 61; P&R IRPF 2026 pergunta 728 | A
 - `tests/fiscal_cases/test_casos_fiscais.py` — test_futuros_inversao_de_posicao_e_falhas_altas: Lei 11.051/2004 art. 32: comprado em 1, a venda de 3 encerra 1 (resultado: ajuste acumulado 10 + 1/3 do ajuste do…
 - `tests/fiscal_cases/test_casos_fiscais.py` — test_futuros_resultado_no_encerramento_da_posicao: R11: Lei 11.051/2004 art. 32; IN 1.585 art. 61; P&R IRPF 2026 pergunta 728 (resultado na liquidação ou encerramento).…
+- `tests/fiscal_cases/test_futuros_bitcoin_sp500.py` — módulo: …Futuro de S&P 500 (US$ 50,00), com ajuste em reais pela taxa de câmbio da B3. Resultado no encerramento: Lei 11.051/2004 art. 32 e IN RFB 1.585/2015 art. 61. Casos fechados à mão.
 
 ## Lei 11.196/2005
 
@@ -905,6 +907,7 @@ Licenças e atribuição (`data/LICENCA_DADOS.md` acompanha as tabelas):
 - `docs/regras-fiscais.md` — Critérios do COIR: é isento (IN RFB 1.585/2015 art. 59 §2º IV); a venda entra na soma do limite do mês dela.
 - `docs/regras-fiscais.md` — Declaração anual: Bens e Direitos pelo custo de aquisição (IN RFB 1.585/2015 art. 58), também no ano da compra; a
 - `docs/regras-fiscais.md` — Declaração anual: Termo (IN RFB 1.585/2015 art. 62 I e §1º): a venda à vista na data da liquidação vai para
+- `docs/regras-fiscais.md` — Futuros de S&P 500 e de criptoativos: Regime: o de qualquer futuro em bolsa (Lei 11.051/2004 art. 32; IN RFB 1.585/2015 arts. 57, 61, 63
 - `docs/regras-fiscais.md` — Futuros de commodities e conferência das notas BM&F: O resultado vem dos ajustes em R$ impressos na nota (IN RFB 1.585/2015 art. 61). O multiplicador só
 - `docs/regras-fiscais.md` — Oferta pública (IPO e follow-on; critério do COIR): efetivamente pago, com preço médio ponderado, sem resultado e sem IRRF (IN RFB 1.585/2015 art. 58
 - `docs/regras-fiscais.md` — Pendências do motor: (IN RFB 1.585/2015 arts. 56 §§3º e 5º, 58 e 62 §1º). Sobra a posição em 31/12, se o contrato foi
@@ -964,6 +967,7 @@ Licenças e atribuição (`data/LICENCA_DADOS.md` acompanha as tabelas):
 - `tests/fiscal_cases/test_fip_fidc.py` — test_fip_antes_da_vigencia_do_parametro_fica_isolado_sem_palpite: Sem regra vigente na data (antes da IN RFB 1.585/2015), o COIR não apura.
 - `tests/fiscal_cases/test_fip_fidc.py` — test_t6_2_amortizacao_ate_2023_reduz_o_custo_sem_rendimento: Custo 9.500,50; amortização de 12,00 x 100 = 1.200,00 em 2023: custo 8.300,50. Só o que exceder o custo seria rendimento (IN RFB 1.585/2015 art. 32 §2º).
 - `tests/fiscal_cases/test_fundo_infra.py` — módulo: …fora da apuração mensal, do limite de R$ 20 mil e do DARF, e o prejuízo não compensa outros ganhos (IN RFB 1.585/2015 art. 64 só admite as perdas dos arts. 27, 58 e 60 a 62). Critério do COIR.
+- `tests/fiscal_cases/test_futuros_bitcoin_sp500.py` — módulo: …com ajuste em reais pela taxa de câmbio da B3. Resultado no encerramento: Lei 11.051/2004 art. 32 e IN RFB 1.585/2015 art. 61. Casos fechados à mão.
 - `tests/fiscal_cases/test_futuros_commodities.py` — módulo: …só entra no volume do rateio e na conferência do câmbio implícito. Casos fechados à mão. Fontes: IN RFB 1.585/2015 art. 61 (resultado = soma dos ajustes no encerramento), art. 65 (15% e 20% day trade, inclusive…
 - `tests/fiscal_cases/test_irpf_declaracao.py` — módulo: …Fontes: P&R IRPF 2026 perguntas 707, 720 (um item por ação, total das corretoras, custo médio) e 715; IN RFB 1.585/2015 arts. 58 §1º (bonificação: custo atribuído), 63 §8º III (saldo de IRRF de dezembro na declaração)…
 - `tests/fiscal_cases/test_irpf_linhas.py` — módulo: …"Mercado a termo - ações/ouro"); P&R IRPF 2026 pergunta 707 (cotas de fundo de índice não são ações); IN RFB 1.585/2015 art. 62 I e §1º (ganho do comprador a termo pela venda à vista na data da liquidação; vendido…

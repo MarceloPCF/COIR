@@ -353,8 +353,8 @@ Respostas do usuário e pareceres do `especialista-fiscal-b3`; todos os valores 
   usado primeiro. As fichas por ano ficam na F8.
 - Fichas do programa: o total de comuns e day trade não leva o imposto de FII, que tem ficha
   própria. O IRRF de cada ficha segue "IRRF por ficha do IRPF" (acima), com imposto pago.
-- Futuros: cada mercado de `data/contratos_futuros.csv` tem linha na apuração (índice, dólar,
-  commodities em "outros"). Um mercado sem linha (ex.: juros) falha alto.
+- Futuros: cada mercado de `data/contratos_futuros*.csv` tem linha na apuração (índice, dólar,
+  commodities e criptoativos em "outros"). Um mercado sem linha (ex.: juros) falha alto.
 - Para a F8 (revisão fiscal da F5):
   - Bens e Direitos com situação em 31/12 do ano anterior, grupo e código do bem por ano, CNPJ,
     código de negociação e discriminação;
@@ -520,7 +520,33 @@ Parecer do `especialista-fiscal-b3` e decisões do usuário; casos em
 - Fora do escopo, com falha alta: tipo de negócio além de NORMAL, DAY TRADE, AJUPOS e taxa de
   permanência (entrega física, exercício); opção sobre futuro; contrato sem cadastro. Café com posição
   aberta no vencimento (liquidação física): o resultado é o dos ajustes e o COIR avisa.
-- A linha da apuração de cada contrato (índice, dólar, "outros") está em `data/contratos_futuros.csv`.
+- A linha da apuração de cada contrato (índice, dólar, "outros") está em `data/contratos_futuros.csv`
+  e `data/contratos_futuros_cripto.csv`.
+
+### Futuros de S&P 500 e de criptoativos (25/12/2026)
+Casos em `tests/fiscal_cases/test_futuros_bitcoin_sp500.py`.
+- Contratos: micro de S&P 500 (WSP, US$ 2,50 por ponto) e S&P 500 (ISP, US$ 50,00); bitcoin em R$
+  (BIT), bitcoin em US$ (BTC, 0,01 desde 21/09/2026, OC B3 059/2026-VPC), ether (ETR, 0,25, OC
+  063/2025-PRE) e solana (SOL, 5, OC 064/2025-PRE), os dois desde 16/06/2025. Todos com liquidação
+  financeira e ajuste diário em reais. Nos cotados em US$, a taxa de câmbio de cada dia já está no
+  ajuste: o resultado é a soma dos ajustes, sem ganho de câmbio à parte.
+- Regime: o de qualquer futuro em bolsa (Lei 11.051/2004 art. 32; IN RFB 1.585/2015 arts. 57, 61, 63
+  e 65): 15% nas operações comuns, 20% no day trade, IRRF pelo valor da nota. O futuro de criptoativo
+  é derivativo, valor mobiliário (Parecer de Orientação CVM 40/2022), não criptoativo: não entram a
+  isenção de R$ 35 mil nem a de R$ 20 mil (art. 59, só ações e ouro). Não há ato da RFB que cite o
+  futuro de bitcoin pelo nome: a conclusão vem da regra geral.
+- Linha da ficha: S&P 500 em "índices"; criptoativos em "outros" (critério do COIR: não são índice,
+  dólar nem juros, e não há ato que indique a linha). Não muda o imposto: as linhas somam na mesma
+  base.
+- Mudança de tamanho do BIT: 0,1 bitcoin desde 17/04/2024 (OC 044/2024-PRE) e 0,01 desde 16/06/2025
+  (OC 013/2025-VPC), com a quantidade das posições abertas multiplicada por 10 "para que o volume
+  financeiro dessas posições seja preservado". Não é encerramento, cessão nem liquidação: nada é
+  realizado, e o acumulado de ajustes e custos segue igual. O motor converte a quantidade antes dos
+  lançamentos do dia (coluna `fator_posicao`), na posição comprada e na vendida.
+- A operação estruturada de rolagem (ex.: BT1) vira dois negócios nos contratos normais; a ponta que
+  vence encerra a posição.
+- A confirmar com nota real: o arredondamento do ajuste (do BIT e dos cotados em US$; se passar de
+  R$ 0,01 por linha, a nota é recusada) e como a nota traz a liquidação no vencimento.
 
 ## Proventos (F7a, 19/10/2026)
 `coir/engine/proventos.py`, a partir da movimentação da B3; casos em `tests/fiscal_cases/test_proventos.py`.

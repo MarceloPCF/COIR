@@ -8,6 +8,14 @@ Este projeto segue o [Versionamento Semântico](https://semver.org/lang/pt-BR/) 
 
 O formato deste arquivo segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/).
 
+## [Não lançado]
+
+### Adicionado
+- **Futuros de S&P 500 e de criptoativos**: o COIR passa a ler as notas com o micro de S&P 500 (WSP), o S&P 500 (ISP), o bitcoin (BIT, em reais, e BTC, em dólar), o ether (ETR) e a solana (SOL). Antes, a nota era recusada com "contrato futuro sem cadastro". Quem tinha bitcoin futuro aberto em 13/06/2025 vê a quantidade multiplicada por 10 a partir de 16/06/2025, como fez a B3 ao reduzir o contrato de 0,1 para 0,01 bitcoin; o resultado não muda. Na declaração, o S&P 500 vai em "Mercado futuro - índices" e os criptoativos em "Mercado futuro - outros".
+
+### Alterado
+- **Tela Futuros**: o grupo "Commodity" passa a se chamar "Outros", o nome da linha na declaração.
+
 ## [3.2.2] - 2026-12-25
 
 ### Adicionado

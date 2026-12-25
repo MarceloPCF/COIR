@@ -449,7 +449,7 @@ janela; mostra erros na janela preta). [fonte: README.md#Linha de comando; docs/
 ### 3.1 Suportado
 - Ações, ETF, BDR e units (comum e day trade); FII e Fiagro (ganho e rendimentos); opções (compra,
   lançamento, exercício, pó); termo (compra e, desde a 3.1.2, venda); futuros (minicontratos, índice, dólar, commodities,
-  inclusive em US$); proventos; eventos corporativos. [fonte: site/index.html#O que o COIR controla; README.md#O que o COIR faz]
+  inclusive em US$; S&P 500 (WSP, ISP) e criptoativos (BIT, BTC, ETR, SOL) só depois da 3.2.2); proventos; eventos corporativos. [fonte: site/index.html#O que o COIR controla; README.md#O que o COIR faz]
 - Direito, recibo e bônus de subscrição (desde 3.1.1); FI-Infra e FIP-IE (alíquota zero, fora da
   apuração mensal); ETF de renda fixa (posição registrada, fora da apuração e do DARF; o COIR não
   calcula esse imposto). [fonte: CHANGELOG.md#3.1.1 Corrigido; docs/regras-fiscais.md#Decisões da F2]

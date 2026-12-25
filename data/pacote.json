@@ -1,6 +1,6 @@
 {
  "formato": 4,
- "data": "2026-12-23",
+ "data": "2026-12-25",
  "fontes": {
   "bcb": {
    "licenca": "ODbL-1.0",
@@ -15,6 +15,7 @@
     "ativos.csv",
     "classes_acao.csv",
     "contratos_futuros.csv",
+    "contratos_futuros_cripto.csv",
     "emissores.csv",
     "eventos_excluidos.csv",
     "instituicoes_b3.csv",
