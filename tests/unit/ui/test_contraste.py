@@ -35,8 +35,8 @@ def contraste(a: str, b: str) -> float:
 
 
 def _fundos(p: Paleta) -> dict[str, str]:
-    """Onde os textos aparecem: a página, as folhas e os diálogos e menus (o .q-dark do Quasar, que
-    no escuro é o fundo da página)."""
+    """Onde os textos aparecem: a página, as folhas e os diálogos e menus, que
+    também usam a superfície."""
     return {"fundo": p.fundo, "superficie": p.superficie}
 
 
@@ -105,7 +105,9 @@ def test_textos_do_tema(paleta: Paleta) -> None:
              for nome in nomes for onde, fundo in _fundos(paleta).items()}  # fmt: skip
     pares["item ativo da lista"] = (paleta.caneta, paleta.caneta_fundo)
     pares["barra lateral"] = (paleta.lateral_tinta, paleta.lateral)
+    pares["grupo do menu"] = (paleta.lateral_grupo, paleta.lateral)
     pares["topo"] = (paleta.topo_tinta, paleta.topo)
+    pares["nome por extenso no topo"] = (paleta.lateral_grupo, paleta.topo)
     _conferir(pares, TEXTO)
 
 
@@ -114,12 +116,26 @@ def test_contornos_e_icones_do_tema(paleta: Paleta) -> None:
     """O foco do teclado, a área de envio de arquivos e o contador do sino sobre o topo."""
     fundos = _fundos(paleta)
     pares = {f"foco em {onde}": (paleta.caneta, fundo) for onde, fundo in fundos.items()}
+    pares |= {f"borda do campo em {onde}": (paleta.contorno, fundo)
+              for onde, fundo in fundos.items()}  # fmt: skip
+    assert re.search(r"q-field__control:before \{ border-color: var\(--coir-contorno\)", tema.CSS)
     pares["contorno do envio"] = (paleta.caneta, paleta.caneta_fundo)
     # o topo é escuro nos dois temas: o contador usa o vermelho cheio do tema escuro
     pares["contador do sino"] = (ESCURO.cheio_negativo, paleta.topo)
     pares["andamento no topo"] = (paleta.destaque, paleta.topo)
     assert re.search(r"coir-andamento-barra \{[^}]*color: var\(--coir-destaque\)", tema.CSS)
     _conferir(pares, CONTORNO)
+
+
+@pytest.mark.parametrize("posicao", [0, 1], ids=["claro", "escuro"])
+def test_cores_dos_graficos(posicao: int) -> None:
+    """Toda fatia se destaca da folha no tema em que é desenhada, e cada cor é uma só."""
+    cores = [par[posicao] for par in tema.CORES_GRAFICO]
+    assert len(set(cores)) == len(cores)
+    folha = (CLARO, ESCURO)[posicao].superficie
+    _conferir({cor: (cor, folha) for cor in cores}, CONTORNO)
+    assert all(cor in tema.series_js() for cor in cores)
+    assert all(cor in tema.serie_js(i) for i, cor in enumerate(cores))
 
 
 def test_link_e_botao_do_aviso_seguem_o_tema() -> None:

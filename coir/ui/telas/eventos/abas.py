@@ -41,10 +41,13 @@ def _recebe(e: EventoLancado) -> str:
     return ""
 
 
+ORIGENS = {"b3": "B3", "tela": "Digitado", "manual": "CSV"}
+
+
 def _linha_lancado(e: EventoLancado) -> tuple[Valor, ...]:
     d = e.dados
     return (d.data, TIPOS[d.tipo], d.ticker, e.conta_nome, _quantidade(d), d.valor or None,
-            _recebe(e), d.origem)  # fmt: skip
+            _recebe(e), ORIGENS.get(d.origem, d.origem))  # fmt: skip
 
 
 def _linha_compra(e: EventoLancado) -> tuple[Valor, ...]:
@@ -90,6 +93,7 @@ class Aba:
     vazio: str
     colunas: tuple[Coluna, ...]
     linha: Callable[[EventoLancado], tuple[Valor, ...]]
+    minimas: tuple[int, ...] | None = None  # largura mínima de cada coluna
 
 
 ABAS = (
@@ -104,7 +108,7 @@ ABAS = (
         (Coluna("Data", T.DATA), Coluna("Tipo"), Coluna("Ativo"), Coluna("Conta"),
          Coluna("Ações", T.QUANTIDADE), Coluna("Valor", T.DINHEIRO), Coluna("Recebe"),
          Coluna("Origem")),
-        _linha_lancado,
+        _linha_lancado, (88, 98, 64, 90, 58, 72, 72, 66),
     ),
     Aba(
         "subscricoes", "Subscrições", "Subscrições", SUBSCRICOES,

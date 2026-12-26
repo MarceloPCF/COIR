@@ -6,6 +6,13 @@ from decimal import Decimal, InvalidOperation
 NUMERO = re.compile(r"[+-]?(\d+(\.\d*)?|\.\d+)")  # "5", "5.", ".5", "+5", "-5"
 LIMITE = Decimal(10) ** 15  # acima disso é engano de digitação (e estoura o arredondamento)
 
+DATA_INVALIDA = "Data inválida: use dd/mm/aaaa."
+
+
+def invalido(campo: str) -> str:
+    """O aviso do campo que `valor_br` não leu: qual é e como digitar."""
+    return f"{campo}: valor inválido. Digite só o número, com vírgula nos centavos (1.234,56)."
+
 
 def valor_br(texto: str) -> Decimal | None:
     """ "1.234,56", "1234,56", "1234.56" e "523.47" -> Decimal; "1.234" (milhar) -> 1234.

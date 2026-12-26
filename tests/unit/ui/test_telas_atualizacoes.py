@@ -62,7 +62,7 @@ async def test_traz_o_historico_da_pasta_antiga_e_o_aviso_some(tmp_path: Path) -
         await user.should_see("Tabelas de 11/11/2026: 1 eventos e 2 proventos.", retries=ESPERA)
         assert trazer.enabled
         user.find(marker="historico-confirmar").click()
-        await user.should_see("Histórico em uso: 1 evento(s) e 2 provento(s) a mais",
+        await user.should_see("Histórico em uso: 1 evento e 2 proventos a mais",
                               retries=ESPERA)  # fmt: skip
         assert _texto(user, "selo-historico") == "Em uso"
         await user.should_see("Em uso: pacote de 11/11/2026")

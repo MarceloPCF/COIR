@@ -198,7 +198,7 @@ def test_corrigir_trocando_o_numero_mantem_o_historico_e_avisa_darf_paga(
         ))  # fmt: skip
     nova = replace(nm.para_corrigir(banco, titular, nota_id), numero="M9")
     gravada = nm.gravar(banco, titular, nova, REFS, FISCAIS, AGORA, substituir=nota_id)
-    assert any("DARF(s) paga(s)" in a for a in gravada.avisos)
+    assert any("DARFs pagas de" in a or "DARF paga de" in a for a in gravada.avisos)
     d = detalhe(banco, tmp_path, gravada.nota_id)
     assert d.resumo.numero == "M9" and nm.eh_manual(d.resumo.arquivo) and "M9" in d.resumo.arquivo
     assert [v.nota.numero for v in d.anteriores] == [primeira.numero]
@@ -254,7 +254,7 @@ def test_mesma_nota_do_pdf_com_outro_numero_pede_confirmacao(
         nm.gravar(banco, titular, nota, REFS, FISCAIS, AGORA)
     [parecida] = erro.value.parecidas
     iguais = len(primeira.negocios_bovespa)
-    assert f"nota {primeira.numero} (do PDF)" in parecida and f"{iguais} igual(is)" in parecida
+    assert f"nota {primeira.numero} (do PDF)" in parecida and (f"{iguais} igua" in parecida)
     assert _contar(banco, NotaCorretagem) == 1  # nada gravado, nem backup antes da pergunta
     assert len(list((tmp_path / "backups").glob("*.db"))) == backups
     nm.gravar(banco, titular, nota, REFS, FISCAIS, AGORA, confirmar_parecidas=True)

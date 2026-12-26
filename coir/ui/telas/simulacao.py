@@ -19,7 +19,7 @@ from coir.servicos import simulacao
 from coir.servicos.estado import Estado
 from coir.servicos.simulacao import Contexto, OrdemDigitada, Regras, ResultadoSimulacao
 from coir.ui import clique, mascara, ocupado, tabela
-from coir.ui.entrada import valor_br
+from coir.ui.entrada import DATA_INVALIDA, invalido, valor_br
 
 T = TipoColuna
 CENARIOS = ("A", "B")
@@ -179,11 +179,12 @@ def digitadas(ordens: list[_Ordem]) -> dict[str, list[OrdemDigitada]]:
         if not any(o.datas.values()):
             continue
         if any(o.datas[c] and datas[c] is None for c in CENARIOS):
-            raise ValueError(f"ordem {n}: data inválida")
+            raise ValueError(f"Ordem {n}: {DATA_INVALIDA}")
         quantidade, preco = valor_br(o.quantidade or ""), valor_br(o.preco or "")
         custos = valor_br(o.custos or "0")
         if quantidade is None or preco is None or custos is None:
-            raise ValueError(f"ordem {n}: quantidade, preço ou custos inválidos")
+            campo = "quantidade" if quantidade is None else "preço" if preco is None else "custos"
+            raise ValueError(invalido(f"Ordem {n}, {campo}"))
         if o.conta is None:
             raise ValueError(f"ordem {n}: escolha a conta")
         for c in CENARIOS:
@@ -306,21 +307,26 @@ def _linha_ordem(k: int, o: _Ordem, contas: dict[int, str], remover: Callable[[i
     ui.label(str(n))
     ui.select({"V": "Venda", "C": "Compra"}, value=o.cv,
               on_change=lambda e, o=o: setattr(o, "cv", e.value)).props(
-        "outlined dense options-dense").mark(f"sim-cv-{n}")  # fmt: skip
+        f'outlined dense options-dense aria-label="Ordem {n}, compra ou venda"').mark(
+        f"sim-cv-{n}")  # fmt: skip
     ui.input(value=o.ticker, on_change=lambda e, o=o: setattr(o, "ticker", e.value or "")
-             ).props("outlined dense").mark(f"sim-ticker-{n}")  # fmt: skip
+             ).props(f'outlined dense aria-label="Ordem {n}, ativo"').mark(
+        f"sim-ticker-{n}")  # fmt: skip
     ui.select(contas, value=o.conta,
               on_change=lambda e, o=o: setattr(o, "conta", e.value)).props(
-        "outlined dense options-dense").mark(f"sim-conta-{n}")  # fmt: skip
-    for campo in ("quantidade", "preco", "custos"):
+        f'outlined dense options-dense aria-label="Ordem {n}, conta"').mark(
+        f"sim-conta-{n}")  # fmt: skip
+    for campo, nome in (("quantidade", "quantidade"), ("preco", "preço"), ("custos", "custos")):
         ui.input(value=getattr(o, campo),
                  on_change=lambda e, o=o, campo=campo: setattr(o, campo, e.value or "")
-                 ).props("outlined dense input-class=text-right").mark(
+                 ).props("outlined dense input-class=text-right "
+                         f'aria-label="Ordem {n}, {nome}"').mark(
             f"sim-{campo}-{n}")  # fmt: skip
     for c in CENARIOS:
         ui.input(value=o.datas[c],
                  on_change=lambda e, o=o, c=c: o.datas.__setitem__(c, e.value or "")
-                 ).props("outlined dense type=date clearable").mark(
+                 ).props("outlined dense type=date clearable "
+                         f'aria-label="Ordem {n}, data no cenário {c}"').mark(
             f"sim-data-{c.lower()}-{n}")  # fmt: skip
     ui.button(icon="close", on_click=partial(remover, k)).props(
         'flat round dense aria-label="Tirar a ordem"'
@@ -358,8 +364,12 @@ def _grade_ordens(ordens: list[_Ordem], contas: dict[int, str],
         ui.label("Nenhuma ordem. Clique numa posição ou em Adicionar ordem.").classes(
             "coir-vazio w-full")  # fmt: skip
         return
-    with ui.grid(columns="40px 110px 120px 200px 120px 110px 110px 160px 160px 40px"
-                 ).classes("coir-folha w-full gap-x-2 gap-y-1 items-center"):  # fmt: skip
+    # cada coluna encolhe até o mínimo em que o conteúdo cabe; daí em diante a folha rola
+    with ui.grid(columns="28px minmax(100px, 110px) minmax(84px, 120px) minmax(130px, 200px) "
+                 "minmax(84px, 120px) minmax(76px, 110px) minmax(76px, 110px) "
+                 "minmax(152px, 160px) minmax(152px, 160px) 32px"
+                 ).classes("coir-folha w-full gap-x-2 gap-y-1 items-center "
+                           "overflow-x-auto"):  # fmt: skip
         for rotulo in ("Nº", "C/V", "Ativo", "Conta", "Quantidade", "Preço", "Custos",
                        "Data no cenário A", "Data no cenário B", ""):  # fmt: skip
             ui.label(rotulo).classes("coir-campo-rotulo")

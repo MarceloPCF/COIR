@@ -8,6 +8,7 @@ from datetime import date
 from nicegui import run, ui
 
 from coir.domain.fiscal import ZERO, Movimento, Visao
+from coir.domain.formato import quantos
 from coir.erros import CoirError
 from coir.reports.modelo import Coluna, TipoColuna, Valor, formatar
 from coir.servicos import carteira, relatorios
@@ -132,8 +133,9 @@ def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
             if not botao_exportar.is_deleted:  # a tela pode ter sido refeita durante a exportação
                 botao_exportar.set_enabled(True)
         if arquivos:
-            ui.notify(f"Posição de {escolha.data:%d/%m/%Y} exportada: {len(arquivos)} arquivo(s) "
-                      f"em {pasta}", type="positive", multi_line=True)  # fmt: skip
+            ui.notify(f"Posição de {escolha.data:%d/%m/%Y} exportada: "
+                      f"{quantos(len(arquivos), 'arquivo', 'arquivos')} em {pasta}",
+                      type="positive", multi_line=True)  # fmt: skip
 
     botao_exportar.on_click(exportar)
 
@@ -275,7 +277,7 @@ def _rosca(d: carteira.Distribuicao, agrupar: carteira.Agrupamento) -> None:
     else:
         ui.echart(mascara.grafico({
             "animation": False,
-            "color": list(tema.CORES_GRAFICO),
+            ":color": tema.series_js(),
             # cores do tema que a janela mostra (tema.cor_js): o total com a tinta do texto
             "title": {"text": mascara.dinheiro(d.total), "subtext": "custo total em R$",
                       "left": "24%", "top": "middle", "textAlign": "center",

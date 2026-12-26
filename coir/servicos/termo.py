@@ -19,6 +19,7 @@ from datetime import date
 from decimal import ROUND_DOWN, Decimal
 
 from coir.domain.fiscal import ZERO
+from coir.domain.formato import quantos
 
 RE_TICKER_TERMO = re.compile(r"^([A-Z0-9]{4}\d{1,2})T$")  # PETR4T -> PETR4
 LIQUIDACAO_TERMO = "liquidacao termo"
@@ -344,7 +345,8 @@ def _aviso(
     qtd = f"{falta.normalize():f}"
     if periodo is not None and periodo[0] <= c.pregao and c.vencimento <= periodo[1]:
         sem_cadastro = (
-            f' Há {soltas} linha(s) "Liquidação Termo" que o COIR não ligou a uma corretora '
+            f' Há {quantos(soltas, "linha", "linhas")} "Liquidação Termo" que o COIR não ligou a '
+            "uma corretora "
             "ou a um ativo cadastrado: confira a instituição e o código delas"
             if soltas
             else ""

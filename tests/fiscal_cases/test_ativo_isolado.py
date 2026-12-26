@@ -69,7 +69,7 @@ def test_meses_incompletos_e_dependentes() -> None:
     assert abril.incompletos == ("ITSA4",) and abril.provisorio
     assert maio.incompletos == () and set(maio.dependentes) == {"ITSA4", "ITSAC100"}
     assert "Valor provisório" in pendencia_do_mes(abril)
-    assert "isolado(s) em mês anterior" in pendencia_do_mes(maio)
+    assert "isolados em mês anterior" in pendencia_do_mes(maio)
     assert pendencia_do_mes(mes(ap, 2025, 1)).startswith("Valor provisório")
 
 

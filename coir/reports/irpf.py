@@ -528,7 +528,7 @@ def fichas(d: DadosRelatorio) -> FichasIrpf | None:
                   "ao do mês (art. 173 I), o que dá até cerca de 12 meses a mais (leitura "
                   "conservadora)")  # fmt: skip
     avisos.append("Imposto pago: o a pagar do mês quando a DARF que o cobriu já foi emitida; no "
-                  "programa, informe o valor efetivamente pago no DARF 6015")  # fmt: skip
+                  "programa, informe o valor efetivamente pago na DARF 6015")  # fmt: skip
     return FichasIrpf(
         exercicio=mapa.exercicio, ano=d.ano, provisorio=mapa.provisorio, bens=tuple(bens),
         dividas=tuple(_dividas(d, mapa)),

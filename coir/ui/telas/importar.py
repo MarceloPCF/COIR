@@ -11,6 +11,7 @@ from nicegui import events, run, ui
 
 from coir.config import AutorizacaoB3
 from coir.config import autorizacao_b3 as escolha_b3
+from coir.domain.formato import quantos
 from coir.erros import CoirError, NomeSemCadastroError
 from coir.servicos import coleta_b3, lote, manutencao
 from coir.servicos.estado import Estado
@@ -26,6 +27,8 @@ from coir.servicos.repetidas import Repetidas
 from coir.ui import autorizacao_b3, clique, mascara, ocupado, pastas, perguntas_importacao
 from coir.ui.aviso import aviso
 from coir.ui.telas import importar_b3, importar_recusas
+
+RENORMALIZADAS = ("nota já gravada teve", "notas já gravadas tiveram")
 
 ICONES = {
     "gravado": ("check_circle", "coir-positivo"),
@@ -146,11 +149,11 @@ async def _eventos_automaticos(estado: Estado) -> int:
     except CoirError as erro:
         ui.notify(f"Eventos não lançados: {erro}", type="warning", multi_line=True)
         return 0
-    quantos = len(automaticos.ids) if automaticos else 0
-    if quantos:
-        ui.notify(f"{quantos} evento(s) lançado(s) automaticamente. Veja na tela "
-                  "Eventos.", type="positive", multi_line=True)  # fmt: skip
-    return quantos
+    lancados = len(automaticos.ids) if automaticos else 0
+    if lancados:
+        ui.notify(f"{quantos(lancados, 'evento lançado', 'eventos lançados')} automaticamente. "
+                  "Veja na tela Eventos.", type="positive", multi_line=True)  # fmt: skip
+    return lancados
 
 
 def area(estado: Estado, ao_mudar: Callable[[], object]) -> None:
@@ -429,8 +432,9 @@ def _nomes_b3(
             autorizacao_b3.perguntar(estado, baixar)
 
     with ui.row().classes("w-full items-center gap-3").mark("nomes-b3"):
-        texto = (f"{len(arquivos)} arquivo(s) com nome de pregão que as tabelas não conhecem. "
-                 "A B3 publica os nomes de cada ano num arquivo de cotações.")  # fmt: skip
+        texto = (f"{quantos(len(arquivos), 'arquivo', 'arquivos')} com nome de pregão que as "
+                 "tabelas não conhecem. A B3 publica os nomes de cada ano num arquivo de "
+                 "cotações.")  # fmt: skip
         ui.label(texto).classes("text-sm")
         ui.button(f"Baixar nomes de {rotulo} e tentar de novo", icon="download",
                   on_click=pedir).props("unelevated").mark("baixar-nomes-b3")  # fmt: skip
@@ -508,7 +512,7 @@ def _resumo(rel: RelatorioImportacao, linhas: list[ResultadoArquivo]) -> None:
         ui.label("Titular criado pela nota: confira o nome em Cadastros.").classes("coir-carimbo")
     if rel.notas_renormalizadas:
         ui.label(
-            f"{rel.notas_renormalizadas} nota(s) já gravadas tiveram as operações regravadas "
+            f"{quantos(rel.notas_renormalizadas, *RENORMALIZADAS)} as operações regravadas "
             "(tabelas de referência mudaram)."
         ).classes("coir-subtitulo")
 
@@ -569,10 +573,9 @@ def _linha(x: ResultadoArquivo) -> None:
                 ui.label(d).classes("coir-subtitulo text-sm")
         situacao = ROTULOS[x.situacao] + (" (divergência conhecida)" if x.conhecida else "")
         if x.notas:
-            plural = "s" if x.notas > 1 else ""
-            situacao = (f"{x.notas} nota{plural} gravada{plural}; outras recusadas"
+            situacao = (f"{quantos(x.notas, 'nota gravada', 'notas gravadas')}; outras recusadas"
                         if x.situacao == "rejeitado"
-                        else f"{x.notas} nota{plural} · {situacao}")  # fmt: skip
+                        else f"{quantos(x.notas, 'nota', 'notas')} · {situacao}")  # fmt: skip
         ui.label(situacao).classes(f"text-sm whitespace-nowrap {classe}")
 
 

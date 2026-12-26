@@ -1,7 +1,8 @@
 """Tema do COIR: o único lugar com cores, fontes e medidas da interface.
 
-Direção: a identidade do site e da logomarca do COIR — marinho com o azul do símbolo e o verde do
-botão de download — sobre papel claro. Fontes do próprio Windows (o app é offline): Bahnschrift,
+Direção: sóbria, com a identidade do site e da logomarca do COIR — marinho e o verde do botão de
+download — sobre papel gelo, sem branco puro; no escuro, um azul quase preto (paleta "gelo e
+marinho", escolhida em 26/12/2026). Fontes do próprio Windows (o app é offline): Bahnschrift,
 de desenho DIN, em títulos, números de destaque e rótulos de campo; Segoe UI no texto e nas
 tabelas, sempre com algarismos tabulares.
 """
@@ -21,8 +22,9 @@ ICONE_JANELA = ESTATICOS / "coir.ico"  # barra de título e barra de tarefas (Wi
 @dataclass(frozen=True)
 class Paleta:
     fundo: str  # papel
-    superficie: str  # folhas, painéis e tabelas
+    superficie: str  # folhas, painéis, tabelas e janelas
     linha: str  # bordas finas e divisões
+    contorno: str  # borda dos campos: 3:1 ou mais sobre o fundo e a superfície
     tinta: str  # texto principal
     tinta_suave: str  # texto secundário
     caneta: str  # cor de ação e de seleção (primária), como texto, traço e ícone
@@ -32,6 +34,7 @@ class Paleta:
     negativo: str
     lateral: str  # barra lateral
     lateral_tinta: str
+    lateral_grupo: str  # títulos dos grupos do menu e nome por extenso no topo
     topo: str  # faixa do topo (marca, titular e ano)
     topo_tinta: str
     destaque: str  # o verde do site: item ativo e ação principal de cada tela
@@ -44,55 +47,61 @@ class Paleta:
 
 
 CLARO = Paleta(
-    fundo="#F4F7FA",
-    superficie="#FFFFFF",
-    linha="#D9E2EC",
-    tinta="#243B53",
-    tinta_suave="#52606D",
-    caneta="#1B5DA8",
-    caneta_fundo="#E3EEFA",
-    carimbo="#9C6300",
-    positivo="#1A7F37",
-    negativo="#B42318",
-    lateral="#102A43",
-    lateral_tinta="#C9D8E6",
-    topo="#102A43",
+    fundo="#E8EDF2",
+    superficie="#F7F9FB",
+    linha="#CBD5DF",
+    contorno="#6F7E8D",
+    tinta="#1D3145",
+    tinta_suave="#4A5A6A",
+    caneta="#1F5890",
+    caneta_fundo="#D8E4F0",
+    carimbo="#855400",
+    positivo="#1A7237",
+    negativo="#A8261B",
+    lateral="#12263A",
+    lateral_tinta="#C3D0DC",
+    lateral_grupo="#A9BFD3",
+    topo="#12263A",
     topo_tinta="#FFFFFF",
     destaque="#2EA043",
-    eixo="#58728B",
-    cheio_caneta="#1B5DA8",
-    cheio_positivo="#1A7F37",
-    cheio_negativo="#B42318",
-    cheio_carimbo="#9C6300",
+    eixo="#506679",
+    cheio_caneta="#1F5890",
+    cheio_positivo="#1A7237",
+    cheio_negativo="#A8261B",
+    cheio_carimbo="#855400",
 )
 ESCURO = Paleta(
-    fundo="#0B1A2B",
-    superficie="#102A43",
-    linha="#243B53",
-    tinta="#E6EDF4",
-    tinta_suave="#9FB3C8",
-    caneta="#8FBBEA",
-    caneta_fundo="#1B3D5C",
-    carimbo="#F0B429",
-    positivo="#4AC26B",
-    negativo="#FF8A80",
-    lateral="#081525",
-    lateral_tinta="#BCCCDC",
-    topo="#081525",
+    fundo="#0F1822",
+    superficie="#18242F",
+    linha="#2B3A48",
+    contorno="#7D90A3",
+    tinta="#DDE5EC",
+    tinta_suave="#A0B0BF",
+    caneta="#8FB6DE",
+    caneta_fundo="#263B50",
+    carimbo="#DDAE4A",
+    positivo="#5DBB7A",
+    negativo="#F0918A",
+    lateral="#0B121A",
+    lateral_tinta="#B7C4D0",
+    lateral_grupo="#A9BFD3",
+    topo="#0B121A",
     topo_tinta="#FFFFFF",
     destaque="#2EA043",
-    eixo="#829AB1",
-    cheio_caneta="#2E6FB8",
-    cheio_positivo="#1A7F37",
-    cheio_negativo="#D92D20",
-    cheio_carimbo="#9C6300",
+    eixo="#8B9DAF",
+    cheio_caneta="#2F679F",
+    cheio_positivo="#1F7A3C",
+    cheio_negativo="#CC3B30",
+    cheio_carimbo="#8F5C00",
 )
 
-# fatias e séries de gráfico, legíveis no claro e no escuro: o azul, o verde e o âmbar do tema
-# primeiro; o cinza por último, para "Outros"
+# fatias e séries de gráfico, um par (claro, escuro) por posição: 3:1 ou mais sobre a superfície de
+# cada tema, e a ordem separa as vizinhas também para quem não distingue verde de vermelho (por isso
+# o âmbar não fica ao lado do verde). O cinza por último, para "Outros"
 CORES_GRAFICO = (
-    "#1B5DA8", "#2EA043", "#A86B00", "#0E7C86", "#7B4FB8", "#C2410C",
-    "#5B8DC9", "#8A9A2B", "#B83280", "#486581", "#9AA5B1",
+    ("#1B5DA8", "#5B9BE3"), ("#2EA043", "#2EA043"), ("#0E7C86", "#1F9FAB"), ("#A86B00", "#C98500"),
+    ("#7B4FB8", "#A07BDB"), ("#C2410C", "#E0683A"), ("#5B8DC9", "#8FBBEA"), ("#7F8E22", "#9DAE3A"),
+    ("#B83280", "#DB5FA8"), ("#243B53", "#D9E2EC"), ("#7B8794", "#829AB1"),
 )  # fmt: skip
 
 # Os gráficos (ECharts) desenham em canvas e não leem as variáveis CSS do tema: a cor vai como
@@ -105,6 +114,18 @@ def cor_js(nome: str) -> str:
     """A cor ``nome`` da paleta (``"eixo"``, ``"caneta"``...) no tema que a janela mostra, como
     expressão JavaScript para uma chave ``":color"`` do gráfico."""
     return f"{_ESCURO_ATIVO} ? '{getattr(ESCURO, nome)}' : '{getattr(CLARO, nome)}'"
+
+
+def serie_js(posicao: int) -> str:
+    """A cor de `CORES_GRAFICO` nessa posição, no tema que a janela mostra."""
+    claro, escuro = CORES_GRAFICO[posicao]
+    return f"{_ESCURO_ATIVO} ? '{escuro}' : '{claro}'"
+
+
+def series_js() -> str:
+    """Todas as `CORES_GRAFICO`, para a chave ``":color"`` do gráfico inteiro."""
+    claro, escuro = (list(cores) for cores in zip(*CORES_GRAFICO, strict=True))
+    return f"{_ESCURO_ATIVO} ? {escuro} : {claro}"
 
 
 def numero_js(claro: float, escuro: float) -> str:
@@ -146,6 +167,9 @@ _PREENCHIMENTOS = "\n".join(
 CSS = f"""
 :root {{ {_variaveis(CLARO)} }}
 body.body--dark {{ {_variaveis(ESCURO)} }}
+/* a barra de rolagem da página é do html, que não vê as variáveis do body */
+html {{ scrollbar-color: {CLARO.contorno} transparent; }}
+html:has(body.body--dark) {{ scrollbar-color: {ESCURO.contorno} transparent; }}
 body {{
   background: var(--coir-fundo); color: var(--coir-tinta);
   font-family: {FONTE_TEXTO}; font-size: 14px; font-variant-numeric: tabular-nums;
@@ -159,6 +183,16 @@ h1, h2, h3, .coir-titulo {{ font-family: {FONTE_TITULO}; font-weight: 600; lette
    primária, some sobre o fundo colorido: os dois ficam brancos, como nas outras */
 .q-notification.bg-warning {{ --q-dark: #FFFFFF; }}
 .q-notification__actions {{ color: inherit; }}
+/* os erros do programa começam em minúscula (na linha de comando vêm depois de "erro:"), e um
+   endereço comprido não pode sair da caixa */
+.q-notification__message {{ overflow-wrap: anywhere; }}
+.q-notification:is(.bg-negative, .bg-warning) .q-notification__message::first-letter {{
+  text-transform: uppercase; }}
+/* campos e interruptor desligado: o contorno do Quasar some no tema claro */
+.q-field--outlined .q-field__control:before {{ border-color: var(--coir-contorno); }}
+.q-field--outlined .q-field__control:hover:before {{ border-color: var(--coir-tinta); }}
+.q-toggle__inner--falsy .q-toggle__track {{ opacity: .62; }}
+.q-btn-toggle .q-btn {{ padding: 4px 12px; }}
 .nicegui-link, .nicegui-markdown a {{ color: var(--coir-caneta); }}
 .q-stepper__tab:not(.q-stepper__tab--active, .q-stepper__tab--done, .q-stepper__tab--error) {{
   color: var(--coir-eixo); }}
@@ -173,7 +207,8 @@ h1, h2, h3, .coir-titulo {{ font-family: {FONTE_TITULO}; font-weight: 600; lette
   background: var(--coir-destaque); }}
 .coir-topo .q-field__label, .coir-topo .q-field__native, .coir-topo .q-field__append,
 .coir-topo .q-field__control {{ color: var(--coir-topo-tinta) !important; }}
-.coir-topo .q-field--outlined .q-field__control:before {{ border-color: rgba(255,255,255,.36); }}
+.coir-topo .q-field--outlined .q-field__control:before {{ border-color: rgba(255,255,255,.42); }}
+.coir-topo .q-field--outlined .q-field__control:hover:before {{ border-color: #FFFFFF; }}
 /* atualização em segundo plano: texto no topo e barra fina na borda de baixo dele */
 .coir-andamento {{ min-width: 0; color: var(--coir-topo-tinta); }}
 .coir-andamento-texto {{ max-width: 380px; white-space: nowrap; overflow: hidden;
@@ -181,10 +216,15 @@ h1, h2, h3, .coir-titulo {{ font-family: {FONTE_TITULO}; font-weight: 600; lette
 .coir-topo .coir-andamento-barra {{ position: absolute; left: 0; right: 0; bottom: 0;
   color: var(--coir-destaque); }}
 @media (max-width: 1100px) {{ .coir-andamento-texto {{ display: none; }} }}
-.coir-simbolo svg {{ width: 34px; height: 34px; display: block; }}
+/* tela de senha: o cartão no centro da janela; mais alto que ela, a página rola */
+.coir-entrada {{ width: 100%; min-height: calc(100vh - 32px); padding: 24px 8px;
+  align-items: center; justify-content: center; }}
+.coir-simbolo svg {{ width: 64px; height: 64px; display: block; }}
+.coir-erro:empty {{ position: absolute; }}  /* sem vão no cartão, e o leitor de tela a acompanha */
 .coir-marca {{ font-family: {FONTE_TITULO}; font-size: 28px; font-weight: 700; line-height: 1;
   letter-spacing: .03em; color: var(--coir-topo-tinta); }}
-.coir-marca-nome {{ font-size: 12px; line-height: 1.2; color: #A8D4FF; max-width: 150px; }}
+.coir-marca-nome {{ font-size: 12px; line-height: 1.2; max-width: 150px;
+  color: var(--coir-lateral-grupo); }}
 /* menu: a altura de cada linha acompanha a da janela, para todas (telas e grupos) caberem sem
    rolar; menos que 24px seria ruim de clicar, e aí a barra rola */
 .coir-lateral {{ background: var(--coir-lateral); color: var(--coir-lateral-tinta);
@@ -195,13 +235,16 @@ h1, h2, h3, .coir-titulo {{ font-family: {FONTE_TITULO}; font-weight: 600; lette
 .coir-lateral .q-item {{ color: var(--coir-lateral-tinta); border-radius: 4px;
   min-height: var(--coir-linha-menu); margin: 0 8px; padding: 0 12px; line-height: 1.3;
   white-space: nowrap; }}
-.coir-lateral .q-item--active, .coir-lateral .coir-ativo {{ background: rgba(168,212,255,.14);
+.coir-lateral .q-item--active, .coir-lateral .coir-ativo {{ background: rgba(195,208,220,.14);
   color: #FFFFFF; box-shadow: inset 4px 0 0 var(--coir-destaque); }}
 .coir-grupo {{ font-family: {FONTE_TITULO}; font-size: 14px; font-weight: 600;
   letter-spacing: .04em; text-transform: uppercase; color: var(--coir-tinta-suave); }}
-.coir-lateral .coir-grupo {{ color: #A8D4FF; font-size: 13px; margin-top: 4px;
+.coir-lateral .coir-grupo {{ color: var(--coir-lateral-grupo); font-size: 13px; margin-top: 4px;
   border-top: 1px solid rgba(255,255,255,.08); }}
-.coir-lateral .q-expansion-item__toggle-icon {{ color: #A8D4FF; }}
+.coir-lateral .q-expansion-item__toggle-icon {{ color: var(--coir-lateral-grupo); }}
+/* janelas, listas e calendário: o Quasar usa branco puro no claro e o fundo da página no escuro */
+.q-dialog .q-card, .q-menu, .q-date {{ background: var(--coir-superficie);
+  color: var(--coir-tinta); }}
 .coir-folha {{ background: var(--coir-superficie); border: 1px solid var(--coir-linha);
   border-radius: 6px; padding: 16px 20px; }}
 .coir-campo-rotulo {{ font-family: {FONTE_TITULO}; font-size: 12px;
@@ -280,5 +323,5 @@ def aplicar() -> None:
 
 @cache
 def simbolo_svg() -> str:
-    """O símbolo da logomarca, para pôr no topo (inline: não depende de rota de arquivos)."""
+    """O símbolo da logomarca, na tela de senha (inline: não depende de rota de arquivos)."""
     return SIMBOLO.read_text(encoding="utf-8")

@@ -42,6 +42,7 @@ from coir.db.modelos import (
 )
 from coir.db.sessao import conectar, fazer_backup, marca_do_banco, migrar
 from coir.domain.cpf import cpf_valido
+from coir.domain.formato import quantos
 from coir.domain.nota import Cliente, NegocioBovespa, NotaExtraida, OperacaoExtraida
 from coir.domain.referencias import Referencias
 from coir.erros import ExtracaoError, ImportacaoError, NomeAmbiguoError
@@ -226,12 +227,14 @@ def importar_arquivos(
         clientes = {k: c for k, c in lote.clientes.items() if cpf_valido(c.cpf)}
         invalidos = sum(1 for n in lote.notas if n.chave in lote.clientes) - len(clientes)
         if invalidos:
-            rel.avisos.append(f"{invalidos} nota(s) com CPF impresso inválido (ex.: anonimizado): "
+            rel.avisos.append(f"{quantos(invalidos, 'nota', 'notas')} com CPF impresso inválido "
+                              "(ex.: anonimizado): "
                               "o titular sai pela conta ou pelo titular escolhido (--titular na "
                               "linha de comando)")  # fmt: skip
         sem_cpf = [n for n in lote.notas if n.chave not in lote.clientes]
         if sem_cpf:
-            rel.avisos.append(f"{len(sem_cpf)} nota(s) sem CPF do cliente reconhecido (ex.: nota "
+            rel.avisos.append(f"{quantos(len(sem_cpf), 'nota', 'notas')} sem CPF do cliente "
+                              "reconhecido (ex.: nota "
                               f"{sem_cpf[0].numero} de {sem_cpf[0].arquivo}): titular pela conta "
                               "ou pelo titular escolhido (--titular na linha de comando); confira "
                               "se o layout mudou")  # fmt: skip
@@ -465,9 +468,10 @@ def escolher_corretora(banco: Path, chave: str, corretora: str, agora: datetime)
         gravadas = repo.notas_da_corretora(sessao, generico)
         if corretora != OUTRA and gravadas:
             raise ImportacaoError(
-                f"há {gravadas} nota(s) gravada(s) como {generico}. Lidas de novo como "
-                f"{corretora}, ficariam em dobro. Desfaça a importação que as gravou e escolha "
-                "de novo, ou deixe como está (outra corretora)"
+                f"há {quantos(gravadas, 'nota gravada', 'notas gravadas')} como {generico}. "
+                f"Uma nova leitura como {corretora} gravaria tudo em dobro. Desfaça a importação "
+                f"que {'a' if gravadas == 1 else 'as'} gravou e escolha de novo, ou "
+                "deixe como está (outra corretora)"
             )
         registro = sessao.scalar(
             select(CorretoraEscolhida).where(CorretoraEscolhida.chave == chave)
@@ -653,7 +657,8 @@ def _avisar_darf_paga(sessao: Session, rel: RelatorioImportacao) -> None:
     for titular, desde in rel.alteradas_desde.items():
         pagas = repo.darfs_pagas_desde(sessao, titular, desde.year, desde.month)
         if pagas:
-            rel.avisos.append(f"{pagas} DARF(s) paga(s) de {desde:%m/%Y} em diante: a nota "
+            rel.avisos.append(f"{quantos(pagas, 'DARF paga', 'DARFs pagas')} de {desde:%m/%Y} "
+                              "em diante: a nota "
                               "alterada pode mudar o imposto desses meses, pelo preço médio "
                               "e pelo prejuízo. Veja cada mês na tela DARF")  # fmt: skip
 
@@ -891,10 +896,13 @@ def por_arquivo(
             + avisos
         )
         if fora := rel.fora_por_arquivo[nome]:
-            detalhes += (f"{fora} nota(s) de titular não cadastrado, deixada(s) de fora",)
+            detalhes += (
+                f"{quantos(fora, 'nota', 'notas')} de titular não cadastrado, fora da importação",
+            )
         if outra := rel.outra_conta_por_arquivo[nome]:
             detalhes += (
-                f"{outra} nota(s) que já está(ão) no banco em outra conta, não importada(s)",
+                f"{quantos(outra, 'nota que já está', 'notas que já estão')} no banco em outra "
+                f"conta, {'não importada' if outra == 1 else 'não importadas'}",
             )
         if rejeitadas:
             situacao = "rejeitado"

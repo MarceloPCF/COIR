@@ -843,7 +843,7 @@ def test_avisa_o_ativo_das_notas_fora_do_cadastro(tmp_path: Path) -> None:
     # VELH3 já não era negociado na data do cadastro: não conta
     assert coleta_b3.cadastro(tmp_path, estado.banco) == coleta_b3.Cadastro(
         date(2026, 10, 16), ("NOVA3",))  # fmt: skip
-    assert "1 ativo(s) fora do cadastro da B3" in (estado.situacao_b3() or "")
+    assert "1 ativo fora do cadastro da B3" in (estado.situacao_b3() or "")
 
 
 def test_coleta_sem_obter_usa_a_rede_do_momento(tmp_path: Path) -> None:

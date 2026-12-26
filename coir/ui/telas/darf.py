@@ -8,13 +8,14 @@ from decimal import Decimal
 
 from nicegui import events, run, ui
 
+from coir.domain.formato import quantos
 from coir.erros import CoirError
 from coir.reports.fiscais import MESES
 from coir.reports.modelo import Coluna, TipoColuna, Valor, formatar
 from coir.servicos import darf
 from coir.servicos.estado import Estado
 from coir.ui import clique, mascara, tabela
-from coir.ui.entrada import valor_br
+from coir.ui.entrada import DATA_INVALIDA, invalido, valor_br
 
 T = TipoColuna
 COLUNAS = (
@@ -105,8 +106,8 @@ def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
                 atrasadas = [x for x in linhas if x.situacao is darf.Situacao.EM_ATRASO]
                 if atrasadas:
                     ui.label(
-                        f"{len(atrasadas)} DARF(s) em atraso: a multa mostrada é estimada até "
-                        f"hoje ({estado.agora():%d/%m/%Y})."
+                        f"{quantos(len(atrasadas), 'DARF', 'DARFs')} em atraso: a multa "
+                        f"mostrada é estimada até hoje ({estado.agora():%d/%m/%Y})."
                     ).classes("coir-negativo text-sm")
         lado.clear()
         indice = None if escolher is None else next(
@@ -188,10 +189,11 @@ def _documento(
                "coir-negativo" if juros and juros.valor else "")  # fmt: skip
         _campo("10", "Valor total", _r(x.total), "font-semibold")
     if multa and multa.dias:
-        ate = "pagamento" if x.pagamento else "hoje (estimativa)"
+        ate = "até o pagamento" if x.pagamento else "até hoje (estimativa)"
         ajuste = " (data não útil: vale o próximo dia útil)" if multa.ajustado else ""
         ui.label(
-            f"Multa: {multa.dias} dia(s) de atraso até o {ate}, em {multa.pagamento:%d/%m/%Y}"
+            f"Multa: {quantos(multa.dias, 'dia', 'dias')} de atraso {ate}, em "
+            f"{multa.pagamento:%d/%m/%Y}"
             f"{ajuste}: {formatar(multa.percentual, T.PERCENTUAL)} do principal (com o teto)."
         ).classes("coir-subtitulo text-xs")
         ui.label(
@@ -331,11 +333,11 @@ def _formulario(
             try:
                 dia = date.fromisoformat(data.value or "")
             except ValueError:
-                ui.notify("Data inválida.", type="warning")
+                ui.notify(DATA_INVALIDA, type="warning")
                 return
             pago = valor_br(valor.value or "")
             if pago is None:
-                ui.notify("Valor inválido.", type="warning")
+                ui.notify(invalido("Valor pago"), type="warning")
                 return
             try:
                 await run.io_bound(

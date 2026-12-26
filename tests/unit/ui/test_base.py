@@ -5,6 +5,7 @@ from datetime import date, datetime
 from pathlib import Path
 
 import pytest
+from nicegui.testing import User
 from nicegui.testing.user_simulation import user_simulation
 
 from coir.db.sessao import fazer_backup
@@ -65,6 +66,29 @@ async def test_clicar_na_barra_lateral_troca_de_tela(banco: Path) -> None:
         await user.open("/")
         user.find(marker="menu/darf").click()
         await user.should_see("Nenhuma DARF neste ano.", retries=50)
+
+
+@pytest.mark.asyncio
+async def test_menu_marca_a_tela_aberta(banco: Path) -> None:
+    """Ao abrir, ao trocar de tela e no endereço com o número da nota: sempre um item só."""
+
+    def marcados(user: User) -> list[str]:
+        return [
+            t.rota
+            for t in TELAS
+            if user.find(marker=f"menu{t.rota}").elements.pop().props.get("aria-current")
+        ]
+
+    async with user_simulation(lambda: montar(_estado(banco))) as user:
+        await user.open("/")
+        assert marcados(user) == ["/"]
+        user.find(marker="menu/darf").click()
+        await user.should_see("Nenhuma DARF neste ano.", retries=50)
+        assert marcados(user) == ["/darf"]
+        assert user.find(marker="menu/darf").elements.pop().props["active"]
+    async with user_simulation(lambda: montar(_estado(banco))) as user:
+        await user.open("/notas/1")
+        assert marcados(user) == ["/notas"]
 
 
 @pytest.mark.asyncio

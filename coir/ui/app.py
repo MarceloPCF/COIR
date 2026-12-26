@@ -145,12 +145,26 @@ def _erro_inesperado(erro: Exception) -> None:
     )  # fmt: skip
 
 
-def _itens(telas: tuple[Tela, ...]) -> None:
+def _itens(telas: tuple[Tela, ...]) -> dict[str, ui.item]:
+    """Os itens do menu, pela rota da tela de cada um."""
+    itens: dict[str, ui.item] = {}
     for t in telas:
-        with ui.item(on_click=_ir(t.rota)).props("clickable").mark(f"menu{t.rota}"):
+        itens[t.rota] = ui.item(on_click=_ir(t.rota)).props("clickable").mark(f"menu{t.rota}")
+        with itens[t.rota]:
             with ui.item_section().props("avatar").classes("min-w-0 pr-3"):
                 ui.icon(t.icone, size="20px")
             ui.item_section(t.rotulo)
+    return itens
+
+
+def _marcar_menu(itens: dict[str, ui.item], caminho: str) -> None:
+    """Destaca no menu a tela aberta (``/notas/12`` é a de Notas)."""
+    aberta = "/" + caminho.partition("?")[0].strip("/").partition("/")[0]
+    for rota, item in itens.items():
+        if rota == aberta:
+            item.props("active aria-current=page")
+        else:
+            item.props(remove="active aria-current")
 
 
 def pagina_raiz(estado: Estado) -> None:
@@ -363,15 +377,19 @@ def montar(estado: Estado) -> None:
         .props("width=232 breakpoint=700 show-if-above")
         .classes("coir-lateral p-0") as gaveta
     ):
+        menu: dict[str, ui.item] = {}
         for grupo, telas in GRUPOS:
             if not grupo:
-                _itens(telas)
+                menu |= _itens(telas)
                 continue
             # grupo retrátil: clicar no título oculta ou mostra as telas dele
             with ui.expansion(grupo, value=True).props("dense header-class=coir-grupo").mark(
                 f"grupo-{grupo}"
             ):  # fmt: skip
-                _itens(telas)
+                menu |= _itens(telas)
+    roteador = ui.context.client.sub_pages_router
+    roteador.on_path_changed(lambda caminho: _marcar_menu(menu, caminho))
+    _marcar_menu(menu, roteador.current_path)
 
     with ui.column().classes("w-full max-w-[1400px] mx-auto px-6 py-5 gap-4"):
         faixa_da_pasta()

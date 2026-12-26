@@ -9,12 +9,13 @@ from nicegui import run, ui
 
 from coir.domain.cpf import cpf_valido
 from coir.domain.fiscal import SaldoInicial, TipoEvento
+from coir.domain.formato import quantos
 from coir.erros import CoirError
 from coir.reports.modelo import Coluna, TipoColuna, Valor, formatar
 from coir.servicos import cadastros, eventos, saldos_iniciais
 from coir.servicos.estado import Estado
 from coir.ui import clique, mascara, tabela
-from coir.ui.entrada import valor_br
+from coir.ui.entrada import invalido, valor_br
 
 T = TipoColuna
 COLUNAS_CONTAS = (
@@ -69,7 +70,7 @@ def _saldos(estado: Estado, ao_mudar: Callable[[], object]) -> None:
                                "ainda não pago")):  # fmt: skip
             valor = getattr(atual, chave) if atual else None
             entrada = ui.input(rotulo, value=_moeda(valor) if valor else "").props(
-                "outlined dense input-class=text-right").classes("w-[360px]").mark(
+                "outlined dense input-class=text-right").classes("w-full max-w-[440px]").mark(
                 f"saldo-{chave}")  # fmt: skip
             campos[chave] = mascara.campo(entrada)
 
@@ -81,7 +82,7 @@ def _saldos(estado: Estado, ao_mudar: Callable[[], object]) -> None:
                 for chave, campo in campos.items():
                     valor = valor_br(campo.value or "0")
                     if valor is None:
-                        ui.notify("Valor inválido.", type="warning")
+                        ui.notify(invalido(campo.props["label"]), type="warning")
                         return
                     valores[chave] = valor
                 saldo = SaldoInicial(titular=titular, ano=int(ano.value), **valores)
@@ -177,7 +178,8 @@ def _custodia(estado: Estado, titular: int, ano: ui.select, ao_mudar: Callable[[
                     continue
                 q, c = valor_br(quantidade.value or ""), valor_br(custo.value or "")
                 if q is None or c is None:
-                    ui.notify(f"{ticker.value}: quantidade ou custo inválido.", type="warning")
+                    qual = "quantidade" if q is None else "custo total"
+                    ui.notify(invalido(f"{ticker.value}, {qual}"), type="warning")
                     return
                 lote.append((eventos.DadosEvento(
                     tipo=TipoEvento.CUSTODIA_INICIAL, data=dia, conta=int(conta.value),
@@ -198,7 +200,8 @@ def _custodia(estado: Estado, titular: int, ano: ui.select, ao_mudar: Callable[[
             estado.invalidar()
             ao_mudar()
             lancados.refresh()
-            ui.notify(f"{len(lote)} ativo(s) lançado(s) na custódia de 31/12/{dia.year}.",
+            ui.notify(f"{quantos(len(lote), 'ativo lançado', 'ativos lançados')} na custódia de "
+                      f"31/12/{dia.year}.",
                       type="positive")  # fmt: skip
 
         ui.button("Gravar a custódia", icon="save", on_click=gravar).mark("gravar-custodia")
@@ -212,7 +215,7 @@ def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
     ui.label("Cadastros").classes("coir-titulo-pagina")
     ui.label(
         "Titulares, contas, ativos e parâmetros fiscais. Contas, corretoras e ativos nascem da "
-        "importação das notas; tickers e parâmetros vêm das tabelas de referência (data/)."
+        "importação das notas; tickers e parâmetros vêm das tabelas de referência."
     ).classes("coir-subtitulo")
     with ui.tabs().props("no-caps align=left").classes("w-full") as abas:
         t_titulares = ui.tab("Titulares").mark("aba-titulares")
@@ -246,9 +249,9 @@ def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
                 tabela.atualizar(grade, COLUNAS_TICKERS, vistos)
 
             busca.on_value_change(lambda e: filtrar(e.value or ""))
-            ui.label(
-                "Trocas de ticker (data/trocas_ticker.csv) mantêm o mesmo ativo e o mesmo PM."
-            ).classes("coir-subtitulo text-xs")
+            ui.label("Trocas de ticker mantêm o mesmo ativo e o mesmo PM.").classes(
+                "coir-subtitulo text-xs"
+            )
         with ui.tab_panel(t_saldos).classes("p-0 pt-3"):
             _saldos(estado, ao_mudar)
         with ui.tab_panel(t_parametros).classes("p-0 pt-3"):

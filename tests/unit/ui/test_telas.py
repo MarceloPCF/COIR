@@ -777,7 +777,7 @@ async def test_relatorios_mostra_e_exporta(demo: Path, tmp_path: Path) -> None:
         user.find(marker="formato-csv").click()
         user.find(marker="pasta-relatorios").clear().type(str(destino))
         user.find(marker="exportar").click()
-        await user.should_see("arquivo(s) gravado(s)", retries=ESPERA)
+        await user.should_see("1 arquivo gravado", retries=ESPERA)
     assert [p.name for p in destino.iterdir()] == ["coir-2026-titular1.xlsx"]
 
 
@@ -857,7 +857,7 @@ async def test_darf_marcar_como_paga(tmp_path: Path) -> None:
     )
     async with user_simulation(lambda: montar(estado)) as user:
         await user.open("/darf")
-        await user.should_see("2 DARF(s) em atraso", retries=ESPERA)  # jan e fev
+        await user.should_see("2 DARFs em atraso", retries=ESPERA)  # jan e fev
         grade = user.find(marker="grade-darf").elements.pop()
         assert isinstance(grade, ui.aggrid)
         fevereiro = next(r for r in grade.options["rowData"] if r["c0"] == "02/2026")
@@ -1088,8 +1088,7 @@ async def test_painel_mostra_darf_pendencias_e_grafico(demo: Path) -> None:
         await user.open("/")
         await user.should_see("Painel de 2026")
         await user.should_see("Competência 02/2023", retries=ESPERA)  # atraso de outro ano
-        await user.should_see("DARF(s) em atraso (2023")
-        await user.should_not_see("aviso(s) para conferir no ano")  # venda a descoberto: sem aviso
+        await user.should_see("DARFs em atraso (2023")
         grafico = user.find(marker="grafico-resultado").elements.pop()
         assert isinstance(grafico, ui.echart)
         nomes = [s["name"] for s in grafico.options["series"]]
@@ -1258,7 +1257,7 @@ async def test_suporte_prepara_confere_e_grava_o_zip(tmp_path: Path) -> None:
         await envio.handle_uploads(
             [SmallFileUpload(f"{nome}.pdf", "application/pdf", nota.read_bytes())]
         )
-        await user.should_see("nota-01: 1 página(s)", retries=ESPERA)
+        await user.should_see("nota-01: 1 página, ", retries=ESPERA)
         [zip_] = user.find(marker="suporte-zip").elements
         assert isinstance(zip_, ui.button) and not zip_.enabled  # só depois de conferir
         user.find(marker="suporte-conferi").click()

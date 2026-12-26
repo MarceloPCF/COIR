@@ -13,11 +13,20 @@ from typing import Any
 
 from nicegui import ui
 
+from coir.domain.formato import quantos
 from coir.reports.modelo import NUMERICAS, Coluna, Secao, TipoColuna, Valor
 from coir.ui.mascara import celula
 
 Linha = Sequence[Valor]
 POUCAS_LINHAS = 20
+LARGURA_DATA = 88  # "31/12/2025" inteira
+# o que a grade diz ao leitor de tela (de fábrica, em inglês)
+TEXTOS = {
+    "ariaRowSelect": "Aperte espaço para escolher esta linha",
+    "ariaRowDeselect": "Aperte espaço para deixar de escolher esta linha",
+    "ariaRowToggleSelection": "Aperte espaço para escolher ou deixar de escolher a linha",
+    "ariaSortableColumn": "Aperte Enter para ordenar",
+}
 # operações por dia e ativo (reports.agrupar): cabe na tela sem cortar a data e os títulos
 LARGURAS_POR_ATIVO = (84, 74, 80, 82, 48, 96, 48, 92, 92, 100, 72, 96)
 
@@ -49,6 +58,7 @@ def _coluna(i: int, c: Coluna, largura: int | None) -> dict[str, Any]:
             "cellClassRules": {"coir-negativo": f"Number(data.n{i}) < 0"},
         }
     elif c.tipo is TipoColuna.DATA:
+        definicao["minWidth"] = min(largura or LARGURA_DATA, LARGURA_DATA)
         definicao[":comparator"] = (
             f"(a, b, x, y) => String(x.data.n{i} || '').localeCompare(String(y.data.n{i} || ''))"
         )
@@ -98,6 +108,7 @@ def grade(
         "tooltipShowDelay": 600,
         "suppressCellFocus": True,
         "pinnedBottomRowData": [_linha(colunas, total)] if total else [],
+        "localeText": TEXTOS,
         "overlayNoRowsTemplate": "Nada para mostrar com estes filtros.",
     }
     if len(valores) <= POUCAS_LINHAS:  # a grade cresce com as linhas, sem área vazia
@@ -156,7 +167,8 @@ def secao(s: Secao, altura: str = "h-[520px]") -> ui.aggrid:
             ui.label(s.titulo).classes("coir-titulo text-base")
         ui.space()
         if vazias:
-            ui.label(f"{len(vazias)} coluna(s) sem valor escondida(s)").classes(
+            escondidas = ("coluna sem valor escondida", "colunas sem valor escondidas")
+            ui.label(quantos(len(vazias), *escondidas)).classes(
                 "coir-subtitulo text-xs").mark("colunas-escondidas")  # fmt: skip
         botao = ui.button("Colunas", icon="view_column").props("flat dense")
         botao.set_visibility(muitas)

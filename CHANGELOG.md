@@ -20,10 +20,16 @@ O formato deste arquivo segue o [Keep a Changelog](https://keepachangelog.com/pt
 ### Alterado
 - **COIR bem mais rápido**: as telas aproveitam o cálculo umas das outras em vez de refazer tudo. Num banco com muitos anos de notas, já com a criptografia, abrir as 14 telas leva um quarto do tempo a menos, e voltar ao Painel depois de gravar algo caiu de 4 para 1 segundo. Nenhum resultado mudou.
 - **Versões antigas do COIR não abrem o banco com senha**: elas dizem que o arquivo está danificado. Se criar a senha, use só esta versão ou mais novas. Quem usa sem senha não é afetado.
+- **Cores mais sóbrias**: no tema claro, o fundo é um branco gelo acinzentado e os cartões, tabelas e janelas deixam o branco puro; no escuro, o azul forte dá lugar a um azul quase preto. O marinho do menu, os botões e os gráficos acompanham.
+- **Telas de senha**: o símbolo do COIR e um cartão no centro da janela, com um botão principal largo, para desbloquear, criar a senha e usar a chave de recuperação.
+- **Interface revista nos dois temas**: o menu destaca a tela aberta; a borda dos campos e o interruptor desligado ficaram visíveis no tema claro; as cores dos gráficos têm versão própria para o tema escuro, onde seis delas quase sumiam no fundo; o verde e o âmbar deixaram de ser vizinhos, para quem não distingue bem as cores. O total de compras e vendas da tela Operações, que saía cortado, passou para cima da tabela.
+- **Mensagens mais claras**: "1 DARF em atraso" no lugar de "1 DARF(s) em atraso", em todas as telas; valor ou data que o COIR não entende agora diz qual é o campo e como digitar. Quem usa leitor de tela ouve o nome de cada campo em Outros custos e na Simulação.
 - **Tela Futuros**: o grupo "Commodity" passa a se chamar "Outros", o nome da linha na declaração.
 - **Esqueleto para o suporte**: o arquivo diz também o motivo da recusa por categoria, a página da nota no PDF e quanto cada layout conseguiu ler. Continua sem nenhum valor nem dado pessoal.
 
 ### Corrigido
+- **Textos e datas cortados**: a data, o tipo e a conta em Eventos aparecem inteiros; a linha da ordem na Simulação não empurra mais a página para o lado; um aviso com endereço comprido não sai da caixa.
+- **Relatório de IRRF**: o ano saía como "2.025", na tela e nos arquivos exportados.
 - **Futuros: negócio que o COIR não reconhece**: a linha com ajuste zero e o nome da mercadoria fora do padrão podia ficar de fora sem aviso, porque não muda nenhum total. Agora a nota é recusada, com o motivo.
 - **Nota de corretora sem cadastro em duas vias**: se o PDF do e-mail e o do portal davam nomes diferentes à corretora ("CORRETORA 999" e "CORRETORA CNPJ ..."), a mesma nota entrava duas vezes. O COIR agora reconhece que é a mesma e, por padrão, não importa a repetida.
 - **Nota da Inter com corretagem cobrada**: era recusada com "líquido não fecha", porque o COIR lia a linha "IR Sobre Corretagem 0,00" no lugar da corretagem.

@@ -6,6 +6,7 @@ from nicegui import ui
 from nicegui.events import ValueChangeEventArguments
 
 from coir.domain.fiscal import ZERO
+from coir.domain.formato import quantos
 from coir.reports.fiscais import MESES
 from coir.reports.modelo import Coluna, TipoColuna, Valor
 from coir.servicos.estado import Estado
@@ -50,11 +51,9 @@ def _valores(linhas: list[LinhaOperacao]) -> list[tuple[Valor, ...]]:
 
 
 def _total(linhas: list[LinhaOperacao]) -> tuple[Valor, ...]:
-    compras = sum((o.total for o in linhas if o.cv == "C"), ZERO)
-    vendas = sum((o.total for o in linhas if o.cv == "V"), ZERO)
     custos = sum((o.custos or ZERO for o in linhas), ZERO)
     return (
-        f"{len(linhas)} operações",
+        quantos(len(linhas), "operação", "operações"),
         "",
         "",
         "",
@@ -64,9 +63,15 @@ def _total(linhas: list[LinhaOperacao]) -> tuple[Valor, ...]:
         "",
         None,
         None,
-        f"C {mascara.dinheiro(compras)} · V {mascara.dinheiro(vendas)}",
+        None,
         custos,
     )
+
+
+def _compras_e_vendas(linhas: list[LinhaOperacao]) -> str:
+    compras = sum((o.total for o in linhas if o.cv == "C"), ZERO)
+    vendas = sum((o.total for o in linhas if o.cv == "V"), ZERO)
+    return f"Compras {mascara.dinheiro(compras)} · Vendas {mascara.dinheiro(vendas)}"
 
 
 def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
@@ -107,6 +112,7 @@ def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
             chaves=[o.id_nota for o in linhas],
             total=_total(linhas),
         )
+        somas.set_text(_compras_e_vendas(linhas))
 
     def ao_escolher(chave: str) -> Callable[[ValueChangeEventArguments], None]:
         return lambda e: mudar(chave, e.value)
@@ -120,7 +126,7 @@ def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
             ("mercado", "Mercado", sorted({o.mercado for o in todas}), "w-[170px]"),
         ):
             ui.select(
-                {"": "Todos", **{x: x for x in opcoes}},
+                {"": "Todas" if chave == "corretora" else "Todos", **{x: x for x in opcoes}},
                 value="",
                 label=rotulo,
                 on_change=ao_escolher(chave),
@@ -134,6 +140,7 @@ def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
         ui.checkbox("Só day trade", on_change=lambda e: mudar("dt", e.value)).mark("filtro-dt")
         ui.switch("Todos os anos", on_change=lambda e: ano_todo(bool(e.value))).mark(
             "filtro-todos-os-anos")  # fmt: skip
+    somas = ui.label(_compras_e_vendas(todas)).classes("coir-numero").mark("totais-operacoes")
     grade = tabela.grade(
         COLUNAS,
         _valores(todas),

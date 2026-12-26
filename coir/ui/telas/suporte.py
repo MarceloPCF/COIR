@@ -8,6 +8,7 @@ from nicegui import events, run, ui
 
 from coir.config import VERSAO
 from coir.domain.cpf import cpf_valido, so_digitos
+from coir.domain.formato import quantos
 from coir.erros import CoirError
 from coir.servicos import suporte
 from coir.servicos.estado import Estado
@@ -81,10 +82,12 @@ def _registro(estado: Estado) -> None:
             return
         resultado.clear()
         with resultado:
-            ui.label(f"{feito.linhas} linha(s) em {feito.pasta}. Pode abrir o .jsonl para ver o "
-                     "que vai.").classes("coir-positivo text-sm")  # fmt: skip
+            ui.label(f"{quantos(feito.linhas, 'linha', 'linhas')} em {feito.pasta}. "
+                     "Pode abrir o .jsonl para ver o que vai."
+                     ).classes("coir-positivo text-sm")  # fmt: skip
             if feito.retidas:
-                ui.label(f"{feito.retidas} linha(s) ficaram de fora na conferência de privacidade."
+                ui.label(f"{quantos(feito.retidas, 'linha ficou', 'linhas ficaram')} de fora na "
+                         "conferência de privacidade."
                          ).classes("text-sm")  # fmt: skip
             with ui.row().classes("gap-3"):
                 endereco = suporte.endereco_email_registro(feito.zip, VERSAO)
@@ -232,11 +235,13 @@ def _conferencia(envio: suporte.Envio) -> None:
             if nota.destino is None:
                 ui.label("não anonimizada, não vai no envio").classes("coir-negativo text-sm")
                 continue
-            ui.label(f"{nota.destino.stem}: {nota.paginas} página(s), "
-                     f"{nota.ocultados} trecho(s) ocultado(s)").classes("text-sm")  # fmt: skip
+            ui.label(f"{nota.destino.stem}: {quantos(nota.paginas, 'página', 'páginas')}, "
+                     f"{quantos(nota.ocultados, 'trecho ocultado', 'trechos ocultados')}").classes(
+                "text-sm")  # fmt: skip
             if nota.alertas:
-                ui.label(f"{nota.alertas} trecho(s) dos seus dados à mostra (contorno laranja): "
-                         "confira").classes("coir-negativo text-sm")  # fmt: skip
+                ui.label(f"{quantos(nota.alertas, 'trecho', 'trechos')} dos seus dados "
+                         "à mostra (contorno laranja): confira"
+                         ).classes("coir-negativo text-sm")  # fmt: skip
             ui.space()
             if nota.imagens:
                 ui.button("Ver", icon="visibility", on_click=_ver(nota)).props("flat dense").mark(

@@ -18,7 +18,7 @@ from coir.erros import BancoBloqueadoError, BancoError, ConfiguracaoError, Senha
 from coir.servicos import acesso, manutencao
 from coir.servicos.cadastros import adicionar_titular
 from coir.servicos.estado import Estado
-from coir.ui import inatividade, janelas, ocupado, pasta_dados
+from coir.ui import inatividade, janelas, ocupado, pasta_dados, senha
 from coir.ui.app import pagina_raiz
 from tests.apoio import cpf_de_teste
 
@@ -167,6 +167,19 @@ async def test_quem_usa_sem_senha_cria_depois_em_configuracoes(tmp_path: Path) -
         await user.open("/")
         await user.should_see(marker="bloquear")
     assert not acesso.sem_senha_por_escolha(estado.banco)
+
+
+@pytest.mark.asyncio
+async def test_telas_de_senha_no_cartao_central_sem_o_topo(tmp_path: Path) -> None:
+    """O símbolo no lugar da faixa do topo, para desbloquear e para criar a senha."""
+    bloqueado, _ = _protegido(tmp_path)
+    for pagina, titulo in ((senha.desbloquear, "O COIR está bloqueado"),
+                           (senha.criar_senha, "Quer proteger o COIR com uma senha?")):  # fmt: skip
+        async with user_simulation(lambda pagina=pagina: pagina(bloqueado)) as user:
+            await user.open("/")
+            await user.should_see(titulo)
+            await user.should_see(marker="simbolo")
+            await user.should_not_see(marker="marca")
 
 
 @pytest.mark.asyncio

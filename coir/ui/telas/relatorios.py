@@ -8,6 +8,7 @@ from pathlib import Path
 
 from nicegui import run, ui
 
+from coir.domain.formato import quantos
 from coir.domain.relatorio import DadosRelatorio
 from coir.erros import CoirError
 from coir.reports.agrupar import COLUNAS_POR_ATIVO, chave_da_linha, por_mes, total_por_ativo
@@ -142,7 +143,10 @@ def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
         finally:
             if not botao.is_deleted:  # a tela pode ter sido refeita durante a gravação
                 botao.set_enabled(True)
-        ui.notify(f"{len(arquivos)} arquivo(s) gravado(s) em {destino}", type="positive")
+        ui.notify(
+            f"{quantos(len(arquivos), 'arquivo gravado', 'arquivos gravados')} em {destino}",
+            type="positive",
+        )
 
     botao.on_click(gravar)
     ui.timer(0.01, lambda: mostrar("resumo-fiscal"), once=True)

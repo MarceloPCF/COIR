@@ -209,7 +209,7 @@ def test_pdf_com_notas_de_dois_titulares_grava_so_as_aceitas(estado: Estado) -> 
     rel = _gravar(estado, lido, lido.novos)
     assert (rel.notas_gravadas, rel.notas_fora, rel.arquivos_fora) == (1, 1, [])
     [linha] = por_arquivo(rel)
-    assert linha.situacao == "aviso" and "deixada(s) de fora" in linha.detalhes[-1]
+    assert linha.situacao == "aviso" and "fora da importação" in linha.detalhes[-1]
     assert lote.conferir_pdfs(estado.banco, arquivos).incompletos == 1
     assert len(estado.titulares()) == 1
     rel = _gravar(estado, _ler(estado, arquivos, _dois_titulares_num_pdf))
