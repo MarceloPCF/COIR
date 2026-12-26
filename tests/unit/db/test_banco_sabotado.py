@@ -25,7 +25,7 @@ from coir.db.sessao import (
 from coir.erros import BancoCorrompidoError, BancoError
 from coir.servicos import cadastros, manutencao
 from coir.servicos.estado import Estado
-from tests.apoio import cpf_de_teste
+from tests.apoio import cpf_de_teste, preso_por_outro_programa
 
 AGORA = datetime(2026, 12, 24, 10)
 
@@ -54,15 +54,11 @@ def _estragar_dados(banco: Path) -> None:
 def test_backup_com_o_banco_preso_desiste(banco: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """A cópia do SQLite tentaria para sempre: a importação ficava girando sem fim."""
     monkeypatch.setattr(sessao, "ESPERA", 0.2)
-    outro = sqlite3.connect(banco, isolation_level=None)
-    outro.execute("BEGIN EXCLUSIVE")
-    inicio = time.monotonic()
-    try:
+    with preso_por_outro_programa(banco):
+        inicio = time.monotonic()
         with pytest.raises(BancoError, match="nada foi gravado"):
             fazer_backup(banco, AGORA)
-    finally:
-        outro.close()
-    assert time.monotonic() - inicio < 10
+        assert time.monotonic() - inicio < 10
     assert listar_backups(banco) == [] and not list((banco.parent / "backups").iterdir())
 
 

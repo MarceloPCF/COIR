@@ -20,7 +20,7 @@ from coir.db import repositorio as repo
 from coir.db.modelos import Titular
 from coir.db.sessao import conectar, fazer_backup, listar_backups, migrar, restaurar_backup
 from coir.erros import BancoBloqueadoError, BancoCorrompidoError, BancoError, SenhaError
-from tests.apoio import cpf_de_teste
+from tests.apoio import cpf_de_teste, preso_por_outro_programa
 
 AGORA = datetime(2026, 12, 25, 10, 0, 0)
 SENHA, OUTRA = "frase fictícia de teste", "outra frase fictícia"
@@ -390,10 +390,8 @@ def test_banco_danificado_nao_recebe_senha(aberto: Path) -> None:
 
 def test_banco_em_uso_nao_recebe_senha(aberto: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(sessao, "ESPERA", 0.1)
-    with closing(sqlite3.connect(aberto)) as outra:
-        outra.execute("BEGIN EXCLUSIVE")
-        with pytest.raises(BancoError):
-            protecao.proteger(aberto, SENHA, cofre.sortear(), AGORA + timedelta(minutes=1))
+    with preso_por_outro_programa(aberto), pytest.raises(BancoError):
+        protecao.proteger(aberto, SENHA, cofre.sortear(), AGORA + timedelta(minutes=1))
     assert cofre.em_claro(aberto) and not cofre.tem_cofre(aberto) and _nomes(aberto) == [NOME]
 
 
