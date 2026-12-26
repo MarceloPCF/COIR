@@ -1,17 +1,20 @@
 """A senha do banco para a interface e a linha de comando (ADR 0007): em que situação o banco está,
-criar a senha, desbloquear, trocar a senha e recuperar o acesso.
+criar a senha, usar sem senha, desbloquear, trocar ou tirar a senha e recuperar o acesso.
 
-A senha só passa por aqui: não é guardada, nem vai para o registro de atividades.
+A senha é opcional: a escolha de usar sem ela fica na configuração deste computador, por pasta de
+dados. A senha só passa por aqui: não é guardada, nem vai para o registro de atividades.
 """
 
+import logging
 from dataclasses import dataclass, field
 from datetime import datetime
 from enum import StrEnum
 from pathlib import Path
 
-from coir.db import cofre, protecao
+from coir.config import ler_preferencia, mesma_pasta, salvar_preferencia
+from coir.db import cofre, protecao, sessao
 from coir.db.cofre import MINIMO_SENHA, conferir_senha_nova
-from coir.erros import SenhaError
+from coir.erros import ConfiguracaoError, SenhaError
 
 __all__ = [
     "MINIMO_SENHA",
@@ -23,14 +26,22 @@ __all__ = [
     "chave_de_recuperacao",
     "conferir_senha_nova",
     "desbloquear",
+    "limpar_sobras",
     "proteger",
     "proteger_copias",
     "recuperar",
     "sem_chave",
     "sem_protecao",
+    "sem_senha_por_escolha",
     "situacao",
+    "tinha_senha",
+    "tirar_senha",
     "trocar_senha",
+    "usar_sem_senha",
 ]
+
+log = logging.getLogger(__name__)
+CHAVE_SEM_SENHA = "pastas_sem_senha"  # uma por linha: o usuário quis o banco delas sem senha
 
 NAO_COBERTO = (
     "A senha protege o banco e os backups dele. Ela não protege os PDFs das notas, as planilhas "
@@ -66,6 +77,54 @@ def situacao(banco: Path) -> Situacao:
     return Situacao.ABERTO
 
 
+def tinha_senha(banco: Path) -> bool:
+    """O banco está sem senha, mas a chave de um banco com senha está na pasta."""
+    return cofre.em_claro(banco) and cofre.tem_cofre(banco)
+
+
+# ----------------------------------------------------------------------- a escolha de não ter senha
+def _pastas_sem_senha() -> list[Path]:
+    return [Path(p) for p in (ler_preferencia(CHAVE_SEM_SENHA) or "").splitlines() if p.strip()]
+
+
+def _anotar(banco: Path, sem_senha: bool) -> None:
+    pastas = _pastas_sem_senha()
+    outras = [p for p in pastas if not mesma_pasta(p, banco.parent)]
+    novas = [*outras, banco.parent.resolve()] if sem_senha else outras
+    if novas != pastas:
+        salvar_preferencia(CHAVE_SEM_SENHA, "\n".join(map(str, novas)))
+
+
+def sem_senha_por_escolha(banco: Path) -> bool:
+    """O usuário já disse que quer este banco sem senha: não se pergunta de novo. A chave na pasta
+    desmente a escolha: o banco teve senha depois, e o que está aqui pode ser uma versão antiga."""
+    try:
+        pastas = _pastas_sem_senha()
+    except ConfiguracaoError:
+        return False
+    return any(mesma_pasta(p, banco.parent) for p in pastas) and not cofre.tem_cofre(banco)
+
+
+def usar_sem_senha(banco: Path, agora: datetime) -> None:
+    """Grava a escolha. Se havia a chave de um banco com senha, ela e os backups que só ela abre
+    vão para uma pasta à parte, sem apagar nada."""
+    protecao.separar_chave(banco, agora)
+    _anotar(banco, True)
+    log.info("o usuário escolheu usar o banco sem senha")
+
+
+def tirar_senha(banco: Path, senha: str, agora: datetime) -> list[Path]:
+    """Volta o banco e os backups a arquivos sem criptografia. Devolve os que continuam com ela."""
+    if not senha:
+        raise SenhaError("Informe a senha.")
+    restam = protecao.tirar_senha(banco, senha, agora)
+    try:
+        _anotar(banco, True)
+    except ConfiguracaoError as erro:  # a senha já saiu: só pergunta de novo na próxima abertura
+        log.warning("a escolha de usar sem senha não foi gravada: %s", erro)
+    return restam
+
+
 def sem_chave(banco: Path) -> bool:
     """O banco parece cifrado e não há arquivo da chave: só a de recuperação o abre."""
     return situacao(banco) is Situacao.ILEGIVEL and cofre.parece_cifrado(banco)
@@ -85,13 +144,23 @@ class ChaveNova:
 
 def proteger(banco: Path, senha: str, chave: ChaveNova, agora: datetime) -> list[Path]:
     """Põe a senha no banco e nos backups. Devolve os arquivos que continuam sem ela."""
-    return protecao.proteger(banco, senha, chave.valor, agora)
+    abertos = protecao.proteger(banco, senha, chave.valor, agora)
+    try:
+        _anotar(banco, False)
+    except ConfiguracaoError as erro:  # a chave na pasta já desmente a escolha antiga
+        log.warning("a escolha de usar sem senha não foi desfeita: %s", erro)
+    return abertos
 
 
 def desbloquear(banco: Path, senha: str) -> None:
     if not senha:
         raise SenhaError("Informe a senha.")
     protecao.desbloquear(banco, senha)
+
+
+def limpar_sobras(banco: Path) -> None:
+    """Apaga a cópia sem senha de uma retirada interrompida; não depende de o banco abrir."""
+    sessao.limpar_sobras(banco, (sessao.ABRINDO,))
 
 
 def bloquear(banco: Path) -> None:

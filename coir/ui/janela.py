@@ -15,6 +15,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from coir import memoria
 from coir.config import VERSAO, configurar_registro
 from coir.erros import CoirError
+from coir.servicos import acesso
 from coir.servicos.estado import Estado
 from coir.ui import conexao, inatividade, tema
 from coir.ui.app import pagina_raiz
@@ -84,6 +85,7 @@ def iniciar(estado: Estado, *, navegador: bool = False, porta: int | None = None
     if sys.platform == "win32" and getattr(sys, "frozen", False):
         if tiradas := desbloquear_dlls(Path(sys.executable).parent):
             log.info("marca de arquivo baixado tirada de %d DLL(s) do programa", tiradas)
+    acesso.limpar_sobras(estado.banco)  # antes da senha: a cópia que sobrou se lê sem ela
     # banco de versão anterior: migra (com backup) antes de abrir as telas. Com senha, a janela abre
     # primeiro e pede a senha; o resto vem depois dela (Estado.desbloquear)
     if erro is None and estado.existe and not estado.bloqueado:

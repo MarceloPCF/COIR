@@ -69,6 +69,22 @@ def banco_trocar_senha(banco: Path | None = OpcaoBanco) -> None:
     print("Senha trocada.")
 
 
+@banco_app.command("tirar-senha")
+def banco_tirar_senha(banco: Path | None = OpcaoBanco) -> None:
+    """Tira a senha: o banco e os backups voltam a ser arquivos sem criptografia."""
+    from coir.cli import senha
+    from coir.servicos import acesso
+
+    caminho = _caminho_do_banco(banco)
+    _exigir_com_senha(caminho)
+    restam = acesso.tirar_senha(caminho, senha.perguntar("Senha atual"), _agora())
+    print("O banco está sem senha: quem tiver o arquivo lê os dados.")
+    if restam:
+        print("Backups que continuam com a senha (guarde-a, ou a chave de recuperação):")
+        for arquivo in restam:
+            print(f"  {arquivo.parent.name}/{arquivo.name}")
+
+
 @banco_app.command("recuperar")
 def banco_recuperar(banco: Path | None = OpcaoBanco) -> None:
     """Cria uma senha nova com a chave de recuperação (senha esquecida ou arquivo dela perdido)."""

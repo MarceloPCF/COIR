@@ -77,8 +77,11 @@ def _destino(destino: Path | None) -> Path:
 
 def _caminho_do_banco(banco: Path | None) -> Path:
     from coir.db.sessao import NOME_BANCO
+    from coir.servicos import acesso
 
-    return banco or dados_dir(exigir=True) / NOME_BANCO
+    caminho = banco or dados_dir(exigir=True) / NOME_BANCO
+    acesso.limpar_sobras(caminho)
+    return caminho
 
 
 def _banco(banco: Path | None) -> Path:
@@ -92,7 +95,7 @@ def _banco(banco: Path | None) -> Path:
         senha.desbloquear(caminho)
     elif acesso.sem_chave(caminho):
         raise SenhaError(f"{acesso.SEM_CHAVE} Na linha de comando: coir banco recuperar")
-    elif situacao is acesso.Situacao.SEM_SENHA:
+    elif situacao is acesso.Situacao.SEM_SENHA and not acesso.sem_senha_por_escolha(caminho):
         log.warning("o banco não tem senha: qualquer pessoa com o arquivo lê os dados. "
                     "Para pôr uma: coir banco proteger")  # fmt: skip
     return caminho

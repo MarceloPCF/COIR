@@ -12,9 +12,11 @@
    e, por padrão, as notas em PDF). Escolha uma pasta fora da pasta do programa, por exemplo
    `Documentos\COIR-dados`. Ela fica registrada em `%APPDATA%\COIR\config.json`. Se aparecer um
    aviso sobre a variável `COIR_DADOS` ou sobre a pasta em uso, veja [Configurações](telas/configuracoes.md).
-3. **Senha**: crie a senha que abre o COIR (no mínimo 10 caracteres; uma frase serve). O banco fica
-   guardado com criptografia. Antes de protegê-lo, o COIR mostra a **chave de recuperação**: anote-a no
-   papel e guarde fora do computador. Sem a senha e sem a chave, ninguém abre o banco. Veja
+3. **Senha (opcional, recomendada)**: crie uma senha para abrir o COIR (no mínimo 10 caracteres; uma
+   frase serve), e o banco fica guardado com criptografia. Antes de protegê-lo, o COIR mostra a **chave
+   de recuperação**: anote-a no papel e guarde fora do computador. Sem a senha e sem a chave, ninguém
+   abre o banco. Se não quiser senha, clique em **Usar sem senha**: o COIR abre direto, e quem copiar o
+   arquivo do banco consegue ler os seus dados. Dá para mudar de ideia depois, nos dois sentidos, em
    [Senha e proteção](telas/configuracoes.md#senha-e-protecao).
 4. **Titular**: informe CPF e nome de quem é dono das notas. Se depois entrar
    uma nota com outro CPF, o COIR pergunta antes de criar esse titular.

@@ -72,7 +72,15 @@ def test_abrir_o_programa_poe_a_protecao_antes_do_servidor(
     monkeypatch.setattr(janela, "so_este_computador", lambda: feito.append("proteção"))
     monkeypatch.setattr(janela.ui, "run", lambda *_, **k: feito.append(str(k["host"])))
     janela.iniciar(
-        cast(Estado, SimpleNamespace(dados=tmp_path, existe=False, falha_ao_abrir=lambda: None)),
+        cast(
+            Estado,
+            SimpleNamespace(
+                dados=tmp_path,
+                banco=tmp_path / "coir.db",
+                existe=False,
+                falha_ao_abrir=lambda: None,
+            ),
+        ),
         navegador=True,
     )
     assert feito == ["proteção", "127.0.0.1"]
@@ -87,7 +95,9 @@ def test_pasta_que_sumiu_nao_e_criada_de_novo(
     monkeypatch.setattr(janela.app, "native", SimpleNamespace(start_args={}, window_args={}))
     monkeypatch.setattr(janela, "so_este_computador", lambda: None)
     monkeypatch.setattr(janela.ui, "run", lambda *_, **__: None)
-    estado = SimpleNamespace(dados=sumiu, existe=False, falha_ao_abrir=lambda: "não encontrada")
+    estado = SimpleNamespace(
+        dados=sumiu, banco=sumiu / "coir.db", existe=False, falha_ao_abrir=lambda: "não encontrada"
+    )
     janela.iniciar(cast(Estado, estado), navegador=True)
     assert not sumiu.exists()
 
@@ -107,10 +117,13 @@ def test_antes_da_senha_o_banco_nao_e_aberto_nem_a_bolsa_consultada(
     monkeypatch.setattr(janela.ui, "run", lambda *_, **__: None)
     feito: list[str] = []
     estado = SimpleNamespace(
-        dados=tmp_path, existe=True, bloqueado=bloqueado, falta_senha=falta_senha,
+        dados=tmp_path, banco=tmp_path / "coir.db", existe=True,
+        bloqueado=bloqueado, falta_senha=falta_senha,
         falha_ao_abrir=lambda: None, preparar=lambda _: feito.append("preparar"),
         coletar_b3_ao_abrir=lambda: feito.append("coletar"),
     )  # fmt: skip
+    sobra = tmp_path / "coir.db.abrindo-1-1"  # a cópia sem senha de uma retirada interrompida
+    sobra.touch()
     janela.iniciar(cast(Estado, estado), navegador=True)
-    assert feito == esperado
+    assert feito == esperado and not sobra.exists()
     assert estado.exige_senha is True and estado.erro_abertura is None

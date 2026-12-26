@@ -1,6 +1,6 @@
 # ADR 0007 — Senha de desbloqueio e banco criptografado
 
-- Status: proposto (25/12/2026)
+- Status: proposto (25/12/2026); a senha passou a ser opcional em 26/12/2026, por decisão do mantenedor
 
 ## Contexto
 O banco (`coir.db`) tem CPF, nome, contas e todas as operações, e era um SQLite comum: quem copiasse
@@ -35,8 +35,15 @@ pasta sincronizada, backup copiado) e por quem senta diante do COIR aberto e aba
 - **Um banco aberto no lugar de outro que já tinha senha** (versão antiga trazida da nuvem) recebe um
   segredo novo. A chave e os backups do anterior vão juntos para `backups/anteriores-AAAAMMDD-HHMMSS/`,
   sem apagar nada; se a proteção falhar, a chave volta ao lugar.
-- **A senha é obrigatória na interface.** Se a conversão falhar, o usuário pode seguir sem ela
-  naquela abertura. As ferramentas que abrem o banco fictício (capturas) não a exigem.
+- **A senha é opcional, e recomendada.** Ao abrir um banco sem senha, a interface oferece criar uma
+  ou usar sem ela, com o aviso do que isso expõe. A escolha de usar sem senha fica na configuração
+  do computador, por pasta de dados, e o COIR não pergunta de novo; dá para criar a senha depois, em
+  Configurações. Se a chave de um banco com senha estiver na pasta, ele pergunta mesmo assim: o
+  banco aberto pode ser uma versão antiga trazida pela nuvem.
+- **Tirar a senha** pede a atual e faz o caminho inverso da conversão, com as mesmas garantias:
+  backup, cópia sem criptografia ao lado, releitura, comparação de todas as linhas e troca atômica.
+  Depois, os backups, um a um. O arquivo da chave não é apagado: vai para `backups/anteriores-...`,
+  porque uma cópia guardada fora da pasta ainda precisa dele.
 - **Linha de comando:** pergunta no terminal, com três tentativas. Sem terminal, lê `COIR_SENHA`, que
   sai do ambiente assim que é lida. Banco novo criado por ela nasce aberto, com aviso, até
   `coir banco proteger`: não há a quem mostrar a chave de recuperação num script.
@@ -71,4 +78,7 @@ pasta sincronizada, backup copiado) e por quem senta diante do COIR aberto e aba
   memória e a porta local (127.0.0.1), que não pede senha enquanto o COIR está desbloqueado.
 - Quem guardou um `coir.db.chave` antigo e sabe a senha daquela época continua abrindo o banco: a
   troca de senha não troca o segredo. Trocar o segredo pede recifrar tudo e uma chave de recuperação
-  nova; fica como ponto de extensão, assim como tirar a senha.
+  nova; fica como ponto de extensão. Enquanto isso, tirar a senha e criar outra faz o mesmo no banco
+  e nos backups da pasta.
+- Sem senha, nada disso protege o banco: vale a segurança da conta do Windows e da nuvem. Quem tira a
+  senha também deixa o conteúdo legível no histórico de versões da nuvem dali em diante.

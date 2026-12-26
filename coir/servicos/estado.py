@@ -52,7 +52,13 @@ from coir.domain.parametros import ReferenciasFiscais
 from coir.domain.proventos import Provento
 from coir.domain.referencias import Referencias, codigo_atual
 from coir.domain.relatorio import DadosRelatorio
-from coir.erros import AtualizacaoError, CoirError, ConfiguracaoError, ExportacaoError
+from coir.erros import (
+    AtualizacaoError,
+    BancoError,
+    CoirError,
+    ConfiguracaoError,
+    ExportacaoError,
+)
 from coir.parsing.texto_pdf import senhas_do_cpf
 from coir.reports.irpf import fichas
 from coir.servicos import (
@@ -189,7 +195,8 @@ class Estado:
         self.versao_verificada = False
         self.darf_escolhida: tuple[int, int] | None = None  # o Painel abre a DARF desta competência
         self.importacao: manutencao.ImportacaoFeita | None = None  # a última, para desfazer
-        self.exige_senha = False  # a janela do programa só abre as telas com o banco protegido
+        self.exige_senha = False  # a janela pergunta pela senha ao abrir um banco sem ela
+        self.quer_senha = False  # o usuário pediu para criar a senha, em Configurações
         self._usado_em: datetime | None = None  # o último uso da janela (ver ``sem_uso``)
         self.erro_abertura: str | None = None  # por que o banco não abriu (a janela explica)
         self.outra_pasta: PastaEscolhida | None = None  # conferir_pasta_escolhida
@@ -248,8 +255,13 @@ class Estado:
 
     @property
     def falta_senha(self) -> bool:
-        """O banco existe e ainda não tem senha, e esta janela exige uma."""
-        return self.exige_senha and acesso.situacao(self.banco) is acesso.Situacao.SEM_SENHA
+        """O banco não tem senha, e é hora de oferecê-la: o usuário ainda não escolheu usar sem ela,
+        ou pediu para criá-la."""
+        if acesso.situacao(self.banco) is not acesso.Situacao.SEM_SENHA:
+            return False
+        return self.quer_senha or (
+            self.exige_senha and not acesso.sem_senha_por_escolha(self.banco)
+        )
 
     def usado(self) -> None:
         self._usado_em = self.agora()
@@ -268,14 +280,41 @@ class Estado:
         log.info("COIR bloqueado")
 
     def desbloquear(self, senha: str) -> None:
-        acesso.desbloquear(self.banco, senha)
+        # tiraram a senha por outra janela ou pela linha de comando com esta tela parada: é só abrir
+        if acesso.situacao(self.banco) is not acesso.Situacao.SEM_SENHA:
+            acesso.desbloquear(self.banco, senha)
         self._abrir_protegido()
 
     def proteger(self, senha: str, chave: acesso.ChaveNova) -> list[Path]:
         """Põe a senha no banco em uso; ele continua aberto. Devolve o que ficou sem ela."""
+        self._esperar_tarefas()
         abertos = acesso.proteger(self.banco, senha, chave, self.agora())
+        self.quer_senha = False
         self.invalidar()
         return abertos
+
+    def usar_sem_senha(self) -> None:
+        """O COIR não pergunta de novo nesta pasta. Se a escolha não puder ser gravada, vale só até
+        fechar o programa."""
+        self.quer_senha = False
+        try:
+            acesso.usar_sem_senha(self.banco, self.agora())
+        except ConfiguracaoError as erro:
+            log.warning("a escolha de usar sem senha não foi gravada: %s", erro)
+            self.exige_senha = False
+
+    def tirar_senha(self, senha: str) -> list[Path]:
+        """Tira a senha do banco em uso e dos backups. Devolve os que continuam com ela."""
+        self._esperar_tarefas()
+        restam = acesso.tirar_senha(self.banco, senha, self.agora())
+        self.invalidar()
+        return restam
+
+    def _esperar_tarefas(self) -> None:
+        """A conversão troca o arquivo do banco: ninguém pode estar gravando nele."""
+        if (tarefa := self.segundo_plano.atual) is not None:
+            raise BancoError(f"Aguarde terminar o que está em andamento ({tarefa.texto}) e tente "
+                             "de novo.")  # fmt: skip
 
     def recuperar_acesso(self, chave: str, nova: str) -> None:
         """Senha nova pela chave de recuperação (esqueceu a senha, ou o arquivo dela sumiu)."""
@@ -347,6 +386,7 @@ class Estado:
             acesso.bloquear(self.banco)  # voltar à pasta anterior pede a senha dela
             self.migracao = migracao  # a anterior era do banco da outra pasta
             self.banco = banco
+            self.quer_senha = False
             self._esquecer_dados()  # o backup da última importação também é da outra pasta
             self.outra_pasta = None
             self.recarregar_referencias()
