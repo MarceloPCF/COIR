@@ -21,18 +21,21 @@ def apurar(
     """Apuração mensal (comum, day trade, FII), IRRF e DARF, com a memória de cálculo do mês."""
     from datetime import date
 
+    from coir.domain import limites
     from coir.servicos.apuracao import apurar_banco
     from coir.servicos.relatorio_apuracao import resumo_ano, resumo_mes
 
-    agora = _agora().date()
-    fiscais = _fiscais()
-    ap = apurar_banco(_banco(banco), _refs(), fiscais, agora)
     if ano is not None and mes is not None:
         raise typer.BadParameter("use AAAA-MM ou --ano, não os dois")
     if ano is not None:
+        limites.ano(ano, "--ano")
+    agora = _agora().date()
+    alvo = _mes(mes) if mes else (agora.year, agora.month)
+    fiscais = _fiscais()
+    ap = apurar_banco(_banco(banco), _refs(), fiscais, agora)
+    if ano is not None:
         print(resumo_ano(ap, ano))
         return
-    alvo = _mes(mes) if mes else (agora.year, agora.month)
     codigo = fiscais.parametros.texto("darf_codigo", date(alvo[0], alvo[1], 1))
     print(resumo_mes(ap, *alvo, codigo))
     if alvo == (agora.year, agora.month):
@@ -85,6 +88,7 @@ def exportar(
     from datetime import date
     from decimal import Decimal
 
+    from coir.domain import limites
     from coir.domain.fiscal import Visao
     from coir.servicos.relatorios import dados_banco, validar
     from coir.servicos.relatorios import exportar as gravar
@@ -94,9 +98,11 @@ def exportar(
         vista = Visao(visao)
     except ValueError as erro:
         raise typer.BadParameter(str(erro)) from erro
+    limites.ano(ano, "--ano")
     pasta = destino or dados_dir(exigir=True) / "relatorios" / str(ano)
     formatos = tuple(f.strip().lower() for f in formato.split(",") if f.strip())
-    chaves = tuple(c.strip() for c in relatorio.split(",")) if relatorio else None
+    chaves = (None if relatorio is None
+              else tuple(c.strip() for c in relatorio.split(",") if c.strip()))  # fmt: skip
     validar(pasta, formatos, chaves)
     dados = dados_banco(_banco(banco), _refs(), _fiscais(), ano, _agora(), titular, dia, vista,
                         _pasta_refs())  # fmt: skip

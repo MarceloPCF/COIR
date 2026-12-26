@@ -944,3 +944,24 @@ def test_revisoes_lidas_dos_scripts_sao_as_do_alembic() -> None:
     scripts = ScriptDirectory.from_config(_config_alembic())
     assert revisao_final() == scripts.get_current_head()
     assert revisoes_conhecidas() == {r.revision for r in scripts.walk_revisions()}
+
+
+def test_csv_de_eventos_com_coluna_a_mais_diz_a_linha(tmp_path: Path) -> None:
+    """Observação com vírgula e sem aspas: antes saía um AttributeError cru."""
+    from coir.servicos.eventos import COLUNAS, ler_csv
+
+    arquivo = tmp_path / "eventos.csv"
+    arquivo.write_text(",".join(COLUNAS) + "\n" + ",".join("x" for _ in COLUNAS) + ",sobra\n",
+                       encoding="utf-8")  # fmt: skip
+    with pytest.raises(ImportacaoError, match="linha 2: tem mais colunas"):
+        ler_csv(arquivo)
+
+
+def test_csv_de_eventos_ilegivel_e_recusado(tmp_path: Path) -> None:
+    """Campo maior que o limite do leitor de CSV: recusa com o nome do arquivo, sem erro técnico."""
+    from coir.servicos.eventos import COLUNAS, ler_csv
+
+    arquivo = tmp_path / "eventos.csv"
+    arquivo.write_text(",".join(COLUNAS) + "\n" + "x" * 200_000 + "\n", encoding="utf-8")
+    with pytest.raises(ImportacaoError, match=r"eventos\.csv: CSV ilegível"):
+        ler_csv(arquivo)

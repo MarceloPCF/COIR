@@ -22,7 +22,7 @@ from sqlalchemy.orm import Session
 from coir import auditoria
 from coir.db.modelos import ArquivoB3, MovimentacaoB3, NegociacaoB3, PosicaoB3, Titular
 from coir.db.sessao import conectar, fazer_backup, migrar
-from coir.domain.b3 import TipoPlanilha
+from coir.domain.b3 import LinhaPosicao, TipoPlanilha
 from coir.erros import ImportacaoError
 from coir.importers import b3
 from coir.servicos.importacao import sha256_do_arquivo
@@ -103,28 +103,72 @@ def importar_planilhas(
     return rel
 
 
-def _importadas(banco: Path) -> set[str]:
-    if not banco.is_file():
-        return set()
-    with conectar(banco) as fabrica, fabrica() as s:
-        return set(s.scalars(select(ArquivoB3.sha256)))
+def _incompletas(s: Session, registro: ArquivoB3, caminho: Path) -> list[LinhaPosicao]:
+    """As posições de um consolidado já importado por uma versão que não lia todas as abas (a de
+    BDR, até a 3.2.2): reimportar o mesmo arquivo completa. Vazio se nada falta ou se a posição da
+    data já é a de outro arquivo, mais recente."""
+    if registro.tipo != TipoPlanilha.POSICAO.value:
+        return []
+    # a data é a do nome com que ele entrou: o arquivo pode ter sido renomeado depois
+    posicoes = b3.posicao(caminho, b3.data_do_consolidado(Path(registro.nome)))
+    if len(posicoes) <= registro.linhas:
+        return []
+    de_outro = select(PosicaoB3.id).where(PosicaoB3.titular_id == registro.titular_id,
+                                          PosicaoB3.data.in_({p.data for p in posicoes}),
+                                          PosicaoB3.arquivo_id != registro.id)  # fmt: skip
+    return [] if s.scalar(de_outro.limit(1)) is not None else posicoes
+
+
+def _contar(arquivos: Sequence[Path], s: Session | None) -> tuple[int, int]:
+    """(planilhas que gravam algo, xlsx que não são da B3)."""
+    novos = estranhos = 0
+    for caminho in arquivos:
+        sha = sha256_do_arquivo(caminho)
+        registro = s and s.scalar(select(ArquivoB3).where(ArquivoB3.sha256 == sha))
+        try:
+            if s and registro:
+                novos += bool(_incompletas(s, registro, caminho))
+            else:
+                b3.tipo(caminho)
+                novos += 1
+        except ImportacaoError:
+            estranhos += not registro
+    return novos, estranhos
 
 
 def conferir_planilhas(banco: Path, arquivos: Sequence[Path]) -> Conferencia:
     """Quantas das planilhas são novas e quantas já foram importadas; xlsx que não é da B3 não é
     registrado na importação, e por isso sai contado à parte."""
-    importadas = _importadas(banco)
-    novos = estranhos = 0
-    for caminho in arquivos:
-        if sha256_do_arquivo(caminho) in importadas:
-            continue
-        try:
-            b3.tipo(caminho)
-        except ImportacaoError:
-            estranhos += 1
-        else:
-            novos += 1
+    if banco.is_file():
+        with conectar(banco) as fabrica, fabrica() as s:
+            novos, estranhos = _contar(arquivos, s)
+    else:
+        novos, estranhos = _contar(arquivos, None)
     return Conferencia(novos, len(arquivos) - novos - estranhos, estranhos=estranhos)
+
+
+def _gravar_posicao(
+    s: Session, registro: ArquivoB3, caminho: Path, posicoes: list[LinhaPosicao], antes: int = 0
+) -> ResultadoPlanilha:
+    """A posição da data passa a ser a deste arquivo. `antes`: linhas que ele já tinha gravado."""
+    abas = b3.abas_desconhecidas(caminho)
+    if abas and not posicoes:  # gravar zero linhas apagaria a posição da data
+        raise ImportacaoError(f"{caminho.name}: nenhuma posição lida, e há aba que o COIR não "
+                              f"conhece: {', '.join(abas)} (avise pela tela Suporte)")  # fmt: skip
+    datas = {p.data for p in posicoes} or {b3.data_do_consolidado(caminho)}
+    s.execute(delete(PosicaoB3).where(PosicaoB3.titular_id == registro.titular_id,
+                                      PosicaoB3.data.in_(datas)))  # fmt: skip
+    s.add_all(PosicaoB3(arquivo_id=registro.id, titular_id=registro.titular_id, **p.model_dump())
+              for p in posicoes)  # fmt: skip
+    registro.linhas = len(posicoes)
+    detalhe = "posição em " + ", ".join(f"{d:%d/%m/%Y}" for d in sorted(datas))
+    if antes:
+        detalhe += "; completada com as linhas que uma versão anterior do COIR não lia"
+    if abas:
+        detalhe += (f"; aba que o COIR não conhece e não leu: {', '.join(abas)} (avise pela tela "
+                    "Suporte)")  # fmt: skip
+    return ResultadoPlanilha(caminho.name, TipoPlanilha.POSICAO, len(posicoes),
+                             len(posicoes) - antes, detalhe)  # fmt: skip
 
 
 def _importar(s: Session, caminho: Path, titular: int, agora: datetime) -> ResultadoPlanilha:
@@ -133,7 +177,13 @@ def _importar(s: Session, caminho: Path, titular: int, agora: datetime) -> Resul
     except OSError as erro:
         raise ImportacaoError(f"não foi possível ler {caminho.name}: {erro}") from erro
     sha = hashlib.sha256(dados).hexdigest()
-    if s.scalar(select(ArquivoB3).where(ArquivoB3.sha256 == sha)) is not None:
+    registro = s.scalar(select(ArquivoB3).where(ArquivoB3.sha256 == sha))
+    if registro is not None:
+        if registro.titular_id != titular:  # não pode parecer que o titular escolhido já a tem
+            return ResultadoPlanilha(caminho.name, None, detalhe="já importado em outro titular")
+        if posicoes := _incompletas(s, registro, caminho):
+            antes = registro.linhas
+            return _gravar_posicao(s, registro, caminho, posicoes, antes)
         return ResultadoPlanilha(caminho.name, None, detalhe="já importado")
     try:
         tipo = b3.tipo(caminho)
@@ -144,16 +194,7 @@ def _importar(s: Session, caminho: Path, titular: int, agora: datetime) -> Resul
     s.add(registro)
     s.flush()
     if tipo is TipoPlanilha.POSICAO:
-        posicoes = b3.posicao(caminho)
-        datas = {p.data for p in posicoes} or {b3.data_do_consolidado(caminho)}
-        s.execute(delete(PosicaoB3).where(PosicaoB3.titular_id == titular,
-                                          PosicaoB3.data.in_(datas)))  # fmt: skip
-        s.add_all(PosicaoB3(arquivo_id=registro.id, titular_id=titular, **p.model_dump())
-                  for p in posicoes)  # fmt: skip
-        registro.linhas = len(posicoes)
-        quando = ", ".join(f"{d:%d/%m/%Y}" for d in sorted(datas))
-        return ResultadoPlanilha(caminho.name, tipo, len(posicoes), len(posicoes),
-                                 f"posição em {quando}")  # fmt: skip
+        return _gravar_posicao(s, registro, caminho, b3.posicao(caminho))
     linhas = b3.movimentacao(caminho) if tipo is TipoPlanilha.MOVIMENTACAO else b3.negociacao(
         caminho)  # fmt: skip
     modelo = MovimentacaoB3 if tipo is TipoPlanilha.MOVIMENTACAO else NegociacaoB3

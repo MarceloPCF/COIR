@@ -165,7 +165,7 @@ def _causa(
     if achados:
         partes = [
             f"{e.movimentacao} em {e.data:%d/%m/%Y} ({'+' if e.entrada else '-'}"
-            f"{e.quantidade.normalize()})"
+            f"{e.quantidade.normalize():f})"
             for e in achados[-3:]
         ]
         return "a B3 registrou: " + "; ".join(partes) + " — confira se o evento está lançado"

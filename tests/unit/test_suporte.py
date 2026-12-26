@@ -90,8 +90,9 @@ def test_anonimizar_arquivos_recusa_sem_gravar(tmp_path: Path, segredo: str) -> 
     assert list((tmp_path / "saida").iterdir()) == []
 
 
-def test_mapa_ilegivel(tmp_path: Path) -> None:
-    (tmp_path / "mapa.json").write_text("{", encoding="utf-8")
+@pytest.mark.parametrize("conteudo", [b"{", b"\xff\xfe{"])  # cortado e fora do UTF-8
+def test_mapa_ilegivel(tmp_path: Path, conteudo: bytes) -> None:
+    (tmp_path / "mapa.json").write_bytes(conteudo)
     with pytest.raises(AnonimizacaoError, match="ilegível"):
         suporte.carregar_mapa(tmp_path / "mapa.json")
 

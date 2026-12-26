@@ -6,7 +6,7 @@ from typer.testing import CliRunner
 from coir import __version__, cli
 from coir.cli import app
 from coir.config import VAR_DADOS
-from coir.erros import ConfiguracaoError
+from coir.erros import CoirError, ConfiguracaoError
 
 runner = CliRunner()
 
@@ -130,3 +130,41 @@ def test_ordem_dos_comandos_e_grupos_na_ajuda() -> None:
     assert comandos == ["versao", "config", "validar-gabarito", "importar", "apurar", "carteira",
                         "exportar", "ui"]  # fmt: skip
     assert grupos == ["gabarito", "notas", "banco", "titular", "tabelas-b3", "eventos", "b3"]
+
+
+@pytest.mark.parametrize(
+    ("argumentos", "trecho"),
+    [
+        (["apurar", "0000-01"], "mês"),
+        (["apurar", "--ano", "0"], "--ano"),
+        (["exportar", "--ano", "99999"], "--ano"),
+        (["exportar", "--ano", "2026", "--formato", ""], "ao menos um formato"),
+        (["exportar", "--ano", "2026", "--relatorio", ""], "ao menos um relatório"),
+        (["exportar", "--ano", "2026", "--relatorio", " , "], "ao menos um relatório"),
+    ],
+)
+def test_ano_impossivel_e_escolha_vazia_dizem_o_que_esta_errado(
+    argumentos: list[str], trecho: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Antes: erro interno do Python no ano, e "0 arquivos" com sucesso na escolha vazia."""
+    monkeypatch.setenv(VAR_DADOS, str(tmp_path))
+    assert runner.invoke(app, ["banco", "migrar"]).exit_code == 0
+    destino = ["--destino", str(tmp_path / "saida")] if argumentos[0] == "exportar" else []
+    r = runner.invoke(app, [*argumentos, *destino])
+    assert r.exit_code != 0
+    assert isinstance(r.exception, CoirError | SystemExit)
+    assert trecho in f"{r.output} {r.exception}"
+
+
+def test_nome_do_titular_tem_o_mesmo_limite_da_tela(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from tests.apoio import cpf_de_teste
+
+    monkeypatch.setenv(VAR_DADOS, str(tmp_path))
+    r = runner.invoke(app, ["titular", "adicionar", cpf_de_teste(), "--nome", "X" * 5000])
+    assert r.exit_code != 0 and isinstance(r.exception, CoirError)
+    r = runner.invoke(app, ["titular", "adicionar", cpf_de_teste(), "--nome", "  Ana   Lima "])
+    assert "Titular cadastrado: Ana Lima (id 1)" in r.output
+    r = runner.invoke(app, ["titular", "renomear", "1", "--nome", "X" * 5000])
+    assert r.exit_code != 0 and isinstance(r.exception, CoirError)

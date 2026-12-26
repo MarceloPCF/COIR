@@ -124,7 +124,7 @@ def _nota(estado: Estado, avisar: Avisar) -> Callable[[str], None]:
     def construir(nota: str) -> None:
         if not estado.pronto:
             assistente.montar(estado, avisar)
-        elif nota.isdigit():
+        elif nota.isdecimal() and len(nota) <= 18:  # cabe no inteiro do SQLite
             notas.montar(estado, avisar, int(nota))
         else:
             ui.label(f"Nota {nota!r} inválida.").classes("coir-vazio w-full")

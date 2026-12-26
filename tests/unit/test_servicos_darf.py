@@ -111,7 +111,12 @@ def test_pagamento_invalido_e_recusado(
      ("1.234", "1234"), ("1.234.567", "1234567"), ("R$ 92,19", "92.19"), ("92", "92"),
      ("abc", None), ("", None), ("-5", "-5"), ("1e400", None), ("1e9", None), ("NaN", None),
      ("Infinity", None), ("1_000", None), ("1,2,3", None), ("9999999999999999", None),
-     (",5", "0.5"), ("5,", "5"), ("+5", "5"), (".5", "0.5"), ("1.234,", "1234")],
+     (",5", "0.5"), ("5,", "5"), ("+5", "5"), (".5", "0.5"), ("1.234,", "1234"),
+     # o ponto que não separa grupos de três é o decimal: "0.125" não pode virar 125
+     ("0.125", "0.125"), ("12.3456", "12.3456"), ("1234.567", "1234.567"), ("-0.125", "-0.125"),
+     ("0.001", "0.001"), ("-1.234", "-1234"), ("1.234,567", "1234.567"),
+     # ponto e vírgula trocados, ou milhar fora do lugar: não dá para saber o valor
+     ("1,234.56", None), ("1.23.4", None), ("12.34.567,8", None), ("1.2345,6", None)],
 )  # fmt: skip
 def test_valor_digitado_no_formato_brasileiro(texto: str, valor: str | None) -> None:
     """Revisão I3: "523.47" (ponto decimal) não pode virar 52.347."""
@@ -156,5 +161,38 @@ def test_resumo_do_painel() -> None:
     r = painel.resumo([m for m in MESES if m.ano == 2026], linhas)
     assert r.imposto_devido == D("241.79")  # 120,00 + 91,59 + 18,20 + 12,00
     assert (r.darfs_pagas, r.darfs_emitidas) == (0, 3)  # jan, fev, mar (fora acumulada e abril)
+    # o pagamento de um mês que ficou sem DARF não é uma DARF emitida
+    pago = darf.Pagamento(date(2026, 6, 30), D("50"), None, "")
+    linhas = darf.darfs(MESES, {(2026, 5): pago}, AGORA.date(), FISCAIS, 2026)
+    r = painel.resumo([m for m in MESES if m.ano == 2026], linhas)
+    assert (r.darfs_pagas, r.darfs_emitidas) == (0, 3)
     vez = painel.da_vez(linhas)
     assert vez is not None and (vez.ano, vez.mes) == (2026, 1)  # a mais antiga em atraso
+
+
+def test_pagamento_de_mes_que_ficou_sem_darf_continua_na_lista() -> None:
+    """Varredura de 26/12/2026: paga a DARF de janeiro, uma nota lançada depois zera o imposto do
+    mês. O registro sumia da tela (sem como ver, desfazer ou saber que há valor a pedir de volta).
+    Pago 122,00, devido 0,00: 122,00 a maior."""
+    pago = darf.Pagamento(date(2026, 3, 3), D("122.00"), None, "")
+    meses = [mes(1), mes(2, "91.59", vencimento=date(2026, 3, 31))]
+    zerada, fevereiro = sorted(darf.darfs(meses, {(2026, 1): pago}, AGORA.date(), FISCAIS, 2026),
+                               key=lambda x: x.mes)  # fmt: skip
+    assert (zerada.mes, zerada.situacao, zerada.principal, zerada.total) == (
+        1, darf.Situacao.PAGA, Z, Z)  # fmt: skip
+    assert zerada.sem_darf and zerada.pagamento == pago and zerada.diferenca == D("122.00")
+    assert not fevereiro.sem_darf and fevereiro.situacao is darf.Situacao.EM_ATRASO
+    # na lista de um ano, o pagamento de outro não entra; na de todos os anos, sim
+    de_2025 = {(2025, 5): pago}
+    assert [x.ano for x in darf.darfs(meses, de_2025, AGORA.date(), FISCAIS, 2026)] == [2026]
+    assert {x.ano for x in darf.darfs(meses, de_2025, AGORA.date(), FISCAIS)} == {2025, 2026}
+
+
+def test_pagamento_do_carne_leao_sem_calculo_leva_a_pendencia() -> None:
+    from coir.domain.carne_leao import MesCarneLeao
+
+    pago = darf.Pagamento(date(2026, 3, 3), D("10.50"), None, "")
+    janeiro = MesCarneLeao(titular=1, ano=2026, mes=1, recebimentos=(), pendencia="falta o informe")
+    [linha] = darf.darfs_carne_leao([janeiro], {(2026, 1): pago}, AGORA.date(), FISCAIS, 2026)
+    assert (linha.codigo, linha.natureza, linha.sem_darf) == ("0190", darf.CARNE_LEAO, True)
+    assert linha.pendencia == "falta o informe"

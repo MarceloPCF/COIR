@@ -70,6 +70,11 @@ class LinhaDarf:
                 + (self.juros.valor if self.juros else ZERO))  # fmt: skip
 
     @property
+    def sem_darf(self) -> bool:
+        """Só o pagamento registrado: a apuração de hoje não tem DARF no mês."""
+        return self.situacao is Situacao.PAGA and self.principal == 0
+
+    @property
     def pago_em_atraso(self) -> bool:
         p, v = self.pagamento, self.vencimento
         return p is not None and v is not None and p.data > v
@@ -107,11 +112,30 @@ def pagamentos(banco: Path, titular: int,
         }
 
 
+def _sem_darf(
+    pagos: dict[tuple[int, int], Pagamento], linhas: list[LinhaDarf], ano: int | None,
+    fiscais: ReferenciasFiscais, parametro: str, natureza: str,
+    pendencias: dict[tuple[int, int], str],
+) -> list[LinhaDarf]:  # fmt: skip
+    """Os pagamentos registrados de meses que hoje não têm DARF (uma nota ou um evento lançado
+    depois zerou o imposto): sem uma linha, o registro sumiria da tela e do aviso de valor pago a
+    maior. Com ``ano``, só os dele. ``pendencias``: a do mês que não está todo calculado."""
+    vistos = {(x.ano, x.mes) for x in linhas}
+    return [
+        LinhaDarf(a, m, fiscais.parametros.texto(parametro, date(a, m, 1)), None, ZERO,
+                  Situacao.PAGA, None, pago, pendencia=pendencias.get((a, m), ""),
+                  natureza=natureza)
+        for (a, m), pago in sorted(pagos.items())
+        if (a, m) not in vistos and ano in (None, a)
+    ]  # fmt: skip
+
+
 def darfs(
     meses: list[MesApurado], pagos: dict[tuple[int, int], Pagamento], hoje: date,
-    fiscais: ReferenciasFiscais,
+    fiscais: ReferenciasFiscais, ano: int | None = None,
 ) -> list[LinhaDarf]:  # fmt: skip
-    """Uma linha por mês com DARF ou com valor acumulado abaixo do mínimo."""
+    """Uma linha por mês com DARF, com valor acumulado abaixo do mínimo ou com pagamento
+    registrado. ``ano``: o dos ``meses``, se forem de um ano só."""
     linhas: list[LinhaDarf] = []
     for m in meses:
         codigo = fiscais.parametros.texto("darf_codigo", date(m.ano, m.mes, 1))
@@ -119,13 +143,16 @@ def darfs(
                        pagos.get((m.ano, m.mes)), hoje, fiscais, pendencia_do_mes(m))  # fmt: skip
         if linha is not None:
             linhas.append(linha)
+    linhas += _sem_darf(pagos, linhas, ano, fiscais, "darf_codigo", RENDA_VARIAVEL,
+                        {(m.ano, m.mes): pendencia_do_mes(m) for m in meses})  # fmt: skip
     if meses:
         trilha.darfs(meses[0].titular, linhas)
     return linhas
 
 
 def darfs_carne_leao(meses: list[MesCarneLeao], pagos: dict[tuple[int, int], Pagamento],
-                     hoje: date, fiscais: ReferenciasFiscais) -> list[LinhaDarf]:  # fmt: skip
+                     hoje: date, fiscais: ReferenciasFiscais,
+                     ano: int | None = None) -> list[LinhaDarf]:  # fmt: skip
     """DARFs 0190 do carnê-leão do dividendo de BDR (mesmas regras de mora do 6015: Lei
     9.430/1996 arts. 61 e 68). Mês sem cálculo (falta o informe ou a cotação) não gera linha."""
     linhas: list[LinhaDarf] = []
@@ -138,7 +165,8 @@ def darfs_carne_leao(meses: list[MesCarneLeao], pagos: dict[tuple[int, int], Pag
                        CARNE_LEAO)  # fmt: skip
         if linha is not None:
             linhas.append(linha)
-    return linhas
+    return linhas + _sem_darf(pagos, linhas, ano, fiscais, "carne_leao_darf_codigo", CARNE_LEAO,
+                              {(m.ano, m.mes): m.pendencia for m in meses})  # fmt: skip
 
 
 def _linha(ano: int, mes: int, codigo: str, darf: Decimal, acumulado: Decimal,

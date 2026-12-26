@@ -23,6 +23,7 @@ from xml.etree.ElementTree import ParseError
 from zipfile import BadZipFile
 
 from coir.domain.b3 import LinhaMovimentacao, LinhaNegociacao, LinhaPosicao, TipoPlanilha
+from coir.domain.formato import com_ponto_decimal
 from coir.domain.limites import ANOS, VALOR_MAXIMO
 from coir.erros import ImportacaoError
 
@@ -34,12 +35,17 @@ ILEGIVEL = (BadZipFile, ParseError, EOFError, KeyError, IndexError, ValueError, 
             zlib.error)  # fmt: skip
 RE_NUMERO = re.compile(r"[+-]?\d+(\.\d+)?", re.ASCII)
 
+PREFIXO_POSICAO = "Posição - "
 ABA_MOVIMENTACAO = "Movimentação"
 ABA_NEGOCIACAO = "Negociação"
 ABA_POSICAO_ACOES = "Posição - Ações"
+ABA_POSICAO_BDR = "Posição - BDR"  # vista num anual; noutros o BDR vem junto das ações
 ABA_POSICAO_OPCOES = "Posição - Opções"
 ABA_POSICAO_EMPRESTIMOS = "Posição - Empréstimos"
 ABA_POSICAO_FUTURO = "Posição - Futuro"
+ABAS_POSICAO = (ABA_POSICAO_ACOES, ABA_POSICAO_BDR, ABA_POSICAO_OPCOES, ABA_POSICAO_EMPRESTIMOS,
+                ABA_POSICAO_FUTURO)  # fmt: skip
+ABAS_FORA_DO_ESCOPO = ("Posição - Renda Fixa", "Posição - Tesouro Direto")
 MESES = ("janeiro", "fevereiro", "marco", "abril", "maio", "junho", "julho", "agosto", "setembro",
          "outubro", "novembro", "dezembro")  # fmt: skip
 COLUNAS = {
@@ -63,7 +69,7 @@ def tipo(caminho: Path) -> TipoPlanilha:
         return TipoPlanilha.MOVIMENTACAO
     if ABA_NEGOCIACAO in abas:
         return TipoPlanilha.NEGOCIACAO
-    if any(a.startswith("Posição - ") for a in abas):
+    if any(a.startswith(PREFIXO_POSICAO) for a in abas):
         return TipoPlanilha.POSICAO
     raise ImportacaoError(f"{caminho.name}: não é planilha de movimentação, negociação ou "
                           f"consolidado da B3 (abas: {', '.join(sorted(abas))})")  # fmt: skip
@@ -184,13 +190,9 @@ def _ler_numero(v: Any, contexto: str) -> Decimal:
         raise ImportacaoError(f"{contexto}: número ilegível {v!r}")
     if isinstance(v, int | float):
         return Decimal(str(v))
-    texto = _texto(v)
-    if "," in texto:  # 1.234,56
-        texto = texto.replace(".", "").replace(",", ".")
-    elif all(len(g) == 3 for g in texto.split(".")[1:]):  # 1.000 (milhar) ou 1000
-        texto = texto.replace(".", "")
-    # "0.5": um ponto sem três casas depois é o decimal; "NaN", "1e5" e "1.2.3" não são números
-    if not RE_NUMERO.fullmatch(texto):
+    # "1.000" é milhar, "0.5" e "0.125" são decimais; "NaN", "1e5" e "1.2.3" não são números
+    texto = com_ponto_decimal(_texto(v))
+    if texto is None or not RE_NUMERO.fullmatch(texto):
         raise ImportacaoError(f"{contexto}: número ilegível {_curto(v)}")
     return Decimal(texto)
 
@@ -269,22 +271,32 @@ def data_do_consolidado(caminho: Path) -> date:
     raise ImportacaoError(f"{caminho.name}: nome fora do padrão do relatório consolidado da B3")
 
 
+def abas_desconhecidas(caminho: Path) -> list[str]:
+    """Abas de posição que o COIR não lê e não sabe o que são (Renda Fixa e Tesouro Direto são
+    conhecidas e ficam fora do escopo): quem importa avisa, em vez de a posição sumir calada."""
+    return [a for a in _abas(caminho) if a.startswith(PREFIXO_POSICAO)
+            and a not in ABAS_POSICAO and a not in ABAS_FORA_DO_ESCOPO]  # fmt: skip
+
+
 def posicao(caminho: Path, data: date | None = None) -> list[LinhaPosicao]:
     """Posição do consolidado (anual ou mensal) na `data` (padrão: pelo nome do arquivo): ações
-    (inclui FII, ETF, BDR), ações emprestadas (doador soma, tomador subtrai: continuam do titular
-    para o IR), opções (lançada negativa) e futuros (vendido negativo)."""
+    (inclui FII e ETF), BDR (na aba das ações ou numa própria, com as mesmas colunas), ações
+    emprestadas (doador soma, tomador subtrai: continuam do titular para o IR), opções (lançada
+    negativa) e futuros (vendido negativo)."""
     data = data or data_do_consolidado(caminho)
     abas = set(_abas(caminho))
     saida: list[LinhaPosicao] = []
-    acoes = _linhas(caminho, ABA_POSICAO_ACOES, COLUNAS_ACOES) if ABA_POSICAO_ACOES in abas else ()
-    for i, x in enumerate(acoes, 2):
-        contexto = f"{caminho.name}, ações, linha {i}"
-        saida.append(LinhaPosicao(
-            data=data, instituicao=_texto(x["Instituição"]), conta=_texto(x["Conta"]),
-            codigo=_texto(x["Código de Negociação"]),
-            isin=_texto(x["Código ISIN / Distribuição"]),
-            quantidade=_numero(x["Quantidade"], contexto) or Decimal(0),
-        ))  # fmt: skip
+    for aba, nome in ((ABA_POSICAO_ACOES, "ações"), (ABA_POSICAO_BDR, "BDR")):
+        if aba not in abas:
+            continue
+        for i, x in enumerate(_linhas(caminho, aba, COLUNAS_ACOES), 2):
+            contexto = f"{caminho.name}, {nome}, linha {i}"
+            saida.append(LinhaPosicao(
+                data=data, instituicao=_texto(x["Instituição"]), conta=_texto(x["Conta"]),
+                codigo=_texto(x["Código de Negociação"]),
+                isin=_texto(x["Código ISIN / Distribuição"]),
+                quantidade=_numero(x["Quantidade"], contexto) or Decimal(0),
+            ))  # fmt: skip
     if ABA_POSICAO_EMPRESTIMOS in abas:
         for i, x in enumerate(_linhas(caminho, ABA_POSICAO_EMPRESTIMOS, COLUNAS_EMPRESTIMOS), 2):
             contexto = f"{caminho.name}, empréstimos, linha {i}"

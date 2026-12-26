@@ -171,6 +171,15 @@ def _documento(
             f"{_r(x.principal)} abaixo do valor mínimo da DARF: soma-se à DARF do mês seguinte "
             "e vence com ela, sem multa (Lei 9.430/1996 art. 68 §1º)."
         ).classes("coir-vazio w-full")
+        _pagamento(estado, x, recarregar)  # feito quando o mês tinha DARF
+        return
+    if x.sem_darf:
+        ui.label(
+            "Há um pagamento registrado, mas a apuração de hoje não tem DARF neste mês: uma nota "
+            "ou um evento lançado depois do pagamento pode ter mudado o imposto. Confira na tela "
+            "Apuração."
+        ).classes("coir-vazio w-full").mark("pagamento-sem-darf")
+        _pagamento(estado, x, recarregar)
         return
     with ui.column().classes("coir-folha w-full gap-0"):
         _campo("02", "Período de apuração", f"{periodo:%d/%m/%Y}")
@@ -216,50 +225,60 @@ def _documento(
                  f"Estimativa: a Selic de {faltam} ainda não está na tabela; os juros finais "
                  "serão maiores. Confira no Sicalc antes de pagar.")  # fmt: skip
         ui.label(texto).classes("coir-carimbo text-xs")
-    p = x.pagamento
-    if p is not None:
-        with ui.column().classes("coir-folha w-full gap-1"):
-            ui.label("Pagamento registrado").classes("coir-titulo text-base")
-            ui.label(f"Pago em {p.data:%d/%m/%Y}: {_r(p.valor)}").classes("coir-numero")
-            dif = x.diferenca
-            if dif is not None and dif < 0:
-                ui.label(
-                    f"Pago a menor: faltam {_r(-dif)} (gere a DARF complementar no Sicalc)."
-                ).classes("coir-negativo text-sm")
-            elif dif is not None and dif > 0 and x.juros and x.juros.meses_sem_taxa:
-                ui.label(
-                    f"Diferença de {_r(dif)}: provavelmente a Selic dos meses ainda sem taxa na "
-                    "tabela do COIR."
-                ).classes("coir-subtitulo text-sm")
-            elif dif is not None and dif > 0:
-                ui.label(
-                    f"O valor registrado é {_r(dif)} maior que o devido para essa data. Se foi "
-                    "engano no registro, corrija abaixo; se pagou mesmo a mais, a diferença pode "
-                    "ser pedida de volta à Receita (PER/DCOMP)."
-                ).classes("coir-carimbo text-sm")
-            if p.comprovante:
-                ui.label(f"Comprovante: {p.comprovante}").classes("coir-subtitulo text-xs")
-            if p.observacao:
-                ui.label(p.observacao).classes("coir-subtitulo text-sm")
-
-            @clique.unico
-            async def desfazer() -> None:
-                await run.io_bound(
-                    darf.excluir_pagamento,
-                    estado.banco,
-                    estado.titular or 0,
-                    x.ano,
-                    x.mes,
-                    x.natureza,
-                )
-                estado.invalidar()
-                ui.notify("Registro de pagamento desfeito.")
-                await _chamar(recarregar, (x.ano, x.mes, x.natureza))
-
-            ui.button("Desfazer o registro", icon="undo", on_click=desfazer).props(
-                "flat dense"
-            ).mark("desfazer-pagamento")
+    _pagamento(estado, x, recarregar)
     _formulario(estado, x, recarregar)
+
+
+def _pagamento(
+    estado: Estado, x: darf.LinhaDarf, recarregar: Callable[[tuple[int | str, ...]], object]
+) -> None:
+    p = x.pagamento
+    if p is None:
+        return
+    with ui.column().classes("coir-folha w-full gap-1"):
+        ui.label("Pagamento registrado").classes("coir-titulo text-base")
+        ui.label(f"Pago em {p.data:%d/%m/%Y}: {_r(p.valor)}").classes("coir-numero")
+        # no mês acumulado ou ainda por calcular não há um valor devido para comparar
+        comparar = x.situacao is darf.Situacao.PAGA and not (x.sem_darf and x.pendencia)
+        dif = x.diferenca if comparar else None
+        if dif is not None and dif < 0:
+            ui.label(
+                f"Pago a menor: faltam {_r(-dif)} (gere a DARF complementar no Sicalc)."
+            ).classes("coir-negativo text-sm")
+        elif dif is not None and dif > 0 and x.juros and x.juros.meses_sem_taxa:
+            ui.label(
+                f"Diferença de {_r(dif)}: provavelmente a Selic dos meses ainda sem taxa na "
+                "tabela do COIR."
+            ).classes("coir-subtitulo text-sm")
+        elif dif is not None and dif > 0:
+            engano = "desfaça-o" if x.sem_darf else "corrija abaixo"  # sem DARF, não há formulário
+            ui.label(
+                f"O valor registrado é {_r(dif)} maior que o devido para essa data. Se foi "
+                f"engano no registro, {engano}; se pagou mesmo a mais, a diferença pode "
+                "ser pedida de volta à Receita (PER/DCOMP)."
+            ).classes("coir-carimbo text-sm")
+        if p.comprovante:
+            ui.label(f"Comprovante: {p.comprovante}").classes("coir-subtitulo text-xs")
+        if p.observacao:
+            ui.label(p.observacao).classes("coir-subtitulo text-sm")
+
+        @clique.unico
+        async def desfazer() -> None:
+            await run.io_bound(
+                darf.excluir_pagamento,
+                estado.banco,
+                estado.titular or 0,
+                x.ano,
+                x.mes,
+                x.natureza,
+            )
+            estado.invalidar()
+            ui.notify("Registro de pagamento desfeito.")
+            await _chamar(recarregar, (x.ano, x.mes, x.natureza))
+
+        ui.button("Desfazer o registro", icon="undo", on_click=desfazer).props("flat dense").mark(
+            "desfazer-pagamento"
+        )
 
 
 async def _chamar(f: Callable[[tuple[int | str, ...]], object], arg: tuple[int | str, ...]) -> None:
@@ -303,7 +322,12 @@ def _formulario(
             .classes("w-[200px]")
             .mark("valor-pagamento")
         )
-        observacao = ui.input("Observação").props("outlined dense").classes("w-full")
+        observacao = (
+            ui.input("Observação", value=x.pagamento.observacao if x.pagamento else "")
+            .props("outlined dense")
+            .classes("w-full")
+            .mark("observacao-pagamento")
+        )
         sugerido = {"valor": valor.value}
 
         def nova_data() -> None:

@@ -114,14 +114,13 @@ def titular_adicionar(
     banco: Path | None = OpcaoBanco,
 ) -> None:
     """Cadastra um titular (CPF) no banco."""
-    from coir.db import repositorio as repo
-    from coir.db.sessao import conectar, migrar
+    from coir.db.sessao import migrar
+    from coir.servicos import cadastros
 
     caminho = _banco(banco)
     migrar(caminho, _agora())
-    with conectar(caminho) as fabrica, fabrica.begin() as sessao:
-        titular = repo.adicionar_titular(sessao, cpf, nome)
-        print(f"Titular cadastrado: {titular.nome} (id {titular.id})")
+    novo = cadastros.adicionar_titular(caminho, cpf, nome)
+    print(f"Titular cadastrado: {' '.join(nome.split())} (id {novo})")
 
 
 @titular_app.command("listar")
@@ -142,9 +141,7 @@ def titular_renomear(
     banco: Path | None = OpcaoBanco,
 ) -> None:
     """Troca o nome de um titular (o criado na importação usa o nome impresso na nota)."""
-    from coir.db import repositorio as repo
-    from coir.db.sessao import conectar
+    from coir.servicos import cadastros
 
-    with conectar(_banco(banco)) as fabrica, fabrica.begin() as sessao:
-        titular = repo.renomear_titular(sessao, id_titular, nome)
-        print(f"Titular {titular.id}: {titular.nome}")
+    cadastros.renomear_titular(_banco(banco), id_titular, nome)
+    print(f"Titular {id_titular}: {' '.join(nome.split())}")

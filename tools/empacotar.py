@@ -68,8 +68,9 @@ Na primeira vez, o COIR pergunta onde guardar os seus dados (notas, banco, backu
 Escolha uma pasta FORA desta pasta do programa: assim, para atualizar, basta trocar esta pasta
 pela da versão nova; os dados continuam onde estão e o banco é migrado com backup.
 
-O banco é guardado com criptografia e abre só com a senha que você cria na primeira vez. Guarde
-também a chave de recuperação, fora do computador: sem a senha e sem ela, ninguém abre o banco.
+A senha do banco é opcional: com ela, os dados ficam criptografados e só abrem com a senha. Nesse
+caso, guarde também a chave de recuperação, fora do computador: sem a senha e sem ela, ninguém abre
+o banco.
 
 Se não abrir (aviso do Windows, antivírus), veja:
 https://coir.com.br/docs/manual/se-nao-abrir.html

@@ -17,7 +17,7 @@ import hashlib
 import logging
 import re
 from collections import Counter
-from collections.abc import Callable, Collection, Iterator, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import date, datetime
 from decimal import Decimal
@@ -268,8 +268,10 @@ def importar_arquivos(
         ativos.sincronizar_trocas(refs.trocas)
         rel.titulares_criados = [f"id {t.id}" for t in contas.criados]  # nome: titular listar
         incompletos = {r.arquivo for r in rel.rejeitadas} | set(rel.fora_por_arquivo)
-        for nome, registro in registros.items():
-            registro.completo = nome not in incompletos
+        for registro in registros.values():
+            registro.completo = True
+        for nome in incompletos & registros.keys():  # cópias idênticas têm o mesmo registro: basta
+            registros[nome].completo = False  # uma nota de fora por qualquer um dos nomes
         if progresso is not None:
             progresso(len(a_ler), len(a_ler), "")
     log.info(
@@ -593,7 +595,7 @@ def _gravar(
     existente = repo.nota_por_chave(sessao, nota.chave)
     if existente is None:
         gravada = repo.gravar_nota(sessao, nota, ops, arquivo, conta, ativos)
-        if not arquivo.nome.startswith(repo.PREFIXO_NOTA_MANUAL):
+        if not repo.nota_manual(arquivo.nome):
             manuais = repo.manuais_no_dia(sessao, conta.id, nota.data_pregao, gravada.segmento)
             if manuais:
                 rel.avisos.append(
@@ -674,14 +676,19 @@ def _remover_sem_releitura(
     dela, tinha lido errado um dado da chave (conta, número, data) e, sem remover, ficaria em
     dobro. Se nenhuma ocupa (página pulada) ou a página foi rejeitada agora, ela fica, com aviso."""
     chaves = {n.chave for n in novas}
+    # cópias idênticas têm o mesmo registro, e a nota relida leva o nome de uma só
+    copias: dict[str, list[str]] = {}
     for nome, registro in registros.items():
-        rejeitadas = {p for r in rel.rejeitadas if r.arquivo == nome for p in r.paginas}
+        copias.setdefault(registro.sha256, []).append(nome)
+    for nomes in copias.values():
+        nome, registro = nomes[0], registros[nomes[0]]
+        rejeitadas = {p for r in rel.rejeitadas if r.arquivo in nomes for p in r.paginas}
         for gravada in repo.notas_do_arquivo(sessao, registro):
             antiga = NotaExtraida.model_validate_json(gravada.json_nota)
             if antiga.chave in chaves:
                 continue
             paginas = set(antiga.paginas)
-            certas = [n for n in novas if n.arquivo == nome and paginas & set(n.paginas)]
+            certas = [n for n in novas if n.arquivo in nomes and paginas & set(n.paginas)]
             if not certas or rejeitadas & paginas:
                 rel.avisos.append(f"nota {antiga.numero} de {nome}: a releitura não a confirmou e "
                                   "a gravada foi mantida; veja o motivo na lista")  # fmt: skip
@@ -882,14 +889,27 @@ class ResultadoArquivo:
     conhecida: bool = False  # todas as rejeições já explicadas (divergências conhecidas)
 
 
+def _citados(aviso: str, nomes: Iterable[str]) -> set[str]:
+    """Os arquivos de que o aviso fala. Do nome mais longo ao mais curto: "1.pdf" também está dentro
+    de "nota 11.pdf", e o aviso é só deste."""
+    citados: set[str] = set()
+    for nome in sorted(set(nomes), key=len, reverse=True):
+        if nome in aviso:
+            citados.add(nome)
+            aviso = aviso.replace(nome, "\0")
+    return citados
+
+
 def por_arquivo(
     rel: RelatorioImportacao, conhecidas: frozenset[tuple[str, object]] = frozenset()
 ) -> list[ResultadoArquivo]:
     """O relatório do lote arquivo a arquivo, na ordem em que foram escolhidos."""
     linhas: list[ResultadoArquivo] = []
-    for nome in [*rel.arquivos_lidos, *rel.arquivos_ignorados]:
+    nomes = [*rel.arquivos_lidos, *rel.arquivos_ignorados]
+    citados = [(a, _citados(a, nomes)) for a in rel.avisos]
+    for nome in nomes:
         rejeitadas = [r for r in rel.rejeitadas if r.arquivo == nome]
-        avisos = tuple(a for a in rel.avisos if nome in a)
+        avisos = tuple(a for a, arquivos in citados if nome in arquivos)
         gravadas = rel.gravadas_por_arquivo[nome]
         detalhes = (
             tuple(f"pág. {', '.join(map(str, r.paginas)) or '?'}: {r.motivo}" for r in rejeitadas)

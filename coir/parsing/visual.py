@@ -127,6 +127,8 @@ def _letras(pagina: pdfium.PdfPage) -> list[Letra]:
             # quebras de linha e espaços que o PDFium acrescenta não têm lugar na página
             if codigo <= 32 or codigo > 0x10FFFF or pdfium_c.FPDFText_IsGenerated(textpage, i) == 1:
                 continue
+            if 0xD800 <= codigo <= 0xDFFF:  # metade de um caractere: não dá para gravar nem mostrar
+                continue
             x0, baixo, x1, alto = textpage.get_charbox(i, loose=True)
             saida.append(Letra(chr(codigo), x0, x1, *_vertical(textpage, i, baixo, alto)))
         return saida

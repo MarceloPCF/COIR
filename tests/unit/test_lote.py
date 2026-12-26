@@ -502,3 +502,49 @@ def test_pdf_so_de_tesouro_direto_nao_se_aplica() -> None:
     rel.gravadas_por_arquivo["misto.pdf"] = 1
     assert {(x.arquivo, x.situacao) for x in por_arquivo(rel)} == {
         ("td.pdf", "nao_se_aplica"), ("misto.pdf", "aviso")}  # fmt: skip
+
+
+def _copia(original: Path) -> Path:
+    """O mesmo PDF baixado duas vezes: "nota.pdf" e "nota (1).pdf"."""
+    return Path(shutil.copy(original, original.with_name(f"{original.stem} (1).pdf")))
+
+
+@pytest.mark.parametrize("motivo", ["sem cadastro", "titular recusado"])
+def test_copia_identica_com_nota_de_fora_e_relida_na_proxima(estado: Estado, motivo: str) -> None:
+    """Varredura de 26/12/2026: as duas cópias têm um registro só, e a nota recusada ficava com o
+    nome de uma. A outra marcava o arquivo como completo: ele nunca mais era lido, e a nota sumia
+    sem aviso nas importações seguintes."""
+    cadastros.adicionar_titular(estado.banco, MEU, "Eu")
+    [xp] = _pasta(estado, XP)
+    arquivos = sorted([xp, _copia(xp)])
+    base = Leitor(**{XP: MEU if motivo == "sem cadastro" else OUTRO})
+    sem_cadastro = [motivo == "sem cadastro"]
+
+    def ler(caminho: Path) -> ResultadoExtracao:
+        res = base(xp)
+        for i, n in enumerate(res.notas):
+            negocios = n.negocios_bovespa
+            if sem_cadastro[0]:
+                negocios = tuple(x.model_copy(update={"especificacao": "EMPRESA QUE NAO EXISTE ON"})
+                                 for x in negocios)  # fmt: skip
+            res.notas[i] = n.model_copy(update={"arquivo": caminho.name,
+                                                "negocios_bovespa": negocios})  # fmt: skip
+        return res
+
+    lido = _ler(estado, arquivos, ler)
+    rel = _gravar(estado, lido, lido.novos)
+    assert rel.notas_gravadas == 0
+    c = lote.conferir_pdfs(estado.banco, arquivos)
+    assert c.importados == 0
+    sem_cadastro[0] = False  # a tabela ganhou o ativo, ou o titular foi aceito
+    assert _gravar(estado, _ler(estado, arquivos, ler)).notas_gravadas == 1
+    assert lote.conferir_pdfs(estado.banco, arquivos).importados == 2
+
+
+def test_aviso_vai_so_para_o_arquivo_de_que_fala() -> None:
+    """ "1.pdf" também está dentro de "nota 1.pdf" e de "11.pdf"."""
+    rel = RelatorioImportacao(arquivos_lidos=["1.pdf", "11.pdf", "nota 1.pdf"])
+    rel.avisos.append("nota 57 de 11.pdf: confira o total")
+    rel.avisos.append("nota 58 de nota 1.pdf: confira o total")
+    assert {r.arquivo: len(r.detalhes) for r in por_arquivo(rel)} == {
+        "1.pdf": 0, "11.pdf": 1, "nota 1.pdf": 1}  # fmt: skip

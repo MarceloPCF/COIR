@@ -1,5 +1,6 @@
 """F8: crédito do JCP proposto pela DIRPF entregue (Bens e Direitos 99.07), dados fictícios."""
 
+import time
 from datetime import date
 from decimal import Decimal
 
@@ -67,3 +68,19 @@ def test_credito_ja_informado_ou_no_ano_certo_fica_de_fora() -> None:
         update={"ano_declaracao": 2023, "credito": date(2023, 12, 26), "credito_origem": "B3"}
     )
     assert propor_creditos([antes], CNPJ, [("d.pdf", _dirpf(_a_receber(A, "300", "0")))]) == []
+
+
+def test_muitos_pagamentos_nao_travam_a_busca() -> None:
+    """60 pagamentos no ano somam bilhões de combinações: a busca corta as que não podem chegar ao
+    valor. Só uma parcela fecha 1.000.000,00; com valores todos iguais, várias fecham e não há
+    proposta."""
+    dias = [date(2025, 1 + i % 12, 1 + i % 28) for i in range(60)]
+    pagos = [_jcp(d, "AAAA4", f"{100 + i * i}.{i:02d}", f"a{i}") for i, d in enumerate(dias)]
+    grande = _jcp(date(2025, 5, 5), "AAAA4", "1000000", "unica")
+    inicio = time.monotonic()
+    propostas = propor_creditos([*pagos, grande], CNPJ,
+                                [("d.pdf", _dirpf(_a_receber(A, "1000000", "0")))])  # fmt: skip
+    assert [x.chave for x in propostas] == ["unica"]
+    iguais = [_jcp(d, "BBBB4", "10", f"b{i}") for i, d in enumerate(dias)]
+    assert propor_creditos(iguais, CNPJ, [("d.pdf", _dirpf(_a_receber(B, "50", "0")))]) == []
+    assert time.monotonic() - inicio < 20

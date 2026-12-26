@@ -28,6 +28,21 @@ O formato deste arquivo segue o [Keep a Changelog](https://keepachangelog.com/pt
 - **Esqueleto para o suporte**: o arquivo diz também o motivo da recusa por categoria, a página da nota no PDF e quanto cada layout conseguiu ler. Continua sem nenhum valor nem dado pessoal.
 
 ### Corrigido
+- **Nota que ficava de fora sem aviso**: com duas cópias idênticas do mesmo PDF na pasta, se uma nota dele não entrasse, o COIR podia dar o arquivo como importado por completo e não voltar a lê-lo.
+- **Valor digitado com ponto**: "0.125" e "12.3456" viravam 125 e 123.456. O ponto agora só separa milhar em grupos de três ("1.234" continua mil duzentos e trinta e quatro), e "1,234.56" é recusado. O mesmo vale para os números em texto das planilhas da B3.
+- **BDR no relatório consolidado da B3**: quando o relatório traz os BDRs numa aba própria, o COIR não a lia nem avisava, e a Conciliação mostrava diferença neles. Se foi o seu caso, importe o mesmo relatório de novo: o COIR completa a posição. Se aparecer uma aba de posição que ele não conhece, agora avisa.
+- **Venda no dia em que uma compra a termo liquida**: se no mesmo dia houvesse também exercício de opção ou venda a termo do mesmo ativo, o custo da venda à vista saía errado (parte dele era descontada duas vezes ou sumia) ou o cálculo parava. Quem teve esse caso pode ver mudar o resultado e o imposto do mês.
+- **Ações de PME com isenção compradas a termo**: vendidas no dia da liquidação, continuavam contando como isentas, e uma venda seguinte saía com quantidade ou resultado errado. Em casos raros, vender tudo depois de um desdobramento parava o cálculo.
+- **Transferência para uma conta com o ativo vendido a descoberto**: na visão por conta, a posição se fechava sem mostrar o resultado. Se só parte das ações cobre a venda, a isenção de PME das que sobram é mantida. O imposto não muda.
+- **Pagamento de DARF que sumia da tela**: se uma nota ou um evento lançado depois zerasse o imposto do mês, o pagamento registrado desaparecia. Agora ele continua na lista, com a explicação. Corrigir um pagamento também não apaga mais a observação.
+- **Redução de capital com ações de PME isentas**: quando a redução passa do custo de um dos lotes (isento ou tributado), o COIR deixava o lote com custo negativo. Agora ele não calcula o ativo e diz o motivo, porque nenhuma norma diz como repartir o que passa.
+- **Nota de futuros da BTG sem a conta legível**: o COIR podia tomar o telefone do rodapé pela conta. Agora a nota é recusada, com o motivo.
+- **Botão "Procurar..."**: pastas com acento no nome voltavam trocadas quando o COIR abre no navegador.
+- **Crédito do JCP pela declaração**: com muitos pagamentos no ano, a busca podia travar por horas.
+- **PDF chamado "nota manual..."**: era tratado como nota digitada à mão.
+- **Planilha da B3 importada em outro titular**: o COIR respondia só "já importado"; agora diz que foi em outro titular.
+- **Eventos em CSV**: linha com mais colunas que o cabeçalho é recusada com o número da linha, em vez de erro técnico.
+- **Linha de comando**: ano impossível e lista vazia em `--formato` ou `--relatorio` dizem o que está errado, e o nome do titular tem o mesmo limite da tela.
 - **Textos e datas cortados**: a data, o tipo e a conta em Eventos aparecem inteiros; a linha da ordem na Simulação não empurra mais a página para o lado; um aviso com endereço comprido não sai da caixa.
 - **Relatório de IRRF**: o ano saía como "2.025", na tela e nos arquivos exportados.
 - **Futuros: negócio que o COIR não reconhece**: a linha com ajuste zero e o nome da mercadoria fora do padrão podia ficar de fora sem aviso, porque não muda nenhum total. Agora a nota é recusada, com o motivo.

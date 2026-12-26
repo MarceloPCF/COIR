@@ -502,10 +502,16 @@ def operacoes_gravadas(registro: NotaCorretagem) -> list[OperacaoExtraida]:
 PREFIXO_NOTA_MANUAL = "nota manual"  # nome do ArquivoImportado de uma nota digitada à mão
 
 
+def nota_manual(arquivo: str) -> bool:
+    """A nota foi digitada à mão? Pelo nome do ``ArquivoImportado``; um PDF que o usuário chamou de
+    "nota manual.pdf" não é."""
+    return arquivo.startswith(PREFIXO_NOTA_MANUAL) and not arquivo.lower().endswith(".pdf")
+
+
 def manuais_no_dia(sessao: Session, conta_id: int, dia: date, segmento: str) -> list[str]:
     """Números das notas manuais da conta no dia e segmento (para avisar a nota do PDF igual)."""
     consulta = (
-        select(NotaCorretagem.numero)
+        select(NotaCorretagem.numero, ArquivoImportado.nome)
         .join(ArquivoImportado)
         .where(
             NotaCorretagem.conta_id == conta_id,
@@ -514,7 +520,7 @@ def manuais_no_dia(sessao: Session, conta_id: int, dia: date, segmento: str) -> 
             ArquivoImportado.nome.startswith(PREFIXO_NOTA_MANUAL),
         )
     )
-    return list(sessao.scalars(consulta))
+    return [numero for numero, arquivo in sessao.execute(consulta) if nota_manual(arquivo)]
 
 
 def notas_do_arquivo(sessao: Session, arquivo: ArquivoImportado) -> list[NotaCorretagem]:
@@ -563,7 +569,7 @@ def versoes_anteriores(sessao: Session, registro: NotaCorretagem) -> list[NotaAn
     paginas = set(registro.paginas.split(","))
     # a nota manual tem um registro de arquivo só dela: toda versão dele é dela (corrigida com
     # outro número ou data, inclusive)
-    manual = registro.arquivo.nome.startswith(PREFIXO_NOTA_MANUAL)
+    manual = nota_manual(registro.arquivo.nome)
     return [
         v
         for v in sessao.scalars(consulta)
