@@ -328,7 +328,7 @@ def irpf_mensal(d: DadosRelatorio) -> Relatorio:
 def irrf_exclusiva(d: DadosRelatorio) -> Relatorio:
     anual = [a for a in d.apuracao.irrf_anual if a.titular == d.titular and a.ano == d.ano]
     colunas = (
-        Coluna("Ano", T.INTEIRO),
+        Coluna("Ano"),
         _dinheiro("IRRF de vendas comuns retido"),
         _dinheiro("IRRF day trade retido"),
         _dinheiro("Saldo de vendas comuns (declaração)"),
@@ -341,7 +341,7 @@ def irrf_exclusiva(d: DadosRelatorio) -> Relatorio:
         colunas,
         tuple(
             (
-                a.ano,
+                str(a.ano),  # texto: como número, sairia 2.025
                 a.comum,
                 a.day_trade,
                 a.saldo_comum,

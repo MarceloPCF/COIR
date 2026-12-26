@@ -250,7 +250,7 @@ def test_aviso_de_darf_paga_do_mes_da_nota_em_diante(tmp_path: Path, pdf: Path) 
     _pagar(banco, data.year, data.month)
     _pagar(banco, data.year + 1, 1)
     rel = _importar(banco, pdf, reprocessar=True)
-    assert any(f"2 DARF(s) paga(s) de {data:%m/%Y} em diante" in a for a in rel.avisos)
+    assert any(f"2 DARFs pagas de {data:%m/%Y} em diante" in a for a in rel.avisos)
     assert any(f"confira a apuração de {data:%m/%Y}" in a for a in rel.avisos)
 
 

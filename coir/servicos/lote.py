@@ -27,6 +27,7 @@ from coir.db import repositorio as repo
 from coir.db.modelos import ArquivoImportado, Conta, Corretora
 from coir.db.sessao import conectar, migrar
 from coir.domain.cpf import cpf_valido
+from coir.domain.formato import quantos
 from coir.domain.nota import NotaExtraida
 from coir.domain.referencias import Referencias
 from coir.erros import ExtracaoError, ImportacaoError
@@ -397,6 +398,7 @@ def importar(
 
 
 def _aviso_em_dobro(r: Repetidas) -> str:
-    return (f"{r.notas} nota(s) da {r.corretora} gravada(s) na conta {r.conta_nova} a seu pedido, "
-            f"com as mesmas operações da conta {r.conta}: elas contam duas vezes na carteira e no "
-            "imposto")  # fmt: skip
+    gravada, elas = ("gravada", "ela conta") if r.notas == 1 else ("gravadas", "elas contam")
+    return (f"{quantos(r.notas, 'nota', 'notas')} da {r.corretora} {gravada} na conta "
+            f"{r.conta_nova} a seu pedido, com as mesmas operações da conta {r.conta}: {elas} duas "
+            "vezes na carteira e no imposto")  # fmt: skip

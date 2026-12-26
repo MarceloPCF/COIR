@@ -578,7 +578,7 @@ def test_linha_de_outro_titular_corretora_ou_sem_cadastro_nao_casa_e_o_aviso_diz
     ]  # fmt: skip
     liq = liquidacoes([_contrato()], linhas, PERIODO)[1]
     assert liq.partes == ((date(2026, 5, 4), D(300)),)
-    assert "Há 2 linha(s)" in liq.aviso and "não ligou a uma corretora" in liq.aviso
+    assert "Há 2 linhas " in liq.aviso and "não ligou a uma corretora" in liq.aviso
 
 
 def test_dois_contratos_iguais_e_uma_linha_so_o_de_vencimento_anterior_consome() -> None:

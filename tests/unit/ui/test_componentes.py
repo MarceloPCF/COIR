@@ -60,7 +60,7 @@ async def test_colunas_sem_valor_comecam_escondidas_e_a_tela_diz_quantas() -> No
 
     async with user_simulation(pagina) as user:
         await user.open("/")
-        await user.should_see("3 coluna(s) sem valor escondida(s)")
+        await user.should_see("3 colunas sem valor escondidas")
     com_valor, zerada, situacao = (
         [bool(c.get("hide")) for c in g.options["columnDefs"]] for g in grades
     )

@@ -114,9 +114,13 @@ async def test_evento_seguro_entra_sozinho_e_da_para_desfazer(demo: Path, tmp_pa
     ])  # fmt: skip
     async with user_simulation(lambda: montar(estado)) as user:
         await user.open("/eventos")
-        await user.should_see("1 evento(s) lançado(s)", retries=ESPERA)
+        await user.should_see("1 evento lançado", retries=ESPERA)
         await user.should_see("Eventos lançados (1)", retries=ESPERA)
         await user.should_see("A conferir (1)", retries=ESPERA)
+        assert _linha(user, "grade-lancados")["c7"] == "B3"  # a origem, por extenso
+        grade = user.find(marker="grade-lancados").elements.pop()
+        assert isinstance(grade, ui.aggrid)
+        assert all(c["minWidth"] >= 58 for c in grade.options["columnDefs"])  # nada cortado
         assert len(eventos.listar(demo, 1)) == 1
         user.find(marker="desfazer-lote").click()
         await user.should_see("Lançamento desfeito.", retries=ESPERA)

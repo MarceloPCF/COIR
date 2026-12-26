@@ -7,7 +7,7 @@ DARF, ou a CLI gravando por fora com o app aberto).
 
 import logging
 import os
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from pathlib import Path
@@ -47,6 +47,7 @@ from coir.db.sessao import (
 )
 from coir.domain.carne_leao import MesCarneLeao
 from coir.domain.fiscal import Apuracao, Movimento, PosicaoAtivo, TermoAberto, Visao
+from coir.domain.formato import quantos
 from coir.domain.irpf import FichasIrpf, MapeamentoIrpf
 from coir.domain.parametros import ReferenciasFiscais
 from coir.domain.proventos import Provento
@@ -134,7 +135,7 @@ class Pendencia:
     """Um item das pendências do titular (Painel e sino do topo): quantos, o quê e a tela."""
 
     quantidade: int
-    texto: str
+    texto: str  # já no singular ou no plural, sem o número
     rota: str
     ano: int | None = None  # ano a escolher ao abrir a tela (o item pode ser de outro ano)
     darf: tuple[int, int] | None = None  # (ano, mês) da DARF em atraso mais antiga
@@ -142,7 +143,23 @@ class Pendencia:
 
     @property
     def rotulo(self) -> str:
-        return f"{self.quantidade} {self.texto}" if self.contar else self.texto
+        if not self.contar:
+            return self.texto
+        return quantos(self.quantidade, self.texto, self.texto)
+
+
+FUTURA = "com data depois de hoje: confira o relógio do computador e a data da nota"
+SEM_INFORME = "de BDR sem o informe do depositário (carnê-leão)"
+
+
+def _pendencia(quantidade: int, um: str, varios: str, rota: str, anos: Sequence[int] = (), *,
+               ano: int | None = None,
+               darf: tuple[int, int] | None = None) -> Pendencia:  # fmt: skip
+    """A pendência com o texto no número certo; ``anos``: os que vão entre parênteses no fim."""
+    texto = um if quantidade == 1 else varios
+    if anos:
+        texto += f" ({', '.join(map(str, anos))})"
+    return Pendencia(quantidade, texto, rota, ano, darf)
 
 
 @dataclass(frozen=True)
@@ -669,8 +686,8 @@ class Estado:
             faltam += f"; não vieram na última tentativa: {', '.join(s.fontes)}"
         cadastro = coleta_b3.cadastro(self.dados, self.banco)
         if cadastro.faltam:
-            faltam += (f"; {len(cadastro.faltam)} ativo(s) fora do cadastro da B3: eventos deles "
-                       "podem faltar")  # fmt: skip
+            faltam += (f"; {quantos(len(cadastro.faltam), 'ativo', 'ativos')} fora do cadastro da "
+                       "B3: podem faltar eventos")  # fmt: skip
         return f"Dados da B3 de {s.data:%d/%m/%Y}{faltam}"
 
     def _marca(self) -> tuple[int, ...]:
@@ -980,30 +997,31 @@ class Estado:
         avisos = apuracao.avisos_de(titular)
         anos_avisos = sorted({a for a in map(Apuracao.ano_do_aviso, avisos) if a is not None})
         itens = [
-            Pendencia(len(atrasadas), "DARF(s) em atraso"
-                      + (f" ({', '.join(map(str, anos))})" if anos else ""), "/darf",
-                      antiga[0] if antiga else None, antiga),
-            Pendencia(notas.depois_de(self.banco, titular, self.agora().date()),
-                      "nota(s) com data depois de hoje: confira o relógio do computador e a data "
-                      "da nota", "/notas"),
-            Pendencia(len(notas.arquivos_incompletos(self.banco)),
-                      "arquivo(s) com nota rejeitada", "/importar"),
-            Pendencia(len(nota_manual.sobrepostas(self.banco, titular)),
-                      "nota(s) manual(is) com nota do PDF no mesmo dia", "/notas"),
-            Pendencia(len({i.ativo for i in apuracao.isolados if i.titular == titular}),
-                      "ativo(s) fora do cálculo (falta evento)", "/eventos"),
-            Pendencia(sum(p.a_conferir for p in self.propostas()),
-                      "proposta(s) de evento para conferir", "/eventos"),
-            Pendencia(len(eventos.bonificacoes_sem_custo(self.banco, titular)),
-                      "bonificação(ões) sem custo atribuído", "/eventos"),
-            Pendencia(len(self.ativos_que_sairam()),
-                      "ativo(s) na carteira que pararam de negociar", "/eventos"),
-            Pendencia(sum(len(m.sem_informe) for m in self.carne_leao()),
-                      "dividendo(s) de BDR sem o informe do depositário (carnê-leão)",
-                      "/proventos"),
-            Pendencia(len(avisos), "aviso(s) da apuração para conferir"
-                      + (f" ({', '.join(map(str, anos_avisos))})" if anos_avisos else ""),
-                      "/apuracao", anos_avisos[-1] if anos_avisos else None),
+            _pendencia(len(atrasadas), "DARF em atraso", "DARFs em atraso", "/darf",
+                       anos, ano=antiga[0] if antiga else None, darf=antiga),
+            _pendencia(notas.depois_de(self.banco, titular, self.agora().date()),
+                       f"nota {FUTURA}", f"notas {FUTURA}", "/notas"),
+            _pendencia(len(notas.arquivos_incompletos(self.banco)), "arquivo com nota rejeitada",
+                       "arquivos com nota rejeitada", "/importar"),
+            _pendencia(len(nota_manual.sobrepostas(self.banco, titular)),
+                       "nota manual com nota do PDF no mesmo dia",
+                       "notas manuais com nota do PDF no mesmo dia", "/notas"),
+            _pendencia(len({i.ativo for i in apuracao.isolados if i.titular == titular}),
+                       "ativo fora do cálculo (falta evento)",
+                       "ativos fora do cálculo (falta evento)", "/eventos"),
+            _pendencia(sum(p.a_conferir for p in self.propostas()),
+                       "proposta de evento para conferir", "propostas de evento para conferir",
+                       "/eventos"),
+            _pendencia(len(eventos.bonificacoes_sem_custo(self.banco, titular)),
+                       "bonificação sem custo atribuído", "bonificações sem custo atribuído",
+                       "/eventos"),
+            _pendencia(len(self.ativos_que_sairam()), "ativo na carteira que parou de negociar",
+                       "ativos na carteira que pararam de negociar", "/eventos"),
+            _pendencia(sum(len(m.sem_informe) for m in self.carne_leao()),
+                       f"dividendo {SEM_INFORME}", f"dividendos {SEM_INFORME}", "/proventos"),
+            _pendencia(len(avisos), "aviso da apuração para conferir",
+                       "avisos da apuração para conferir", "/apuracao", anos_avisos,
+                       ano=anos_avisos[-1] if anos_avisos else None),
             *(Pendencia(1, texto, "/atualizacoes", contar=False)
               for texto in self.atualizacoes().avisos),
         ]  # fmt: skip

@@ -159,7 +159,7 @@ def test_importar_mesmo_assim_grava_com_aviso(estado: Estado) -> None:
     lido = _ler(estado, leitor, "b")
     rel = _gravar(estado, lido, lido.repetidas)
     assert (rel.notas_gravadas, rel.notas_outra_conta) == (1, 0)
-    assert any("contam duas vezes" in a for a in rel.avisos)
+    assert any("ela conta duas vezes" in a for a in rel.avisos)
     assert _contas(estado.banco) == ["111", "222"]
 
 
@@ -528,7 +528,7 @@ def test_cli_recusar_lembra_e_nao_e_erro(dados: Path) -> None:
 def test_cli_importar_mesmo_assim(dados: Path) -> None:
     r = runner.invoke(app, ["importar", "--nota-repetida", "importar"])
     assert r.exit_code == 0, r.output
-    assert "contam duas vezes" in r.output and len(_contas(dados / "coir.db")) == 2
+    assert "ela conta duas vezes" in r.output and len(_contas(dados / "coir.db")) == 2
 
 
 @pytest.mark.parametrize(("resposta", "quantas"), [("s", 2), ("n", 1), ("", 1)])

@@ -213,7 +213,7 @@ def _dialogo(
                         ).mark(f"manual-ativo-{i}")
                         ui.input("Venc. (MM/AA) ou prazo").bind_value(x, "prazo").props(
                             "outlined dense"
-                        ).classes("w-[150px]")
+                        ).classes("w-[190px]")
                     else:
                         ui.input("Contrato").bind_value(x, "ativo").props("outlined dense").classes(
                             "w-[120px]"
@@ -273,7 +273,7 @@ def _dialogo(
                     )
                     campo.on_value_change(lambda e, c=c: f.custos.__setitem__(c, e.value or ""))
                 ui.input("IRRF s/ operações").bind_value(f, "irrf").props("outlined dense").classes(
-                    "w-[130px]"
+                    "w-[150px]"
                 ).mark("manual-irrf")
                 ui.input("IRRF day trade").bind_value(f, "irrf_day_trade").props(
                     "outlined dense"

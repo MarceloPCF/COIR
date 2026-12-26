@@ -7,6 +7,7 @@ from decimal import Decimal
 from nicegui import run, ui
 
 from coir.domain.fiscal import ZERO
+from coir.domain.formato import quantos
 from coir.erros import CoirError
 from coir.reports.modelo import Coluna, TipoColuna, Valor
 from coir.servicos import carteira
@@ -132,7 +133,7 @@ def _conteudo(grupos: dict[str, list[CicloOpcao]], mapa: dict[int, int], ano: in
             if not lista:
                 ui.label("Nenhuma série nesta situação.").classes("coir-vazio w-full")
                 return
-            total = ("", f"{len(lista)} séries", "", None, None, None,
+            total = ("", quantos(len(lista), "série", "séries"), "", None, None, None,
                      sum((c.premio for c in lista), ZERO),
                      sum((c.resultado for c in lista), ZERO))  # fmt: skip
             tabela.grade(

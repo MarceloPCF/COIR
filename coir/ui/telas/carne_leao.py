@@ -17,7 +17,7 @@ from coir.reports.modelo import TipoColuna, formatar
 from coir.servicos import carne_leao as servico
 from coir.servicos.estado import Estado
 from coir.ui import clique, mascara
-from coir.ui.entrada import valor_br
+from coir.ui.entrada import invalido, valor_br
 
 PAISES = {
     "sim": "EUA ou outro país com acordo ou reciprocidade",
@@ -55,7 +55,8 @@ def secao(estado: Estado, ano: int, bdr: list[Provento], meses: list[MesCarneLea
     async def salvar_informe(p: Provento, bruto: str, imposto: str, pais: str) -> None:
         valor, retido = valor_br(bruto or ""), valor_br(imposto or "0")
         if valor is None or retido is None:
-            ui.notify("Valor em US$ inválido.", type="warning")
+            ui.notify(invalido("Bruto (US$)" if valor is None else "Imposto retido (US$)"),
+                      type="warning")  # fmt: skip
             return
         informe = InformeBdr(bruto_usd=valor, imposto_usd=retido, compensa=pais == "sim")
         await _gravar(servico.informar, estado.banco, estado.fiscais, p.chave, informe,
@@ -70,7 +71,7 @@ def secao(estado: Estado, ano: int, bdr: list[Provento], meses: list[MesCarneLea
     async def salvar_outros(mes: int, texto: str) -> None:
         valor = valor_br(texto or "0")
         if valor is None:
-            ui.notify("Valor inválido.", type="warning")
+            ui.notify(invalido(f"Outros rendimentos de {MESES[mes - 1].lower()}"), type="warning")
             return
         await _gravar(
             servico.informar_outros,

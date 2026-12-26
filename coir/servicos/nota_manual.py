@@ -28,6 +28,7 @@ from coir.db.modelos import ArquivoImportado, Conta, Corretora, NotaCorretagem, 
 from coir.db.sessao import conectar, fazer_backup
 from coir.domain import limites
 from coir.domain.fiscal import CENTAVO, ZERO
+from coir.domain.formato import quantos
 from coir.domain.nota import (
     CV,
     CategoriaCusto,
@@ -216,12 +217,13 @@ def _parecidas(
         iguais = [o for o in n.operacoes if (o.papel, o.cv, o.quantidade, o.preco) in digitados]
         origem = "manual" if eh_manual(n.arquivo.nome) else "do PDF"
         texto = (
-            f"nota {n.numero} ({origem}) de {n.data_pregao:%d/%m/%Y}, {len(n.operacoes)} negócio(s)"
+            f"nota {n.numero} ({origem}) de {n.data_pregao:%d/%m/%Y}, "
+            f"{quantos(len(n.operacoes), 'negócio', 'negócios')}"
         )
         if iguais:
             exemplos = ", ".join(f"{o.papel} {o.cv} {_quantia(o.quantidade)} a "
                                  f"{_quantia(o.preco)}" for o in iguais[:3])  # fmt: skip
-            texto += f", {len(iguais)} igual(is) aos digitados ({exemplos})"
+            texto += f", {quantos(len(iguais), 'igual', 'iguais')} aos digitados ({exemplos})"
         saida.append(texto)
     return saida
 
@@ -515,7 +517,8 @@ def _darf_paga(s: Session, titular: int, desde: date, o_que: str) -> list[str]:
     if not pagas:
         return []
     return [
-        f"{pagas} DARF(s) paga(s) de {desde:%m/%Y} em diante: {o_que} pode mudar o imposto "
+        f"{quantos(pagas, 'DARF paga', 'DARFs pagas')} de {desde:%m/%Y} em "
+        f"diante: {o_que} pode mudar o imposto "
         "desses meses, pelo preço médio e pelo prejuízo. Veja cada mês na tela DARF"
     ]
 

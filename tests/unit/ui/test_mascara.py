@@ -127,7 +127,8 @@ async def test_lembrado_ao_abrir_e_grades_so_escondem_dinheiro(
         assert all(r[qtd] != M for r in linhas)
         # o número bruto continua escondido na linha: a ordenação por valor segue funcionando
         assert all(Decimal(r[f"n{nomes.index('Total')}"]) for r in linhas)
-        assert grade.options["pinnedBottomRowData"][0][total] == f"C {M} · V {M}"
+        assert grade.options["pinnedBottomRowData"][0][custos] == M
+        await user.should_see(f"Compras {M} · Vendas {M}")
 
 
 @pytest.mark.asyncio
@@ -144,7 +145,7 @@ async def test_darf_oculta_mas_o_campo_do_pagamento_tem_o_valor_real(
     )
     async with user_simulation(lambda: montar(estado)) as user:
         await user.open("/darf")
-        await user.should_see("2 DARF(s) em atraso", retries=ESPERA)
+        await user.should_see("2 DARFs em atraso", retries=ESPERA)
         grade = user.find(marker="grade-darf").elements.pop()
         assert isinstance(grade, ui.aggrid)
         fevereiro = next(r for r in grade.options["rowData"] if r["c0"] == "02/2026")

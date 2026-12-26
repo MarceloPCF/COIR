@@ -179,8 +179,9 @@ def pendencia_do_mes(m: MesApurado) -> str:
     if m.incompletos:
         partes.append(f"operações de {', '.join(m.incompletos)} ficaram fora do cálculo")
     if m.dependentes:
-        partes.append(f"o prejuízo a compensar e o saldo de IRRF dependem de "
-                      f"{', '.join(m.dependentes)}, isolado(s) em mês anterior")  # fmt: skip
+        isolado = "isolado" if len(m.dependentes) == 1 else "isolados"
+        partes.append("o prejuízo a compensar e o saldo de IRRF dependem de "
+                      f"{', '.join(m.dependentes)}, {isolado} em mês anterior")  # fmt: skip
     if not partes:
         return ""
     return ("Valor provisório: " + "; ".join(partes) + ". Falta um evento corporativo ou dado do "

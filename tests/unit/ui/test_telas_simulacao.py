@@ -36,7 +36,7 @@ def test_linhas_da_tela_viram_ordens_de_cada_cenario() -> None:
     assert [o.numero for o in cenarios["A"]] == [1, 2]
     assert [(o.numero, o.data) for o in cenarios["B"]] == [(2, date(2026, 11, 16))]
     assert cenarios["A"][0].preco == D("65.50") and cenarios["B"][0].custos == D("1.20")
-    with pytest.raises(ValueError, match="ordem 1: quantidade"):
+    with pytest.raises(ValueError, match=r"Ordem 1, quantidade: valor inválido.*1\.234,56"):
         digitadas([_Ordem(conta=1, quantidade="x", preco="1", datas={"A": "2026-10-16", "B": ""})])
     with pytest.raises(ValueError, match="escolha a conta"):
         digitadas([_Ordem(quantidade="1", preco="1", datas={"A": "2026-10-16", "B": ""})])

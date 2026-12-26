@@ -12,7 +12,7 @@ from coir.erros import CoirError
 from coir.servicos import eventos
 from coir.servicos.eventos import AVISO_INCORPORACAO_ACOES, DadosEvento, EventoLancado, Proposta
 from coir.ui import clique, ocupado
-from coir.ui.entrada import valor_br
+from coir.ui.entrada import DATA_INVALIDA, invalido, valor_br
 from coir.ui.telas.eventos.abas import Aba, _Form, _numero, _Tela
 from coir.ui.telas.eventos.textos import (
     AJUDA,
@@ -80,14 +80,14 @@ class _Painel:
                 return None
             v = valor_br(t)
             if v is None:
-                ui.notify(f"Número inválido: {t}", type="warning")
+                ui.notify(invalido(str(c[nome].props.get("label") or nome)), type="warning")
                 raise ValueError(t)
             return v
 
         try:
             dia = date.fromisoformat(texto("data")) if texto("data") else d.data
         except ValueError:
-            ui.notify(f"Data inválida: {texto('data')}", type="warning")
+            ui.notify(DATA_INVALIDA, type="warning")
             return None
         try:
             percentual = numero("percentual")

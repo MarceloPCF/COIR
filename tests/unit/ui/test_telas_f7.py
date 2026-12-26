@@ -107,7 +107,7 @@ async def test_proventos_grafico_segue_o_tema_da_janela(
     mostra (tema.cor_js), e trocar o tema no topo redesenha o gráfico. Toda espécie de provento
     dos cartões tem a sua série, inclusive os ETFs, e a legenda só lista as que o ano tem."""
     assert {tipo for tipo, _ in CARTOES} <= {tipo for tipo, _ in SERIES}
-    assert all(":color" in cor or cor["color"] in tema.CORES_GRAFICO for _, cor in SERIES)
+    assert all(set(cor) == {":color"} for _, cor in SERIES)
     estado = _estado(tmp_path / "coir.db")
     estado.preparar(AGORA)
     adicionar_titular(estado.banco, cpf_de_teste(), "Titular")
@@ -149,7 +149,7 @@ async def test_proventos_grafico_segue_o_tema_da_janela(
         assert [s["name"] for s in o["series"]] == ["Dividendo", "Rendimento de ETF"]
         dividendo, etf = (s["itemStyle"] for s in o["series"])
         assert dividendo == {":color": tema.cor_js("caneta")}
-        assert etf["color"] in tema.CORES_GRAFICO
+        assert etf == {":color": tema.serie_js(7)}
         assert sum(o["series"][1]["data"]) == 50.0  # o dividendo copiado
         assert not _cores_fixas({k: v for k, v in o.items() if k != "series"})
         redesenhados.clear()
@@ -189,7 +189,9 @@ async def test_outros_custos_grava_o_mes_e_zero_apaga(tmp_path: Path) -> None:
         await user.open("/outros-custos")
         await user.should_see("Outros custos dedutíveis")
         user.find(marker="descricao-3").type("corretagem do BTC")
-        user.find(marker="custo-3-COMUM").type("12,50").trigger("blur")
+        user.find(marker="custo-3-COMUM").type("abc").trigger("blur")
+        await user.should_see("Março, comum: valor inválido. Digite só o número", retries=ESPERA)
+        user.find(marker="custo-3-COMUM").clear().type("12,50").trigger("blur")
         await user.should_see("Março: reduz o resultado comum em 12,50", retries=ESPERA)
         await user.should_see("Total do ano: 12,50")
         [custo] = outros_custos.listar(estado.banco, 1)
@@ -243,7 +245,7 @@ async def test_importar_planilhas_da_b3(tmp_path: Path) -> None:
         tipo = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
         await envio.handle_uploads([SmallFileUpload(arquivo.name, tipo, arquivo.read_bytes())])
         await user.should_see(arquivo.name, retries=ESPERA)
-        await user.should_see("movimentação · 4 nova(s) de 4")
+        await user.should_see("movimentação · 4 novas de 4")
     assert (estado.dados / "_relatorios-b3" / arquivo.name).exists()
     estado.titular = 1
     assert [p.data for p in estado.proventos()[0]] == [date(2026, 9, 15)] * 2

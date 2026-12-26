@@ -5,6 +5,7 @@ from collections.abc import Callable
 
 from nicegui import run, ui
 
+from coir.domain.formato import quantos
 from coir.erros import CoirError
 from coir.servicos import eventos
 from coir.servicos.eventos import EventoLancado, Proposta
@@ -144,7 +145,8 @@ class _Conferir:
                          "você tiver até lá.").classes(
                     "coir-subtitulo text-sm w-full").mark("evento-anunciado")  # fmt: skip
             if posteriores and not self.ver_todas:
-                ui.label(f"{len(posteriores)} evento(s) depois da sua última nota ficaram de fora: "
+                ui.label(f"{quantos(len(posteriores), 'evento', 'eventos')} depois da sua última "
+                         f"nota {'ficou' if len(posteriores) == 1 else 'ficaram'} de fora: "
                          "o COIR não sabe se você ainda tinha o ativo. Importe as notas seguintes, "
                          "ou marque a opção acima para ver.").classes(
                     "coir-subtitulo text-sm w-full").mark("eventos-posteriores")  # fmt: skip
@@ -227,7 +229,8 @@ class _Conferir:
         with self.secao_lote:
             if self.lote:
                 with ui.row().classes("w-full items-center gap-3"):
-                    ui.label(f"{len(self.lote)} evento(s) lançado(s) sem precisar de conferência. "
+                    ui.label(f"{quantos(len(self.lote), 'evento lançado', 'eventos lançados')} sem "
+                             "precisar de conferência. "
                              "Carteira e apuração refeitas.").classes(
                         "coir-positivo").mark("lote-lancado")  # fmt: skip
                     ui.button("Desfazer", icon="undo", on_click=self._desfazer).props(

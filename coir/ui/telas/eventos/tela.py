@@ -37,6 +37,7 @@ class _AbaEventos:
             tabela.grade(
                 aba.colunas, [aba.linha(e) for e in meus],
                 chaves=list(range(len(meus))), altura="h-[520px]",
+                minimas=aba.minimas,
                 ao_clicar=lambda i: self.painel.abrir_evento(meus[int(str(i))]),
             ).mark(f"grade-{aba.chave}")  # fmt: skip
 

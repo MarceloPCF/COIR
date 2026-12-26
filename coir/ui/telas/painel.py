@@ -22,7 +22,7 @@ SERIES: tuple[tuple[str, dict[str, object], Callable[[painel.MesEvolucao], Decim
     ("Comum", {":color": tema.cor_js("caneta")}, lambda x: x.comum),
     # o azul do comum, mais apagado: também é ganho de ações, só que isento (no escuro, menos
     # transparente, para não sumir no fundo)
-    ("Isento", {":color": tema.cor_js("caneta"), ":opacity": tema.numero_js(0.45, 0.6)},
+    ("Isento", {":color": tema.cor_js("caneta"), ":opacity": tema.numero_js(0.65, 0.6)},
      lambda x: x.isento),
     ("Day trade", {":color": tema.cor_js("carimbo")}, lambda x: x.day_trade),
     ("FII", {":color": tema.cor_js("positivo")}, lambda x: x.fii),

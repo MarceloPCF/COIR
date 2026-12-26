@@ -13,6 +13,7 @@ from pathlib import Path
 from nicegui import run, ui
 
 from coir.config import VERSAO
+from coir.domain.formato import quantos
 from coir.erros import CoirError
 from coir.reports.modelo import Coluna, TipoColuna
 from coir.servicos import diagnostico
@@ -75,9 +76,10 @@ def _detalhe(estado: Estado, grupo: GrupoRecusa) -> None:
             ui.label(d.motivo).classes("coir-subtitulo text-sm")
         primeira, _ = grupo.itens[0]
         paginas = ", ".join(map(str, primeira.paginas))
-        ui.label(f"Primeira nota: {primeira.arquivo}, página(s) {paginas}").classes(
-            "font-medium text-sm"
-        )
+        ui.label(
+            f"Primeira nota: {primeira.arquivo}, "
+            f"{'página' if len(primeira.paginas) == 1 else 'páginas'} {paginas}"
+        ).classes("font-medium text-sm")
         with ui.column().classes("gap-1 max-h-[45vh] overflow-auto w-full"):
             for c in diagnostico.campos_visiveis(d):
                 _campo(c)
@@ -171,7 +173,8 @@ def corretoras(estado: Estado, lista: Sequence[CorretoraAPerguntar]) -> None:
         ).classes("coir-subtitulo text-sm")
         for c in lista:
             with ui.row().classes("coir-item-lista w-full items-center gap-3 px-2 py-1"):
-                ui.label(f"{c.impresso}: {c.paginas} página(s) em {c.arquivos} arquivo(s); "
+                ui.label(f"{c.impresso}: {quantos(c.paginas, 'página', 'páginas')} em "
+                         f"{quantos(c.arquivos, 'arquivo', 'arquivos')}; "
                          f"gravadas como {c.nome}").classes("text-sm grow")  # fmt: skip
                 ui.button("Dizer qual é", icon="help",
                           on_click=_perguntar(estado, c)).props("flat dense").mark(

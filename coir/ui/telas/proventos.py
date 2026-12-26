@@ -11,6 +11,7 @@ from nicegui.events import ValueChangeEventArguments
 
 from coir.domain.carne_leao import InformeBdr, MesCarneLeao
 from coir.domain.fiscal import ZERO
+from coir.domain.formato import quantos
 from coir.domain.proventos import FundoNaoIsento, MotivoNaoIsento, Provento, TipoProvento
 from coir.erros import CoirError
 from coir.reports.fiscais import MESES, NOME_PROVENTO
@@ -26,7 +27,10 @@ from coir.servicos.proventos import (
 )
 from coir.ui import clique, mascara, tabela, tema
 from coir.ui.aviso import aviso
+from coir.ui.entrada import DATA_INVALIDA
 from coir.ui.telas import carne_leao
+
+CREDITOS = ("data de crédito gravada", "datas de crédito gravadas")
 
 T = TipoColuna
 COLUNAS = (
@@ -63,10 +67,10 @@ SERIES: tuple[tuple[TipoProvento, dict[str, str]], ...] = (
     (TipoProvento.RENDIMENTO_FUNDO_INFRA, {":color": tema.cor_js("destaque")}),
     (TipoProvento.REEMBOLSO_BTC, {":color": tema.cor_js("tinta_suave")}),
     (TipoProvento.ATUALIZACAO, {":color": tema.cor_js("negativo")}),
-    (TipoProvento.RENDIMENTO_ETF, {"color": tema.CORES_GRAFICO[7]}),
-    (TipoProvento.RENDIMENTO_ETF_RF, {"color": tema.CORES_GRAFICO[8]}),
-    (TipoProvento.RENDIMENTO_FII_TRIBUTADO, {"color": tema.CORES_GRAFICO[9]}),
-    (TipoProvento.DIVIDENDO_BDR, {"color": tema.CORES_GRAFICO[4]}),
+    (TipoProvento.RENDIMENTO_ETF, {":color": tema.serie_js(7)}),
+    (TipoProvento.RENDIMENTO_ETF_RF, {":color": tema.serie_js(8)}),
+    (TipoProvento.RENDIMENTO_FII_TRIBUTADO, {":color": tema.serie_js(9)}),
+    (TipoProvento.DIVIDENDO_BDR, {":color": tema.serie_js(4)}),
 )
 
 
@@ -197,7 +201,7 @@ def _fundos_nao_isentos(estado: Estado, fundos: list[str], marcados: list[FundoN
         try:
             desde, ate = _data(inicio.value), _data(fim.value)
         except ValueError:
-            ui.notify("Data inválida: use dd/mm/aaaa.", type="warning")
+            ui.notify(DATA_INVALIDA, type="warning")
             return
         if not fundo.value or desde is None or not motivo.value:
             ui.notify("Escolha o fundo, a data inicial e o motivo.", type="warning")
@@ -314,7 +318,7 @@ def _creditos(estado: Estado, jcp: list[Provento],
             texto = (campo.value or "").strip()
             dia = None if apagar else datetime.strptime(texto, "%d/%m/%Y").date()
         except ValueError:
-            ui.notify("Data inválida: use dd/mm/aaaa.", type="warning")
+            ui.notify(DATA_INVALIDA, type="warning")
             return
         try:
             async with gravando:
@@ -378,7 +382,7 @@ def _creditos(estado: Estado, jcp: list[Provento],
                     return
                 if not janela.is_deleted:
                     janela.close()
-                ui.notify(f"{len(escolhidas)} data(s) de crédito gravada(s).", type="positive")
+                ui.notify(f"{quantos(len(escolhidas), *CREDITOS)}.", type="positive")
                 await recarregar()
 
             with ui.row().classes("justify-end w-full"):

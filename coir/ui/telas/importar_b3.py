@@ -6,6 +6,7 @@ from pathlib import Path
 
 from nicegui import events, run, ui
 
+from coir.domain.formato import quantos
 from coir.erros import CoirError
 from coir.servicos.b3 import RelatorioB3, conferir_planilhas, importar_planilhas
 from coir.servicos.estado import Estado
@@ -156,7 +157,7 @@ def area(estado: Estado, ao_mudar: Callable[[], object]) -> None:
                         ui.label(a.arquivo).classes("font-medium break-all")
                         ui.label(a.detalhe).classes("coir-subtitulo text-sm")
                     tipo = TIPOS.get(a.tipo.value, a.tipo.value) if a.tipo else "ignorado"
-                    situacao = f"{tipo} · {a.novas} nova(s) de {a.linhas}"
+                    situacao = f"{tipo} · {quantos(a.novas, 'nova', 'novas')} de {a.linhas}"
                     ui.label("recusada" if a.recusada else situacao).classes(
                         "text-sm whitespace-nowrap"
                     )

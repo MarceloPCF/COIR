@@ -9,6 +9,7 @@ from typing import Literal
 from nicegui import events, run, ui
 
 from coir.config import VERSAO, AutorizacaoB3, autorizacao_b3
+from coir.domain.formato import quantos
 from coir.erros import CoirError
 from coir.servicos import atualizacao, coleta_b3, historico_b3
 from coir.servicos.estado import Estado
@@ -16,6 +17,8 @@ from coir.ui import autorizacao_b3 as pergunta_b3
 from coir.ui import clique, dialogos, ocupado, preferencias
 from coir.ui.preferencias import AoAbrir
 from coir.ui.secao import Selo, secao_com_selo
+
+EVENTO_NOVO = ("evento novo", "eventos novos")
 
 Linha = tuple[str, str]  # a classe da cor e o texto de uma linha do resultado
 AO_ABRIR = {
@@ -135,8 +138,9 @@ async def _atualizar_publicas(estado: Estado) -> Linha:
     except (CoirError, OSError) as erro:  # OSError: pasta de dados sem permissão, disco
         return "coir-negativo", f"CVM e Banco Central: tabelas não atualizadas: {erro}"
     selic = f" · Selic de {', '.join(m.selic_nova)}" if m.selic_nova else ""
-    return "coir-positivo", (f"CVM e Banco Central: tabelas atualizadas · {m.eventos_novos} "
-                             f"evento(s) novo(s){selic}. Cálculos refeitos.")  # fmt: skip
+    return "coir-positivo", ("CVM e Banco Central: tabelas atualizadas · "
+                             f"{quantos(m.eventos_novos, *EVENTO_NOVO)}{selic}. "
+                             "Cálculos refeitos.")  # fmt: skip
 
 
 async def _atualizar_b3(estado: Estado) -> Linha:
@@ -158,7 +162,7 @@ async def _coletar(estado: Estado) -> Linha:
                 await run.io_bound(estado.preparar, estado.agora())  # renormaliza as notas
     except CoirError as erro:
         return "coir-negativo", f"Tabelas da B3 não atualizadas (seguem as de antes): {erro}"
-    novos = f", {r.eventos_novos} evento(s) novo(s)" if r and r.eventos_novos else ""
+    novos = f", {quantos(r.eventos_novos, *EVENTO_NOVO)}" if r and r.eventos_novos else ""
     if r is not None and r.fontes:
         faltou = coleta_b3.aviso_fontes(r.fontes)
         return "coir-carimbo", f"Tabelas da B3 atualizadas em parte{novos}. Não vieram: {faltou}"
@@ -316,7 +320,10 @@ def _bolsa(estado: Estado, ao_mudar: Callable[[], object],
             de_antes = f" · em uso: {s.semente}, da versão anterior do COIR" if s.semente else ""
             em_uso.set_text(f"Nenhuma coleta neste computador ainda{de_antes}")
         else:
-            em_uso.set_text(f"Em uso: coleta de {_data(s.data)} · {s.emissores} emissor(es)")
+            em_uso.set_text(
+                f"Em uso: coleta de {_data(s.data)} · "
+                f"{quantos(s.emissores, 'emissor', 'emissores')}"
+            )
         sem = [f"Sem resposta na última coleta: {', '.join(s.falhas)} (a próxima tenta de "
                "novo)."] if s.falhas else []  # fmt: skip
         if s.fontes:
@@ -362,8 +369,9 @@ def _bolsa(estado: Estado, ao_mudar: Callable[[], object],
             ao_mudar()
         with pagina:
             if r.mudou:
-                ui.notify(f"Cadastro de ativos de {_data(r.data)} em uso: {r.novos} ativo(s) "
-                          "novo(s).", type="positive")  # fmt: skip
+                ui.notify(f"Cadastro de ativos de {_data(r.data)} em uso: "
+                          f"{quantos(r.novos, 'ativo novo', 'ativos novos')}.",
+                          type="positive")  # fmt: skip
             else:
                 ui.notify(f"O cadastro de {_data(r.data)} já estava em uso.")
         if not em_uso.is_deleted:
@@ -546,13 +554,16 @@ def _trazer(estado: Estado, ao_mudar: Callable[[], object]) -> None:
             return
         fora = ""
         if trazidas.divergentes:
-            fora = (f" {trazidas.divergentes} evento(s) antigo(s) ficaram de fora por contradizer "
-                    "um em uso (detalhe no registro de atividades).")  # fmt: skip
+            antigos = quantos(
+                trazidas.divergentes, "evento antigo ficou", "eventos antigos ficaram"
+            )
+            fora = (f" {antigos} de fora por contradizer um em uso (detalhe no registro de "
+                    "atividades).")  # fmt: skip
         with pagina:
             ui.notify(
-                f"Histórico em uso: {_milhar(trazidas.eventos)} evento(s) e "
-                f"{_milhar(trazidas.proventos)} provento(s) a mais. Carteira e apuração "
-                f"refeitas.{fora}",
+                f"Histórico em uso: {quantos(trazidas.eventos, 'evento', 'eventos')} e "
+                f"{quantos(trazidas.proventos, 'provento', 'proventos')} a mais. Carteira e "
+                f"apuração refeitas.{fora}",
                 type="positive", multi_line=True,
             )  # fmt: skip
 

@@ -23,6 +23,7 @@ from dataclasses import dataclass, field, replace
 from datetime import date
 from pathlib import Path
 
+from coir.domain.formato import quantos
 from coir.domain.nota import Cliente, NotaExtraida, Segmento
 from coir.erros import CoirError, ConciliacaoError, ExtracaoError, NotaNaoConferidaError
 from coir.parsing import bmf, bovespa, leitura, posicao, visual
@@ -205,7 +206,8 @@ def _diagnosticar(
                             vistas if len(vistas) == len(indices) else None)  # fmt: skip
     except (CoirError, ValueError, ArithmeticError, LookupError) as erro:
         paginas = ", ".join(str(k + 1) for k in indices)
-        res.avisos.append(f"{arquivo}, página(s) {paginas}: o diagnóstico da nota recusada "
+        rotulo = "página" if len(indices) == 1 else "páginas"
+        res.avisos.append(f"{arquivo}, {rotulo} {paginas}: o diagnóstico da nota recusada "
                           f"falhou ({type(erro).__name__}); a recusa continua valendo")  # fmt: skip
         return None
 
@@ -276,9 +278,10 @@ def _layout_novo(
     for nome in dict.fromkeys(n.corretora for n in lidas):
         quantas = sum(n.corretora == nome for n in lidas)
         res.avisos.append(
-            f"{arquivo}: {quantas} nota(s) da {nome} num layout que o COIR ainda não conhece, "
-            "lida(s) pela posição dos campos na página. Os totais conferem, mas confira as "
-            "operações; se algo estiver errado, mande a nota pela tela Suporte"
+            f"{arquivo}: {quantos(quantas, 'nota', 'notas')} da {nome} num layout que o COIR ainda "
+            f"não conhece, {'lida' if quantas == 1 else 'lidas'} pela posição dos campos na "
+            "página. Os totais conferem, mas confira as operações; se algo estiver "
+            "errado, mande a nota pela tela Suporte"
         )
     for r in res.rejeitadas:
         folhas = [p - 1 for p in r.paginas]
@@ -377,8 +380,8 @@ def _pelo_layout_padrao(
             melhor.escolhas_usadas = {chave: {arquivo}}
         melhor.avisos.append(
             f"{arquivo}: corretora sem perfil no COIR ({nome}), lida pelo layout padrão. Os "
-            f"totais de {len(melhor.notas)} nota(s) conferem, mas confira as operações; se algo "
-            "estiver errado, mande a nota pela tela Suporte"
+            f"totais conferem ({quantos(len(melhor.notas), 'nota', 'notas')}), mas confira as "
+            "operações; se algo estiver errado, mande a nota pela tela Suporte"
         )
     res.juntar(melhor)
 

@@ -12,7 +12,7 @@ from coir.domain.relatorio import DadosRelatorio, NotaDoLivro
 from coir.parsing.extrair import extrair_textos
 from coir.parsing.normalizar import classes_das_series, operacoes
 from coir.reports.fiscais import NOME_PROVENTO, TODOS, relatorios
-from coir.reports.modelo import Relatorio, Secao
+from coir.reports.modelo import Relatorio, Secao, formatar
 from tests.apoio import cpf_de_teste
 from tests.fiscal_cases.apoio import Livro, categoria, mes
 
@@ -63,6 +63,12 @@ def test_todos_os_relatorios_saem_com_cabecalho_do_titular() -> None:
         "resumo-fiscal", "darfs", "irpf-mensal", "irrf-e-exclusiva", "operacoes-finalizadas",
         "carteira", "bens-e-direitos", "proventos", "declaracao-irpf",
     }  # fmt: skip
+
+
+def test_irrf_do_ano_mostra_o_ano_sem_ponto_de_milhar() -> None:
+    irrf = _secao(TODOS["irrf-e-exclusiva"](_dados(_livro())), "IRRF do ano")
+    [linha] = irrf.linhas
+    assert formatar(linha[0], irrf.colunas[0].tipo) == "2025"
 
 
 def test_resumo_fiscal_igual_a_apuracao() -> None:

@@ -291,7 +291,7 @@ async def test_nota_que_ja_esta_em_outra_conta_so_entra_se_o_usuario_pedir(
         assert isinstance(radio, ui.radio)
         radio.set_value("importar")
         user.find(marker="continuar-nota-repetida").click()
-        await user.should_see("gravada(s) na conta 222 a seu pedido", retries=ESPERA)
+        await user.should_see("gravada na conta 222 a seu pedido", retries=ESPERA)
         assert len(listar(estado.banco, None, None)) == 2
         await user.should_see(marker="desfazer-importacao", retries=ESPERA)
 

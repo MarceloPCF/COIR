@@ -13,7 +13,7 @@ from coir.reports.modelo import TipoColuna, formatar
 from coir.servicos import outros_custos
 from coir.servicos.estado import Estado
 from coir.ui import clique, mascara
-from coir.ui.entrada import valor_br
+from coir.ui.entrada import invalido, valor_br
 
 NOMES = {Categoria.COMUM: "Comum", Categoria.DAY_TRADE: "Day trade"}
 
@@ -53,7 +53,7 @@ def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
     async def gravar(mes: int, categoria: Categoria, texto: str, descricao: str) -> None:
         valor = valor_br(texto or "0")
         if valor is None:
-            ui.notify("Valor inválido.", type="warning")
+            ui.notify(invalido(f"{MESES[mes - 1]}, {NOMES[categoria].lower()}"), type="warning")
             return
         try:
             await run.io_bound(
@@ -92,6 +92,7 @@ def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
                 campos[categoria] = mascara.campo(
                     ui.input(value=formatar(atual.valor, TipoColuna.DINHEIRO) if atual else "")
                     .props("outlined dense input-class=text-right")
+                    .props(f'aria-label="{MESES[mes - 1]}, {NOMES[categoria].lower()}"')
                     .mark(f"custo-{mes}-{categoria.value}")
                 )
             descricao_atual = next(
@@ -100,7 +101,7 @@ def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
             )
             descricao = (
                 ui.input(value=descricao_atual, placeholder="ex.: corretagem e tarifa B3 do BTC")
-                .props("outlined dense")
+                .props(f'outlined dense aria-label="{MESES[mes - 1]}, descrição"')
                 .mark(f"descricao-{mes}")
             )
             for categoria, campo in campos.items():
