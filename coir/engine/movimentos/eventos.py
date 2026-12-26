@@ -20,7 +20,7 @@ from coir.domain.fiscal import (
 from coir.domain.formato import reais
 from coir.domain.parametros import ParametrosFiscais
 from coir.engine.movimentos.livro import Chave, Livro, _categoria
-from coir.engine.posicao import Posicao
+from coir.engine.posicao import Posicao, proporcao_isenta
 from coir.erros import MotorError
 
 ABREM_POSICAO = frozenset(
@@ -546,8 +546,7 @@ def _evento(livro: Livro, e: Evento, obs: str = "") -> None:
                 f"transferência de {quantidade} {e.ticker} em {e.data}: posição na conta de "
                 f"origem é {pos.quantidade}"
             )
-        isento = (min(pos.isento_quantidade, quantidade * pos.isento_quantidade / pos.quantidade)
-                  if pos.isento_quantidade else ZERO)  # fmt: skip
+        isento = pos.parte_isenta(quantidade)
         pme_ate, media = pos.pme_ate, pos.pme_media
         custo_isento = pos.tirar_isento(isento) if isento else ZERO
         custo = pos.baixar_sem_resultado(quantidade)
@@ -562,9 +561,18 @@ def _evento(livro: Livro, e: Evento, obs: str = "") -> None:
             quantidade=quantidade,
             valor=custo,
         )
-        livro.posicoes[destino].comprar(quantidade, custo)
+        vendida = max(-livro.posicoes[destino].quantidade, ZERO)
+        baixa = livro.posicoes[destino].comprar(quantidade, custo)
+        chegou = livro.posicoes[destino]
         if isento and pme_ate is not None:
-            livro.posicoes[destino].somar_isento(isento, custo_isento, pme_ate, media)
+            if vendida:  # o que cobriu a venda a descoberto não fica: só a parte da sobra
+                sobra = max(quantidade - vendida, ZERO)
+                parte = proporcao_isenta(sobra, isento, quantidade)
+                custo_isento = (chegou.custo if parte == chegou.quantidade
+                                else custo_isento * parte / isento)  # fmt: skip
+                isento = parte
+            if isento:
+                chegou.somar_isento(isento, custo_isento, pme_ate, media)
         livro.registrar(
             destino,
             e.data,
@@ -575,6 +583,7 @@ def _evento(livro: Livro, e: Evento, obs: str = "") -> None:
             cv="C",
             quantidade=quantidade,
             valor=custo,
+            baixa=baixa,  # numa conta vendida a descoberto, as ações que chegam a cobrem
         )
         return
     if e.cv is None:
@@ -653,6 +662,10 @@ def _evento(livro: Livro, e: Evento, obs: str = "") -> None:
     if e.tipo in (TipoEvento.DESDOBRAMENTO, TipoEvento.GRUPAMENTO, TipoEvento.REDUCAO_CAPITAL):
         # não é aquisição: desdobramento e grupamento (IN 1.585 art. 58 §7º II); redução de
         # capital (art. 58 §8º)
+        if pos.lote_ficaria_negativo(custo):
+            raise MotorError(f"{_nome(e)}: a redução passa do custo de um dos lotes de PME (isento "
+                             "e tributado), e nenhuma norma diz como repartir o que passa. Avise "
+                             "pela tela Suporte")  # fmt: skip
         pos.repartir_isento(quantidade, custo)
     pos.ajustar(quantidade, custo)
     if (e.cv == "C" and e.pme_ate is not None and e.data <= e.pme_ate

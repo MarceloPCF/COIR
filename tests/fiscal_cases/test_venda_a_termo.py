@@ -5,7 +5,7 @@
   59 §2º IV), e não no pregão da venda.
 - Ganho do vendedor descoberto: preço a termo - preço da compra à vista para a liquidação (art.
   62 II); do coberto: preço a termo - custo médio (art. 62 III; art. 58). O COIR usa o custo
-  médio da posição na abertura do dia da liquidação: as compras feitas entre o contrato e a
+  médio da posição no dia da liquidação: as compras feitas entre o contrato e a
   liquidação entram nele, e as duas leituras coincidem.
 - Valor da alienação = preço a termo x quantidade - custos da nota da venda. Categoria comum, 15%,
   linha "Mercado a termo"; nunca isento (art. 59 §2º IV); o valor bruto entra na soma do limite
@@ -17,6 +17,7 @@
 Casos T7-1 a T7-5 do parecer, conferidos à mão; sem IRRF, para simplificar. DARF 6015."""
 
 from datetime import date
+from decimal import Decimal
 
 import pytest
 
@@ -176,3 +177,82 @@ def test_venda_a_termo_na_visao_por_conta() -> None:
     [termo] = [m for m in livro.movimentos(date(2026, 4, 30), Visao.CONTA)
                if m.origem.startswith("termo:")]  # fmt: skip
     assert (termo.data, termo.conta, termo.resultado) == (date(2026, 4, 1), 1, D(5975))
+
+
+# ------------------------------------------- outra saída no dia em que a compra a termo liquida
+LIQUIDA = date(2020, 5, 4)
+# O exercício de opção e a venda a termo do dia saem pelo custo médio (IN 1.585 arts. 58, 60 II e
+# 62 III), que já inclui a compra a termo liquidada; a venda à vista do dia consome o lote do termo
+# pelo preço do contrato (art. 62 I; critério do COIR de 21/10/2026). O mesmo custo não pode ser
+# baixado duas vezes nem sumir: a baixa do termo se limita à quantidade e ao custo que restam na
+# posição (parecer do especialista de 26/12/2026).
+
+
+def _termo_e_exercicio(em_carteira: int, pm: str, termo: str, *vistas: int) -> Livro:
+    """BBAS3: carteira, compra a termo de 100 que liquida em 04/05/2020 e, nesse dia, exercício de
+    uma put (venda de 100 a 12, prêmio zero) e as vendas à vista (a 12)."""
+    livro = Livro()
+    if em_carteira:
+        livro.nota(date(2020, 3, 2), livro.op("C", "BBAS3", em_carteira, pm))
+    livro.nota(date(2020, 4, 1),
+               livro.op("C", "BBAS3", 100, termo, mercado=TERMO, liquidacao=LIQUIDA),
+               livro.op("C", "BBASQ12", 100, "0", mercado="PUT", vencimento=date(2020, 5, 18)),
+               )  # fmt: skip
+    livro.nota(LIQUIDA, livro.op("V", "BBAS3", 100, "12", mercado="EXERC PUT", opcao="BBASQ12"),
+               *(livro.op("V", "BBAS3", q, "12") for q in vistas))  # fmt: skip
+    return livro
+
+
+def _saidas(livro: Livro) -> list[tuple[Decimal, Decimal, Decimal, Grupo | None]]:
+    ate = date(2020, 5, 29)
+    return [(m.quantidade, m.custo_baixa, m.resultado, m.grupo) for m in livro.movimentos(ate)
+            if m.ticker == "BBAS3" and m.cv == "V"]  # fmt: skip
+
+
+@pytest.mark.parametrize(("pm", "termo"), [("9", "10"), ("10", "9")])
+def test_exercicio_antes_da_venda_a_vista_no_dia_da_liquidacao(pm: str, termo: str) -> None:
+    """100 em carteira e 100 do termo, a 9 e a 10 (ou o inverso): 200 por 1.900 (PM 9,50). O
+    exercício baixa 950 (ganho 1.200 - 950 = 250) e restam 100 por 950. A venda à vista baixa os
+    950 que restam, e não 1.000 (50 de custo que ninguém pagou) nem 900 (50 pagos sumiriam): 250.
+    Total 500 (2.400 - 1.900), imposto 75,00 (15%): nada é isento (art. 59 §2º IV)."""
+    livro = _termo_e_exercicio(100, pm, termo, 100)
+    assert _saidas(livro) == [(D(100), D(950), D(250), Grupo.A_VISTA),
+                              (D(100), D(950), D(250), Grupo.TERMO)]  # fmt: skip
+    assert [p for p in livro.carteira(LIQUIDA) if p.ticker == "BBAS3"] == []
+    maio = categoria(livro.apurar(date(2020, 5, 31)), 2020, 5, Categoria.COMUM)
+    assert (maio.resultado, maio.isento, maio.imposto) == (D(500), D(0), D("75.00"))
+
+
+def test_venda_a_termo_antes_da_venda_a_vista_no_dia_da_liquidacao() -> None:
+    """O mesmo com a venda a termo (art. 62 III) no lugar do exercício: 950 + 950 = 1.900."""
+    livro = Livro()
+    livro.nota(date(2020, 3, 2), livro.op("C", "BBAS3", 100, "9"))
+    for cv, preco in (("C", "10"), ("V", "12")):
+        livro.nota(date(2020, 4, 1), livro.op(cv, "BBAS3", 100, preco, mercado=TERMO,
+                                              liquidacao=LIQUIDA))  # fmt: skip
+    livro.nota(LIQUIDA, livro.op("V", "BBAS3", 100, "12"))
+    assert _saidas(livro) == [(D(100), D(950), D(250), Grupo.TERMO)] * 2
+
+
+def test_exercicio_que_consumiu_as_acoes_do_termo_deixa_a_venda_descoberta() -> None:
+    """Sem carteira anterior, o exercício entrega as 100 do termo (custo 1.000, ganho 200). A venda
+    à vista seguinte é a descoberto, com o resultado na recompra (art. 76); antes o motor parava."""
+    livro = _termo_e_exercicio(0, "0", "10", 100)
+    assert [x[:3] for x in _saidas(livro)] == [(D(100), D(1000), D(200)), (D(100), D(0), D(0))]
+    [p] = livro.carteira(LIQUIDA)
+    assert (p.quantidade, p.custo) == (D(-100), D(-1200))
+
+
+def test_venda_parcial_depois_do_exercicio_soma_o_custo_pago() -> None:
+    """Restam 100 por 950. V 60: custo 600 (60 x 10, o preço a termo) e sobram 40 por 350: 950 +
+    600 + 350 = 1.900. Com a carteira a 1 e o termo a 100 (200 por 10.100, PM 50,50), restam 100
+    por 5.050 depois do exercício; V 80 custaria 8.000, mas só há 5.050: sobram 20 por zero, e não
+    20 por -2.950."""
+    livro = _termo_e_exercicio(100, "9", "10", 60)
+    assert _saidas(livro)[1][1] == D(600)
+    [p] = livro.carteira(LIQUIDA)
+    assert (p.quantidade, p.custo) == (D(40), D(350))
+    livro = _termo_e_exercicio(100, "1", "100", 80)
+    assert _saidas(livro)[1][1] == D(5050)
+    [p] = livro.carteira(LIQUIDA)
+    assert (p.quantidade, p.custo) == (D(20), D(0))

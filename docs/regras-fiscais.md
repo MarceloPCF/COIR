@@ -201,10 +201,20 @@ Respostas do usuário e pareceres do `especialista-fiscal-b3`; todos os valores 
       separada" as ações de antes da oferta subsequente, "que ainda gozem da isenção", das adquiridas
       a partir dela, "que serão tributadas"; §2º e SC Cosit 63/2020: as de antes continuam isentas. A
       norma manda só separar: não há ticker, código ou informação da corretora por lote (não localizei).
-    - Ordem na venda: **a norma não fixa**. Padrão: o lote isento sai primeiro (coincide com o mais
-      antigo primeiro nos casos comuns), e a venda que atravessa os lotes reparte valor e custos pela
-      quantidade. Parâmetro `pme_lote_ordem_venda` (`isento_primeiro`, `tributado_primeiro`), com
-      vigência. Confiança baixa: é escolha, não regra.
+    - Ordem na venda: **a norma não fixa**. Padrão desde 10/11/2026: `proporcional` às quantidades dos
+      dois lotes, com a parte isenta arredondada para baixo (critério 11 da revisão normativa, no fim
+      deste arquivo); a venda reparte valor e custos pela quantidade. Parâmetro
+      `pme_lote_ordem_venda` (também `isento_primeiro`, o padrão de 08/11, e `tributado_primeiro`),
+      com vigência. Confiança baixa: é escolha, não regra.
+    - Comprada a termo na janela (parecer do especialista de 26/12/2026): a venda na data da liquidação
+      fica na linha do termo, tributada (IN art. 62 I com o art. 66 caput; Lei 13.043 art. 16, isenção do
+      mercado à vista; M, critério do COIR: a norma não fala de termo com PME). As ações vendidas saem
+      do lote isento, com o preço a termo que levaram (A, art. 69-A §4º); termo elegível e não elegível
+      no mesmo dia, na proporção, com a parte tirada do lote isento arredondada para cima. As que não
+      são vendidas nesse dia continuam no lote isento (M). Em aberto, com o usuário: a perda na data da
+      liquidação e o contrato que atravessa o fim da janela.
+    - Redução de capital maior que o custo de um dos lotes, sem zerar o da posição: falha alto (nenhuma
+      norma diz se o que passa vai ao outro lote ou é ganho de capital).
     - Custódia inicial (a data de aquisição não é conhecida), pela data do evento (M): na janela,
       isenta, com aviso de que a compra antes de 10/07/2014 não é isenta (Lei 13.043 art. 17 caput);
       antes da janela, tributada; depois da janela, tributada, com aviso para o usuário separar a
@@ -438,6 +448,13 @@ Parecer do `especialista-fiscal-b3` e decisões do usuário; casos em
   10,00, venda de 600 a 11,00: ganho 600,00 no termo e 900 ações com custo 8.500,00 (pelo PM
   misturado seriam 800,00 e 8.700,00). A venda feita antes da liquidação e coberta por ela continua
   na linha à vista (nenhuma fonte decide).
+  - Exercício de opção ou venda a termo no mesmo dia (parecer do especialista de 26/12/2026): saem
+    antes, pelo custo médio (arts. 58, 60 II e 62 III), que já inclui o termo. A venda à vista seguinte
+    continua consumindo primeiro o lote do termo, mas só até a quantidade e o custo que restam na
+    posição, e leva todo o custo que resta se a zera: o mesmo custo não é baixado duas vezes nem some
+    (A). Exemplo: 100 a 9,00 + termo de 100 a 10,00; o exercício de 100 baixa 950,00 e a venda à vista
+    de 100 baixa os outros 950,00, não 1.000,00. Casos em `tests/fiscal_cases/test_venda_a_termo.py`; a
+    conservação do custo é conferida em livros sorteados (`tests/property/test_livro_conserva.py`).
 - Prejuízo herdado em janeiro: o recalculado pelo COIR, com aviso da diferença para o declarado
   (decisão do usuário). O prejuízo compensável é o comprovado pelas notas (ônus da prova do
   contribuinte; valor digitado na DIRPF sem lastro não cria direito). A diferença só muda o imposto

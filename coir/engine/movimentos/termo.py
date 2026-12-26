@@ -198,12 +198,13 @@ def _ja_vendida(livro: Livro, linhas: _Contrato, ate: date) -> str:
 def _venda_a_termo(livro: Livro, dia: date, chave: Chave, t: _Op) -> None:
     """Liquidação da venda a termo, no vencimento do contrato: é quando a alienação se dá (IN RFB
     1.585/2015 art. 59 §2º IV). Ganho = preço a termo x quantidade, menos os custos da nota da
-    venda, menos o custo médio da posição na abertura deste dia (art. 62 II, vendedor descoberto,
-    e III, vendedor coberto; art. 58): as compras feitas entre o contrato e a liquidação entram no
-    custo médio. Linha "Mercado a termo" da ficha, 15%, nunca isento (art. 59 §2º IV); o valor
-    bruto entra na soma do limite de R$ 20 mil do mês da liquidação, como no exercício e no day
-    trade (leitura literal do art. 59 I). Sem ações para entregar, ou com lote isento de PME, o
-    motor para: nada de palpite (parecer do especialista de 13/11/2026)."""
+    venda, menos o custo médio da posição, já com as compras a termo que liquidam neste dia (art.
+    62 II, vendedor descoberto, e III, vendedor coberto; art. 58): as compras feitas entre o
+    contrato e a liquidação entram no custo médio. Linha "Mercado a termo" da ficha, 15%, nunca
+    isento (art. 59 §2º IV); o valor bruto entra na soma do limite de R$ 20 mil do mês da
+    liquidação, como no exercício e no day trade (leitura literal do art. 59 I). Sem ações para
+    entregar, ou com lote isento de PME, o motor para: nada de palpite (parecer do especialista de
+    13/11/2026)."""
     op, pos = t.op, livro.posicoes[chave]
     onde = f"venda a termo de {op.ticker} (nota {t.nota.numero} de {t.nota.data:%d/%m/%Y})"
     if pos.quantidade < op.quantidade:

@@ -714,6 +714,7 @@ def _processar_dia(livro: Livro, dia: date, d: _Dia, params: ParametrosFiscais) 
         if longo:
             lote = livro.termo_hoje.setdefault(chave, Posicao())
             lote.comprar(longo, _proporcao(t.valor, longo, t.op.quantidade))
+            _lote_pme(lote, t.op, dia, longo, _proporcao(t.valor, longo, t.op.quantidade), ZERO)
         if pos.quantidade >= 0:
             pos.descoberto_desde = None
         regra = "termo liquidado: entra pelo preço a termo + custos da compra"

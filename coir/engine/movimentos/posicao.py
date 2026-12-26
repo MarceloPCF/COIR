@@ -27,7 +27,7 @@ from coir.engine.movimentos.livro import (
     _Peca,
     _proporcao,
 )
-from coir.engine.posicao import Posicao
+from coir.engine.posicao import CASAS_QUANTIDADE, Posicao
 from coir.erros import MotorError
 
 
@@ -40,9 +40,13 @@ def _aplicar(livro: Livro, dia: date, p: _Peca) -> None:
         return
     # venda na data da liquidação do termo (critério do COIR de 21/10/2026, parecer do
     # especialista): consome primeiro o lote do termo, pela ordem dos negócios; o excedente sai da
-    # posição anterior pelo PM, como venda à vista comum
-    q = min(p.quantidade, lote.quantidade)
-    custo = lote.baixar_sem_resultado(q)
+    # posição anterior pelo PM, como venda à vista comum. O exercício de opção e a venda a termo do
+    # dia, que saem antes pelo PM, podem ter levado parte dele: só vale o que resta na posição
+    q = min(p.quantidade, lote.quantidade, max(livro.posicoes[chave].quantidade, ZERO))
+    if not q:
+        _aplicar_parte(livro, dia, chave, p)
+        return
+    custo = livro.posicoes[chave].custo_do_termo(lote, q)
     regra = (p.regra + "; venda na data da liquidação do termo: custo = preço a termo + custos da "
              "compra (IN 1.585 art. 62 I)")  # fmt: skip
     _aplicar_parte(livro, dia, chave, _fatia(p, q, regra), custo_termo=custo)
@@ -73,9 +77,12 @@ def _vender_por_lote(livro: Livro, dia: date, chave: Chave, p: _Peca) -> None:
     if ordem == "proporcional":
         vendida = min(p.quantidade, antes)
         inteira = p.quantidade == p.quantidade.to_integral_value()
-        unidade = Decimal(1) if inteira else Decimal("0.00000001")
+        unidade = Decimal(1) if inteira else CASAS_QUANTIDADE
         parte = (vendida * isento / antes).quantize(unidade, rounding=ROUND_FLOOR)
-        lotes = [("isento", parte), ("tributado", min(vendida - parte, tributado))]
+        # o que o lote tributado não tem (fração, venda de tudo) sai do isento: as duas partes
+        # somam sempre a quantidade vendida
+        parte = max(parte, vendida - tributado)
+        lotes = [("isento", parte), ("tributado", vendida - parte)]
     elif ordem in ("isento_primeiro", "tributado_primeiro"):
         lotes = [("isento", isento), ("tributado", tributado)]
         if ordem == "tributado_primeiro":
