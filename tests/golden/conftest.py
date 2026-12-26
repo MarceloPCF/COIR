@@ -1,6 +1,7 @@
 """Cópia do banco real (COIR_DADOS) com as planilhas da B3 importadas, para os golden do app e da
 conciliação. Roda sempre na CÓPIA (tmp): nunca migra nem grava o banco real."""
 
+import os
 import shutil
 import sqlite3
 from datetime import datetime
@@ -8,7 +9,8 @@ from pathlib import Path
 
 import pytest
 
-from coir.config import dados_dir
+from coir.config import VAR_SENHA, dados_dir
+from coir.db import cofre, protecao
 from coir.db.sessao import NOME_BANCO
 from coir.servicos.b3 import importar_planilhas
 from coir.servicos.estado import Estado
@@ -37,6 +39,9 @@ def copia(tmp_path_factory: pytest.TempPathFactory) -> Path:
     if not REAL.is_file():
         pytest.skip("coir.db real ausente")
     destino = tmp_path_factory.mktemp("app") / NOME_BANCO
+    if not cofre.em_claro(REAL):
+        _copiar_com_senha(destino)
+        return _preparada(destino)
     origem = sqlite3.connect(f"file:{REAL.as_posix()}?mode=ro", uri=True)
     alvo = sqlite3.connect(destino)
     try:
@@ -45,6 +50,21 @@ def copia(tmp_path_factory: pytest.TempPathFactory) -> Path:
     finally:
         alvo.close()
         origem.close()
+    return _preparada(destino)
+
+
+def _copiar_com_senha(destino: Path) -> None:
+    """O banco real tem senha (ADR 0007): a cópia continua cifrada e abre com a da variável."""
+    senha = os.environ.get(VAR_SENHA)
+    if senha is None:
+        pytest.skip(f"coir.db real com senha: defina {VAR_SENHA} para rodar os golden dele")
+    shutil.copyfile(REAL, destino)
+    chave = NOME_BANCO + cofre.SUFIXO
+    shutil.copyfile(REAL.with_name(chave), destino.with_name(chave))
+    protecao.desbloquear(destino, senha)
+
+
+def _preparada(destino: Path) -> Path:
     estado = Estado(destino)
     estado.preparar(AGORA)  # migra a cópia (o banco real fica como está)
     planilhas = sorted(PLANILHAS_B3.glob("*.xlsx")) if PLANILHAS_B3.is_dir() else []
@@ -61,4 +81,6 @@ def copia_descartavel(copia: Path, tmp_path: Path) -> Path:
     ordem."""
     destino = tmp_path / NOME_BANCO
     shutil.copyfile(copia, destino)
+    if (segredo := cofre.segredo(copia)) is not None:
+        cofre.lembrar(destino, segredo)
     return destino

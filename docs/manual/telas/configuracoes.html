@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Configurações · COIR</title>
-<meta name="description" content="Pasta de dados, aparência (tema do Windows, claro ou escuro), backups (fazer agora, restaurar) e o registro de atividades (importações, backups, migrações e…">
+<meta name="description" content="Pasta de dados, aparência (tema do Windows, claro ou escuro), senha e proteção, backups (fazer agora, restaurar) e o registro de atividades (importações…">
 <link rel="canonical" href="https://coir.com.br/docs/manual/telas/configuracoes.html">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta property="og:title" content="Configurações">
-<meta property="og:description" content="Pasta de dados, aparência (tema do Windows, claro ou escuro), backups (fazer agora, restaurar) e o registro de atividades (importações, backups, migrações e…">
+<meta property="og:description" content="Pasta de dados, aparência (tema do Windows, claro ou escuro), senha e proteção, backups (fazer agora, restaurar) e o registro de atividades (importações…">
 <meta property="og:url" content="https://coir.com.br/docs/manual/telas/configuracoes.html">
 <meta property="og:site_name" content="COIR">
 <meta property="og:locale" content="pt_BR">
@@ -49,13 +49,36 @@ footer{max-width:980px;margin:0 auto;padding:0 20px 40px;font-size:14px;color:#6
 
 <p><img src="../imagens/configuracoes.png" alt="Configurações (banco de demonstração)" /></p>
 
-<p>Pasta de dados, aparência (tema do Windows, claro ou escuro), <strong>backups</strong> (fazer agora, restaurar) e o <strong>registro de atividades</strong> (importações, backups, migrações e erros, com filtro e botão para abrir a pasta). A versão do programa e as tabelas da CVM, do Banco Central e da B3 ficam na tela <a href="atualizacoes.html">Atualizações</a>.</p>
+<p>Pasta de dados, aparência (tema do Windows, claro ou escuro), <strong>senha e proteção</strong>, <strong>backups</strong> (fazer agora, restaurar) e o <strong>registro de atividades</strong> (importações, backups, migrações e erros, com filtro e botão para abrir a pasta). A versão do programa e as tabelas da CVM, do Banco Central e da B3 ficam na tela <a href="atualizacoes.html">Atualizações</a>.</p>
 
 <p>No fim da tela, <strong>Licença e código-fonte</strong>: o COIR é software livre (AGPL-3.0-or-later), oferecido sem garantia; os links abrem o código-fonte da versão instalada e o texto da licença. O <code>LICENSE.txt</code> e os avisos das bibliotecas de terceiros (<code>AVISOS-DE-TERCEIROS.txt</code>) ficam na pasta do programa.</p>
 
 <p><strong>Corretoras escolhidas</strong> (só aparece se houver alguma): as corretoras que você disse quais são, na tela <a href="importar.html">Importar</a>, para notas que o COIR não identifica sozinho, com o código ou o CNPJ impresso na nota. <strong>Esquecer</strong> apaga a escolha, e a pergunta volta na próxima importação; as notas já gravadas ficam como entraram. A escolha de uma corretora conhecida que já gravou notas aparece com "já gravou notas" e não pode ser esquecida nem trocada: lidas de novo com outro nome, essas notas entrariam em dobro. Para mudar, desfaça antes a importação que as gravou (ou restaure o backup feito antes dela): apagar as notas na tela Notas não libera a escolha.</p>
 
 <p>Para enviar uma nota que o COIR não lê, veja a tela <a href="suporte.html">Suporte</a> ou, para mandar só o esqueleto das linhas com problema, o detalhe das notas não lidas na tela <a href="importar.html">Importar</a>.</p>
+
+<h2 id="senha-e-protecao">Senha e proteção</h2>
+
+<p>O banco do COIR e os backups dele ficam guardados com criptografia e só abrem com a sua senha, criada no <a href="../primeiro-uso.html">primeiro uso</a>. Quem copiar o arquivo sem a senha não lê nada.</p>
+
+<ul>
+<li><strong>Trocar a senha</strong>: pede a atual. A chave de recuperação e os backups antigos continuam valendo, já com a senha nova.</li>
+<li><strong>Ver a chave de recuperação</strong>: pede a senha e mostra a chave de 28 letras e números. Ela abre o banco se você esquecer a senha. Guarde-a <strong>fora do computador</strong>, no papel, por exemplo: quem tem a chave não precisa da senha.</li>
+<li><strong>Bloquear agora</strong>: o mesmo que o cadeado do topo. O COIR esquece os dados e volta à tela da senha. O que estiver digitado e não gravado se perde.</li>
+<li><strong>Bloquear sozinho depois de ficar sem uso por</strong>: 15 minutos, se você não mudar. Uma importação em andamento não conta como falta de uso.</li>
+</ul>
+
+<p><strong>Esqueceu a senha?</strong> Na tela de desbloqueio, clique em <strong>Esqueci a senha</strong>, digite a chave de recuperação e crie outra. Sem a senha <strong>e</strong> sem a chave, ninguém abre o banco, nem o COIR: seria preciso começar um banco novo e importar tudo de novo.</p>
+
+<p><strong>O que a senha não protege:</strong> os PDFs das notas, as planilhas da B3, os comprovantes, os relatórios que você exporta e o registro de atividades continuam abrindo sem senha. O mesmo vale para as versões antigas do banco que o Dropbox, o OneDrive ou outro programa de backup já tenha guardado: se quiser, apague o histórico de versões no site do serviço. Se o COIR achar na pasta de dados outra cópia do banco sem senha, ela aparece nesta seção; ele não a apaga.</p>
+
+<p><strong>Não apague o arquivo <code>coir.db.chave</code></strong>, que fica ao lado do banco. É ele que liga a sua senha ao banco. Há uma cópia na pasta <code>backups</code>; se as duas sumirem, só a chave de recuperação abre. Ao copiar o banco para outro computador, leve os dois arquivos.</p>
+
+<p><strong>Pasta "anteriores"</strong>: se você criar uma senha nova porque o banco com senha foi trocado por uma versão antiga, sem senha, os backups e a chave do banco anterior vão para <code>backups\anteriores-&lt;data&gt;</code>. Para abrir um deles, copie para uma pasta vazia o backup, com o nome <code>coir.db</code>, e o arquivo <code>.chave.anterior</code>, com o nome <code>coir.db.chave</code>; escolha essa pasta em <strong>Trocar a pasta</strong> e use a senha daquela época.</p>
+
+<h3 id="linha-de-comando">Linha de comando</h3>
+
+<p><code>coir-cli.exe</code> pede a senha no terminal. Também há <code>coir-cli banco proteger</code>, <code>coir-cli banco trocar-senha</code> e <code>coir-cli banco recuperar</code>. Numa tarefa agendada, sem ninguém para digitar, a senha vem da variável <code>COIR_SENHA</code>: defina-a só para aquela tarefa, porque quem lê a tarefa lê a senha.</p>
 
 <h2 id="a-variavel-coir_dados">A variável COIR_DADOS</h2>
 

@@ -99,43 +99,45 @@ def conciliar(
     dia: date,
     anterior: date | None = None,
     posicoes: list[PosicaoAtivo] | None = None,
+    sessao: Session | None = None,
 ) -> Conciliacao:
     """B3 x COIR na data `dia`; `anterior` (a posição B3 anterior) limita a busca de causas.
     `posicoes`: a carteira do COIR na data por corretora, já calculada (várias datas de uma vez:
-    ``carteiras_banco``); sem ela, calcula aqui."""
+    ``carteiras_banco``); sem ela, calcula aqui. `sessao`: a de quem concilia várias datas, para
+    não abrir o banco a cada uma."""
+    if sessao is None:
+        with conectar(banco) as fabrica, fabrica() as s:
+            return conciliar(banco, refs, fiscais, titular, dia, anterior, posicoes, s)
     avisos: list[str] = []
     b3: dict[tuple[str, str], Decimal] = defaultdict(Decimal)
-    with conectar(banco) as fabrica, fabrica() as s:
-        for p in s.scalars(
-            select(PosicaoB3).where(PosicaoB3.titular_id == titular, PosicaoB3.data == dia)
-        ):
-            if p.origem == "futuro":
-                continue  # futuros: resultado por ajustes, sem posição de custódia (tela 9)
-            if not RE_CODIGO.match(p.codigo):
-                avisos.append(
-                    f"{p.codigo}: código fora de ação/opção (renda fixa, recibo?), não conciliado"
-                )
-                continue
-            corretora = refs.corretora_b3(p.instituicao)
-            if corretora is None:
-                avisos.append(
-                    f"instituição sem cadastro em data/instituicoes_b3.csv: {p.instituicao}"
-                )
-                corretora = p.instituicao
-            # o COIR guarda a posição com o código atual (troca de ticker): o da B3 também
-            b3[(corretora, refs.ticker_na_data(p.codigo, dia))] += p.quantidade
-        eventos = list(
-            s.scalars(
-                select(MovimentacaoB3)
-                .where(
-                    MovimentacaoB3.titular_id == titular,
-                    MovimentacaoB3.data <= dia,
-                    MovimentacaoB3.movimentacao.in_(EVENTOS_B3),
-                )
-                .order_by(MovimentacaoB3.data)
+    for p in sessao.scalars(
+        select(PosicaoB3).where(PosicaoB3.titular_id == titular, PosicaoB3.data == dia)
+    ):
+        if p.origem == "futuro":
+            continue  # futuros: resultado por ajustes, sem posição de custódia (tela 9)
+        if not RE_CODIGO.match(p.codigo):
+            avisos.append(
+                f"{p.codigo}: código fora de ação/opção (renda fixa, recibo?), não conciliado"
             )
+            continue
+        corretora = refs.corretora_b3(p.instituicao)
+        if corretora is None:
+            avisos.append(f"instituição sem cadastro em data/instituicoes_b3.csv: {p.instituicao}")
+            corretora = p.instituicao
+        # o COIR guarda a posição com o código atual (troca de ticker): o da B3 também
+        b3[(corretora, refs.ticker_na_data(p.codigo, dia))] += p.quantidade
+    eventos = list(
+        sessao.scalars(
+            select(MovimentacaoB3)
+            .where(
+                MovimentacaoB3.titular_id == titular,
+                MovimentacaoB3.data <= dia,
+                MovimentacaoB3.movimentacao.in_(EVENTOS_B3),
+            )
+            .order_by(MovimentacaoB3.data)
         )
-        a_liquidar = _a_liquidar(s, titular, dia, fiscais)
+    )
+    a_liquidar = _a_liquidar(sessao, titular, dia, fiscais)
     if posicoes is None:
         posicoes, _ = carteira_banco(banco, refs, fiscais, dia, Visao.CORRETORA)
     coir: dict[tuple[str, str], Decimal] = defaultdict(Decimal)

@@ -74,6 +74,15 @@ class BancoCorrompidoError(BancoError):
     """O arquivo do banco está danificado (ou não é um banco): a saída é restaurar um backup."""
 
 
+class BancoBloqueadoError(BancoError):
+    """O banco tem senha, e ela ainda não foi informada (ou o COIR foi bloqueado de novo)."""
+
+
+class SenhaError(CoirError):
+    """Senha ou chave de recuperação que não confere, ou senha nova fora do mínimo. A mensagem nunca
+    traz o que foi digitado."""
+
+
 class ImportacaoError(CoirError):
     """Lote de importação que não pode ser gravado (titular, conta ou arquivos inconsistentes)."""
 

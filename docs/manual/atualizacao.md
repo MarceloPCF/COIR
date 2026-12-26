@@ -9,6 +9,7 @@ programa; os dados continuam onde estão.
 |---|---|
 | Programa (`COIR.exe`, `coir-cli.exe`, `_internal\`) | a pasta onde você extraiu o `.zip` |
 | Banco de dados (`coir.db`) | a sua pasta de dados (`COIR_DADOS`), escolhida no primeiro uso |
+| Arquivo que liga a senha ao banco (`coir.db.chave`; não apague) | a sua pasta de dados, com uma cópia em `backups\` |
 | Backups automáticos | `COIR_DADOS\backups\` (os 10 mais recentes) |
 | Tabelas públicas baixadas pelo "Atualizar tudo" | `COIR_DADOS\referencias\atual\` |
 | Tabelas da B3 em uso neste computador, com a coleta anterior e o histórico | `COIR_DADOS\b3_local\` |
@@ -31,6 +32,12 @@ programa; os dados continuam onde estão.
    Windows, pela [variável `COIR_DADOS`](telas/configuracoes.md), que vale mais.
 5. Se o banco for de uma versão anterior, o COIR faz um **backup** em `COIR_DADOS\backups\` e
    **migra** o banco sozinho antes de abrir as telas.
+
+Na primeira abertura com uma versão que tem **senha**, o COIR pede para você criar a sua e protege o banco e
+os backups que já existem. Antes, ele faz um backup e confere a cópia protegida linha por linha; se algo
+falhar, nada muda e você pode continuar sem senha naquele dia. Guarde a chave de recuperação que ele mostra
+(veja [Senha e proteção](telas/configuracoes.md#senha-e-protecao)). **Depois disso, as versões do COIR de
+antes da senha não abrem mais o banco nem os backups dele**: elas dizem que o arquivo está danificado.
 
 Depois de conferir que tudo abriu bem, a pasta do programa antigo pode ser apagada. Antes, veja se a
 tela [Atualizações](telas/atualizacoes.md) não mostra **Falta** em **Histórico antigo da B3**: a

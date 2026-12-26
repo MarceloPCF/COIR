@@ -36,7 +36,6 @@ from coir.domain.cpf import cpf_valido, so_digitos
 from coir.erros import AnonimizacaoError, CoirError
 from coir.parsing.anonimizar import CAMPOS_LIVRES as CAMPOS_LIVRES  # para a tela
 from coir.parsing.anonimizar import PALAVRAS_GENERICAS, DadosPessoais, MapaAnonimizacao, conferir
-from coir.parsing.imagens import gravar_png, paginas_tarjadas
 from coir.parsing.texto_pdf import (
     SUFIXO_TEXTO,
     PdfError,
@@ -211,6 +210,9 @@ def _anonimizar_um(
         return ResultadoArquivo(arquivo.name, None, ("cópia gravada diferente",))
     figuras: list[Path] = []
     if imagens and arquivo.suffix.lower() != SUFIXO_TEXTO:
+        # só aqui: o Pillow não precisa pesar na abertura do programa
+        from coir.parsing.imagens import gravar_png, paginas_tarjadas
+
         try:
             tarjadas = paginas_tarjadas(arquivo, textos, copia.trocados, copia.alertas,
                                         senhas=senhas)  # fmt: skip

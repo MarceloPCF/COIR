@@ -262,6 +262,50 @@ def test_entradas_do_motor_reaproveitadas_ate_o_banco_mudar(tmp_path: Path) -> N
     assert len(estado.entradas()[0]) == len(primeira[0]) - 1
 
 
+def test_gravacao_que_nao_mexe_nas_notas_aproveita_a_leitura(tmp_path: Path) -> None:
+    """Pagar um DARF ou mudar um nome não relê nem recalcula o livro inteiro; lançar um evento
+    relê só os eventos; tabelas novas refazem tudo."""
+    from datetime import date
+
+    from sqlalchemy import select
+
+    from coir.db.modelos import Conta, EventoCorporativo, Operacao, Titular
+    from coir.db.sessao import conectar
+
+    banco = criar(tmp_path / "demo")
+    estado = Estado(banco)
+    primeira = estado.entradas()
+
+    def gravar(modelo: type, **campos: object) -> None:
+        with conectar(banco) as fabrica, fabrica.begin() as s:
+            linha = s.scalars(select(modelo)).first()
+            assert linha is not None
+            for campo, valor in campos.items():
+                setattr(linha, campo, valor)
+        estado.invalidar()
+
+    gravar(Titular, nome="Outro Nome")
+    assert estado.entradas() is primeira
+    with conectar(banco) as fabrica, fabrica.begin() as s:
+        op = s.scalars(select(Operacao)).first()
+        conta = s.scalars(select(Conta)).first()
+        assert op is not None and conta is not None
+        s.add(EventoCorporativo(
+            chave="x", data=date(2024, 5, 2), conta_id=conta.id, ativo_id=op.ativo_id,
+            tipo="BONIFICACAO", cv="C", quantidade=Decimal(1), valor=Decimal(1), observacao="",
+            origem="manual"))  # fmt: skip
+    estado.invalidar()
+    segunda = estado.entradas()
+    assert segunda is not primeira and segunda[0] is primeira[0]
+    assert date(2024, 5, 2) in {e.data for e in segunda[1]}
+    gravar(Operacao, quantidade=Decimal(7777))
+    terceira = estado.entradas()
+    assert 7777 in {o.quantidade for n in terceira[0] for o in n.operacoes}
+    estado.recarregar_referencias()
+    estado.refs, estado.fiscais = estado.refs.model_copy(), estado.fiscais.model_copy()
+    assert estado.entradas() is not terceira
+
+
 def test_calculo_em_andamento_ao_invalidar_nao_fica_guardado(tmp_path: Path) -> None:
     """Uma tela calculava (numa thread) quando outra gravou e chamou ``invalidar``: o resultado
     que terminou depois, feito com o banco ou as tabelas de antes, não pode ficar guardado. Com

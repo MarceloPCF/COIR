@@ -65,7 +65,9 @@ Na tela Relatórios, troque a pasta sugerida pelo caminho que o `cygpath` mostro
 **Interface:** rode em segundo plano
 `uv run coir ui --navegador --porta 8765 --no-abrir`, abra `http://127.0.0.1:8765` no navegador
 disponível (ou com o Playwright das dependências de desenvolvimento) e use a tela alterada até o
-fim. Ao terminar, encerre só o processo que você iniciou.
+fim. Ao terminar, encerre só o processo que você iniciou. Com o banco fictício ainda sem senha,
+a primeira tela pede para criar uma: use uma senha inventada para o teste. Nos comandos seguintes, sem
+terminal, informe-a em `COIR_SENHA`.
 
 ## 4. Conferir o resultado
 

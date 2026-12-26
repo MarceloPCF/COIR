@@ -673,7 +673,9 @@ def test_ativo_travado_nao_esconde_as_propostas_dos_outros(
     real = pacote.movimentar
 
     def com_isolado(ativo: int) -> object:
-        def movimentar(*args: object, isolados: list[AtivoIsolado] | None = None) -> object:
+        def movimentar(
+            *args: object, isolados: list[AtivoIsolado] | None = None, **_: object
+        ) -> object:
             if isolados is not None:
                 isolados.append(AtivoIsolado(titular=1, ativo=ativo, ticker="TRAVA3",
                                              desde=date(2023, 3, 15), motivo="teste"))  # fmt: skip

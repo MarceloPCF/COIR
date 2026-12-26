@@ -54,6 +54,12 @@ COIR não abre.
 - **Pasta não encontrada**: se ela fica num HD externo, pen drive ou rede, conecte a unidade e abra o
   COIR de novo. Se você mudou a pasta de lugar, clique em **Usar outra pasta de dados** e mostre a nova.
 - **Banco danificado, vazio ou fora do lugar**: clique em **Restaurar** no backup mais recente da lista.
+- **O COIR pede uma senha que você esqueceu**: clique em **Esqueci a senha** e use a chave de recuperação.
+- **Esqueceu a senha e o banco sumiu, sem nenhum backup**: a tela da senha oferece **Começar um banco novo**.
+- **O banco tem senha e o arquivo `coir.db.chave` sumiu**: na tela do erro, abra "O banco tinha senha e o
+  arquivo da chave sumiu?" e use a chave de recuperação. Se você tem uma cópia desse arquivo, basta
+  devolvê-la à pasta de dados.
+- **Uma versão antiga do COIR diz que o banco está danificado**: se ele já tem senha, abra com a versão nova.
 - **Banco em uso**: feche outras janelas do COIR e tente de novo.
 
 ## Ainda não abriu?

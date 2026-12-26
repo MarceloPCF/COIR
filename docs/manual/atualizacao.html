@@ -69,6 +69,10 @@ programa; os dados continuam onde estão.</p>
   <td>a sua pasta de dados (<code>COIR_DADOS</code>), escolhida no primeiro uso</td>
 </tr>
 <tr>
+  <td>Arquivo que liga a senha ao banco (<code>coir.db.chave</code>; não apague)</td>
+  <td>a sua pasta de dados, com uma cópia em <code>backups\</code></td>
+</tr>
+<tr>
   <td>Backups automáticos</td>
   <td><code>COIR_DADOS\backups\</code> (os 10 mais recentes)</td>
 </tr>
@@ -112,6 +116,12 @@ Windows, pela <a href="telas/configuracoes.html">variável <code>COIR_DADOS</cod
 <li>Se o banco for de uma versão anterior, o COIR faz um <strong>backup</strong> em <code>COIR_DADOS\backups\</code> e
 <strong>migra</strong> o banco sozinho antes de abrir as telas.</li>
 </ol>
+
+<p>Na primeira abertura com uma versão que tem <strong>senha</strong>, o COIR pede para você criar a sua e protege o banco e
+os backups que já existem. Antes, ele faz um backup e confere a cópia protegida linha por linha; se algo
+falhar, nada muda e você pode continuar sem senha naquele dia. Guarde a chave de recuperação que ele mostra
+(veja <a href="telas/configuracoes.html#senha-e-protecao">Senha e proteção</a>). <strong>Depois disso, as versões do COIR de
+antes da senha não abrem mais o banco nem os backups dele</strong>: elas dizem que o arquivo está danificado.</p>
 
 <p>Depois de conferir que tudo abriu bem, a pasta do programa antigo pode ser apagada. Antes, veja se a
 tela <a href="telas/atualizacoes.html">Atualizações</a> não mostra <strong>Falta</strong> em <strong>Histórico antigo da B3</strong>: a

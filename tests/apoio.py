@@ -2,6 +2,8 @@
 
 import logging
 import sqlite3
+import subprocess
+import sys
 import tempfile
 import time
 from collections.abc import Iterator
@@ -20,6 +22,35 @@ def cpf_de_teste(base: str = "529982247") -> str:
         soma = sum(n * p for n, p in zip(nums, range(pos + 1, 1, -1), strict=False))
         nums.append(soma * 10 % 11 % 10)
     return "".join(map(str, nums))
+
+
+_PRENDER = """
+import sqlite3, sys
+con = sqlite3.connect(sys.argv[1], isolation_level=None)
+con.execute("BEGIN EXCLUSIVE")
+print("preso", flush=True)
+sys.stdin.read()
+con.close()
+"""
+
+
+@contextmanager
+def preso_por_outro_programa(banco: Path) -> Iterator[None]:
+    """O banco aberto e travado por outro processo enquanto durar o bloco.
+
+    Tem de ser outro processo: fora do Windows, a trava do ``sqlite3`` do Python não vale para o
+    SQLCipher do COIR dentro do mesmo processo.
+    """
+    comando = [sys.executable, "-c", _PRENDER, str(banco)]
+    with subprocess.Popen(
+        comando, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True
+    ) as outro:
+        assert outro.stdin is not None and outro.stdout is not None
+        try:
+            assert outro.stdout.readline().strip() == "preso"
+            yield
+        finally:
+            outro.stdin.close()
 
 
 def calibracao() -> float:

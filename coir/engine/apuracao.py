@@ -46,7 +46,7 @@ from coir.domain.parametros import Calendario, ParametrosFiscais
 from coir.engine.calendario import fim_do_mes, vencimento_darf
 from coir.engine.fichas import Retido, SaldoPorFicha, irrf_retido
 from coir.engine.futuros import movimentos_futuros
-from coir.engine.movimentos import movimentar
+from coir.engine.movimentos import Passadas, movimentar
 from coir.erros import MotorError
 
 # fora da apuração mensal, do limite e da compensação: ETF de renda fixa (tributação exclusiva na
@@ -93,6 +93,7 @@ def apurar(
     ate: date,
     outros_custos: Sequence[OutroCusto] = (),
     saldos_iniciais: Sequence[SaldoInicial] = (),
+    passadas: Passadas | None = None,
 ) -> Apuracao:
     """Apuração de todos os titulares, mês a mês, até o mês de `ate` (visão por titular). Um
     ativo que o motor não consegue apurar (ex.: falta um evento) fica isolado e os meses que ele
@@ -105,7 +106,8 @@ def apurar(
         do_titular = [n for n in notas if n.titular == titular]
         aviso = avisos[titular]
         movimentos += movimentar(do_titular, [e for e in eventos if e.titular == titular],
-                                 parametros, ate, avisos=aviso, isolados=isolados)  # fmt: skip
+                                 parametros, ate, avisos=aviso, isolados=isolados,
+                                 passadas=passadas)  # fmt: skip
         movimentos += movimentos_futuros(do_titular, ate, aviso)
     isolados.sort(key=lambda i: i.desde)
     movimentos += [m for c in outros_custos if (m := _outro_custo(c)).data <= ate]

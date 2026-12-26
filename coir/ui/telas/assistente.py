@@ -148,3 +148,5 @@ def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
             with ui.stepper_navigation():
                 ui.button("Voltar", on_click=passos.previous).props("flat")
                 ui.button("Concluir", on_click=lambda: ui.navigate.to("/")).mark("concluir")
+    if estado.exige_senha and estado.existe and not estado.pronto:
+        passos.set_value("Titular")  # a pasta foi escolhida, e a senha criada, logo antes

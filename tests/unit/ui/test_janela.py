@@ -17,6 +17,13 @@ from coir.servicos.estado import Estado
 from coir.ui import janela
 from coir.ui.janela import ENDERECOS, desbloquear_dlls
 
+
+@pytest.fixture(autouse=True)
+def sem_temporizador(monkeypatch: pytest.MonkeyPatch) -> None:
+    """O do bloqueio por falta de uso é do programa inteiro: ficaria para os outros testes."""
+    monkeypatch.setattr(janela.inatividade, "vigiar", lambda _: None)
+
+
 MARCA = "[ZoneTransfer]\nZoneId=3\n"
 
 
@@ -83,3 +90,27 @@ def test_pasta_que_sumiu_nao_e_criada_de_novo(
     estado = SimpleNamespace(dados=sumiu, existe=False, falha_ao_abrir=lambda: "não encontrada")
     janela.iniciar(cast(Estado, estado), navegador=True)
     assert not sumiu.exists()
+
+
+@pytest.mark.parametrize(
+    ("bloqueado", "falta_senha", "esperado"),
+    [(True, False, []), (False, True, ["preparar"]), (False, False, ["preparar", "coletar"])],
+)
+def test_antes_da_senha_o_banco_nao_e_aberto_nem_a_bolsa_consultada(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, bloqueado: bool, falta_senha: bool,
+    esperado: list[str],
+) -> None:  # fmt: skip
+    monkeypatch.setattr(janela, "configurar_registro", lambda _: None)
+    monkeypatch.setattr(janela.conexao, "instalar_filtro", lambda: None)
+    monkeypatch.setattr(janela.app, "native", SimpleNamespace(start_args={}, window_args={}))
+    monkeypatch.setattr(janela, "so_este_computador", lambda: None)
+    monkeypatch.setattr(janela.ui, "run", lambda *_, **__: None)
+    feito: list[str] = []
+    estado = SimpleNamespace(
+        dados=tmp_path, existe=True, bloqueado=bloqueado, falta_senha=falta_senha,
+        falha_ao_abrir=lambda: None, preparar=lambda _: feito.append("preparar"),
+        coletar_b3_ao_abrir=lambda: feito.append("coletar"),
+    )  # fmt: skip
+    janela.iniciar(cast(Estado, estado), navegador=True)
+    assert feito == esperado
+    assert estado.exige_senha is True and estado.erro_abertura is None

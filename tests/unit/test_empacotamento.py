@@ -182,7 +182,8 @@ def test_lista_vale_so_para_as_versoes_conferidas() -> None:
     assert licencas.verificar_versoes(conferido, {"nicegui": "3.18.0", "python": "3.13"}) == []
     [problema] = licencas.verificar_versoes(conferido, {"nicegui": "3.19.0", "python": "3.13"})
     assert "nicegui 3.18.0" in problema and "3.19.0" in problema
-    assert set(licencas.carregar().conferido) == {"python", "nicegui", "pywebview"}
+    assert set(licencas.carregar().conferido) == {
+        "python", "nicegui", "pywebview", "cryptography", "sqlcipher3"}  # fmt: skip
 
 
 def test_avisos_falha_alto_com_ferramenta_de_dev_e_arquivo_sem_dono(tmp_path: Path) -> None:

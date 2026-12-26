@@ -4,7 +4,7 @@
 # da licença (`arquivos`, nesta pasta; "@python" e "@pyinstaller" vêm do ambiente que monta o
 # pacote). Ao montar, o empacotar falha se um componente não achar nenhum arquivo (lista velha) ou
 # se um arquivo de terceiro do pacote não estiver coberto (componente novo do NiceGUI, por exemplo).
-# Atualizar versão e texto ao subir o NiceGUI, o pywebview ou o Python: a montagem falha se as
+# Atualizar versão e texto ao subir o NiceGUI, o pywebview, o Python, o cryptography ou o sqlcipher3: a montagem falha se as
 # versões instaladas forem outras que as de [conferido].
 #
 # Limite: componentes que dividem uma pasta (os cinco do ECharts em echart/dist, Material e Roboto em
@@ -46,11 +46,14 @@ proibidos = [
 [pacotes_sem_texto]
 proxy-tools = "proxy-tools.txt"
 
-# Versões para as quais esta lista foi conferida arquivo por arquivo (30/11/2026).
+# Versões para as quais esta lista foi conferida arquivo por arquivo (30/11/2026; as duas últimas
+# em 25/12/2026).
 [conferido]
 python = "3.13"
 nicegui = "4.1.0"
 pywebview = "6.2.1"
+cryptography = "51.0.1"
+sqlcipher3 = "0.6.5"
 
 [[componente]]
 nome = "Python"
@@ -201,3 +204,23 @@ licenca = "BSD-2-Clause"
 fonte = "https://unpkg.com/claygl@1.3.0/LICENSE"
 arquivos = ["claygl.txt"]
 caminhos = ["_internal/nicegui/elements/echart/dist/*"]
+
+# As duas bibliotecas da senha do banco (ADR 0007) levam código de terceiros compilado dentro delas.
+[[componente]]
+nome = "SQLCipher Community Edition (com SQLite 3.54.1), dentro do sqlcipher3"
+versao = "4.20.0"
+licenca = "BSD-3-Clause; o SQLite é de domínio público"
+fonte = "https://github.com/sqlcipher/sqlcipher/blob/v4.20.0/LICENSE.md"
+arquivos = ["sqlcipher.txt"]
+caminhos = ["_internal/sqlcipher3/_sqlite3*.pyd"]
+
+[[componente]]
+nome = "OpenSSL, dentro do sqlcipher3 (3.6.0) e do cryptography (4.1.1)"
+versao = "3.6.0 e 4.1.1"
+licenca = "Apache-2.0"
+fonte = "https://github.com/openssl/openssl/blob/openssl-4.1.1/LICENSE.txt"
+arquivos = ["openssl.txt"]
+caminhos = [
+    "_internal/sqlcipher3/_sqlite3*.pyd",
+    "_internal/cryptography/hazmat/bindings/_rust*.pyd",
+]

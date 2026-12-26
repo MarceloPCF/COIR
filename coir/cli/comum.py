@@ -7,8 +7,9 @@ from typing import TYPE_CHECKING
 
 import typer
 
-from coir import __version__
+from coir import __version__, memoria
 from coir.config import VAR_DADOS, dados_dir
+from coir.erros import SenhaError
 
 if TYPE_CHECKING:
     from datetime import datetime
@@ -16,6 +17,8 @@ if TYPE_CHECKING:
     from coir.domain.parametros import ReferenciasFiscais
     from coir.domain.referencias import Referencias
 
+
+log = logging.getLogger(__name__)
 
 app = typer.Typer(
     help="COIR v3 — Controle de Operações e Imposto de Renda (B3).",
@@ -31,6 +34,10 @@ def principal(
         level=logging.DEBUG if verbose else logging.INFO,
         format="%(asctime)s %(levelname)s %(name)s: %(message)s",
     )
+    memoria.ajustar()
+    from coir.cli import senha
+
+    senha.recolher_variavel()
 
 
 @app.command()
@@ -68,10 +75,27 @@ def _destino(destino: Path | None) -> Path:
     return destino or dados_dir(exigir=True) / "gabarito"
 
 
-def _banco(banco: Path | None) -> Path:
+def _caminho_do_banco(banco: Path | None) -> Path:
     from coir.db.sessao import NOME_BANCO
 
     return banco or dados_dir(exigir=True) / NOME_BANCO
+
+
+def _banco(banco: Path | None) -> Path:
+    """O banco do comando, já desbloqueado se tiver senha."""
+    from coir.cli import senha
+    from coir.servicos import acesso
+
+    caminho = _caminho_do_banco(banco)
+    situacao = acesso.situacao(caminho)
+    if situacao is acesso.Situacao.BLOQUEADO:
+        senha.desbloquear(caminho)
+    elif acesso.sem_chave(caminho):
+        raise SenhaError(f"{acesso.SEM_CHAVE} Na linha de comando: coir banco recuperar")
+    elif situacao is acesso.Situacao.SEM_SENHA:
+        log.warning("o banco não tem senha: qualquer pessoa com o arquivo lê os dados. "
+                    "Para pôr uma: coir banco proteger")  # fmt: skip
+    return caminho
 
 
 def _agora() -> "datetime":

@@ -9,6 +9,7 @@ authors = [{ name = "MarceloPCF" }]
 requires-python = ">=3.13"
 dependencies = [
     "alembic>=1.20.0",
+    "cryptography>=51.0.1",
     "nicegui>=4.1.0",
     "openpyxl>=3.1",
     "pillow>=13.0",
@@ -20,6 +21,7 @@ dependencies = [
     "rapidfuzz>=3.14.6",
     "reportlab>=5.0.1",
     "sqlalchemy>=2.1.4",
+    "sqlcipher3>=0.6.5",
     "typer>=0.15",
     "xlsxwriter>=3.2.9",
 ]

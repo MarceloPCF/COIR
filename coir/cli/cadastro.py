@@ -1,4 +1,4 @@
-"""Comandos do banco (migrar) e dos titulares."""
+"""Comandos do banco (migrar e senha) e dos titulares."""
 
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -7,7 +7,7 @@ import typer
 
 if TYPE_CHECKING:
     pass
-from coir.cli.comum import OpcaoBanco, _agora, _banco, app
+from coir.cli.comum import OpcaoBanco, _agora, _banco, _caminho_do_banco, app
 
 # ------------------------------------------------------------------------------- banco (F3)
 banco_app = typer.Typer(
@@ -28,6 +28,67 @@ def banco_migrar(banco: Path | None = OpcaoBanco) -> None:
     caminho = _banco(banco)
     migrar(caminho, _agora())
     print(f"Banco atualizado: {caminho}")
+
+
+def _avisar_abertos(arquivos: list[Path]) -> None:
+    if arquivos:
+        print("Continuam sem senha (apague-os ou guarde-os em lugar seguro):")
+        for arquivo in arquivos:
+            print(f"  {arquivo.parent.name}/{arquivo.name}")
+
+
+@banco_app.command("proteger")
+def banco_proteger(banco: Path | None = OpcaoBanco) -> None:
+    """Põe senha no banco e nos backups (criptografia). Mostra a chave de recuperação antes."""
+    from coir.cli import senha
+    from coir.erros import BancoError
+    from coir.servicos import acesso
+
+    caminho = _caminho_do_banco(banco)
+    if acesso.situacao(caminho) is not acesso.Situacao.SEM_SENHA:
+        raise BancoError("não há banco aqui, ou ele já tem senha (coir banco trocar-senha)")
+    nova, chave = senha.nova_senha(), acesso.ChaveNova()
+    senha.confirmar_que_guardou(chave.texto)
+    abertos = acesso.proteger(caminho, nova, chave, _agora())
+    print(f"Banco protegido por senha: {caminho}")
+    _avisar_abertos(abertos)
+    print(acesso.NAO_COBERTO)
+
+
+@banco_app.command("trocar-senha")
+def banco_trocar_senha(banco: Path | None = OpcaoBanco) -> None:
+    """Troca a senha. A chave de recuperação e os backups continuam valendo."""
+    from coir.cli import senha
+    from coir.servicos import acesso
+
+    caminho = _caminho_do_banco(banco)
+    _exigir_com_senha(caminho)
+    atual = senha.perguntar("Senha atual")
+    acesso.desbloquear(caminho, atual)  # confere antes de pedir a nova
+    acesso.trocar_senha(caminho, atual, senha.nova_senha())
+    print("Senha trocada.")
+
+
+@banco_app.command("recuperar")
+def banco_recuperar(banco: Path | None = OpcaoBanco) -> None:
+    """Cria uma senha nova com a chave de recuperação (senha esquecida ou arquivo dela perdido)."""
+    from coir.cli import senha
+    from coir.servicos import acesso
+
+    caminho = _caminho_do_banco(banco)
+    if acesso.situacao(caminho) is not acesso.Situacao.ILEGIVEL:  # o arquivo da chave sumiu
+        _exigir_com_senha(caminho)
+    chave = senha.perguntar("Chave de recuperação")
+    acesso.recuperar(caminho, chave, senha.nova_senha())
+    print("Senha nova criada. A chave de recuperação continua a mesma.")
+
+
+def _exigir_com_senha(caminho: Path) -> None:
+    from coir.erros import BancoError
+    from coir.servicos import acesso
+
+    if acesso.situacao(caminho) is not acesso.Situacao.BLOQUEADO:
+        raise BancoError("não há banco aqui, ou ele não tem senha (coir banco proteger)")
 
 
 @titular_app.command("adicionar")

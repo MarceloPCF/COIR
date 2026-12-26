@@ -20,6 +20,8 @@ import socket
 import sys
 from typing import Any
 
+from coir.erros import BancoBloqueadoError
+
 log = logging.getLogger(__name__)
 
 ERROR_NETNAME_DELETED = 64
@@ -92,8 +94,18 @@ class _FiltroConexaoAbandonada(logging.Filter):
         return logging.getLogger(record.name).isEnabledFor(logging.DEBUG)
 
 
+class _FiltroBloqueio(logging.Filter):
+    """O cálculo de uma tela que estava no meio quando o COIR foi bloqueado para sem o banco, como
+    deve: não é um erro para o registro de atividades."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        return not (record.exc_info and isinstance(record.exc_info[1], BancoBloqueadoError))
+
+
 FILTRO = _FiltroConexaoAbandonada()
+FILTRO_BLOQUEIO = _FiltroBloqueio()
 
 
 def instalar_filtro() -> None:
     logging.getLogger("asyncio").addFilter(FILTRO)  # não repete se já estiver
+    logging.getLogger("nicegui").addFilter(FILTRO_BLOQUEIO)

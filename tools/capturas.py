@@ -119,7 +119,7 @@ def _servidor(dados: Path, porta: int) -> None:
     estado = Estado(dados / "coir.db")
     estado.agora = lambda: AGORA
     estado.titular, estado.ano = 1, ANO
-    iniciar(estado, navegador=True, porta=porta, abrir=False)
+    iniciar(estado, navegador=True, porta=porta, abrir=False, exigir_senha=False)
 
 
 def _esperar(porta: int, segundos: float = 60) -> None:

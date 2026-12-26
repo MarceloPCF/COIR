@@ -11,10 +11,15 @@ O formato deste arquivo segue o [Keep a Changelog](https://keepachangelog.com/pt
 ## [Não lançado]
 
 ### Adicionado
+- **Senha para abrir o COIR, com o banco criptografado**: na primeira abertura, você cria a senha, e o COIR passa a guardar o banco e os backups com criptografia. Sem a senha, nenhuma tela abre e o arquivo copiado não se lê. Antes de proteger, o COIR mostra a **chave de recuperação**, a única saída para quem esquece a senha: guarde-a fora do computador. O banco que você já tem é convertido uma vez, com backup e conferência; se algo falhar, nada muda.
+- **Bloqueio**: o cadeado no topo fecha o COIR na hora, e ele se bloqueia sozinho depois de 15 minutos sem uso (mude em **Configurações › Senha e proteção**, onde também se troca a senha). Os PDFs das notas, as planilhas da B3 e os relatórios exportados continuam sem senha, e o COIR avisa.
+- **Senha na linha de comando**: `coir-cli` pede a senha e ganhou `banco proteger`, `banco trocar-senha` e `banco recuperar`. Para tarefa agendada, ela vem da variável `COIR_SENHA`.
 - **Futuros de S&P 500 e de criptoativos**: o COIR passa a ler as notas com o micro de S&P 500 (WSP), o S&P 500 (ISP), o bitcoin (BIT, em reais, e BTC, em dólar), o ether (ETR) e a solana (SOL). Antes, a nota era recusada com "contrato futuro sem cadastro". Quem tinha bitcoin futuro aberto em 13/06/2025 vê a quantidade multiplicada por 10 a partir de 16/06/2025, como fez a B3 ao reduzir o contrato de 0,1 para 0,01 bitcoin; o resultado não muda. Na declaração, o S&P 500 vai em "Mercado futuro - índices" e os criptoativos em "Mercado futuro - outros".
 - **Notas de corretora ou layout que o COIR não conhece**: cada corretora grava os textos no PDF numa ordem, mas o formulário impresso é quase o mesmo em todas. Quando a ordem do texto não deixa ler, o COIR agora remonta a página pela posição de cada campo e tenta de novo, em Bovespa e BM&F. Vale para corretora sem cadastro e para corretora conhecida que mudou o layout. Os totais continuam tendo de fechar: a nota lida assim entra com um aviso para você conferir as operações, e a que não fecha continua recusada. A posição não é usada para a nota que o COIR já sabe ler e que não fechou.
 
 ### Alterado
+- **COIR bem mais rápido**: as telas aproveitam o cálculo umas das outras em vez de refazer tudo. Num banco com muitos anos de notas, já com a criptografia, abrir as 14 telas leva um quarto do tempo a menos, e voltar ao Painel depois de gravar algo caiu de 4 para 1 segundo. Nenhum resultado mudou.
+- **Versões antigas do COIR não abrem o banco com senha**: elas dizem que o arquivo está danificado. Depois de criar a senha, use só esta versão ou mais novas.
 - **Tela Futuros**: o grupo "Commodity" passa a se chamar "Outros", o nome da linha na declaração.
 - **Esqueleto para o suporte**: o arquivo diz também o motivo da recusa por categoria, a página da nota no PDF e quanto cada layout conseguiu ler. Continua sem nenhum valor nem dado pessoal.
 

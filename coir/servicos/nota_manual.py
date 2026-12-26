@@ -24,7 +24,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from coir.db import repositorio as repo
-from coir.db.modelos import ArquivoImportado, Conta, NotaCorretagem, Titular
+from coir.db.modelos import ArquivoImportado, Conta, Corretora, NotaCorretagem, Titular
 from coir.db.sessao import conectar, fazer_backup
 from coir.domain import limites
 from coir.domain.fiscal import CENTAVO, ZERO
@@ -593,15 +593,22 @@ def proximo_numero(banco: Path, titular: int) -> str:
 def sobrepostas(banco: Path, titular: int) -> list[Sobreposta]:
     """Notas manuais do titular com nota do PDF na mesma conta, dia e segmento."""
     with conectar(banco) as fabrica, fabrica() as s:
-        todas = list(s.scalars(select(NotaCorretagem).join(Conta)
-                               .where(Conta.titular_id == titular)))  # fmt: skip
-        do_pdf = {(n.conta_id, n.data_pregao, n.segmento) for n in todas
-                  if not eh_manual(n.arquivo.nome)}  # fmt: skip
-        return [
-            Sobreposta(n.id, n.numero, n.data_pregao, n.conta.corretora.nome)
-            for n in todas
-            if eh_manual(n.arquivo.nome) and (n.conta_id, n.data_pregao, n.segmento) in do_pdf
-        ]
+        todas = s.execute(
+            select(NotaCorretagem.id, NotaCorretagem.numero, NotaCorretagem.data_pregao,
+                   NotaCorretagem.segmento, NotaCorretagem.conta_id,
+                   ArquivoImportado.nome.label("arquivo"), Corretora.nome.label("corretora"))
+            .join(Conta, NotaCorretagem.conta_id == Conta.id)
+            .join(Corretora, Conta.corretora_id == Corretora.id)
+            .join(ArquivoImportado, NotaCorretagem.arquivo_id == ArquivoImportado.id)
+            .where(Conta.titular_id == titular)
+            .order_by(NotaCorretagem.id)
+        ).all()  # fmt: skip
+    do_pdf = {(n.conta_id, n.data_pregao, n.segmento) for n in todas if not eh_manual(n.arquivo)}
+    return [
+        Sobreposta(n.id, n.numero, n.data_pregao, n.corretora)
+        for n in todas
+        if eh_manual(n.arquivo) and (n.conta_id, n.data_pregao, n.segmento) in do_pdf
+    ]
 
 
 def _tipo_bmf(tipo: str) -> str:

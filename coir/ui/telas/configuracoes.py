@@ -1,6 +1,6 @@
-"""Tela 18 — Configurações, em seções: pasta de dados, aparência, corretoras escolhidas, backups
-(fazer agora e restaurar, com cópia do banco atual antes), registro de atividades (sem CPF nem nome)
-e licença. Programa e tabelas ficam na tela Atualizações."""
+"""Tela 18 — Configurações, em seções: pasta de dados, aparência, senha, corretoras escolhidas,
+backups (fazer agora e restaurar, com cópia do banco atual antes), registro de atividades (sem
+CPF nem nome) e licença. Programa e tabelas ficam na tela Atualizações."""
 
 from collections.abc import Callable
 
@@ -14,6 +14,7 @@ from coir.servicos.estado import Estado
 from coir.ui import clique, ocupado, pasta_variavel, preferencias, tabela
 from coir.ui.abrir import abrir
 from coir.ui.secao import secao
+from coir.ui.telas import secao_senha
 
 COLUNAS_REGISTRO = (Coluna("Data e hora"), Coluna("Tipo"), Coluna("Área"), Coluna("O que houve"))
 
@@ -24,9 +25,9 @@ def _tamanho(n: int) -> str:
 
 def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
     ui.label("Configurações").classes("coir-titulo-pagina")
-    ui.label("Onde ficam os dados, a aparência, os backups e o registro de atividades.").classes(
-        "coir-subtitulo"
-    )
+    ui.label(
+        "Onde ficam os dados, a aparência, a senha, os backups e o registro de atividades."
+    ).classes("coir-subtitulo")
     with secao("Pasta de dados", "Notas em PDF, banco, backups, comprovantes e relatórios."):
         with ui.row().classes("items-center gap-3"):
             ui.label(str(estado.dados)).classes("coir-numero").mark("pasta-atual")
@@ -41,6 +42,8 @@ def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
             value=preferencias.tema(),
             on_change=lambda e: preferencias.escolher_tema(e.value),
         ).props("inline").mark("tema")
+
+    secao_senha.montar(estado)
 
     _corretoras(estado)
 

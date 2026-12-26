@@ -9,19 +9,23 @@ from nicegui import run, ui
 from coir.config import VAR_DADOS, configurar_registro, dados_da_variavel, mesma_pasta
 from coir.erros import CoirError
 from coir.servicos.estado import Estado
-from coir.ui import clique, ocupado
+from coir.ui import clique, janelas, ocupado
 
 
 @clique.longo
 async def trocar(estado: Estado, pasta: Path) -> bool:
     """O único caminho de troca (assistente e faixa da abertura): cria ou migra o banco da pasta com
-    a janela bloqueada. Devolve se trocou; se não, avisa e fica tudo na pasta de antes."""
+    a janela bloqueada. Devolve se dá para seguir na tela: falso se não trocou (avisa, e
+    fica tudo na pasta de antes) ou se a pasta nova pede a senha primeiro (a janela recarrega)."""
     try:
         with ocupado.processando("Abrindo a pasta de dados"):
             await run.io_bound(estado.trocar_dados, pasta, estado.agora())
             configurar_registro(estado.dados)
     except (CoirError, OSError) as erro:
         ui.notify(f"Não foi possível usar a pasta: {erro}", type="negative", multi_line=True)
+        return False
+    if estado.bloqueado or estado.falta_senha or estado.erro_abertura is not None:
+        janelas.recarregar_todas()  # a senha do banco da outra pasta vem antes das telas
         return False
     return True
 

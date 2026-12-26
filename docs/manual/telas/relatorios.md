@@ -2,7 +2,7 @@
 
 ![Relatórios (banco de demonstração)](../imagens/relatorios.png)
 
-Os relatórios do ano (resumo fiscal, DARFs, renda variável, IRRF, operações finalizadas, prejuízos, conferência do preço médio, carteira, bens e direitos, livro de notas), na tela e exportados em Excel, CSV e PDF para `COIR_DADOS\relatorios\<ano>`. **Exportar todos** grava todos de uma vez.
+Os relatórios do ano (resumo fiscal, DARFs, renda variável, IRRF, operações finalizadas, prejuízos, conferência do preço médio, carteira, bens e direitos, livro de notas), na tela e exportados em Excel, CSV e PDF para `COIR_DADOS\relatorios\<ano>`. **Exportar todos** grava todos de uma vez. Os arquivos exportados não têm a senha do COIR: quem abrir a pasta lê os seus dados.
 
 Nas tabelas largas, as colunas sem nenhum valor no ano começam escondidas, e a tela diz quantas são. O botão **Colunas** mostra ou esconde qualquer uma. Os arquivos exportados saem sempre com todas.
 

@@ -13,6 +13,7 @@ from coir.erros import CoirError
 from coir.reports.agrupar import COLUNAS_POR_ATIVO, chave_da_linha, por_mes, total_por_ativo
 from coir.reports.fiscais import ABAS, MESES, TODOS, itens_finalizadas, relatorios
 from coir.reports.modelo import Coluna, Relatorio, Secao, TipoColuna, Valor
+from coir.servicos import acesso
 from coir.servicos.estado import Estado
 from coir.servicos.relatorios import FORMATOS, exportar
 from coir.ui import clique, tabela
@@ -47,6 +48,10 @@ def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
             icon="folder_open",
             on_click=lambda: abrir_pasta(),
         ).props("flat")
+        if acesso.situacao(estado.banco) is acesso.Situacao.ABERTO:
+            ui.label(
+                "A senha do COIR não protege os arquivos exportados: guarde-os com cuidado."
+            ).classes("coir-subtitulo text-sm w-full").mark("exportado-sem-senha")
 
     def abrir_pasta() -> None:
         pasta_escolhida = escolhida()

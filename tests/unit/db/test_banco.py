@@ -930,3 +930,17 @@ def test_migracao_0006_credito_jcp_vai_e_volta(tmp_path: Path) -> None:
         tabelas = inspect(engine).get_table_names()
         assert ("credito_jcp" in tabelas, "irpf_lancado" in tabelas) == (credito, lancado)
     engine.dispose()
+
+
+def test_revisoes_lidas_dos_scripts_sao_as_do_alembic() -> None:
+    """O banco abre sem carregar o Alembic: as revisões saem do texto dos scripts."""
+    from alembic.script import ScriptDirectory
+
+    from coir.db.sessao import (
+        _config_alembic,  # pyright: ignore[reportPrivateUsage]
+        revisoes_conhecidas,
+    )
+
+    scripts = ScriptDirectory.from_config(_config_alembic())
+    assert revisao_final() == scripts.get_current_head()
+    assert revisoes_conhecidas() == {r.revision for r in scripts.walk_revisions()}
