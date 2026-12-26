@@ -5,6 +5,7 @@ do Windows por um PowerShell local (o servidor roda no mesmo computador). Sem ne
 dois, devolve None e a tela continua aceitando o caminho digitado.
 """
 
+import base64
 import logging
 import subprocess
 import sys
@@ -14,6 +15,14 @@ from nicegui import app, run
 
 log = logging.getLogger(__name__)
 
+
+def _devolver(caminho: str) -> str:
+    """O caminho sai em base64: o PowerShell escreve na página de código do console, e "José" ou um
+    nome fora dela chegaria trocado."""
+    return (f"[Console]::Out.Write([Convert]::ToBase64String("
+            f"[Text.Encoding]::UTF8.GetBytes({caminho})))")  # fmt: skip
+
+
 _POWERSHELL = (
     "Add-Type -AssemblyName System.Windows.Forms;"
     "$d = New-Object System.Windows.Forms.FolderBrowserDialog;"
@@ -21,7 +30,7 @@ _POWERSHELL = (
     "$d.UseDescriptionForTitle = $true;"
     "$d.SelectedPath = $env:COIR_PASTA_INICIAL;"
     "$janela = New-Object System.Windows.Forms.Form -Property @{TopMost = $true};"
-    "if ($d.ShowDialog($janela) -eq 'OK') { [Console]::Out.Write($d.SelectedPath) }"
+    f"if ($d.ShowDialog($janela) -eq 'OK') {{ {_devolver('$d.SelectedPath')} }}"
 )
 
 
@@ -46,7 +55,7 @@ _POWERSHELL_ZIP = (
     "$d.Filter = 'Arquivos zip (*.zip)|*.zip';"
     "$d.InitialDirectory = $env:COIR_PASTA_INICIAL;"
     "$janela = New-Object System.Windows.Forms.Form -Property @{TopMost = $true};"
-    "if ($d.ShowDialog($janela) -eq 'OK') { [Console]::Out.Write($d.FileName) }"
+    f"if ($d.ShowDialog($janela) -eq 'OK') {{ {_devolver('$d.FileName')} }}"
 )
 
 
@@ -73,11 +82,15 @@ def _powershell(inicial: Path | None, comando: str = _POWERSHELL) -> Path | None
     try:
         saida = subprocess.run(
             ["powershell", "-NoProfile", "-STA", "-Command", comando], env=ambiente,
-            capture_output=True, text=True, timeout=600,
+            capture_output=True, timeout=600,
             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         )  # fmt: skip
     except (OSError, subprocess.TimeoutExpired) as erro:
         log.warning("diálogo de escolha indisponível: %s", erro)
         return None
-    escolhida = saida.stdout.strip()
+    try:
+        escolhida = base64.b64decode(saida.stdout.strip(), validate=True).decode("utf-8")
+    except ValueError as erro:
+        log.warning("resposta ilegível do diálogo de escolha: %s", type(erro).__name__)
+        return None
     return Path(escolhida) if escolhida else None

@@ -25,7 +25,8 @@ def resumo(meses: list[MesApurado], darfs: list[LinhaDarf]) -> ResumoAno:
         for r in m.categorias:
             resultado[r.categoria] += r.resultado
     ultimo = meses[-1].categorias if meses else ()
-    emitidas = [x for x in darfs if x.situacao not in (Situacao.ACUMULADA, Situacao.EM_APURACAO)]
+    emitidas = [x for x in darfs if x.situacao not in (Situacao.ACUMULADA, Situacao.EM_APURACAO)
+                and not x.sem_darf]  # fmt: skip
     return ResumoAno(
         resultado=resultado,
         imposto_devido=sum((m.imposto_devido for m in meses), ZERO),

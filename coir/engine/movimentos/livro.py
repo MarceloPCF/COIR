@@ -211,6 +211,8 @@ class Livro:
         self.puxados: dict[tuple[int, int], int] = {}
         # venda que passou de comprado a vendido: posição, dia, quantidade vendida, posição antes
         self.suspeitas: list[tuple[Chave, date, Decimal, Decimal]] = []
+        # (titular, dia, ticker) -> perda na venda de PME no dia da liquidação do termo
+        self.perdas_pme: dict[tuple[int, date, str], Decimal] = {}
 
     def fora(self, titular: int, ativo: int, dia: date) -> bool:
         corte = self.cortes.get((titular, ativo))

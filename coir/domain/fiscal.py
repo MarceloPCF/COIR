@@ -105,6 +105,7 @@ class OperacaoMotor(Modelo):
     sem_b3: bool = False  # termo: data presumida (vencimento), sem a liquidação na B3
     # termo: a parte antecipada foi repartida por presunção entre negócios a preços diferentes
     aviso_reparticao: str = ""
+    aviso_pme: str = ""  # termo: liquidou fora da janela de PME, e a ação entra como tributada
 
 
 class TipoAjuste(StrEnum):

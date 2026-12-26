@@ -64,6 +64,8 @@ ROTULOS_BTG: tuple[tuple[str, str], ...] = (
 RE_CONTA_XP = re.compile(r"^\s*(?P<conta>\d+)\s*$")
 # BTG: número inteiro no fim da linha do endereço (não o "0,00" de um negócio)
 RE_CONTA_BTG = re.compile(r"(?:^|\s)(\d{3,})\s*$")
+# "CIDADE - UF 000000" (o fim do endereço do cliente e a conta) ou só a conta
+RE_CONTA_BTG_NO_FIM = re.compile(r"(?:^|-\s*[A-Z]{2}\s+)(\d{3,})\s*$")
 CODIGO_CLIENTE_NO_FIM = re.compile(rotulos.padrao("codigo_cliente", colado=True) + r"\s*$")
 # o que o COIR não reconhece precisa falhar alto: o negócio de ajuste zero não muda nenhum total, e
 # a conciliação não daria falta dele. Vale C/V no começo com a mercadoria em qualquer grafia, ou em
@@ -201,14 +203,16 @@ def conta(texto: str, variante: Variante) -> str:
         if m:
             return str(int(m["conta"]))
         raise ExtracaoError("conta do cliente (BM&F XP) não impressa")
-    # BTG: no fim da linha seguinte a "... Código cliente" (depois do endereço); sem ela, na
-    # última linha. A última linha pode ser o rodapé (telefone da ouvidoria, endereço da BTG)
-    for i, linha in enumerate(linhas[:-1]):
-        if CODIGO_CLIENTE_NO_FIM.search(linha):
-            m = RE_CONTA_BTG.search(linhas[i + 1])
-            if m:
-                return str(int(m.group(1)))
-    m = re.search(r"(\d+)\s*$", linhas[-1]) if linhas else None
+    # BTG: no fim da linha seguinte a "... Código cliente" (depois do endereço) ou, conforme a ordem
+    # do texto no PDF, na última linha. Esta pode ser o rodapé (telefone da ouvidoria, endereço da
+    # BTG): com o rótulo impresso, só vale no formato da conta
+    com_rotulo = [i for i, linha in enumerate(linhas) if CODIGO_CLIENTE_NO_FIM.search(linha)]
+    for i in com_rotulo:
+        m = RE_CONTA_BTG.search(linhas[i + 1]) if i + 1 < len(linhas) else None
+        if m:
+            return str(int(m.group(1)))
+    no_fim = RE_CONTA_BTG_NO_FIM if com_rotulo else re.compile(r"(\d+)\s*$")
+    m = no_fim.search(linhas[-1]) if linhas else None
     if m:
         return str(int(m.group(1)))
     raise ExtracaoError("conta do cliente (BM&F BTG) não encontrada")

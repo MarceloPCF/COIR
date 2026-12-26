@@ -529,3 +529,31 @@ def test_codigo_impresso_desfaz_nome_de_dois_codigos() -> None:
     )
     with pytest.raises(ReferenciaError, match="não é o do nome"):
         operacoes(_com_especificacao("EMPRESA Y DR1 - OUTR3", dia=dia), refs_com_outro, {})
+
+
+def test_conta_bmf_btg_com_rotulo_e_sem_numero_nao_vira_o_telefone_do_rodape() -> None:
+    """Com "Código cliente" impresso e a conta ilegível, a última linha da página é o rodapé: usar o
+    fim do telefone criaria uma conta que não existe, e a nota iria para ela sem aviso."""
+    texto = (PASTA / "btg_2023_11_bmf.txt").read_text(encoding="utf-8").rstrip()
+    assert texto.count("CIDADE - UF 000000") == 1
+    texto = texto.replace("CIDADE - UF 000000", "CIDADE - UF")
+    res = extrair_textos("x.pdf", [f"{texto}\nOuvidoria: 0800 000 1443"])
+    assert res.notas == [] and "conta do cliente" in res.rejeitadas[0].motivo
+
+
+def test_conta_bmf_btg_com_rotulo_e_a_conta_na_ultima_linha() -> None:
+    """Conforme a ordem do texto no PDF, o endereço com a conta sai no fim da página, longe do
+    rótulo: a nota é lida pelo layout da BTG, sem cair na leitura pela posição."""
+    texto = (PASTA / "btg_2023_11_bmf.txt").read_text(encoding="utf-8").rstrip()
+    linhas = texto.splitlines()
+    [i] = [n for n, linha in enumerate(linhas) if linha.endswith("CIDADE - UF 000000")]
+    endereco = linhas.pop(i).replace("000000", "123456")
+    res = extrair_textos("x.pdf", ["\n".join([*linhas, endereco])])
+    assert [n.conta for n in res.notas] == ["123456"] and res.avisos == []
+
+
+def test_algarismo_sobrescrito_no_numero_da_nota_e_recusa() -> None:
+    """ "²" passa no isdigit, mas não é número: a nota é recusada, sem derrubar a importação."""
+    texto = (PASTA / "xp_2026_08_bovespa.txt").read_text(encoding="utf-8")
+    res = extrair_textos("x.pdf", [texto.replace("Folha\n1", "Folha\n²")])
+    assert res.notas == [] and "folha inválido" in res.rejeitadas[0].motivo

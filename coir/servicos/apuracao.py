@@ -161,8 +161,28 @@ def _nota_bovespa(
             objeto_tipo=_objeto_tipo(o.papel, publicas, refs) if opcao else None,
         )  # fmt: skip
         liquidacao = termos.get(o.id) if o.mercado == "TERMO" else None
-        ops += _partes_do_termo(op, liquidacao) if liquidacao else [op]
+        partes = _partes_do_termo(op, liquidacao) if liquidacao else [op]
+        ops += (
+            [_pme_do_termo(x, isencao, registro.data_pregao) for x in partes] if isencao else partes
+        )
     return tuple(ops)
+
+
+def _pme_do_termo(op: OperacaoMotor, isencao: IsencaoPME, pregao: date) -> OperacaoMotor:
+    """Compra a termo de ação de PME: só é isenta com o pregão e a liquidação na janela de
+    aquisição. A Lei 13.043/2014 art. 16 fala em ações adquiridas e não diz qual das datas vale no
+    termo; leitura conservadora (decisão do usuário de 26/12/2026). Na liquidação antecipada em
+    partes, cada uma pela sua data."""
+    dia = op.liquidacao_termo
+    if op.pme_ate is None or dia is None or isencao.compra_elegivel(dia):
+        return op
+    aviso = (
+        f"{op.ticker}: a compra a termo de {pregao:%d/%m/%Y} liquidou em {dia:%d/%m/%Y}, depois do "
+        f"fim do prazo de aquisição da isenção de PME ({isencao.aquisicao_ate:%d/%m/%Y}), e essas "
+        "ações entram como tributadas. A lei não diz se vale a data da compra ou a da liquidação, "
+        "e esta é a leitura mais segura"
+    )
+    return op.model_copy(update={"pme_ate": None, "pme_media_fim": None, "aviso_pme": aviso})
 
 
 def _partes_do_termo(op: OperacaoMotor, liq: Liquidacao) -> list[OperacaoMotor]:

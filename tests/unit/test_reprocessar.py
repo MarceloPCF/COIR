@@ -275,3 +275,17 @@ def test_cli_reprocessar(tmp_path: Path, pdf: Path, monkeypatch: pytest.MonkeyPa
     assert r.exit_code == 0, r.output
     assert "Reprocessamento: 0 substituída(s), 0 removida(s)" in r.output
     assert "já importados: 0" in r.output
+
+
+def test_copias_identicas_relidas_trocam_a_nota_sem_aviso_falso(tmp_path: Path, pdf: Path) -> None:
+    """Duas cópias do mesmo PDF têm um registro só, e a nota relida leva o nome de uma delas: a
+    outra não pode dizer que a releitura não confirmou a nota."""
+    banco = tmp_path / "coir.db"
+    copia = pdf.with_name("a copia.pdf")
+    copia.write_bytes(pdf.read_bytes())
+    importar_lista(banco, [copia, pdf], REFS, AGORA,
+                   extrator=lambda p: _lida_errada(p, conta="999999"))  # fmt: skip
+    rel = importar_lista(banco, [copia, pdf], REFS, AGORA, reprocessar=True)
+    assert (rel.notas_gravadas, rel.notas_removidas) == (1, 1)
+    assert not any("não a confirmou" in a for a in rel.avisos)
+    assert [n.conta for n in _notas(banco)] == [extrair_pdf(pdf).notas[0].conta]

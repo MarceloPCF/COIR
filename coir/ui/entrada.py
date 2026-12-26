@@ -3,6 +3,8 @@
 import re
 from decimal import Decimal, InvalidOperation
 
+from coir.domain.formato import com_ponto_decimal
+
 NUMERO = re.compile(r"[+-]?(\d+(\.\d*)?|\.\d+)")  # "5", "5.", ".5", "+5", "-5"
 LIMITE = Decimal(10) ** 15  # acima disso é engano de digitação (e estoura o arredondamento)
 
@@ -16,15 +18,11 @@ def invalido(campo: str) -> str:
 
 def valor_br(texto: str) -> Decimal | None:
     """ "1.234,56", "1234,56", "1234.56" e "523.47" -> Decimal; "1.234" (milhar) -> 1234.
-    Com vírgula, o ponto é separador de milhar; sem vírgula, um único ponto seguido de até duas
-    casas é o decimal. Texto que não é número -> None, inclusive notação científica ("1e400"),
-    "NaN", "Infinity" e "1_000", que o Decimal aceitaria, e valor de 10^15 para cima."""
-    t = texto.replace("R$", "").replace(" ", "").strip()
-    if "," in t:
-        t = t.replace(".", "").replace(",", ".")
-    elif not (t.count(".") == 1 and len(t.split(".")[1]) <= 2):
-        t = t.replace(".", "")
-    if not NUMERO.fullmatch(t):
+    O ponto só separa milhar em grupos de três: "0.125" e "12.3456" são decimais, e "1,234.56" não
+    é aceito (``com_ponto_decimal``). Texto que não é número -> None, inclusive notação científica
+    ("1e400"), "NaN", "Infinity" e "1_000", que o Decimal aceitaria, e valor de 10^15 para cima."""
+    t = com_ponto_decimal(texto.replace("R$", "").replace(" ", "").strip())
+    if t is None or not NUMERO.fullmatch(t):
         return None
     try:
         valor = Decimal(t)

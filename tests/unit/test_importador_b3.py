@@ -7,11 +7,14 @@ from pathlib import Path
 
 import pytest
 from openpyxl import Workbook
+from sqlalchemy import select
 
+from coir.db.modelos import PosicaoB3
+from coir.db.sessao import conectar
 from coir.domain.b3 import TipoPlanilha
 from coir.erros import ImportacaoError
 from coir.importers import b3
-from coir.servicos.b3 import importar_planilhas
+from coir.servicos.b3 import conferir_planilhas, importar_planilhas
 from coir.servicos.cadastros import adicionar_titular
 from coir.servicos.estado import Estado
 from tests.apoio import cpf_de_teste
@@ -229,7 +232,8 @@ def test_liquidacao_d_mais_2_e_d_mais_3() -> None:
 @pytest.mark.parametrize(
     ("texto", "esperado"),
     [("1.000", D(1000)), ("1.234,56", D("1234.56")), ("0.5", D("0.5")), ("12,5", D("12.5")),
-     ("1.000.000", D(1000000)), ("3.669", D(3669))],
+     ("1.000.000", D(1000000)), ("3.669", D(3669)), ("0.125", D("0.125")),
+     ("1234.567", D("1234.567"))],
 )  # fmt: skip
 def test_numero_em_texto_milhar_e_decimal(texto: str, esperado: Decimal) -> None:
     """Revisão F7a: "0.5" é meio (antes virava 5); um ponto com três casas depois é milhar."""
@@ -278,3 +282,98 @@ def test_xlsx_com_a_aba_corrompida_vira_erro_de_importacao(tmp_path: Path) -> No
         ImportacaoError, match=r"quebrado.xlsx, aba Movimentação: planilha corrompida"
     ):
         b3.movimentacao(arquivo)
+
+
+CAB_BDR = ["Produto", "Instituição", "Conta", "Código de Negociação", "Código ISIN / Distribuição",
+           "Tipo", "Escriturador", "Quantidade"]  # fmt: skip
+
+
+def _anual_com_bdr(pasta: Path, extra: Mapping[str, Sequence[Sequence[object]]]) -> Path:
+    return planilha(pasta / "relatorio-consolidado-anual-2021.xlsx", {
+        "Posição - Ações": [CAB_ACOES, ["ITSA4 - ITAUSA", XP, "123", "ITSA4", "-", "BRITSAACNPR7",
+                                        "PN", "ITAU", 1500]],
+        "Posição - BDR": [CAB_BDR, ["AAPL34 - APPLE INC", XP, "123", "AAPL34", "BRAAPLBDR004",
+                                    "DRN", "BRADESCO", 30],
+                          [None, None, None, None, None, None, None, "Total"]],
+        **extra,
+    })  # fmt: skip
+
+
+def test_bdr_em_aba_propria_entra_na_posicao(tmp_path: Path) -> None:
+    """Consolidado anual com a aba "Posição - BDR": até a 3.2.2 ela era ignorada sem aviso, e a
+    Conciliação acusava diferença nesses BDRs. Renda fixa e Tesouro são conhecidas e ficam fora."""
+    caminho = _anual_com_bdr(tmp_path, {"Posição - Tesouro Direto": [["Produto"], ["Tesouro"]]})
+    assert [(p.origem, p.codigo, p.quantidade) for p in b3.posicao(caminho)] == [
+        ("acao", "ITSA4", D(1500)), ("acao", "AAPL34", D(30))]  # fmt: skip
+    assert b3.abas_desconhecidas(caminho) == []
+
+
+def test_aba_de_posicao_desconhecida_e_avisada(tmp_path: Path) -> None:
+    estado = Estado(tmp_path / "coir.db")
+    estado.preparar(AGORA)
+    titular = adicionar_titular(estado.banco, cpf_de_teste(), "Titular")
+    caminho = _anual_com_bdr(tmp_path, {"Posição - Novidade": [["Produto"], ["X"]]})
+    [r] = importar_planilhas(estado.banco, [caminho], titular, AGORA).arquivos
+    assert r.novas == 2 and "não leu: Posição - Novidade" in r.detalhe
+
+
+def test_relatorio_so_com_aba_desconhecida_nao_apaga_a_posicao_da_data(tmp_path: Path) -> None:
+    """Gravar zero linhas trocaria a posição que já está lá por nada: é recusado."""
+    estado = Estado(tmp_path / "coir.db")
+    estado.preparar(AGORA)
+    titular = adicionar_titular(estado.banco, cpf_de_teste(), "Titular")
+    importar_planilhas(estado.banco, [_anual_com_bdr(tmp_path, {})], titular, AGORA)
+    novo = planilha(tmp_path / "relatorio-consolidado-anual-2021.xlsx",
+                    {"Posição - Novidade": [["Produto"], ["X"]]})  # fmt: skip
+    [r] = importar_planilhas(estado.banco, [novo], titular, AGORA).arquivos
+    assert r.recusada and "Posição - Novidade" in r.detalhe
+    with conectar(estado.banco) as fabrica, fabrica() as s:
+        assert sorted(s.scalars(select(PosicaoB3.codigo))) == ["AAPL34", "ITSA4"]
+
+
+def test_reimportar_completa_a_posicao_gravada_sem_os_bdrs(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """O arquivo importado por uma versão que não lia a aba de BDR: o mesmo arquivo, de novo,
+    completa a posição (com backup) em vez de responder "já importado"; na terceira vez, nada."""
+    estado = Estado(tmp_path / "coir.db")
+    estado.preparar(AGORA)
+    titular = adicionar_titular(estado.banco, cpf_de_teste(), "Titular")
+    outro = adicionar_titular(estado.banco, cpf_de_teste("111444777"), "Outro")
+    caminho = _anual_com_bdr(tmp_path, {})
+    with monkeypatch.context() as m:
+        m.setattr(b3, "ABA_POSICAO_BDR", "aba que não existe")
+        assert importar_planilhas(estado.banco, [caminho], titular, AGORA).novas == 1
+    assert conferir_planilhas(estado.banco, [caminho]).novos == 1
+    caminho = caminho.rename(caminho.with_name("copia do relatorio.xlsx"))  # vale o nome gravado
+    rel = importar_planilhas(estado.banco, [caminho], titular, AGORA)
+    assert (rel.novas, rel.arquivos[0].linhas) == (1, 2) and rel.backup is not None
+    assert "completada" in rel.arquivos[0].detalhe
+    with conectar(estado.banco) as fabrica, fabrica() as s:
+        assert sorted(s.scalars(select(PosicaoB3.codigo))) == ["AAPL34", "ITSA4"]
+        assert set(s.scalars(select(PosicaoB3.data))) == {date(2021, 12, 31)}
+    assert conferir_planilhas(estado.banco, [caminho]).novos == 0
+    rel = importar_planilhas(estado.banco, [caminho], titular, AGORA)
+    assert rel.arquivos[0].detalhe == "já importado" and rel.backup is None
+    [r] = importar_planilhas(estado.banco, [caminho], outro, AGORA).arquivos
+    assert r.detalhe == "já importado em outro titular"
+
+
+def test_reimportar_nao_troca_a_posicao_de_um_arquivo_mais_recente(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    estado = Estado(tmp_path / "coir.db")
+    estado.preparar(AGORA)
+    titular = adicionar_titular(estado.banco, cpf_de_teste(), "Titular")
+    velho = _anual_com_bdr(tmp_path, {})
+    (tmp_path / "novo").mkdir()
+    novo = planilha(tmp_path / "novo" / velho.name, {"Posição - Ações": [
+        CAB_ACOES, ["ITSA4 - ITAUSA", XP, "123", "ITSA4", "-", "BRITSAACNPR7", "PN", "ITAU", 1600],
+    ]})  # fmt: skip
+    with monkeypatch.context() as m:
+        m.setattr(b3, "ABA_POSICAO_BDR", "aba que não existe")
+        importar_planilhas(estado.banco, [velho, novo], titular, AGORA)
+    [r] = importar_planilhas(estado.banco, [velho], titular, AGORA).arquivos
+    assert r.detalhe == "já importado"
+    with conectar(estado.banco) as fabrica, fabrica() as s:
+        assert list(s.scalars(select(PosicaoB3.quantidade))) == [D(1600)]

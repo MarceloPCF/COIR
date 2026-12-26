@@ -37,8 +37,9 @@ from decimal import Decimal
 
 import pytest
 
-from coir.domain.fiscal import Categoria, NaturezaEvento, OperacaoMotor, TipoEvento
+from coir.domain.fiscal import Categoria, NaturezaEvento, OperacaoMotor, TipoEvento, Visao
 from coir.domain.parametros import ParametrosFiscais
+from coir.engine.movimentos import movimentar
 from coir.erros import MotorError
 from tests.fiscal_cases.apoio import REFS, D, Livro, categoria, mes, parametros
 
@@ -507,3 +508,244 @@ def test_padrao_proporcional_reparte_a_venda_entre_os_lotes() -> None:
     ap = livro.apurar(date(2021, 6, 30))
     assert mes(ap, 2021, 6).isento_pme == D(33) * (35 - 20)
     assert categoria(ap, 2021, 6, Categoria.COMUM).vendas_acoes == D(67) * 35
+
+
+# --------------------------------------------- compra a termo vendida à vista no dia da liquidação
+# Parecer do especialista de 26/12/2026. A venda do dia fica na linha do termo, tributada (IN 1.585
+# art. 62 I com o art. 66 caput, Lei 13.043 art. 16: a isenção é do mercado à vista; critério do
+# COIR). As ações vendidas saem do lote isento junto (art. 69-A §4º: controle separado das que
+# ainda gozam da isenção), com o preço a termo que levaram; as que ficam continuam nele.
+LIQUIDA = date(2020, 5, 4)
+
+
+def _a_termo(livro: Livro, preco: str = "30", quantidade: int = 100,
+             pme_ate: date | None = PME_ATE) -> None:  # fmt: skip
+    livro.nota(date(2020, 4, 1), livro.op("C", "PRIO3", quantidade, preco, mercado="TERMO",
+                                          liquidacao=LIQUIDA, pme_ate=pme_ate))  # fmt: skip
+
+
+def _vendas(livro: Livro, ate: date) -> list[tuple[Decimal, Decimal, Decimal, bool]]:
+    return [(m.quantidade, m.custo_baixa, m.resultado, m.isento_pme)
+            for m in livro.movimentos(ate) if m.cv == "V"]  # fmt: skip
+
+
+def test_termo_vendido_na_liquidacao_nao_deixa_lote_isento_fantasma() -> None:
+    """Termo de 100 a 30, vendido a 40 na liquidação: 4.000 - 3.000 = 1.000 tributado (150,00).
+    Junho: C 50 a 35 (1.750). Julho: V 40 a 50 = 2.000 - 1.400 = 600 isento; sobram 10 por 350.
+    Antes, o lote isento ficava com 100 ações já vendidas, e o motor vendia mais do que havia."""
+    livro = Livro()
+    _a_termo(livro)
+    livro.nota(LIQUIDA, livro.op("V", "PRIO3", 100, "40"))
+    livro.nota(date(2020, 6, 1), livro.op("C", "PRIO3", 50, "35", pme_ate=PME_ATE))
+    livro.nota(date(2020, 7, 1), livro.op("V", "PRIO3", 40, "50"))
+    ate = date(2020, 7, 31)
+    assert _vendas(livro, ate) == [
+        (D(100), D(3000), D(1000), False),
+        (D(40), D(1400), D(600), True),
+    ]
+    ap = livro.apurar(ate)
+    maio = categoria(ap, 2020, 5, Categoria.COMUM)
+    assert (maio.resultado, maio.isento, maio.imposto) == (D(1000), D(0), D("150.00"))
+    assert mes(ap, 2020, 7).isento_pme == D(600)
+    [p] = livro.carteira(ate)
+    assert (p.quantidade, p.custo) == (D(10), D(350))
+
+
+def test_compra_tributada_depois_do_termo_vendido_nao_sai_isenta() -> None:
+    """A compra de 100 a 35 é de 2021, depois da oferta (tributada): V 100 a 50 em junho dá 1.500
+    tributáveis pela categoria comum, nada isento de PME. E não há lote para ajustar à média em
+    01/01/2024: a posição que fica em dezembro de 2023 atravessa a data com o custo pago."""
+    livro = Livro()
+    termo = livro.op("C", "PRIO3", 100, "30", mercado="TERMO", liquidacao=LIQUIDA, pme_ate=PME_ATE)
+    livro.nota(date(2020, 4, 1), _com_media(termo))
+    livro.nota(LIQUIDA, livro.op("V", "PRIO3", 100, "40"))
+    livro.nota(date(2021, 4, 1), livro.op("C", "PRIO3", 200, "35"))
+    livro.nota(date(2021, 6, 1), livro.op("V", "PRIO3", 100, "50"))
+    assert _vendas(livro, date(2021, 6, 30))[1] == (D(100), D(3500), D(1500), False)
+    [p] = livro.carteira(date(2024, 1, 31))
+    assert (p.quantidade, p.custo) == (D(100), D(3500))
+
+
+def test_termo_vendido_na_liquidacao_com_lote_isento_anterior() -> None:
+    """Lote isento de 100 a 20 e termo de 100 a 30: V 100 a 40 na liquidação custa 3.000 (o preço a
+    termo) e ficam 100 isentas por 2.000 (não 2.500): V 100 a 25 em junho dá 500 isento. Com V 60
+    do termo sozinho, ficam 40 isentas por 1.200: V 40 a 50 dá 800 isento."""
+    livro = Livro()
+    livro.nota(date(2020, 3, 2), livro.op("C", "PRIO3", 100, "20", pme_ate=PME_ATE))
+    _a_termo(livro)
+    livro.nota(LIQUIDA, livro.op("V", "PRIO3", 100, "40"))
+    livro.nota(date(2020, 6, 1), livro.op("V", "PRIO3", 100, "25"))
+    assert _vendas(livro, date(2020, 6, 30)) == [(D(100), D(3000), D(1000), False),
+                                                 (D(100), D(2000), D(500), True)]  # fmt: skip
+    livro = Livro()
+    _a_termo(livro)
+    livro.nota(LIQUIDA, livro.op("V", "PRIO3", 60, "40"))
+    livro.nota(date(2020, 6, 1), livro.op("V", "PRIO3", 40, "50"))
+    assert _vendas(livro, date(2020, 6, 30)) == [(D(60), D(1800), D(600), False),
+                                                 (D(40), D(1200), D(800), True)]  # fmt: skip
+
+
+def test_termos_elegivel_e_nao_elegivel_no_mesmo_dia_saem_na_proporcao() -> None:
+    """100 a 30 elegíveis e 100 a 40 não (200 por 7.000). V 100 na liquidação: custo 3.500, metade
+    de cada um. Ficam 50 isentas por 1.500 e 50 tributadas por 2.000: V 100 a 50 em junho dá 1.000
+    isento e 500 tributável. Com V 5, sairiam 2,5 do lote isento: 3 (para cima), custo 175; ficam
+    97 isentas em 195, por 2.910 (30 cada)."""
+    livro = Livro()
+    _a_termo(livro)
+    _a_termo(livro, "40", pme_ate=None)
+    livro.nota(LIQUIDA, livro.op("V", "PRIO3", 100, "50"))
+    livro.nota(date(2020, 6, 1), livro.op("V", "PRIO3", 100, "50"))
+    assert _vendas(livro, date(2020, 6, 30)) == [
+        (D(100), D(3500), D(1500), False), (D(50), D(1500), D(1000), True),
+        (D(50), D(2000), D(500), False)]  # fmt: skip
+    livro = Livro()
+    _a_termo(livro)
+    _a_termo(livro, "40", pme_ate=None)
+    livro.nota(LIQUIDA, livro.op("V", "PRIO3", 5, "50"))
+    livro.nota(date(2020, 6, 1), livro.op("V", "PRIO3", 195, "50"))
+    assert _vendas(livro, date(2020, 6, 30)) == [
+        (D(5), D(175), D(75), False), (D(97), D(2910), D(1940), True),
+        (D(98), D(3915), D(985), False)]  # fmt: skip
+
+
+def test_exercicio_antes_da_venda_do_termo_nao_deixa_lote_isento_negativo() -> None:
+    """100 a 40 tributadas e termo elegível de 100 a 30 (200 por 7.000). O exercício de V 100 sai
+    dos dois lotes (50 por 1.500 e 50 por 2.000) e já leva parte do lote isento: a V 100 à vista
+    zera a posição e os dois lotes, com o custo que resta (3.500)."""
+    livro = Livro()
+    livro.nota(date(2020, 3, 2), livro.op("C", "PRIO3", 100, "40"))
+    _a_termo(livro)
+    livro.nota(date(2020, 4, 1), livro.op("C", "PRIOQ45", 100, "0", mercado="PUT",
+                                          vencimento=date(2020, 5, 18)))  # fmt: skip
+    livro.nota(LIQUIDA, livro.op("V", "PRIO3", 100, "45", mercado="EXERC PUT", opcao="PRIOQ45"),
+               livro.op("V", "PRIO3", 100, "50"))  # fmt: skip
+    livro.nota(date(2020, 6, 1), livro.op("C", "PRIO3", 10, "35"))
+    livro.nota(date(2020, 6, 2), livro.op("V", "PRIO3", 10, "50"))
+    assert [(q, custo) for q, custo, _, _ in _vendas(livro, date(2020, 6, 30))] == [
+        (D(50), D(1500)), (D(50), D(2000)), (D(100), D(3500)), (D(10), D(350))]  # fmt: skip
+
+
+@pytest.mark.parametrize(("isentas", "tributadas"), [(100, 100), (200, 1100), (700, 300)])
+def test_vender_tudo_depois_de_um_desdobramento_zera_os_dois_lotes(
+    isentas: int, tributadas: int
+) -> None:
+    """Desdobramento de 1 para 5 multiplica os dois lotes e a venda de tudo zera cada um pelo custo
+    dele (art. 69-A §4º). Com 200 em 1.300, a dízima da divisão deixava os lotes sem somar a
+    posição, e a venda por lote chamava a si mesma sem parar."""
+    livro = _dois_lotes(qi=isentas, qt=tributadas)
+    total = isentas + tributadas
+    livro.evento(date(2021, 5, 10), "PRIO3", TipoEvento.DESDOBRAMENTO, "C", str(4 * total))
+    livro.nota(date(2021, 6, 1), livro.op("V", "PRIO3", 5 * total, "10"))
+    assert [(q, custo, pme) for q, custo, _, pme in _vendas(livro, date(2021, 6, 30))] == [
+        (D(5 * isentas), D(20 * isentas), True), (D(5 * tributadas), D(30 * tributadas), False),
+    ]  # fmt: skip
+    assert livro.carteira(date(2021, 6, 30)) == []
+
+
+def test_acoes_que_chegam_a_conta_vendida_fecham_a_posicao_dela() -> None:
+    """Visão por conta (operacional): 100 a 10 na conta 1 e venda a descoberto de 100 a 12 na conta
+    2. Transferidas, elas cobrem a venda: 1.200 - 1.000 = 200, que antes sumiam sem resultado."""
+    livro = Livro()
+    livro.nota(date(2020, 3, 2), livro.op("C", "BBAS3", 100, "10"))
+    livro.nota(date(2020, 3, 3), livro.op("V", "BBAS3", 100, "12"), conta=2)
+    livro.evento(date(2020, 3, 4), "BBAS3", TipoEvento.TRANSFERENCIA, destino=2)
+    ate = date(2020, 3, 31)
+    chegada = livro.movimentos(ate, Visao.CONTA)[-1]
+    assert (chegada.quantidade_apos, chegada.custo_apos, chegada.resultado) == (0, 0, D(200))
+    assert livro.carteira(ate, Visao.CONTA) == []
+
+
+def test_transferencia_que_cobre_parte_da_venda_leva_a_isencao_da_sobra() -> None:
+    """Visão por conta: 100 isentas a 20 chegam a uma conta vendida em 10 a 25. Dez cobrem a venda
+    (250 - 200 = 50) e 90 ficam, isentas, com custo 1.800; vendidas a 30 (2.700): ganho 900 isento
+    (IN RFB 1.585/2015 art. 69-A §4º; mudar de conta não tira do depositário, Lei 13.043 art. 17
+    §1º)."""
+    livro = Livro()
+    livro.nota(date(2020, 3, 2), livro.op("C", "PRIO3", 100, "20", pme_ate=PME_ATE))
+    livro.nota(date(2020, 3, 3), livro.op("V", "PRIO3", 10, "25"), conta=2)
+    livro.evento(date(2020, 3, 4), "PRIO3", TipoEvento.TRANSFERENCIA, destino=2)
+    livro.nota(date(2020, 9, 1), livro.op("V", "PRIO3", 90, "30"), conta=2)
+    *_, chegada, venda = livro.movimentos(date(2020, 9, 30), Visao.CONTA)
+    assert (chegada.quantidade_apos, chegada.custo_apos, chegada.resultado) == (90, 1800, 50)
+    assert (venda.resultado, venda.isento_pme, venda.quantidade_apos) == (900, True, 0)
+
+
+def test_reducao_de_capital_maior_que_o_custo_de_um_lote_falha_alto() -> None:
+    """100 isentas a 5 (500) e 100 tributadas a 50 (5.000); redução de 2.000 = 10 por ação. O lote
+    isento ficaria com custo de 500 - 1.000 = -500, e o ganho isento sairia maior que o valor da
+    venda. Nenhuma norma reparte o que passa: recusa, em vez de calcular calado."""
+    livro = Livro()
+    livro.nota(date(2020, 3, 2), livro.op("C", "PRIO3", 100, "5", pme_ate=PME_ATE))
+    livro.nota(date(2020, 3, 3), livro.op("C", "PRIO3", 100, "50"))
+    livro.evento(date(2020, 6, 1), "PRIO3", TipoEvento.REDUCAO_CAPITAL, "V", valor="2000")
+    with pytest.raises(MotorError, match="passa do custo de um dos lotes de PME"):
+        livro.movimentos(date(2020, 6, 30))
+
+
+def test_perda_na_venda_no_dia_da_liquidacao_compensa_com_aviso() -> None:
+    """Termo elegível de 100 a 30, vendido a 25 na liquidação: 2.500 - 3.000 = -500. O ganho seria
+    tributado (IN 1.585 art. 62 I c/c art. 66), então a perda compensa: em junho, BBAS3 rende
+    100 x (300 - 100) = 20.000 (venda de 30.000, acima do limite); base 19.500 x 15% = 2.925,00.
+    Pela outra leitura (Lei 13.043/2014 art. 17 §2º) ela não compensaria: daí o aviso (decisão do
+    usuário de 26/12/2026)."""
+    livro = Livro()
+    _a_termo(livro)
+    livro.nota(LIQUIDA, livro.op("V", "PRIO3", 100, "25"))
+    livro.nota(date(2020, 6, 1), livro.op("C", "BBAS3", 100, "100"))
+    livro.nota(date(2020, 6, 15), livro.op("V", "BBAS3", 100, "300"))
+    ap = livro.apurar(date(2020, 6, 30))
+    assert categoria(ap, 2020, 5, Categoria.COMUM).resultado == D(-500)
+    assert categoria(ap, 2020, 6, Categoria.COMUM).imposto == D("2925.00")
+    [aviso] = [a for a in ap.avisos if "art. 17 §2º" in a]
+    assert "PRIO3" in aviso and "R$ 500,00" in aviso and aviso.startswith("2020-05-04")
+
+
+@pytest.mark.parametrize(("preco", "pme_ate"), [("40", PME_ATE), ("30", PME_ATE), ("25", None)])
+def test_sem_perda_ou_sem_isencao_o_termo_vendido_nao_avisa(
+    preco: str, pme_ate: date | None
+) -> None:
+    livro = Livro()
+    _a_termo(livro, pme_ate=pme_ate)
+    livro.nota(LIQUIDA, livro.op("V", "PRIO3", 100, preco))
+    assert not [a for a in livro.apurar(date(2020, 5, 29)).avisos if "PME" in a]
+
+
+def _avisos_de_perda(livro: Livro) -> list[str]:
+    return [a for a in livro.apurar(date(2020, 5, 29)).avisos if "deu perda de" in a]
+
+
+def test_aviso_da_perda_soma_as_vendas_do_dia_e_so_o_que_saiu_do_termo() -> None:
+    """Termo de 100 a 30. Duas vendas de 50 a 25: 250 + 250 = 500 num aviso só. Com 50 isentas
+    antigas a 40 e venda de 150 a 25: o termo perde 500; as 50 isentas perdem 750, que não compensam
+    e não entram no aviso. Termo elegível e outro não elegível de 100 a 30, V 200 a 25: perda de
+    1.000, com ações de PME entre as vendidas."""
+    livro = Livro()
+    _a_termo(livro)
+    livro.nota(LIQUIDA, livro.op("V", "PRIO3", 50, "25"), livro.op("V", "PRIO3", 50, "25"))
+    [aviso] = _avisos_de_perda(livro)
+    assert "R$ 500,00" in aviso
+
+    livro = Livro()
+    livro.nota(date(2020, 3, 2), livro.op("C", "PRIO3", 50, "40", pme_ate=PME_ATE))
+    _a_termo(livro)
+    livro.nota(LIQUIDA, livro.op("V", "PRIO3", 150, "25"))
+    [aviso] = _avisos_de_perda(livro)
+    assert "R$ 500,00" in aviso
+    assert categoria(livro.apurar(date(2020, 5, 29)), 2020, 5, Categoria.COMUM).resultado == -500
+
+    livro = Livro()
+    _a_termo(livro)
+    _a_termo(livro, pme_ate=None)
+    livro.nota(LIQUIDA, livro.op("V", "PRIO3", 200, "25"))
+    [aviso] = _avisos_de_perda(livro)
+    assert "R$ 1.000,00" in aviso
+
+
+@pytest.mark.parametrize(("visao", "quantos"), [(Visao.TITULAR, 1), (Visao.CONTA, 0)])
+def test_aviso_da_perda_so_na_visao_fiscal(visao: Visao, quantos: int) -> None:
+    livro = Livro()
+    _a_termo(livro)
+    livro.nota(LIQUIDA, livro.op("V", "PRIO3", 100, "25"))
+    avisos: list[str] = []
+    movimentar(livro.notas, livro.eventos, REFS.parametros, date(2020, 5, 29), visao, avisos)
+    assert len([a for a in avisos if "deu perda de" in a]) == quantos

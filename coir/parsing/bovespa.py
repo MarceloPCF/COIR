@@ -197,13 +197,13 @@ def _linhas(texto: str) -> list[str]:
 def numero_nota(texto: str) -> str:
     """'38.724' / '057990' -> '38724' / '57990' (como o gabarito guarda)."""
     digitos = texto.strip().replace(".", "")
-    if not digitos.isdigit():
+    if not digitos.isdecimal():  # "²" é isdigit, e o int não o lê
         raise ExtracaoError(f"número de nota inválido: {texto!r}")
     return str(int(digitos))
 
 
 def _folha(texto: str) -> int:
-    if not texto.strip().isdigit():
+    if not texto.strip().isdecimal():
         raise ExtracaoError(f"número de folha inválido: {texto.strip()!r}")
     return int(texto)
 

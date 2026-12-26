@@ -18,6 +18,7 @@ from hypothesis import strategies as st
 from coir import referencias
 from coir.db.sessao import conectar
 from coir.domain.fiscal import NotaMotor, OperacaoMotor, TipoAtivo, Visao
+from coir.domain.parametros import IsencaoPME
 from coir.engine.rateio import ratear
 from coir.servicos.apuracao import Entradas, apurar_banco, carteira_banco, entradas, termos_banco
 from coir.servicos.b3 import importar_planilhas
@@ -36,6 +37,7 @@ D = Decimal
 AGORA = datetime(2026, 10, 19, 12, 0, 0)
 REFS, FISCAIS = referencias.carregar(), referencias.carregar_fiscais()
 AGORA_B3 = "AGORA CORRETORA DE TITULOS E VALORES MOBILIARIOS S/A"
+PREGAO = date(2008, 4, 18)  # da compra do banco de demonstração usada como termo
 PRODUTO = "Termo Acoes - GGBR4T - GERDAU S.A."
 
 
@@ -600,3 +602,39 @@ def test_partes_somam_a_operacao_e_contrato_sem_parte_fica_inteiro() -> None:
     assert [(p.quantidade, p.total, p.sem_b3, p.aviso) for p in partes] == [
         (D(1), D("10.01"), False, ""), (D(2), D("20.03"), True, "aviso")]  # fmt: skip
     assert _partes_do_termo(op, Liquidacao(())) == [op]
+
+
+@pytest.mark.parametrize(
+    ("aquisicao_ate", "elegiveis"),
+    [
+        (date(2008, 6, 17), {date(2008, 5, 16): True, date(2008, 6, 17): True}),
+        (date(2008, 6, 16), {date(2008, 5, 16): True, date(2008, 6, 17): False}),
+        (date(2008, 5, 15), {date(2008, 5, 16): False, date(2008, 6, 17): False}),
+        (date(2008, 4, 17), {date(2008, 5, 16): False, date(2008, 6, 17): False}),
+    ],
+)
+def test_pme_a_termo_exige_o_pregao_e_a_liquidacao_na_janela(
+    termo: Path, aquisicao_ate: date, elegiveis: dict[date, bool]
+) -> None:
+    """Pregão de 18/04/2008, 100 antecipadas em 16/05 e 200 no vencimento, 17/06. A isenção (Lei
+    13.043/2014 art. 16) é das ações adquiridas na janela, e a lei não diz qual data vale no termo:
+    decisão do usuário de 26/12/2026, conservadora, exige as duas, cada parte pela sua liquidação.
+    (Datas fictícias: a janela real começa em 10/07/2014.)"""
+    _movimentacao(termo, ["Credito", "16/05/2008", "Liquidação Termo", PRODUTO, AGORA_B3, 100,
+                          "62.20", 6220])  # fmt: skip
+    janela = IsencaoPME(ticker="GGBR4", aquisicao_desde=date(2008, 1, 2),
+                        aquisicao_ate=aquisicao_ate, vendas_ate=date(2008, 12, 31),
+                        media_fim=D(70))  # fmt: skip
+    fiscais = FISCAIS.model_copy(update={"pme": {"GGBR4": janela}})
+    with conectar(termo) as fabrica, fabrica() as s:
+        notas, _ = entradas(s, REFS, fiscais)
+    ops = [o for n in notas for o in n.operacoes if o.mercado == "TERMO"]
+    assert {o.liquidacao_termo: o.pme_ate is not None for o in ops} == elegiveis
+    assert all((o.pme_media_fim is None) == (o.pme_ate is None) for o in ops)
+    # avisa só a que perde a isenção por causa da liquidação, com as duas datas
+    perdidas = [d for d, sim in elegiveis.items() if not sim and aquisicao_ate >= PREGAO]
+    avisos = [a for a in apurar_banco(termo, REFS, fiscais, date(2008, 12, 31)).avisos
+              if "isenção de PME" in a]  # fmt: skip
+    assert len(avisos) == len(perdidas)
+    for aviso, dia in zip(avisos, perdidas, strict=True):
+        assert f"de 18/04/2008 liquidou em {dia:%d/%m/%Y}" in aviso

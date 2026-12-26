@@ -239,7 +239,7 @@ def _mesma_chave(s: Session, extraida: NotaExtraida, ignorar: int | None) -> Non
 
 
 def eh_manual(nome_arquivo: str) -> bool:
-    return nome_arquivo.startswith(PREFIXO)
+    return repo.nota_manual(nome_arquivo)
 
 
 def _montante(valor: Decimal) -> Montante:
@@ -260,6 +260,8 @@ def _validar(nota: NotaManual) -> None:
         limites.numero(valor, nome, CENTAVO)
     if not nota.numero.strip():
         raise ImportacaoError("informe o número da nota (o da corretora ou um seu, como M1)")
+    if nota.numero.strip().lower().endswith(".pdf"):  # o nome do registro a faria passar por PDF
+        raise ImportacaoError("o número da nota não pode ser o nome de um arquivo PDF")
     linhas = nota.bovespa if nota.segmento is Segmento.BOVESPA else nota.bmf
     if not linhas:
         raise ImportacaoError("a nota precisa de pelo menos uma operação")

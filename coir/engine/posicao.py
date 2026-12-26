@@ -11,9 +11,19 @@ isento; o lote tributado é a diferença. Cada lote tem o seu PM até o fim da i
 
 from dataclasses import dataclass, field
 from datetime import date
-from decimal import Decimal
+from decimal import ROUND_CEILING, ROUND_FLOOR, Decimal
 
 from coir.domain.fiscal import ZERO
+
+CASAS_QUANTIDADE = Decimal("1E-8")
+
+
+def proporcao_isenta(quantidade: Decimal, isenta: Decimal, total: Decimal) -> Decimal:
+    """As ações isentas de `quantidade`, tiradas de um `total` com `isenta` delas: com 8 casas,
+    arredondada para baixo (não sobra isenção a mais)."""
+    if quantidade == total:
+        return isenta
+    return (quantidade * isenta / total).quantize(CASAS_QUANTIDADE, rounding=ROUND_FLOOR)
 
 
 @dataclass
@@ -143,6 +153,11 @@ class Posicao:
         self.isento_custo += custo
         self.pme_ate, self.pme_media = ate, self.pme_media or media
 
+    def parte_isenta(self, quantidade: Decimal) -> Decimal:
+        """Quanto de `quantidade` é do lote isento, na proporção dele. Em 8 casas: com a dízima
+        da divisão, os dois lotes deixariam de somar a posição."""
+        return proporcao_isenta(quantidade, self.isento_quantidade, self.quantidade)
+
     def _limpar_isento(self) -> None:
         if self.isento_quantidade == 0:
             self.isento_custo, self.pme_ate, self.pme_media = ZERO, None, None
@@ -158,6 +173,41 @@ class Posicao:
         self._limpar_isento()
         return custo
 
+    def custo_do_termo(self, lote: "Posicao", quantidade: Decimal) -> Decimal:
+        """Tira `quantidade` do `lote` do termo liquidado no dia e devolve o custo que sai desta
+        posição com ela (quem chama dá a baixa, por ``vender_lote``).
+
+        Custo: o preço a termo (IN 1.585 art. 62 I), nunca acima do que resta na posição, e todo o
+        que resta se a venda a zera. O exercício e a venda a termo do dia saem antes, pelo PM, e já
+        levaram parte do custo do termo: o mesmo custo não é baixado duas vezes, nem some.
+
+        Lote isento de PME: a compra a termo na janela entrou nele também, e as ações vendidas aqui
+        (tributadas na linha do termo) saem dele, com o custo que levaram (art. 69-A §4º, controle
+        separado). Termo elegível e não elegível no mesmo dia: proporcional, com a parte tirada do
+        lote isento arredondada para cima (não sobra isenção a mais)."""
+        isento = isento_custo = ZERO
+        if lote.isento_quantidade:
+            inteira = quantidade == quantidade.to_integral_value()
+            parte = (quantidade * lote.isento_quantidade / lote.quantidade).quantize(
+                Decimal(1) if inteira else CASAS_QUANTIDADE, rounding=ROUND_CEILING
+            )
+            isento = min(parte, quantidade, lote.isento_quantidade)
+            isento_custo = lote.tirar_isento(isento)
+        custo = min(lote.baixar_sem_resultado(quantidade), self.custo)
+        if quantidade == self.quantidade:
+            custo = self.custo
+        if self.isento_quantidade:
+            # depois da baixa, o lote isento não passa da posição, em quantidade nem em custo
+            fica, fica_custo = self.quantidade - quantidade, self.custo - custo
+            isento = max(min(isento, self.isento_quantidade), self.isento_quantidade - fica)
+            isento_custo = max(min(isento_custo, self.isento_custo), self.isento_custo - fica_custo)
+            if self.isento_quantidade - isento == fica:  # só resta o lote isento: o custo é dele
+                isento_custo = self.isento_custo - fica_custo
+            self.isento_quantidade -= isento
+            self.isento_custo -= isento_custo
+            self._limpar_isento()
+        return custo
+
     def vender_isento(self, quantidade: Decimal, valor: Decimal) -> Baixa:
         return self.vender_lote(quantidade, valor, self.tirar_isento(quantidade))
 
@@ -168,13 +218,23 @@ class Posicao:
         custo = total if quantidade == tem else total * quantidade / tem
         return self.vender_lote(quantidade, valor, custo)
 
+    def lote_ficaria_negativo(self, custo: Decimal) -> bool:
+        """A redução de capital (`custo` negativo), repartida pela quantidade, passa do custo de um
+        dos lotes, sem zerar o da posição inteira?"""
+        if not self.isento_quantidade or custo >= 0 or self.custo + custo == 0:
+            return False
+        isento = self.isento_custo + custo * self.isento_quantidade / self.quantidade
+        return min(isento, self.custo + custo - isento) < -CASAS_QUANTIDADE
+
     def repartir_isento(self, quantidade: Decimal, custo: Decimal) -> None:
         """Desdobramento, grupamento e redução de capital atingem os dois lotes pela quantidade.
         Chamar antes de `ajustar`."""
         if self.isento_quantidade and self.quantidade:
-            parte = self.isento_quantidade / self.quantidade
-            self.isento_quantidade += quantidade * parte
-            self.isento_custo += custo * parte
+            if self.custo + custo == 0:  # custo zerado: nenhum lote fica com custo do outro
+                self.isento_custo = ZERO
+            else:
+                self.isento_custo += custo * self.isento_quantidade / self.quantidade
+            self.isento_quantidade = self.parte_isenta(self.quantidade + quantidade)
 
     def fim_da_isencao(self) -> Decimal:
         """Lei 13.043/2014 art. 17 §6º: o lote isento sobe ao maior entre o custo pago e quantidade

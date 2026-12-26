@@ -47,7 +47,7 @@ def processando(texto: str) -> Iterator[None]:
     try:
         yield
     finally:
-        SITUACAO.textos.pop()
+        SITUACAO.textos.remove(texto)  # a que terminou, que pode não ser a mais recente
         SITUACAO.detalhe = ""
 
 

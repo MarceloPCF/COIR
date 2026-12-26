@@ -134,7 +134,7 @@ def _perguntar_corretoras(caminho: Path, lote: "LoteLido", agora: "datetime") ->
                                     show_default=False)).strip()  # fmt: skip
         if not resposta:
             continue
-        if not resposta.isdigit() or int(resposta) > len(conhecidas):
+        if not resposta.isdecimal() or int(resposta) > len(conhecidas):
             print("Resposta não reconhecida: nada gravado para esta corretora")
             continue
         numero = int(resposta)  # "00" é zero: nunca o índice -1 da lista

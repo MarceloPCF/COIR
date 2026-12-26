@@ -180,6 +180,9 @@ def validar(destino: Path, formatos: tuple[str, ...], chaves: tuple[str, ...] | 
     if dentro_do_repositorio(destino):
         raise ExportacaoError(f"destino dentro do repositório ({destino.resolve()}): os "
                               "relatórios têm dados pessoais; use a pasta de dados")  # fmt: skip
+    if not formatos or (chaves is not None and not chaves):
+        raise ExportacaoError("escolha ao menos um "
+                              f"{'relatório' if formatos else 'formato'}")  # fmt: skip
     errados = [f for f in formatos if f not in FORMATOS]
     if errados:
         raise ExportacaoError(f"formato desconhecido: {', '.join(errados)} (use {FORMATOS})")

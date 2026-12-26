@@ -1432,3 +1432,42 @@ async def test_nota_manual_parecida_pede_confirmacao(tmp_path: Path) -> None:
         user.find(marker="parecida-gravar").click()
         await user.should_see("Nota M2 gravada", retries=ESPERA)
     assert len(listar(estado.banco, None, None)) == 2
+
+
+@pytest.mark.asyncio
+async def test_darf_paga_que_deixou_de_existir_continua_na_tela(tmp_path: Path) -> None:
+    """O pagamento de maio (sem imposto na apuração de hoje) aparece com a explicação e pode ser
+    desfeito; e alterar um pagamento não apaga a observação gravada."""
+    from coir.servicos import darf
+    from tests.unit.test_servicos_darf import MESES
+
+    estado = _estado(tmp_path / "coir.db")
+    estado.agora = lambda: datetime(2026, 7, 2, 10, 0, 0)
+    estado.preparar(AGORA)
+    adicionar_titular(estado.banco, cpf_de_teste(), "Titular")
+    for m, valor in ((2, "93.10"), (5, "50.00")):
+        darf.registrar_pagamento(
+            estado.banco, estado.dados, 1, 2026, m, date(2026, 6, 1), Decimal(valor),
+            estado.agora(), observacao="pix do banco",
+        )  # fmt: skip
+    estado.darfs = lambda: darf.darfs(  # type: ignore[method-assign]
+        MESES, darf.pagamentos(estado.banco, 1), date(2026, 7, 2), estado.fiscais, 2026
+    )
+    async with user_simulation(lambda: montar(estado)) as user:
+        await user.open("/darf")
+        await user.should_see(marker="grade-darf", retries=ESPERA)
+        grade = user.find(marker="grade-darf").elements.pop()
+        assert isinstance(grade, ui.aggrid)
+        linhas = {r["c0"]: r for r in grade.options["rowData"]}
+        user.find(marker="grade-darf").trigger("rowClicked", {"data": linhas["02/2026"]})
+        await user.should_see("DARF de fevereiro/2026")
+        user.find(marker="valor-pagamento").clear().type("95,00")
+        user.find(marker="salvar-pagamento").click()
+        await user.should_see("Pago em 01/06/2026: 95,00", retries=ESPERA)
+        assert darf.pagamentos(estado.banco, 1)[(2026, 2)].observacao == "pix do banco"
+        user.find(marker="grade-darf").trigger("rowClicked", {"data": linhas["05/2026"]})
+        await user.should_see(marker="pagamento-sem-darf")
+        await user.should_see("50,00 maior que o devido")
+        user.find(marker="desfazer-pagamento").click()
+        await user.should_see("Registro de pagamento desfeito", retries=ESPERA)
+    assert set(darf.pagamentos(estado.banco, 1)) == {(2026, 2)}

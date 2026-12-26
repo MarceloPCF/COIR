@@ -188,7 +188,7 @@ def carregar_explicacoes(arquivo: Path, ano: int) -> dict[Chave, str]:
         raise GabaritoError(f"{arquivo.name}: falta a coluna {', '.join(sorted(faltam))}. Abra o "
                             "arquivo e ponha em cada linha, na coluna ano, o ano-calendário da "
                             "declaração a que o motivo se refere (ex.: 2025)")  # fmt: skip
-    sem_ano = [n for n, r in enumerate(linhas, 2) if not (r["ano"] or "").strip().isdigit()]
+    sem_ano = [n for n, r in enumerate(linhas, 2) if not (r["ano"] or "").strip().isdecimal()]
     if sem_ano:
         raise GabaritoError(f"{arquivo.name}: linha {sem_ano[0]} sem o ano-calendário")
     return {(r["secao"].strip(), r["item"].strip(), r["coluna"].strip()): r["motivo"]

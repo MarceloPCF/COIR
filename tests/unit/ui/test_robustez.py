@@ -295,10 +295,13 @@ async def _preencher(user: User, andamento: Andamento, r: Registro, rota: str, v
             await andamento.assentar(0.01)
 
 
-ROTAS = [t.rota for t in TELAS] + ["/notas/1", "/notas/999999", "/notas/abc", INICIO.rota]
+ROTAS = [t.rota for t in TELAS] + ["/notas/1", "/notas/999999", "/notas/abc", "/notas/²",
+                                   "/notas/" + "9" * 30, INICIO.rota]  # fmt: skip
 # telas sem campo nem botão próprios no banco de demonstração (a nota sem PDF e os endereços de
 # nota inexistente): só abrem
-SEM_CAMPOS_NEM_BOTOES = frozenset({"/notas/1", "/notas/999999", "/notas/abc"})
+SEM_CAMPOS_NEM_BOTOES = frozenset(
+    {"/notas/1", "/notas/999999", "/notas/abc", "/notas/²", "/notas/" + "9" * 30}
+)
 # telas que têm lista de escolha, aba, item clicável ou caixa de marcar fora do topo
 COM_ESCOLHAS = frozenset({
     "/importar", "/notas", "/operacoes", "/declaracao", "/relatorios", "/carteira", "/eventos",

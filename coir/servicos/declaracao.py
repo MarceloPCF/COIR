@@ -2,11 +2,10 @@
 a declaração entregue (PDF em ``<dados>/_dirpf/``)."""
 
 from collections import defaultdict
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime
 from decimal import Decimal
-from itertools import combinations
 from pathlib import Path
 
 from sqlalchemy import select
@@ -60,6 +59,7 @@ def pdfs_dirpf(dados: Path) -> list[Path]:
 
 # ------------------------------------------------- crédito do JCP proposto pela DIRPF entregue
 MAX_PARCELAS = 8  # pagamentos de um mesmo crédito (parcelas) procurados por combinação
+MAX_TESTES = 300_000  # por crédito: menos de um segundo
 TOLERANCIA = Decimal("0.01")
 
 
@@ -105,8 +105,38 @@ def _a_receber(
     return saida
 
 
-def _fecha(pagos: Iterable[Provento], valor: Decimal) -> bool:
-    return abs(sum((p.liquido for p in pagos), Decimal(0)) - valor) <= TOLERANCIA
+def _que_fecham(pagos: Sequence[Provento], valor: Decimal) -> list[tuple[Provento, ...]]:
+    """As combinações de até MAX_PARCELAS pagamentos que somam o valor, no máximo duas: a segunda
+    já basta para não haver proposta. Só segue o que ainda pode chegar ao valor, até MAX_TESTES
+    combinações (passou disso: nenhuma, como quando nada fecha). Testar todas levaria horas com os
+    pagamentos de um ano em várias corretoras."""
+    ordem = sorted(pagos, key=lambda p: p.liquido, reverse=True)
+    somas = [Decimal(0)]  # dos positivos, do maior ao menor
+    for p in ordem:
+        somas.append(somas[-1] + max(p.liquido, Decimal(0)))
+    negativos = [Decimal(0)]  # o que os pagamentos de cada ponto em diante ainda tiram
+    for p in reversed(ordem):
+        negativos.append(negativos[-1] + min(p.liquido, Decimal(0)))
+    negativos.reverse()
+    achadas: list[tuple[Provento, ...]] = []
+    testes = 0
+
+    def procurar(inicio: int, escolhidos: tuple[Provento, ...], falta: Decimal) -> None:
+        nonlocal testes
+        if escolhidos and abs(falta) <= TOLERANCIA:
+            achadas.append(escolhidos)
+        cabem = MAX_PARCELAS - len(escolhidos)
+        for i in range(inicio, len(ordem) if cabem else inicio):
+            testes += 1
+            if len(achadas) > 1 or testes > MAX_TESTES:
+                return
+            if somas[min(i + cabem, len(ordem))] - somas[i] < falta - TOLERANCIA:
+                return  # nem com os maiores que restam
+            if ordem[i].liquido + negativos[i + 1] <= falta + TOLERANCIA:
+                procurar(i + 1, (*escolhidos, ordem[i]), falta - ordem[i].liquido)
+
+    procurar(0, (), valor)
+    return [] if testes > MAX_TESTES else achadas[:2]
 
 
 def propor_creditos(
@@ -126,14 +156,13 @@ def propor_creditos(
     saida: list[PropostaCredito] = []
     for (cnpj, ano), (valor, origem) in sorted(_a_receber(declaracoes, codigo).items()):
         pagos = sorted(por_empresa.get((cnpj, ano + 1), []), key=lambda p: (p.data, p.chave))
-        fecham = [c for n in range(1, min(len(pagos), MAX_PARCELAS) + 1)
-                  for c in combinations(pagos, n) if _fecha(c, valor)]  # fmt: skip
+        fecham = _que_fecham(pagos, valor)
         if len(fecham) != 1:
             continue
         saida += [PropostaCredito(chave=p.chave, codigo=p.codigo, pagamento=p.data,
                                   liquido=p.liquido, cnpj=cnpj, credito=date(ano, 12, 31),
                                   origem=origem)
-                  for p in fecham[0] if p.ano_declaracao > ano]  # fmt: skip
+                  for p in pagos if p in fecham[0] and p.ano_declaracao > ano]  # fmt: skip
     return saida
 
 

@@ -74,9 +74,19 @@ def ler_csv(caminho: Path) -> list[dict[str, str]]:
             faltam = [c for c in COLUNAS if c not in (leitor.fieldnames or [])]
             if faltam:
                 raise ImportacaoError(f"{caminho.name}: colunas ausentes: {', '.join(faltam)}")
-            return [{k: (v or "").strip() for k, v in linha.items()} for linha in leitor]
+            linhas: list[dict[str, str]] = []
+            for n, linha in enumerate(leitor, start=2):
+                if None in linha:  # o csv guarda o que sobra da linha na chave None
+                    raise ImportacaoError(
+                        f"eventos linha {n}: tem mais colunas que o cabeçalho (texto com o "
+                        "separador precisa ficar entre aspas)"
+                    )
+                linhas.append({k: (v or "").strip() for k, v in linha.items()})
+            return linhas
     except OSError as erro:
         raise ImportacaoError(f"não foi possível ler {caminho}: {erro.strerror or erro}") from erro
+    except csv.Error as erro:
+        raise ImportacaoError(f"{caminho.name}: CSV ilegível ({erro})") from erro
     except UnicodeDecodeError as erro:
         raise ImportacaoError(
             f'{caminho.name}: não é um CSV em UTF-8 (salve como "CSV UTF-8" no Excel)'

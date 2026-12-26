@@ -901,7 +901,8 @@ class Estado:
         def calcular() -> list[darf.LinhaDarf]:
             meses = [m for m in self.apuracao(self.fim_do_ano()).meses
                      if m.titular == titular and m.ano == ano]  # fmt: skip
-            linhas = darf.darfs(meses, darf.pagamentos(self.banco, titular), hoje, self.fiscais)
+            linhas = darf.darfs(meses, darf.pagamentos(self.banco, titular), hoje, self.fiscais,
+                                ano)  # fmt: skip
             return _ordenadas(linhas + self._darfs_carne_leao(hoje, ano))
 
         return self._guardado(("darfs", titular, ano, hoje), calcular)
@@ -933,10 +934,10 @@ class Estado:
 
     def _darfs_carne_leao(self, hoje: date, ano: int | None = None) -> list[darf.LinhaDarf]:
         meses = [m for m in self.carne_leao() if ano is None or m.ano == ano]
-        if not meses or self.titular is None:
+        if self.titular is None:
             return []
         pagos = darf.pagamentos(self.banco, self.titular, darf.CARNE_LEAO)
-        return darf.darfs_carne_leao(meses, pagos, hoje, self.fiscais)
+        return darf.darfs_carne_leao(meses, pagos, hoje, self.fiscais, ano)
 
     # ------------------------------------------------------------- declaração anual (tela 14)
     def fichas_irpf(self) -> tuple[FichasIrpf | None, MapeamentoIrpf | None]:

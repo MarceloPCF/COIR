@@ -24,6 +24,7 @@ from coir.domain.fiscal import (
     TipoEvento,
     Visao,
 )
+from coir.domain.formato import reais
 from coir.domain.parametros import ParametrosFiscais
 from coir.engine.movimentos.day_trade import _day_trade, _tta_nas_comuns
 from coir.engine.movimentos.eventos import (
@@ -457,7 +458,7 @@ def _ler_notas(
                     lidas.compras_sem_b3.append((nota, op))
                 if op.liquidacao_termo <= ate:
                     lidas.ops.append((op.liquidacao_termo, item))
-                    for aviso in (op.aviso, op.aviso_reparticao):
+                    for aviso in (op.aviso, op.aviso_reparticao, op.aviso_pme):
                         if (aviso and livro.visao is Visao.TITULAR
                                 and aviso not in livro.avisos):  # fmt: skip
                             livro.avisos.append(aviso)
@@ -551,6 +552,7 @@ def _percorrer(
         guardar[d] = _foto(livro)
     livro.em_curso = None
     _avisar_suspeitas(livro)
+    _avisar_perdas_de_pme(livro)
     if livro.visao is Visao.TITULAR:
         _avisar_compras_a_termo(livro, lidas.compras_sem_b3, ate)
     for dia, o in tiradas:
@@ -611,6 +613,20 @@ def _avisar_suspeitas(livro: Livro) -> None:
                 "inicial (Cadastros) ou um evento corporativo (tela Eventos)"
             )
             livro.avisos.append(aviso)
+
+
+def _avisar_perdas_de_pme(livro: Livro) -> None:
+    """Um aviso por dia e ativo, com a soma. A perda compensa porque o ganho, no mesmo caso, é
+    tributado (decisão do usuário de 26/12/2026, parecer do especialista); a norma não trata do
+    termo com ação de PME."""
+    for (_, dia, ticker), perda in livro.perdas_pme.items():
+        livro.avisos.append(
+            f"{dia}: a venda de {ticker} no dia em que a compra a termo liquidou deu perda de "
+            f"{reais(perda)}, e entre as ações vendidas há ações de PME compradas com isenção. O "
+            "COIR compensa essa perda com outros ganhos, porque o ganho, no mesmo caso, seria "
+            "tributado. Nenhuma norma trata do caso, e há a leitura de que a perda não compensa "
+            "(Lei 13.043/2014 art. 17 §2º)"
+        )
 
 
 def _direitos_recebidos(livro: Livro, dia: date, ops: Sequence[_Op]) -> None:
@@ -714,6 +730,7 @@ def _processar_dia(livro: Livro, dia: date, d: _Dia, params: ParametrosFiscais) 
         if longo:
             lote = livro.termo_hoje.setdefault(chave, Posicao())
             lote.comprar(longo, _proporcao(t.valor, longo, t.op.quantidade))
+            _lote_pme(lote, t.op, dia, longo, _proporcao(t.valor, longo, t.op.quantidade), ZERO)
         if pos.quantidade >= 0:
             pos.descoberto_desde = None
         regra = "termo liquidado: entra pelo preço a termo + custos da compra"

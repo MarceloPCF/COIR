@@ -31,7 +31,7 @@ O que cada norma diz (vigência, artigos, pontos em aberto) está na base normat
 | Lei 12.350/2010 | 1 | [lei-12350-2010.md](normas/lei-12350-2010.md) |
 | Lei 12.431/2011 | 11 | [lei-12431-2011.md](normas/lei-12431-2011.md) |
 | Lei 12.469/2011 | 4 | — |
-| Lei 13.043/2014 | 42 | [lei-13043-2014.md](normas/lei-13043-2014.md) |
+| Lei 13.043/2014 | 46 | [lei-13043-2014.md](normas/lei-13043-2014.md) |
 | Lei 13.149/2015 | 2 | — |
 | Lei 14.130/2021 | 7 | [lei-14130-2021.md](normas/lei-14130-2021.md) |
 | Lei 14.663/2023 | 2 | — |
@@ -43,7 +43,7 @@ O que cada norma diz (vigência, artigos, pontos em aberto) está na base normat
 | MP 497/2010 | 3 | [mp-497-2010.md](normas/mp-497-2010.md) |
 | IN RFB 1.022/2010 | 5 | [in-rfb-1022-2010.md](normas/in-rfb-1022-2010.md) |
 | IN RFB 1.500/2014 | 6 | [in-rfb-1500-2014.md](normas/in-rfb-1500-2014.md) |
-| IN RFB 1.585/2015 | 204 | [in-rfb-1585-2015.md](normas/in-rfb-1585-2015.md) |
+| IN RFB 1.585/2015 | 205 | [in-rfb-1585-2015.md](normas/in-rfb-1585-2015.md) |
 | IN RFB 1.700/2017 | 2 | [in-rfb-1700-2017.md](normas/in-rfb-1700-2017.md) |
 | IN RFB 1.916/2019 | 1 | [in-rfb-1916-2019.md](normas/in-rfb-1916-2019.md) |
 | Res. CMN 4.880/2020 | 2 | [res-cmn-4880-2020.md](normas/res-cmn-4880-2020.md) |
@@ -642,6 +642,8 @@ Licenças e atribuição (`data/LICENCA_DADOS.md` acompanha as tabelas):
 - `docs/regras-fiscais.md` — Critérios do COIR: **ETF de renda fixa:** fora da apuração e do DARF; ganho listado para a DIRPF (Lei 13.043/2014).
 - `docs/regras-fiscais.md` — Critérios do COIR: Isenção de PME (Lei 13.043/2014 art. 16; IN arts. 59 III e 66 a 69-A), `data/isencao_pme.csv`:
 - `docs/regras-fiscais.md` — Critérios do COIR: Venda a descoberto: resultado na recompra (IN RFB 1.585/2015 art. 76; Lei 13.043/2014 art. 9º
+- `docs/regras-fiscais.md` — Critérios do COIR: a perda, por simetria, compensa os outros ganhos, com aviso: pela outra leitura (Lei 13.043 art.
+- `docs/regras-fiscais.md` — Critérios do COIR: fica na linha do termo, tributada (IN art. 62 I com o art. 66 caput; Lei 13.043 art. 16, isenção do
 - `docs/regras-fiscais.md` — Critérios do COIR: isenta, com aviso de que a compra antes de 10/07/2014 não é isenta (Lei 13.043 art. 17 caput);
 - `docs/regras-fiscais.md` — Critérios do COIR: nos 30 pregões anteriores a 31/12/2023 (Lei 13.043 art. 17 §6º; IN art. 68; texto A), e os lotes
 - `docs/regras-fiscais.md` — Critérios do COIR: **ETF de renda fixa (ex.: B5P211):** tributação exclusiva na fonte (Lei 13.043/2014 art. 2º §4º). Na
@@ -658,6 +660,8 @@ Licenças e atribuição (`data/LICENCA_DADOS.md` acompanha as tabelas):
 - `tests/fiscal_cases/test_oferta_publica.py` — test_oferta_de_pme_tem_o_ganho_isento_e_fora_do_limite: IN RFB 1.585/2015 art. 67 I e Lei 13.043/2014 art. 16: ações de PME adquiridas em oferta. 1.000 a 27,00 (27.000,00) vendidas a 30,00: ganho de…
 - `tests/fiscal_cases/test_outros_custos.py` — módulo: …ao doador não é dedutível por pessoa física (SC Cosit 42/2020); corretagem e emolumentos do tomador: Lei 13.043/2014 art. 9º par. único, IN RFB 1.585/2015 art. 76 par. único e, desde 2026, art. 56 §3º.
 - `tests/fiscal_cases/test_pme_lotes.py` — módulo: Lotes isento e tributado de ações de PME (critério do COIR). Norma lida: - Lei 13.043/2014 art. 16 caput (isenção até 31/12/2023, mercado à vista de bolsa) e art. 17: caput (aquisição a…
+- `tests/fiscal_cases/test_pme_lotes.py` — test_perda_na_venda_no_dia_da_liquidacao_compensa_com_aviso: …- 100) = 20.000 (venda de 30.000, acima do limite); base 19.500 x 15% = 2.925,00. Pela outra leitura (Lei 13.043/2014 art. 17 §2º) ela não compensaria: daí o aviso (critério do COIR).
+- `tests/fiscal_cases/test_pme_lotes.py` — test_transferencia_que_cobre_parte_da_venda_leva_a_isencao_da_sobra: …a 30 (2.700): ganho 900 isento (IN RFB 1.585/2015 art. 69-A §4º; mudar de conta não tira do depositário, Lei 13.043 art. 17 §1º).
 - `tests/fiscal_cases/test_proventos.py` — test_reembolso_com_origem_informada_pelo_usuario: …no COIR, pelo informe ou extrato, prevalece sobre a identificada pelo valor; o tratamento é o da origem (Lei 13.043/2014 art. 7º; Lei 15.265/2025 arts. 20 e 21). Mesmo caso do JCP de 0,520530743 por ação (442,45 =…
 - `tests/fiscal_cases/test_proventos.py` — test_reembolso_de_jcp_identificado_pelo_valor_por_acao: …o reembolso é a quantidade emprestada vezes o valor por ação do provento do dia, menos o IR do JCP (Lei 13.043/2014 art. 7º §1º II). JCP de 0,520530743 por ação pago em 14/03/2025 (pacote da B3), 1.000 ações…
 - `tests/fiscal_cases/test_proventos_etf_bdr_bens.py` — módulo: …só aviso. - Rendimento distribuído por ETF de renda fixa: exclusiva na fonte na distribuição (Lei 13.043/2014 art. 2º §4º; IN RFB 1.585/2015 arts. 29 III e 30 II): exclusiva 06, pelo líquido. - Dividendo de…
@@ -983,6 +987,7 @@ Licenças e atribuição (`data/LICENCA_DADOS.md` acompanha as tabelas):
 - `tests/fiscal_cases/test_petz_auau.py` — módulo: …em 23/01/2026. Valor exato pago: R$ 0,7109 por ação (imprensa, sobre o resultado do 4T25). Regra: - IN RFB 1.585/2015 art. 58 §6º: o custo das ações originais vai para as recebidas, e a ON e a PN foram recebidas.…
 - `tests/fiscal_cases/test_pme_lotes.py` — módulo: …pelo volume negociado nos últimos 30 (trinta) pregões anteriores a 31 de dezembro de 2023"). - IN RFB 1.585/2015 art. 58 caput (média ponderada), arts. 66 a 68 (repetem a lei) e art. 69-A (incluído pela IN RFB…
 - `tests/fiscal_cases/test_pme_lotes.py` — test_data_de_corte_das_ofertas_subsequentes: IN RFB 1.585/2015 art. 69-A: compras a partir da oferta subsequente são tributadas; §2º: as anteriores continuam isentas. A data é a que a companhia publicou, quando há.
+- `tests/fiscal_cases/test_pme_lotes.py` — test_transferencia_que_cobre_parte_da_venda_leva_a_isencao_da_sobra: …venda (250 - 200 = 50) e 90 ficam, isentas, com custo 1.800; vendidas a 30 (2.700): ganho 900 isento (IN RFB 1.585/2015 art. 69-A §4º; mudar de conta não tira do depositário, Lei 13.043 art. 17 §1º).
 - `tests/fiscal_cases/test_proventos.py` — módulo: …na data do pagamento ou do crédito); Lei 11.033/2004 art. 3º III (rendimentos de FII isentos); IN RFB 1.585/2015 art. 74 e Lei 15.265/2025 arts. 20 e 21 (reembolso de BTC); IN 1.585 art. 58 §8º (restituição de…
 - `tests/fiscal_cases/test_proventos_etf_bdr_bens.py` — módulo: …a pessoa física (art. 32 I): ficha de tributação exclusiva, código 06, pelo líquido. Antes de 2024 a IN RFB 1.585/2015 (arts. 24 a 27) não trata da distribuição: só aviso. - Rendimento distribuído por ETF de renda…
 - `tests/fiscal_cases/test_proventos_etf_bdr_bens.py` — test_dividendo_em_bens_fica_pelo_valor_de_mercado_quando_menor_com_aviso: Leitura conservadora (IN RFB 1.585/2015 art. 58 §3º IV; Lei 7.713/1988 art. 16 V): mercado na entrega 1.900,00, abaixo do atribuído: custo…

@@ -370,6 +370,7 @@ async def test_configuracoes_troca_a_senha_e_mostra_a_chave(tmp_path: Path) -> N
         user.find(marker="ver-chave").click()
         user.find(marker="senha-da-chave").type("errada")
         await _clicar(user, "mostrar-chave")
+        await user.should_see("Senha incorreta.", retries=ESPERA)  # confere a senha sem a cortina
         assert _texto(user, "erro-chave") == "Senha incorreta."
         user.find(marker="senha-da-chave").clear().type(SENHA)
         await _clicar(user, "mostrar-chave")

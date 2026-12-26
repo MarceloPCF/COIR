@@ -31,3 +31,14 @@ def test_operacoes_aninhadas_so_liberam_no_fim_da_ultima() -> None:
         assert ocupado.SITUACAO.ativo
         assert ocupado.SITUACAO.texto == "Atualizando as tabelas"  # volta o da operação de fora
     assert not ocupado.SITUACAO.ativo
+
+
+def test_operacao_que_termina_antes_leva_o_proprio_texto() -> None:
+    """Duas ao mesmo tempo, a mais antiga termina primeiro: fica na tela o texto da outra."""
+    importar, conferir = ocupado.processando("Importando"), ocupado.processando("Conferindo")
+    with conferir:
+        importar.__enter__()
+        texto = ocupado.SITUACAO.texto
+    assert (texto, ocupado.SITUACAO.texto) == ("Importando", "Importando")
+    importar.__exit__(None, None, None)
+    assert not ocupado.SITUACAO.ativo

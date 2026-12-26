@@ -22,11 +22,12 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 from urllib.parse import quote
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 
 from coir import auditoria
+from coir.arquivos import gravar as gravar_arquivo
 from coir.config import SITE as SITE  # para a tela
 from coir.config import VERSAO
 from coir.db import repositorio as repo
@@ -63,13 +64,13 @@ def carregar_mapa(caminho: Path) -> MapaAnonimizacao:
         return MapaAnonimizacao.novo()
     try:
         return MapaAnonimizacao.model_validate_json(caminho.read_text(encoding="utf-8"))
-    except (OSError, ValidationError) as erro:
+    except (OSError, ValueError) as erro:  # também o que não é UTF-8
         raise AnonimizacaoError(f"mapa de anonimização ilegível: {caminho.name}") from erro
 
 
 def salvar_mapa(mapa: MapaAnonimizacao, caminho: Path) -> None:
-    caminho.parent.mkdir(parents=True, exist_ok=True)
-    caminho.write_text(mapa.model_dump_json(indent=2), encoding="utf-8")
+    # de uma vez: um mapa cortado pela metade daria outra conta fictícia à mesma conta real
+    gravar_arquivo(caminho, mapa.model_dump_json(indent=2).encode())
 
 
 def termos_sensiveis(dados: Path) -> list[str]:
@@ -95,7 +96,7 @@ def carregar_dados(dados: Path) -> list[DadosPessoais]:
         return []
     try:
         return _ArquivoDados.model_validate_json(caminho.read_text(encoding="utf-8")).titulares
-    except (OSError, ValidationError) as erro:
+    except (OSError, ValueError) as erro:
         raise AnonimizacaoError(f"dados para ocultar ilegíveis: {caminho.name}") from erro
 
 
@@ -111,9 +112,8 @@ def salvar_titular(dados: Path, informado: DadosPessoais) -> DadosPessoais:
     )
     lista = [d for d in carregar_dados(dados) if so_digitos(d.cpf) != cpf] + [novo]
     caminho = dados / ARQUIVO_DADOS
-    caminho.parent.mkdir(parents=True, exist_ok=True)
     texto = _ArquivoDados(titulares=sorted(lista, key=lambda d: d.nome)).model_dump_json(indent=2)
-    caminho.write_text(texto, encoding="utf-8")
+    gravar_arquivo(caminho, texto.encode())
     return novo
 
 

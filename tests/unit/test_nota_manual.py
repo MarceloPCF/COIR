@@ -3,6 +3,7 @@ corretora sem nota SINACOR entra no livro como as lidas do PDF e passa pelas mes
 regra fiscal nova: a prova é que a nota digitada dá a mesma apuração que a mesma nota lida do PDF
 (roteiro de demonstração, com notas Bovespa e BM&F, opções, day trade e ajuste de posição)."""
 
+import shutil
 from dataclasses import replace
 from datetime import date, datetime
 from decimal import Decimal
@@ -271,3 +272,29 @@ def test_duas_manuais_iguais_com_numeros_diferentes_pedem_confirmacao(
     with pytest.raises(nm.NotaParecida, match=r"nota M1 \(manual\)"):
         nm.gravar(banco, titular, replace(base, numero="M2"), REFS, FISCAIS, AGORA)
     assert _contar(banco, NotaCorretagem) == 1
+
+
+def test_pdf_chamado_nota_manual_nao_vira_nota_digitada(tmp_path: Path, pdfs: list[Path]) -> None:
+    """O nome do arquivo é do usuário: "nota manual.pdf" lido do PDF aparecia como digitada à mão,
+    com Corrigir e Remover no lugar da página do PDF."""
+    pasta = tmp_path / "notas"
+    pasta.mkdir()
+    pdf = Path(shutil.copy(pdfs[0], pasta / "nota manual de janeiro.pdf"))
+    banco = tmp_path / "coir.db"
+    assert importar_lista(banco, [pdf], REFS, AGORA).notas_gravadas == 1
+    with conectar(banco) as fabrica, fabrica() as s:
+        nota_id = s.scalars(select(NotaCorretagem.id)).one()
+        titular = s.scalars(select(Titular.id)).one()
+    d = detalhe(banco, pasta, nota_id)
+    assert not nm.eh_manual(d.resumo.arquivo) and d.pdf is not None
+    with pytest.raises(ImportacaoError, match="só a nota manual"):
+        nm.remover(banco, titular, nota_id, REFS, FISCAIS, AGORA)
+
+
+def test_numero_da_nota_manual_nao_pode_ser_nome_de_pdf(
+    tmp_path: Path, extraidas: list[NotaExtraida]
+) -> None:
+    banco = tmp_path / "coir.db"
+    nota = replace(nm.de_extraida(extraidas[0], None), numero="M1.pdf")
+    with pytest.raises(ImportacaoError, match="nome de um arquivo PDF"):
+        nm.gravar(banco, _titular(banco), nota, REFS, FISCAIS, AGORA)

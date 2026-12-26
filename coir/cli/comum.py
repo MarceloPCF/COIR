@@ -115,9 +115,12 @@ ARQUIVO_EVENTOS = "eventos.csv"
 def _mes(texto: str) -> tuple[int, int]:
     import re
 
+    from coir.domain import limites
+
     m = re.fullmatch(r"(\d{4})-(\d{2})", texto)
     if m is None or not 1 <= int(m[2]) <= 12:
         raise typer.BadParameter("use AAAA-MM")
+    limites.ano(int(m[1]), "mês")
     return int(m[1]), int(m[2])
 
 
