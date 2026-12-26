@@ -157,6 +157,13 @@ Futuros, Conciliação com a B3 | Sistema: Cadastros, Configurações, Suporte.
 - Sino e Painel mostram os avisos da apuração só do titular escolhido; arquivos com nota rejeitada
   contam para todos. [fonte: CHANGELOG.md#3.1.1 Corrigido]
 
+### 2.1a Resultados (só depois da 3.2.2) — https://coir.com.br/docs/manual/telas/resultados.html
+- Resultado realizado por ativo (ou empresa) e mês, ou por ano desde o início; ganhos e perdas por tipo,
+  mercado e dia da semana; futuros por mercadoria. Filtros de corretora, categoria e mercado; clicar num
+  valor abre as operações. Só soma o que a apuração calculou e diz se confere com ela; não muda imposto.
+  [fonte: docs/manual/telas/resultados.md]
+- Não mostra: proventos, posições abertas, cotação de mercado. [fonte: docs/manual/telas/resultados.md]
+
 ### 2.2 Importar — https://coir.com.br/docs/manual/telas/importar.html
 Abas "Notas de corretagem (PDF)" e "Planilhas da B3 (xlsx)". [fonte: coir/ui/telas/importar.py]
 - **Notas (PDF):** escolher os PDFs (ou arrastar) ou "Importar a pasta das notas (N PDFs)". Cada nota
@@ -790,6 +797,7 @@ tabelas da B3; exercício na linha do ativo-objeto sem isenção; IRRF até R$ 1
 | Custódia diferente da B3 | telas/conciliacao.md |
 | Relatórios Excel/CSV/PDF | telas/relatorios.md |
 | Quanto pagaria de imposto se vendesse? | telas/simulacao.md |
+| Quanto ganhei ou perdi por ativo, mês ou ano | telas/resultados.md (só depois da 3.2.2) |
 | Perdi a nota / corretora sem PDF | telas/notas.md (Nova nota manual) |
 | Dividendo de BDR, carnê-leão, DARF 0190 | telas/proventos.md; telas/darf.md |
 | Importei a pasta ou o titular errado | telas/importar.md (Desfazer esta importação) |
