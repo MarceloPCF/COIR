@@ -404,6 +404,227 @@ def test_banco_com_senha_nao_recebe_outra(protegido: tuple[Path, str], tmp_path:
     assert _todos(tmp_path) == antes
 
 
+# ------------------------------------------------------------------------------- tirar a senha
+def _tabelas(arquivo: Path, valor: bytes | None = None) -> dict[str, object]:
+    with closing(cifra.ligar(arquivo, valor)) as con:
+        return _conteudo(con)
+
+
+def test_tirar_a_senha_devolve_o_banco_e_os_backups_iguais_e_abertos(
+    protegido: tuple[Path, str], tmp_path: Path
+) -> None:
+    banco, chave = protegido
+    valor = cofre.de_texto(chave)
+    antigo = banco.parent / "backups" / "anteriores-20200101-000000" / "coir-20190101-000000.db"
+    antigo.parent.mkdir()
+    antigo.write_bytes(banco.read_bytes())
+    fora = tmp_path.parent / f"{tmp_path.name}-pendrive.db"
+    fora.write_bytes(banco.read_bytes())
+    antes = {a: _tabelas(a, valor) for a in (banco, antigo, *listar_backups(banco))}
+    assert protecao.tirar_senha(banco, SENHA, AGORA + timedelta(hours=1)) == []
+    assert cofre.segredo(banco) is None and not cofre.tem_cofre(banco)
+    for arquivo, conteudo in antes.items():
+        with closing(sqlite3.connect(arquivo)) as con:  # abre em qualquer programa de SQLite
+            assert _conteudo(con) == conteudo
+    assert len(listar_backups(banco)) == len(antes) - 2 + 1  # um backup antes de mexer
+    assert all(cofre.em_claro(b) for b in listar_backups(banco))
+    assert _nomes(banco) == [NOME] and protecao.em_claro(banco) != []
+    assert not list(tmp_path.rglob("*abrindo*")) + list(tmp_path.rglob("*.parcial*"))
+    # a chave só saiu do lugar: a cópia de fora ainda abre com a senha
+    guardada = sorted(tmp_path.rglob("*.chave.anterior"))[0]
+    guardada.rename(tmp_path / "coir.db.chave")
+    assert _tabelas(fora, cofre.abrir(banco, SENHA)) == antes[banco]
+
+
+def test_senha_errada_ou_banco_sem_senha_nao_muda_nada(
+    protegido: tuple[Path, str], tmp_path: Path
+) -> None:
+    banco, _ = protegido
+    antes = _todos(tmp_path)
+    with pytest.raises(SenhaError, match="incorreta"):
+        protecao.tirar_senha(banco, OUTRA, AGORA)
+    assert _todos(tmp_path) == antes and cofre.bloqueado(banco)
+    protecao.tirar_senha(banco, SENHA, AGORA)
+    antes = _todos(tmp_path)
+    with pytest.raises(BancoError, match="já está sem senha"):
+        protecao.tirar_senha(banco, SENHA, AGORA)
+    with pytest.raises(BancoError, match="não encontrado"):
+        protecao.tirar_senha(tmp_path / "outro.db", SENHA, AGORA)
+    assert _todos(tmp_path) == antes
+
+
+@pytest.mark.parametrize("ponto", ["copiar", "conferir", "mudou", "trocar"])
+def test_falha_ao_tirar_a_senha_deixa_o_banco_cifrado(
+    protegido: tuple[Path, str], tmp_path: Path, monkeypatch: pytest.MonkeyPatch, ponto: str
+) -> None:
+    banco, chave = protegido
+    antes = banco.read_bytes()
+    copiar = cifra.decifrar_copia
+
+    def falhar(*_: object, **__: object) -> None:
+        raise OSError("disco cheio")
+
+    def estragar(origem: Path, destino: Path, valor: bytes, *, espera: float) -> None:
+        copiar(origem, destino, valor, espera=espera)
+        if ponto == "conferir":
+            raise cifra.sqlite.OperationalError("a cópia não confere com o banco")
+
+    with monkeypatch.context() as m:
+        if ponto == "copiar":
+            m.setattr(cifra, "decifrar_copia", falhar)
+        elif ponto == "trocar":
+            m.setattr(arquivos, "trocar", falhar)
+        else:
+            m.setattr(cifra, "decifrar_copia", estragar)
+        if ponto == "mudou":
+            somas = iter("ab")
+            m.setattr(protecao, "_soma", lambda _: next(somas))
+        with pytest.raises(BancoError, match="nada mudou"):
+            protecao.tirar_senha(banco, SENHA, AGORA + timedelta(hours=1))
+    assert banco.read_bytes() == antes and cofre.tem_cofre(banco)
+    assert protecao.em_claro(banco) == []  # nenhuma cópia legível ficou para trás
+    cofre.esquecer(banco)
+    protecao.desbloquear(banco, SENHA)
+    assert _nomes(banco) == [NOME] and protecao.chave_de_recuperacao(banco, SENHA) == chave
+
+
+def test_banco_danificado_ou_em_uso_continua_com_a_senha(
+    protegido: tuple[Path, str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    banco, chave = protegido
+    monkeypatch.setattr(sessao, "ESPERA", 0.1)
+    with closing(cifra.ligar(banco, cofre.de_texto(chave))) as outra:
+        outra.execute("BEGIN EXCLUSIVE")
+        with pytest.raises(BancoError):
+            protecao.tirar_senha(banco, SENHA, AGORA)
+    assert not cofre.em_claro(banco) and cofre.tem_cofre(banco)
+    conteudo = bytearray(banco.read_bytes())
+    conteudo[4096 * 3 : 4096 * 6] = os.urandom(4096 * 3)
+    banco.write_bytes(conteudo)
+    with pytest.raises(BancoCorrompidoError):
+        protecao.tirar_senha(banco, SENHA, AGORA)
+    assert banco.read_bytes() == bytes(conteudo) and cofre.tem_cofre(banco)
+
+
+def test_programa_morto_ao_tirar_a_senha(protegido: tuple[Path, str]) -> None:
+    """Desligou depois da troca do banco e antes dos backups: o banco abre sem senha, e a chave vai
+    com os backups que só ela abre."""
+    banco, chave = protegido
+    solto = banco.with_name("solto.db")
+    cifra.decifrar_copia(banco, solto, cofre.de_texto(chave), espera=5)
+    solto.replace(banco)
+    backups = {b.name: b.read_bytes() for b in listar_backups(banco)}
+    assert backups and _nomes(banco) == [NOME] and not cofre.bloqueado(banco)
+    protecao.separar_chave(banco, AGORA)
+    assert not cofre.tem_cofre(banco) and listar_backups(banco) == []
+    [pasta] = (banco.parent / "backups").glob("anteriores-*")
+    assert {b.name: b.read_bytes() for b in pasta.glob("*.db")} == backups
+    assert len(list(pasta.glob("*.chave.anterior"))) == 2
+    fazer_backup(banco, AGORA)
+    assert [cofre.em_claro(b) for b in listar_backups(banco)] == [True]
+
+
+def test_backup_que_nao_deu_para_converter_continua_valendo_com_a_chave(
+    protegido: tuple[Path, str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    banco, chave = protegido
+    preso = listar_backups(banco)[-1]
+    copiar = cifra.decifrar_copia
+
+    def menos_um(origem: Path, destino: Path, valor: bytes, *, espera: float) -> None:
+        if origem == preso:
+            raise OSError("preso por outro programa")
+        copiar(origem, destino, valor, espera=espera)
+
+    monkeypatch.setattr(cifra, "decifrar_copia", menos_um)
+    [resta] = protecao.tirar_senha(banco, SENHA, AGORA + timedelta(hours=1))
+    assert resta.name == preso.name and resta.parent.name.startswith("anteriores-")
+    assert cifra.abre_com(resta, cofre.de_texto(chave))
+    assert list(resta.parent.glob("*.chave.anterior"))
+    assert cofre.em_claro(banco) and all(cofre.em_claro(b) for b in listar_backups(banco))
+
+
+def test_por_tirar_e_por_de_novo_no_mesmo_segundo_nao_perde_chave(aberto: Path) -> None:
+    for _ in range(3):
+        protecao.proteger(aberto, SENHA, cofre.sortear(), AGORA)
+        assert protecao.tirar_senha(aberto, SENHA, AGORA) == []
+    assert _nomes(aberto) == [NOME]
+    assert len(list(aberto.parent.rglob("*.chave.anterior"))) == 6
+
+
+def test_interromper_com_ctrl_c_nao_deixa_copia_legivel(
+    protegido: tuple[Path, str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    banco, _ = protegido
+
+    def interromper(origem: Path, destino: Path, valor: bytes, *, espera: float) -> None:
+        destino.write_bytes(cofre.CABECALHO_ABERTO)
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(cifra, "decifrar_copia", interromper)
+    with pytest.raises(KeyboardInterrupt):
+        protecao.tirar_senha(banco, SENHA, AGORA)
+    assert protecao.em_claro(banco) == [] and cofre.tem_cofre(banco)
+
+
+def test_banco_gravado_enquanto_se_espera_a_vez_de_trocar(
+    protegido: tuple[Path, str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Outro programa segura o arquivo na primeira tentativa e grava nele antes da segunda."""
+    banco, _ = protegido
+    trocar_de_verdade, tentativas = os.replace, list[int]()
+
+    def ocupado(de: Path, para: Path) -> None:
+        if Path(para) == banco and not tentativas:
+            tentativas.append(1)
+            with conectar(banco) as fabrica, fabrica.begin() as s:
+                repo.adicionar_titular(s, cpf_de_teste("111444777"), "Outro Fictício")
+            raise PermissionError("em uso")
+        trocar_de_verdade(de, para)
+
+    monkeypatch.setattr(arquivos.os, "replace", ocupado)
+    with pytest.raises(BancoError, match="mudou durante"):
+        protecao.tirar_senha(banco, SENHA, AGORA)
+    assert not cofre.em_claro(banco) and _nomes(banco) == [NOME, "Outro Fictício"]
+
+
+def test_senha_tirada_por_outro_processo_nao_cifra_os_backups_de_novo(
+    protegido: tuple[Path, str],
+) -> None:
+    """A chave ainda está na pasta (o outro processo parou antes de guardá-la)."""
+    banco, chave = protegido
+    guardadas = {a: a.read_bytes() for a in banco.parent.rglob("*.chave")}
+    protecao.tirar_senha(banco, SENHA, AGORA)
+    for a, conteudo in guardadas.items():
+        a.write_bytes(conteudo)
+    cofre.lembrar(banco, cofre.de_texto(chave))
+    protecao.proteger_copias(banco)
+    assert all(cofre.em_claro(b) for b in listar_backups(banco))
+
+
+def test_versao_antiga_da_nuvem_num_banco_com_senha_tem_backup_cifrado(
+    protegido: tuple[Path, str],
+) -> None:
+    """Ninguém pediu para tirar a senha: a chave continua na pasta."""
+    banco, chave = protegido
+    protecao.desbloquear(banco, SENHA)
+    antiga = banco.with_name("antiga.db")
+    cifra.decifrar_copia(banco, antiga, cofre.de_texto(chave), espera=5)
+    antiga.replace(banco)
+    copia = fazer_backup(banco, AGORA + timedelta(hours=1))
+    assert copia is not None and not cofre.em_claro(copia)
+
+
+def test_outro_processo_que_ainda_lembra_a_chave_nao_cifra_backup(
+    protegido: tuple[Path, str],
+) -> None:
+    banco, chave = protegido
+    protecao.tirar_senha(banco, SENHA, AGORA)
+    cofre.lembrar(banco, cofre.de_texto(chave))  # a outra janela, aberta antes
+    copia = fazer_backup(banco, AGORA + timedelta(hours=1))
+    assert copia is not None and cofre.em_claro(copia) and _nomes(banco) == [NOME]
+
+
 # --------------------------------------------------------------------------- com a senha posta
 def test_gravar_fazer_backup_e_restaurar_continua_cifrado(protegido: tuple[Path, str]) -> None:
     banco, _ = protegido

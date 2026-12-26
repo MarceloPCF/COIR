@@ -116,11 +116,39 @@ def test_trocar_e_recuperar(
     assert "Fictício" in runner.invoke(app, ["titular", "listar"]).output
 
 
+def test_tirar_a_senha(
+    banco: Path, digitar: Callable[..., list[str]], monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:  # fmt: skip
+    _proteger(banco, digitar, monkeypatch)
+    digitar("errada")
+    assert isinstance(runner.invoke(app, ["banco", "tirar-senha"]).exception, SenhaError)
+    assert cofre.bloqueado(banco)
+    digitar(SENHA)
+    saida = runner.invoke(app, ["banco", "tirar-senha"])
+    assert saida.exit_code == 0 and "sem senha" in saida.output and SENHA not in saida.output
+    caplog.clear()
+    perguntas = digitar()
+    assert "Fictício" in runner.invoke(app, ["titular", "listar"]).output and perguntas == []
+    assert "não tem senha" not in caplog.text  # foi escolha dele: não avisa a cada comando
+
+
+def test_sobra_de_uma_retirada_interrompida_sai_antes_da_senha(
+    banco: Path, digitar: Callable[..., list[str]], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _proteger(banco, digitar, monkeypatch)
+    sobra = banco.with_name(f"coir.db.abrindo-{os.getpid() + 1}-1")
+    sobra.write_bytes(cofre.CABECALHO_ABERTO)
+    digitar("a", "b", "c")
+    assert isinstance(runner.invoke(app, ["titular", "listar"]).exception, SenhaError)
+    assert not sobra.exists()
+
+
 def test_comandos_de_senha_em_banco_sem_senha_e_proteger_duas_vezes(
     banco: Path, digitar: Callable[..., list[str]], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     perguntas = digitar()
-    for comando in ("trocar-senha", "recuperar"):
+    for comando in ("trocar-senha", "tirar-senha", "recuperar"):
         saida = runner.invoke(app, ["banco", comando])
         assert "não tem senha" in str(saida.exception)
     _proteger(banco, digitar, monkeypatch)

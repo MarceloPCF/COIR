@@ -33,11 +33,12 @@ programa; os dados continuam onde estão.
 5. Se o banco for de uma versão anterior, o COIR faz um **backup** em `COIR_DADOS\backups\` e
    **migra** o banco sozinho antes de abrir as telas.
 
-Na primeira abertura com uma versão que tem **senha**, o COIR pede para você criar a sua e protege o banco e
-os backups que já existem. Antes, ele faz um backup e confere a cópia protegida linha por linha; se algo
-falhar, nada muda e você pode continuar sem senha naquele dia. Guarde a chave de recuperação que ele mostra
-(veja [Senha e proteção](telas/configuracoes.md#senha-e-protecao)). **Depois disso, as versões do COIR de
-antes da senha não abrem mais o banco nem os backups dele**: elas dizem que o arquivo está danificado.
+Na primeira abertura com uma versão que tem **senha**, o COIR pergunta se você quer criar uma ou **usar sem
+senha**, como antes. Se criar, ele protege o banco e os backups que já existem. Antes, faz um backup e confere
+a cópia protegida linha por linha; se algo falhar, nada muda. Guarde a chave de recuperação que ele mostra
+(veja [Senha e proteção](telas/configuracoes.md#senha-e-protecao)). **Com a senha, as versões do COIR de
+antes dela não abrem mais o banco nem os backups dele**: elas dizem que o arquivo está danificado. Se precisar
+voltar a uma delas, tire a senha antes.
 
 Depois de conferir que tudo abriu bem, a pasta do programa antigo pode ser apagada. Antes, veja se a
 tela [Atualizações](telas/atualizacoes.md) não mostra **Falta** em **Histórico antigo da B3**: a

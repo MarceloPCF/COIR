@@ -68,9 +68,16 @@ def integra(pasta: Path) -> bool:
         return False
 
 
-def trocar(origem: Path, destino: Path) -> None:
-    """``origem`` toma o lugar de ``destino`` de uma vez."""
-    _insistir(lambda: os.replace(origem, destino))
+def trocar(origem: Path, destino: Path, conferir: Callable[[], object] | None = None) -> None:
+    """``origem`` toma o lugar de ``destino`` de uma vez. ``conferir`` roda antes de cada tentativa,
+    e o erro dele desiste da troca: enquanto se espera, ``destino`` pode ter mudado."""
+
+    def tentar() -> None:
+        if conferir is not None:
+            conferir()
+        os.replace(origem, destino)
+
+    _insistir(tentar)
 
 
 def renomear(origem: Path, destino: Path) -> None:

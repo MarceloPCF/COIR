@@ -14,7 +14,7 @@ from nicegui.testing.user_simulation import user_simulation
 
 from coir.config import salvar_preferencia
 from coir.db import cofre
-from coir.erros import BancoBloqueadoError, BancoError, SenhaError
+from coir.erros import BancoBloqueadoError, BancoError, ConfiguracaoError, SenhaError
 from coir.servicos import acesso, manutencao
 from coir.servicos.cadastros import adicionar_titular
 from coir.servicos.estado import Estado
@@ -107,7 +107,7 @@ async def test_banco_de_antes_da_senha_pede_para_criar_uma(tmp_path: Path) -> No
     estado = _estado(tmp_path)
     async with user_simulation(lambda: pagina_raiz(estado)) as user:
         await user.open("/carteira")
-        await user.should_see("Crie a senha do COIR")
+        await user.should_see("Quer proteger o COIR com uma senha?")
         await user.should_not_see(NOME)
         user.find(marker="senha-nova").type(SENHA)
         user.find(marker="senha-repetida").type("diferente")
@@ -124,6 +124,141 @@ async def test_banco_de_antes_da_senha_pede_para_criar_uma(tmp_path: Path) -> No
         assert acesso.situacao(estado.banco) is acesso.Situacao.ABERTO
         await user.open("/")
         await user.should_see(NOME)
+
+
+# ------------------------------------------------------------------------------ a senha é opcional
+@pytest.mark.asyncio
+async def test_usar_sem_senha_entra_direto_e_nao_pergunta_de_novo(tmp_path: Path) -> None:
+    estado = _estado(tmp_path / "a")
+    antes = estado.banco.read_bytes()
+    async with user_simulation(lambda: pagina_raiz(estado)) as user:
+        await user.open("/")
+        user.find(marker="usar-sem-senha").click()
+        await user.should_see("lê as suas notas e o seu CPF")
+        assert estado.falta_senha  # só depois de confirmar
+        await _clicar(user, "usar-sem-senha-sim")
+        await user.open("/")
+        await user.should_see(NOME)
+        await user.should_not_see(marker="bloquear")
+    assert estado.banco.read_bytes() == antes and not cofre.tem_cofre(estado.banco)
+    de_novo = Estado(estado.banco)  # outra abertura do programa
+    de_novo.exige_senha = True
+    assert not de_novo.falta_senha
+    assert _estado(tmp_path / "b").falta_senha  # outra pasta, outro banco: pergunta
+    assert not de_novo.falta_senha
+
+
+@pytest.mark.asyncio
+async def test_quem_usa_sem_senha_cria_depois_em_configuracoes(tmp_path: Path) -> None:
+    estado = _estado(tmp_path)
+    estado.usar_sem_senha()
+    async with user_simulation(lambda: pagina_raiz(estado)) as user:
+        await user.open("/configuracoes")
+        await user.should_see(marker="banco-sem-senha")
+        user.find(marker="criar-senha").click()
+        await user.open("/configuracoes")
+        await user.should_not_see(marker="usar-sem-senha")
+        user.find(marker="cancelar-senha").click()
+        await user.open("/configuracoes")
+        user.find(marker="criar-senha").click()
+        await user.open("/configuracoes")
+        await _criar_senha(user)
+        assert acesso.situacao(estado.banco) is acesso.Situacao.ABERTO and not estado.quer_senha
+        await user.open("/")
+        await user.should_see(marker="bloquear")
+    assert not acesso.sem_senha_por_escolha(estado.banco)
+
+
+@pytest.mark.asyncio
+async def test_tirar_a_senha_em_configuracoes(tmp_path: Path) -> None:
+    estado, _ = _protegido(tmp_path)
+    estado.desbloquear(SENHA)
+    async with user_simulation(lambda: pagina_raiz(estado)) as user:
+        await user.open("/configuracoes")
+        user.find(marker="tirar-senha").click()
+        for errada, motivo in (("", "Informe a senha."), ("errada", "Senha incorreta.")):
+            user.find(marker="senha-para-tirar").clear().type(errada)
+            await _clicar(user, "tirar-senha-sim")
+            assert _texto(user, "erro-tirar") == motivo and not cofre.em_claro(estado.banco)
+        user.find(marker="senha-para-tirar").clear().type(SENHA)
+        await _clicar(user, "tirar-senha-sim")
+        assert cofre.em_claro(estado.banco) and not estado.falta_senha
+        await user.open("/configuracoes")
+        await user.should_see(marker="banco-sem-senha")
+        await user.open("/")
+        await user.should_see(NOME)
+    assert all(cofre.em_claro(b.caminho) for b in manutencao.backups(estado.banco))
+
+
+def test_senha_tirada_com_a_tela_de_desbloqueio_aberta(tmp_path: Path) -> None:
+    estado, chave = _protegido(tmp_path)
+    acesso.tirar_senha(estado.banco, SENHA, AGORA)  # pela linha de comando, por exemplo
+    estado.desbloquear("qualquer coisa")
+    assert estado.erro_abertura is None and not estado.falta_senha
+    assert [t.nome for t in estado.titulares()] == [NOME] and chave
+
+
+@pytest.mark.asyncio
+async def test_backup_que_ficou_com_a_senha_e_mostrado(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    estado, _ = _protegido(tmp_path)
+    estado.desbloquear(SENHA)
+    resta = tmp_path / "backups" / "coir-20200101-000000.db"
+    monkeypatch.setattr(estado, "tirar_senha", lambda _: [resta])
+    async with user_simulation(lambda: pagina_raiz(estado)) as user:
+        await user.open("/configuracoes")
+        user.find(marker="tirar-senha").click()
+        user.find(marker="senha-para-tirar").type(SENHA)
+        await _clicar(user, "tirar-senha-sim")
+        await user.should_see(marker="ainda-com-senha")
+        await user.should_see(str(resta))
+
+
+@pytest.mark.asyncio
+async def test_versao_antiga_sem_senha_no_lugar_da_protegida_pergunta_de_novo(
+    tmp_path: Path,
+) -> None:
+    """O usuário usava sem senha, criou uma, e a nuvem trouxe de volta o arquivo de antes."""
+    estado = _estado(tmp_path)
+    estado.usar_sem_senha()
+    antigo = estado.banco.read_bytes()
+    estado.proteger(SENHA, acesso.ChaveNova())
+    estado.bloquear()
+    estado.banco.write_bytes(antigo)
+    acesso.salvar_preferencia(acesso.CHAVE_SEM_SENHA, str(tmp_path))  # nem com a escolha antiga
+    async with user_simulation(lambda: pagina_raiz(estado)) as user:
+        await user.open("/")
+        await user.should_see(marker="tinha-senha")
+        user.find(marker="usar-sem-senha").click()
+        await _clicar(user, "usar-sem-senha-sim")
+        await user.open("/")
+        await user.should_see(NOME)
+    assert not cofre.tem_cofre(estado.banco)
+    assert len(list(tmp_path.rglob("*.chave.anterior"))) == 2  # nada foi apagado
+
+
+def test_escolha_que_nao_pode_ser_gravada_vale_ate_fechar(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def falhar(*_: object) -> None:
+        raise ConfiguracaoError("sem permissão")
+
+    estado = _estado(tmp_path)
+    monkeypatch.setattr(acesso, "salvar_preferencia", falhar)
+    estado.usar_sem_senha()
+    assert not estado.falta_senha
+    assert _estado(tmp_path, titular=False).falta_senha
+
+
+def test_nao_converte_com_uma_coleta_em_andamento(tmp_path: Path) -> None:
+    estado = _estado(tmp_path)
+    with estado.segundo_plano.tarefa("Coletando"), pytest.raises(BancoError, match="Coletando"):
+        estado.proteger(SENHA, acesso.ChaveNova())
+    estado.proteger(SENHA, acesso.ChaveNova())
+    with estado.segundo_plano.tarefa("Coletando"), pytest.raises(BancoError, match="Coletando"):
+        estado.tirar_senha(SENHA)
+    assert not cofre.em_claro(estado.banco)
 
 
 @pytest.mark.asyncio

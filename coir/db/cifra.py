@@ -71,27 +71,39 @@ def abre_com(arquivo: Path, valor: bytes) -> bool:
 def cifrar_copia(origem: Path, destino: Path, valor: bytes, *, espera: float) -> None:
     """Grava em ``destino`` (que não existe) uma cópia cifrada do banco aberto ``origem``, e só
     volta depois de reler a cópia do disco e ver que esquema e dados são os mesmos."""
-    chave = cofre.chave_do_banco(valor)
+    _copiar_trocando(origem, destino, None, valor, espera)
+
+
+def decifrar_copia(origem: Path, destino: Path, valor: bytes, *, espera: float) -> None:
+    """O contrário de ``cifrar_copia``, com a mesma conferência: ``destino`` sai aberto."""
+    _copiar_trocando(origem, destino, valor, None, espera)
+
+
+def _copiar_trocando(
+    origem: Path, destino: Path, de: bytes | None, para: bytes | None, espera: float
+) -> None:
+    chave = "''" if para is None else f"\"x'{cofre.chave_do_banco(para)}'\""
     with closing(sqlite.connect(str(origem), timeout=espera, isolation_level=None)) as con:
+        usar_chave(con, de)
         conferir_paginas(con)
-        con.execute(f"ATTACH DATABASE ? AS cifrado KEY \"x'{chave}'\"", (str(destino),))
+        con.execute(f"ATTACH DATABASE ? AS copia KEY {chave}", (str(destino),))
         con.execute("BEGIN IMMEDIATE")  # ninguém grava na origem durante a cópia
         versao = int(con.execute("PRAGMA main.user_version").fetchone()[0])
         antes = _resumo(con)
-        con.execute("SELECT sqlcipher_export('cifrado')").fetchone()
-        con.execute(f"PRAGMA cifrado.user_version = {versao}")  # a exportação não a leva
+        con.execute("SELECT sqlcipher_export('copia')").fetchone()
+        con.execute(f"PRAGMA copia.user_version = {versao}")  # a exportação não a leva
         con.execute("COMMIT")
-        con.execute("DETACH DATABASE cifrado")
-    if cofre.em_claro(destino):
-        raise sqlite.DatabaseError("a cópia não saiu cifrada")
-    with closing(ligar(destino, valor)) as con:
+        con.execute("DETACH DATABASE copia")
+    if cofre.em_claro(destino) != (para is None):
+        raise sqlite.DatabaseError("a cópia não saiu como devia (com ou sem criptografia)")
+    with closing(ligar(destino, para)) as con:
         conferir_paginas(con)
         if (
-            con.execute("PRAGMA cipher_integrity_check").fetchall()
+            (para is not None and con.execute("PRAGMA cipher_integrity_check").fetchall())
             or int(con.execute("PRAGMA user_version").fetchone()[0]) != versao
             or _resumo(con) != antes
         ):
-            raise sqlite.DatabaseError("a cópia cifrada não confere com o banco")
+            raise sqlite.DatabaseError("a cópia não confere com o banco")
 
 
 def _resumo(con: Any) -> str:

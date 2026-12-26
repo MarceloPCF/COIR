@@ -39,6 +39,7 @@ ESPERA = 5.0  # segundos por um banco preso por outro programa, antes de desisti
 # senha, decifrada) de novo a cada consulta
 MEMORIA_KIB = 32 * 1024
 RESTAURANDO = ".restaurando"  # a cópia de trabalho de uma restauração
+ABRINDO = ".abrindo"  # a cópia sem senha que ainda não tomou o lugar do banco (tirar a senha)
 EM_COPIA = ".parcial"  # backup ainda sendo gravado: fora da lista até terminar inteiro
 # o SQLite tranca bytes a partir de 1 GiB, e o Windows não deixaria copiar um arquivo desses
 LIMITE_COPIA = 2**30
@@ -314,7 +315,10 @@ def _copiar(origem: Path, destino: Path, banco: Path) -> None:
     """Cópia consistente e conferida de ``banco`` ou de um backup dele. Se o banco está com senha,
     a cópia sai cifrada, mesmo a de um backup de antes da senha."""
     valor = cofre.segredo(banco)
-    if valor is not None and cofre.em_claro(origem):
+    # banco aberto e sem a chave na pasta: outro processo do COIR tirou a senha, e o segredo daqui é
+    # de antes. Com a chave na pasta, ninguém a tirou (a nuvem trouxe uma versão antiga)
+    tiraram = cofre.em_claro(banco) and not cofre.tem_cofre(banco)
+    if valor is not None and cofre.em_claro(origem) and not tiraram:
         cifrar_copia(origem, destino, valor, espera=ESPERA)
         return
     valor = segredo_para(origem, banco)
@@ -348,14 +352,16 @@ def listar_backups(banco: Path) -> list[Path]:
     return sorted(pasta.glob(f"{banco.stem}-*.db"), key=_ordem, reverse=True)
 
 
-def limpar_sobras(banco: Path) -> None:
-    """Apaga a cópia de trabalho de uma restauração que o programa não terminou (o backup de onde
-    ela veio continua na pasta): num banco sem senha, ela ficaria legível ao lado dele."""
-    for sobra in banco.parent.glob(f"{banco.name}{RESTAURANDO}-*"):
-        if sobra.name.startswith(f"{banco.name}{RESTAURANDO}-{os.getpid()}-"):
-            continue  # desta execução, talvez em andamento
-        with suppress(OSError):  # a de outra janela do COIR está presa: fica
-            sobra.unlink()
+def limpar_sobras(banco: Path, marcas: tuple[str, ...] = (RESTAURANDO, ABRINDO)) -> None:
+    """Apaga a cópia de trabalho de uma restauração, ou da retirada da senha, que o programa não
+    terminou (o arquivo de onde ela veio continua na pasta): sem senha, ela ficaria legível ao lado
+    do banco."""
+    for marca in marcas:
+        for sobra in banco.parent.glob(f"{banco.name}{marca}-*"):
+            if sobra.name.startswith(f"{banco.name}{marca}-{os.getpid()}-"):
+                continue  # desta execução, talvez em andamento
+            with suppress(OSError):  # a de outra janela do COIR está presa: fica
+                sobra.unlink()
 
 
 def restaurar_backup(banco: Path, origem: Path, agora: datetime) -> Path | None:
@@ -407,8 +413,13 @@ def _revisao_em(con: Any) -> str | None:
 
 
 def pasta_anteriores(banco: Path, agora: datetime) -> Path:
-    """Onde ficam os backups (e a chave) de um banco que deu lugar a outro."""
-    return banco.parent / "backups" / f"anteriores-{agora:%Y%m%d-%H%M%S}"
+    """Onde ficam os backups (e a chave) de um banco que deu lugar a outro: uma pasta nova."""
+    nome, n = f"anteriores-{agora:%Y%m%d-%H%M%S}", 1
+    pasta = banco.parent / "backups" / nome
+    while pasta.exists():
+        n += 1
+        pasta = pasta.with_name(f"{nome}-{n}")
+    return pasta
 
 
 def guardar_backups(banco: Path, agora: datetime) -> Path | None:

@@ -1,8 +1,10 @@
 """A porta de entrada do COIR (ADR 0007): sem a senha, nenhuma tela é montada nem o banco é lido.
 
 - ``desbloquear``: pede a senha, ou a chave de recuperação de quem a esqueceu;
-- ``criar_senha``: no primeiro uso, e na primeira abertura com um banco de antes da senha. A chave
-  de recuperação aparece antes da conversão, que só começa quando o usuário confirma que a guardou.
+- ``criar_senha``: no primeiro uso, e na primeira abertura com um banco de antes da senha. É
+  opcional: quem escolhe usar sem senha entra direto, e pode criá-la depois em Configurações. A
+  chave de recuperação aparece antes da conversão, que só começa quando o usuário confirma que a
+  guardou.
 """
 
 from pathlib import Path
@@ -14,6 +16,16 @@ from coir.servicos import acesso
 from coir.servicos.estado import Estado
 from coir.ui import cabecalho, clique, dialogos, janelas, ocupado, pasta_dados, recuperacao
 
+QUEM_LE = (
+    "quem abrir este computador, ou copiar o arquivo do banco (de um backup, do Dropbox "
+    "ou de outra nuvem), lê as suas notas e o seu CPF."
+)
+TINHA_SENHA = (
+    "Nesta pasta há a chave de um banco com senha, mas o banco que está aqui não tem senha. Pode "
+    "ser uma versão antiga que a nuvem trouxe de volta (confira se não falta nada) ou uma retirada "
+    "da senha que não terminou. A chave e os backups que só ela abre vão para a pasta "
+    "backups\\anteriores-(data), sem apagar nada."
+)
 LARGURA = "w-full max-w-[560px] mx-auto px-6 py-10 gap-4"
 
 
@@ -149,16 +161,27 @@ def criar_senha(estado: Estado) -> None:
     chave = acesso.ChaveNova()
     escolhida = [""]
     with ui.column().classes(LARGURA):
-        ui.label("Crie a senha do COIR").classes("coir-titulo-pagina")
+        ui.label("Quer proteger o COIR com uma senha?").classes("coir-titulo-pagina")
         ui.label(
-            "O banco com as suas notas e o seu CPF passa a ser guardado com criptografia e só abre "
-            "com esta senha. Ela será pedida toda vez que você abrir o programa."
+            "Recomendado. O banco com as suas notas e o seu CPF passa a ser guardado com "
+            "criptografia e só abre com esta senha, pedida toda vez que você abrir o programa."
         ).classes("coir-subtitulo")
+        if acesso.tinha_senha(estado.banco):
+            ui.label(TINHA_SENHA).classes("coir-carimbo text-sm").mark("tinha-senha")
         with ui.column().classes("coir-folha w-full gap-3") as passo_senha:
             ui.label("1 de 2: a senha").classes("coir-titulo text-base")
             nova = SenhaNova()
             erro_senha = ui.label("").classes("coir-negativo text-sm").mark("erro-senha-nova")
-            ui.button("Continuar", on_click=lambda: mostrar_chave()).mark("continuar-senha")
+            with ui.row().classes("w-full items-center justify-between"):
+                if estado.quer_senha:  # veio de Configurações: o COIR já está em uso sem senha
+                    ui.button("Cancelar", on_click=lambda: _desistir(estado)).props("flat").mark(
+                        "cancelar-senha")  # fmt: skip
+                else:
+                    ui.button("Usar sem senha", on_click=lambda: _confirmar_sem_senha(estado)
+                              ).props("flat").mark("usar-sem-senha")  # fmt: skip
+                ui.button("Criar senha", icon="lock", on_click=lambda: mostrar_chave()).mark(
+                    "continuar-senha"
+                )
         with ui.column().classes("coir-folha w-full gap-3") as passo_chave:
             ui.label("2 de 2: a chave de recuperação").classes("coir-titulo text-base")
             ui.label(
@@ -226,11 +249,43 @@ def criar_senha(estado: Estado) -> None:
         passo(3)
 
 
+def _desistir(estado: Estado) -> None:
+    estado.quer_senha = False
+    janelas.recarregar_todas()
+
+
+def _confirmar_sem_senha(estado: Estado) -> None:
+    with ui.dialog() as janela, ui.card().classes("w-[480px] max-w-full gap-3"):
+        ui.label("Usar o COIR sem senha").classes("coir-titulo text-base")
+        ui.label(f"Sem senha, {QUEM_LE}").classes("text-sm")
+        ui.label(
+            "O COIR não pergunta de novo. Para criar a senha depois: Configurações > Senha e "
+            "proteção."
+        ).classes("coir-subtitulo text-sm")
+        erro = ui.label("").classes("coir-negativo text-sm").mark("erro-sem-senha")
+
+        @clique.unico
+        async def usar() -> None:
+            try:
+                await run.io_bound(estado.usar_sem_senha)
+            except (CoirError, OSError) as falha:
+                erro.set_text(str(falha))
+                return
+            janela.close()
+            _entrar(estado)
+
+        with ui.row().classes("w-full justify-end gap-2"):
+            ui.button("Voltar", on_click=janela.close).props("flat")
+            ui.button("Usar sem senha", on_click=usar).mark("usar-sem-senha-sim")
+    janela.on_value_change(lambda e: None if e.value else janela.delete())
+    janela.open()
+
+
 def _depois_da_falha(estado: Estado, danificado: bool) -> None:
     """A senha não pode deixar o usuário sem o programa: ele segue sem ela nesta abertura."""
 
     def seguir() -> None:
-        estado.exige_senha = False
+        estado.exige_senha = estado.quer_senha = False
         _entrar(estado)
 
     if danificado:
