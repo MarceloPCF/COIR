@@ -11,10 +11,11 @@ from nicegui import run, ui
 from nicegui.events import ValueChangeEventArguments
 
 from coir import auditoria
-from coir.config import ARQUIVO_REGISTRO
+from coir.config import ARQUIVO_REGISTRO, VERSAO
 from coir.erros import BancoBloqueadoError, CoirError
 from coir.servicos import acesso
 from coir.servicos.estado import Estado, Pendencia
+from coir.servicos.versao import chave
 from coir.ui import (
     ajuda,
     andamento,
@@ -50,6 +51,7 @@ from coir.ui.telas import (
     painel,
     proventos,
     relatorios,
+    resultados,
     simulacao,
     suporte,
 )
@@ -65,10 +67,14 @@ class Tela:
     icone: str
     montar: Montar
     exige_dados: bool = True  # sem banco ou titular, abre o assistente no lugar
+    nova_na: str = ""  # versão em que a tela chega: o menu mostra "novo" ao lado (``nova``)
 
 
 GRUPOS: tuple[tuple[str, tuple[Tela, ...]], ...] = (
-    ("", (Tela("/", "Painel", "space_dashboard", painel.montar),)),
+    ("", (
+        Tela("/", "Painel", "space_dashboard", painel.montar),
+        Tela("/resultados", "Resultados", "leaderboard", resultados.montar, nova_na="3.3.0"),
+    )),
     ("Lançamentos", (
         Tela("/importar", "Importar", "upload_file", importar.montar),
         Tela("/notas", "Notas", "receipt_long", notas.montar),
@@ -92,7 +98,8 @@ GRUPOS: tuple[tuple[str, tuple[Tela, ...]], ...] = (
     )),
     ("Sistema", (
         Tela("/cadastros", "Cadastros", "badge", cadastros.montar, exige_dados=False),
-        Tela("/atualizacoes", "Atualizações", "update", atualizacoes.montar, exige_dados=False),
+        Tela("/atualizacoes", "Atualizações", "update", atualizacoes.montar, exige_dados=False,
+             nova_na="3.3.0"),
         Tela("/configuracoes", "Configurações", "settings", configuracoes.montar,
              exige_dados=False),
         Tela("/suporte", "Suporte", "support_agent", suporte.montar, exige_dados=False),
@@ -145,6 +152,12 @@ def _erro_inesperado(erro: Exception) -> None:
     )  # fmt: skip
 
 
+def nova(tela: Tela, versao: str = VERSAO) -> bool:
+    """O "novo" acompanha a versão em que a tela chega e as correções dela (3.3.0, 3.3.1...), e sai
+    sozinho na versão seguinte com novidades (3.4.0)."""
+    return bool(tela.nova_na) and chave(versao)[:2] <= chave(tela.nova_na)[:2]
+
+
 def _itens(telas: tuple[Tela, ...]) -> dict[str, ui.item]:
     """Os itens do menu, pela rota da tela de cada um."""
     itens: dict[str, ui.item] = {}
@@ -154,6 +167,9 @@ def _itens(telas: tuple[Tela, ...]) -> dict[str, ui.item]:
             with ui.item_section().props("avatar").classes("min-w-0 pr-3"):
                 ui.icon(t.icone, size="20px")
             ui.item_section(t.rotulo)
+            if nova(t):
+                with ui.item_section().props("side").classes("pl-2"):
+                    ui.label("novo").classes("coir-novo").mark(f"novo{t.rota}")
     return itens
 
 

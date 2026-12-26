@@ -145,7 +145,7 @@ def dica_grafico() -> dict[str, object]:
 
 
 FONTE_TITULO = "Bahnschrift, 'DIN Alternate', 'Segoe UI Variable Display', 'Segoe UI', sans-serif"
-LINHAS_DO_MENU = 24  # telas e grupos da barra lateral (app.GRUPOS): a altura delas sai daqui
+LINHAS_DO_MENU = 25  # telas e grupos da barra lateral (app.GRUPOS): a altura delas sai daqui
 FONTE_TEXTO = "'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif"
 
 
@@ -237,6 +237,7 @@ h1, h2, h3, .coir-titulo {{ font-family: {FONTE_TITULO}; font-weight: 600; lette
   white-space: nowrap; }}
 .coir-lateral .q-item--active, .coir-lateral .coir-ativo {{ background: rgba(195,208,220,.14);
   color: #FFFFFF; box-shadow: inset 4px 0 0 var(--coir-destaque); }}
+.coir-novo {{ font-size: 11px; font-weight: 600; line-height: 1; color: {ESCURO.positivo}; }}
 .coir-grupo {{ font-family: {FONTE_TITULO}; font-size: 14px; font-weight: 600;
   letter-spacing: .04em; text-transform: uppercase; color: var(--coir-tinta-suave); }}
 .coir-lateral .coir-grupo {{ color: var(--coir-lateral-grupo); font-size: 13px; margin-top: 4px;
@@ -295,6 +296,14 @@ h1, h2, h3, .coir-titulo {{ font-family: {FONTE_TITULO}; font-weight: 600; lette
 .coir-grade .ag-header-cell-text {{ line-height: 1.2; overflow-wrap: normal; word-break: normal; }}
 .coir-grade .ag-row-pinned {{ font-weight: 600; background: var(--coir-fundo); }}
 .ag-right-aligned-cell {{ font-variant-numeric: tabular-nums; }}
+/* matriz da tela Resultados: folga menor, para os 12 meses caberem sem rolar para o lado */
+.coir-matriz {{ --ag-cell-horizontal-padding: 5px; }}
+.coir-matriz .ag-header-cell, .coir-matriz .ag-cell {{ padding-left: 5px; padding-right: 5px; }}
+.coir-matriz .ag-cell {{ cursor: pointer; }}
+.coir-selo-mini {{ font-family: {FONTE_TITULO}; font-size: 11px; font-weight: 600;
+  color: var(--coir-tinta-suave); border: 1px solid var(--coir-contorno); border-radius: 3px;
+  padding: 0 4px; }}
+.coir-abas {{ border-bottom: 1px solid var(--coir-linha); }}
 .coir-item-ativo {{ background: var(--coir-caneta-fundo); color: var(--coir-caneta);
   font-weight: 600; }}
 .coir-item-lista {{ border-bottom: 1px solid var(--coir-linha); }}

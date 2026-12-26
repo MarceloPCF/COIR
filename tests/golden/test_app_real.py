@@ -51,6 +51,9 @@ def test_dados_de_todas_as_telas_em_todos_os_anos(copia: Path) -> None:
             estado.movimentos(fim, Visao.TITULAR)
             estado.opcoes()
             estado.futuros()
+            for todos in (False, True):  # a tela Resultados fecha com a Apuração mensal
+                resultados = estado.resultados(todos)
+                assert resultados is not None and resultados.confere  # sem mostrar os valores
             if any(m.titular == titular.id and m.ano == ano for m in estado.apuracao(fim).meses):
                 estado.dados_relatorio()
         estado.proventos()
@@ -63,7 +66,8 @@ def test_dados_de_todas_as_telas_em_todos_os_anos(copia: Path) -> None:
 
 # o que cada tela mostra depois de carregar (o rótulo do menu não serve: está sempre na tela)
 CONTEUDO = {
-    "/": "DARF da vez", "/importar": "Pasta das notas:", "/notas": "Escolha uma nota na lista.",
+    "/": "DARF da vez", "/resultados": "Confere com a Apuração mensal",
+    "/importar": "Pasta das notas:", "/notas": "Escolha uma nota na lista.",
     "/operacoes": "Clique numa operação", "/apuracao": "Apurado até", "/darf": "DARF",
     "/relatorios": "Resumo fiscal do ano", "/carteira": "posições em", "/cadastros": "CPF ***",
     "/atualizacoes": "Histórico antigo da B3",

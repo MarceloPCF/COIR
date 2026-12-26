@@ -987,7 +987,8 @@ def _erros_da_interface(monkeypatch: pytest.MonkeyPatch) -> list[Exception]:
 
 
 TELAS_QUE_CALCULAM = (
-    "/", "/apuracao", "/darf", "/proventos", "/declaracao", "/relatorios", "/carteira",
+    "/", "/resultados", "/apuracao", "/darf", "/proventos", "/declaracao", "/relatorios",
+    "/carteira",
     "/eventos", "/opcoes", "/futuros", "/conciliacao",
 )  # fmt: skip
 

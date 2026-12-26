@@ -78,6 +78,7 @@ from coir.servicos import (
     nota_manual,
     notas,
     operacoes,
+    resultados,
     saidas,
 )
 from coir.servicos import carne_leao as servico_carne_leao
@@ -842,6 +843,24 @@ class Estado:
                 self.banco, self.refs, self.fiscais, ate, visao, base=self.entradas()
             ),
         )
+
+    def resultados(self, todos_os_anos: bool = False) -> resultados.Resultados | None:
+        """Resultado realizado do titular no ano escolhido, ou do início até hoje (tela
+        Resultados)."""
+        if not self.existe or self.titular is None:
+            return None
+        titular = self.titular
+        ate = self.agora().date() if todos_os_anos else self.fim_do_ano()
+        ano = None if todos_os_anos else ate.year
+
+        def calcular() -> resultados.Resultados:
+            apuracao = self.apuracao(ate)
+            info = info_ativos(resultados.tickers(apuracao, titular), self.refs, self.fiscais,
+                               self.pasta_refs)  # fmt: skip
+            nomes = {t: i.razao_social or i.emissor for t, i in info.items()}
+            return resultados.periodo(apuracao, titular, ano, nomes)
+
+        return self._guardado(("resultados", titular, ate, ano), calcular)
 
     def notas_das_operacoes(self) -> dict[int, int]:
         return self._guardado(("op->nota",), lambda: carteira.notas_das_operacoes(self.banco))
