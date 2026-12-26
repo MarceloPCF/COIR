@@ -216,7 +216,11 @@ h1, h2, h3, .coir-titulo {{ font-family: {FONTE_TITULO}; font-weight: 600; lette
 .coir-topo .coir-andamento-barra {{ position: absolute; left: 0; right: 0; bottom: 0;
   color: var(--coir-destaque); }}
 @media (max-width: 1100px) {{ .coir-andamento-texto {{ display: none; }} }}
-.coir-simbolo svg {{ width: 34px; height: 34px; display: block; }}
+/* tela de senha: o cartão no centro da janela; mais alto que ela, a página rola */
+.coir-entrada {{ width: 100%; min-height: calc(100vh - 32px); padding: 24px 8px;
+  align-items: center; justify-content: center; }}
+.coir-simbolo svg {{ width: 64px; height: 64px; display: block; }}
+.coir-erro:empty {{ position: absolute; }}  /* sem vão no cartão, e o leitor de tela a acompanha */
 .coir-marca {{ font-family: {FONTE_TITULO}; font-size: 28px; font-weight: 700; line-height: 1;
   letter-spacing: .03em; color: var(--coir-topo-tinta); }}
 .coir-marca-nome {{ font-size: 12px; line-height: 1.2; max-width: 150px;
@@ -319,5 +323,5 @@ def aplicar() -> None:
 
 @cache
 def simbolo_svg() -> str:
-    """O símbolo da logomarca, para pôr no topo (inline: não depende de rota de arquivos)."""
+    """O símbolo da logomarca, na tela de senha (inline: não depende de rota de arquivos)."""
     return SIMBOLO.read_text(encoding="utf-8")

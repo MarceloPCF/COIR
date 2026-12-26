@@ -26,7 +26,8 @@ TINHA_SENHA = (
     "da senha que não terminou. A chave e os backups que só ela abre vão para a pasta "
     "backups\\anteriores-(data), sem apagar nada."
 )
-LARGURA = "w-full max-w-[560px] mx-auto px-6 py-10 gap-4"
+LARGURA_ENTRAR, LARGURA_CRIAR = 380, 520  # pixels do cartão
+CARTAO = "coir-folha w-full gap-3"
 
 
 def campo_senha(rotulo: str, marca: str, *, nova: bool = False) -> ui.input:
@@ -37,6 +38,11 @@ def campo_senha(rotulo: str, marca: str, *, nova: bool = False) -> ui.input:
         .classes("w-full")
         .mark(marca)
     )
+
+
+def _erro(marca: str) -> ui.label:
+    """A linha do erro: some quando vazia, e o leitor de tela lê quando aparece."""
+    return ui.label("").classes("coir-negativo coir-erro text-sm").props("role=alert").mark(marca)
 
 
 class SenhaNova:
@@ -71,28 +77,24 @@ def _entrar(estado: Estado) -> None:
 
 # --------------------------------------------------------------------------------- desbloquear
 def desbloquear(estado: Estado) -> None:
-    cabecalho.pagina_simples()
-    with ui.column().classes(LARGURA):
-        ui.label("O COIR está bloqueado").classes("coir-titulo-pagina")
-        with ui.column().classes("coir-folha w-full gap-3") as pela_senha:
+    with cabecalho.pagina_central("O COIR está bloqueado", LARGURA_ENTRAR):
+        with ui.column().classes(CARTAO) as pela_senha:
             campo = campo_senha("Senha", "senha").props("autofocus")
-            erro = ui.label("").classes("coir-negativo text-sm").mark("erro-senha")
-            with ui.row().classes("w-full items-center justify-between"):
-                ui.button("Esqueci a senha", on_click=lambda: alternar(True)).props("flat").mark(
-                    "esqueci-senha"
-                )
-                ui.button("Desbloquear", icon="lock_open", on_click=lambda: abrir()).mark(
-                    "desbloquear"
-                )
-        with ui.column().classes("coir-folha w-full gap-3") as pela_chave:
+            erro = _erro("erro-senha")
+            ui.button("Desbloquear", on_click=lambda: abrir()).classes("w-full").mark("desbloquear")
+            ui.button("Esqueci a senha", on_click=lambda: alternar(True)).props("flat").classes(
+                "self-center").mark("esqueci-senha")  # fmt: skip
+        with ui.column().classes(CARTAO) as pela_chave:
             ui.label("Criar uma senha nova com a chave de recuperação").classes(
                 "coir-titulo text-base"
             )
-            formulario_recuperacao(estado)
-            ui.button("Voltar à senha", on_click=lambda: alternar(False)).props("flat")
+            formulario_recuperacao(estado, largo=True)
+            ui.button("Voltar à senha", on_click=lambda: alternar(False)).props("flat").classes(
+                "self-center")  # fmt: skip
         pela_chave.set_visibility(False)
-        with ui.row().classes("w-full items-center justify-between"):
-            ui.label(f"Pasta de dados: {estado.dados}").classes("coir-subtitulo text-sm break-all")
+        with ui.column().classes("w-full items-center gap-1"):
+            ui.label(f"Pasta de dados: {estado.dados}").classes(
+                "coir-subtitulo text-sm text-center break-words w-full")  # fmt: skip
             # sem o banco e sem nenhum backup, nem a chave de recuperação tem o que abrir
             recuperacao.botao_do_zero(estado, janelas.recarregar_todas)
             ui.button("Usar outra pasta", icon="folder_open", on_click=lambda: outra_pasta()).props(
@@ -127,8 +129,9 @@ def desbloquear(estado: Estado) -> None:
     campo.on("keydown.enter", abrir)
 
 
-def formulario_recuperacao(estado: Estado) -> None:
-    """A chave de recuperação e a senha nova; também na tela do banco que não abriu."""
+def formulario_recuperacao(estado: Estado, *, largo: bool = False) -> None:
+    """A chave de recuperação e a senha nova; também na tela do banco que não abriu. ``largo``: o
+    botão ocupa a largura do cartão."""
     chave = (
         ui.input("Chave de recuperação", placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX")
         .props('outlined dense autocomplete="off"')
@@ -136,7 +139,7 @@ def formulario_recuperacao(estado: Estado) -> None:
         .mark("chave-recuperacao")
     )
     nova = SenhaNova()
-    erro = ui.label("").classes("coir-negativo text-sm").mark("erro-recuperacao")
+    erro = _erro("erro-recuperacao")
 
     @clique.unico
     async def recuperar() -> None:
@@ -152,37 +155,35 @@ def formulario_recuperacao(estado: Estado) -> None:
         nova.limpar()
         _entrar(estado)
 
-    ui.button("Criar a senha e abrir", icon="key", on_click=recuperar).mark("recuperar-acesso")
+    botao = ui.button("Criar a senha e abrir", on_click=recuperar).mark("recuperar-acesso")
+    if largo:
+        botao.classes("w-full")
 
 
 # --------------------------------------------------------------------------------- criar a senha
 def criar_senha(estado: Estado) -> None:
-    cabecalho.pagina_simples()
     chave = acesso.ChaveNova()
     escolhida = [""]
-    with ui.column().classes(LARGURA):
-        ui.label("Quer proteger o COIR com uma senha?").classes("coir-titulo-pagina")
+    with cabecalho.pagina_central("Quer proteger o COIR com uma senha?", LARGURA_CRIAR):
         ui.label(
             "Recomendado. O banco com as suas notas e o seu CPF passa a ser guardado com "
             "criptografia e só abre com esta senha, pedida toda vez que você abrir o programa."
-        ).classes("coir-subtitulo")
+        ).classes("coir-subtitulo text-center")
         if acesso.tinha_senha(estado.banco):
-            ui.label(TINHA_SENHA).classes("coir-carimbo text-sm").mark("tinha-senha")
-        with ui.column().classes("coir-folha w-full gap-3") as passo_senha:
+            ui.label(TINHA_SENHA).classes("coir-carimbo text-sm w-full").mark("tinha-senha")
+        with ui.column().classes(CARTAO) as passo_senha:
             ui.label("1 de 2: a senha").classes("coir-titulo text-base")
             nova = SenhaNova()
-            erro_senha = ui.label("").classes("coir-negativo text-sm").mark("erro-senha-nova")
-            with ui.row().classes("w-full items-center justify-between"):
-                if estado.quer_senha:  # veio de Configurações: o COIR já está em uso sem senha
-                    ui.button("Cancelar", on_click=lambda: _desistir(estado)).props("flat").mark(
-                        "cancelar-senha")  # fmt: skip
-                else:
-                    ui.button("Usar sem senha", on_click=lambda: _confirmar_sem_senha(estado)
-                              ).props("flat").mark("usar-sem-senha")  # fmt: skip
-                ui.button("Criar senha", icon="lock", on_click=lambda: mostrar_chave()).mark(
-                    "continuar-senha"
-                )
-        with ui.column().classes("coir-folha w-full gap-3") as passo_chave:
+            erro_senha = _erro("erro-senha-nova")
+            ui.button("Criar senha", on_click=lambda: mostrar_chave()).classes("w-full").mark(
+                "continuar-senha")  # fmt: skip
+            if estado.quer_senha:  # veio de Configurações: o COIR já está em uso sem senha
+                ui.button("Cancelar", on_click=lambda: _desistir(estado)).props("flat").classes(
+                    "self-center").mark("cancelar-senha")  # fmt: skip
+            else:
+                ui.button("Usar sem senha", on_click=lambda: _confirmar_sem_senha(estado)).props(
+                    "flat").classes("self-center").mark("usar-sem-senha")  # fmt: skip
+        with ui.column().classes(CARTAO) as passo_chave:
             ui.label("2 de 2: a chave de recuperação").classes("coir-titulo text-base")
             ui.label(
                 "Se você esquecer a senha, só esta chave abre o banco. O COIR não tem como "
@@ -195,17 +196,16 @@ def criar_senha(estado: Estado) -> None:
                 .classes("w-full")
                 .mark("fim-da-chave")
             )
-            erro = ui.label("").classes("coir-negativo text-sm").mark("erro-proteger")
-            with ui.row().classes("w-full items-center justify-between"):
-                ui.button("Voltar", on_click=lambda: passo(1)).props("flat")
-                ui.button("Proteger o banco", icon="lock", on_click=lambda: proteger()).mark(
-                    "proteger"
-                )
+            erro = _erro("erro-proteger")
+            ui.button("Proteger o banco", on_click=lambda: proteger()).classes("w-full").mark(
+                "proteger")  # fmt: skip
+            ui.button("Voltar", on_click=lambda: passo(1)).props("flat").classes("self-center")
             falhou = ui.column().classes("w-full gap-3")
-        with ui.column().classes("coir-folha w-full gap-3") as passo_fim:
+        with ui.column().classes(CARTAO) as passo_fim:
             feito = ui.column().classes("w-full gap-2")
-            ui.button("Abrir o COIR", on_click=lambda: _entrar(estado)).mark("abrir-coir")
-        ui.label(acesso.NAO_COBERTO).classes("coir-subtitulo text-sm").mark("nao-coberto")
+            ui.button("Abrir o COIR", on_click=lambda: _entrar(estado)).classes("w-full").mark(
+                "abrir-coir")  # fmt: skip
+        ui.label(acesso.NAO_COBERTO).classes("coir-subtitulo text-sm w-full").mark("nao-coberto")
     ocupado.montar()
 
     def passo(n: int) -> None:
@@ -262,7 +262,7 @@ def _confirmar_sem_senha(estado: Estado) -> None:
             "O COIR não pergunta de novo. Para criar a senha depois: Configurações > Senha e "
             "proteção."
         ).classes("coir-subtitulo text-sm")
-        erro = ui.label("").classes("coir-negativo text-sm").mark("erro-sem-senha")
+        erro = _erro("erro-sem-senha")
 
         @clique.unico
         async def usar() -> None:
