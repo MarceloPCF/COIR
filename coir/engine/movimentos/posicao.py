@@ -46,10 +46,17 @@ def _aplicar(livro: Livro, dia: date, p: _Peca) -> None:
     if not q:
         _aplicar_parte(livro, dia, chave, p)
         return
-    custo = livro.posicoes[chave].custo_do_termo(lote, q)
+    pos = livro.posicoes[chave]
+    isentas = pos.isento_quantidade
+    custo = pos.custo_do_termo(lote, q)
     regra = (p.regra + "; venda na data da liquidação do termo: custo = preço a termo + custos da "
              "compra (IN 1.585 art. 62 I)")  # fmt: skip
-    _aplicar_parte(livro, dia, chave, _fatia(p, q, regra), custo_termo=custo)
+    do_termo = _fatia(p, q, regra)
+    if pos.isento_quantidade < isentas and do_termo.valor < custo and livro.visao is Visao.TITULAR:
+        venda = (o.nota.titular, dia, o.op.ticker)
+        perda = custo - do_termo.valor
+        livro.perdas_pme[venda] = livro.perdas_pme.get(venda, ZERO) + perda
+    _aplicar_parte(livro, dia, chave, do_termo, custo_termo=custo)
     if q < p.quantidade:
         regra = (p.regra + "; venda na data da liquidação do termo, além do lote do termo: sai da "
                  "posição anterior pelo PM")  # fmt: skip

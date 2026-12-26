@@ -211,8 +211,14 @@ Respostas do usuário e pareceres do `especialista-fiscal-b3`; todos os valores 
       mercado à vista; M, critério do COIR: a norma não fala de termo com PME). As ações vendidas saem
       do lote isento, com o preço a termo que levaram (A, art. 69-A §4º); termo elegível e não elegível
       no mesmo dia, na proporção, com a parte tirada do lote isento arredondada para cima. As que não
-      são vendidas nesse dia continuam no lote isento (M). Em aberto, com o usuário: a perda na data da
-      liquidação e o contrato que atravessa o fim da janela.
+      são vendidas nesse dia continuam no lote isento (M). Decisões do usuário de
+      26/12/2026, pelas recomendações do especialista:
+      - o ganho na data da liquidação continua tributado (a outra leitura é isentar);
+      - a perda, por simetria, compensa os outros ganhos, com aviso: pela outra leitura (Lei 13.043 art.
+        17 §2º; IN art. 67 §2º) não compensaria;
+      - só é elegível o termo com o pregão **e** a liquidação na janela de aquisição, cada parte pela sua
+        data na liquidação antecipada: a lei fala em ações adquiridas e não diz qual data vale. O
+        contrato que atravessa o fim da janela entra no lote tributado, pelo preço a termo.
     - Redução de capital maior que o custo de um dos lotes, sem zerar o da posição: falha alto (nenhuma
       norma diz se o que passa vai ao outro lote ou é ganho de capital).
     - Custódia inicial (a data de aquisição não é conhecida), pela data do evento (M): na janela,

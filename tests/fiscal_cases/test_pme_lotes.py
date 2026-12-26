@@ -39,6 +39,7 @@ import pytest
 
 from coir.domain.fiscal import Categoria, NaturezaEvento, OperacaoMotor, TipoEvento, Visao
 from coir.domain.parametros import ParametrosFiscais
+from coir.engine.movimentos import movimentar
 from coir.erros import MotorError
 from tests.fiscal_cases.apoio import REFS, D, Livro, categoria, mes, parametros
 
@@ -679,3 +680,72 @@ def test_reducao_de_capital_maior_que_o_custo_de_um_lote_falha_alto() -> None:
     livro.evento(date(2020, 6, 1), "PRIO3", TipoEvento.REDUCAO_CAPITAL, "V", valor="2000")
     with pytest.raises(MotorError, match="passa do custo de um dos lotes de PME"):
         livro.movimentos(date(2020, 6, 30))
+
+
+def test_perda_na_venda_no_dia_da_liquidacao_compensa_com_aviso() -> None:
+    """Termo elegível de 100 a 30, vendido a 25 na liquidação: 2.500 - 3.000 = -500. O ganho seria
+    tributado (IN 1.585 art. 62 I c/c art. 66), então a perda compensa: em junho, BBAS3 rende
+    100 x (300 - 100) = 20.000 (venda de 30.000, acima do limite); base 19.500 x 15% = 2.925,00.
+    Pela outra leitura (Lei 13.043/2014 art. 17 §2º) ela não compensaria: daí o aviso (decisão do
+    usuário de 26/12/2026)."""
+    livro = Livro()
+    _a_termo(livro)
+    livro.nota(LIQUIDA, livro.op("V", "PRIO3", 100, "25"))
+    livro.nota(date(2020, 6, 1), livro.op("C", "BBAS3", 100, "100"))
+    livro.nota(date(2020, 6, 15), livro.op("V", "BBAS3", 100, "300"))
+    ap = livro.apurar(date(2020, 6, 30))
+    assert categoria(ap, 2020, 5, Categoria.COMUM).resultado == D(-500)
+    assert categoria(ap, 2020, 6, Categoria.COMUM).imposto == D("2925.00")
+    [aviso] = [a for a in ap.avisos if "art. 17 §2º" in a]
+    assert "PRIO3" in aviso and "R$ 500,00" in aviso and aviso.startswith("2020-05-04")
+
+
+@pytest.mark.parametrize(("preco", "pme_ate"), [("40", PME_ATE), ("30", PME_ATE), ("25", None)])
+def test_sem_perda_ou_sem_isencao_o_termo_vendido_nao_avisa(
+    preco: str, pme_ate: date | None
+) -> None:
+    livro = Livro()
+    _a_termo(livro, pme_ate=pme_ate)
+    livro.nota(LIQUIDA, livro.op("V", "PRIO3", 100, preco))
+    assert not [a for a in livro.apurar(date(2020, 5, 29)).avisos if "PME" in a]
+
+
+def _avisos_de_perda(livro: Livro) -> list[str]:
+    return [a for a in livro.apurar(date(2020, 5, 29)).avisos if "deu perda de" in a]
+
+
+def test_aviso_da_perda_soma_as_vendas_do_dia_e_so_o_que_saiu_do_termo() -> None:
+    """Termo de 100 a 30. Duas vendas de 50 a 25: 250 + 250 = 500 num aviso só. Com 50 isentas
+    antigas a 40 e venda de 150 a 25: o termo perde 500; as 50 isentas perdem 750, que não compensam
+    e não entram no aviso. Termo elegível e outro não elegível de 100 a 30, V 200 a 25: perda de
+    1.000, com ações de PME entre as vendidas."""
+    livro = Livro()
+    _a_termo(livro)
+    livro.nota(LIQUIDA, livro.op("V", "PRIO3", 50, "25"), livro.op("V", "PRIO3", 50, "25"))
+    [aviso] = _avisos_de_perda(livro)
+    assert "R$ 500,00" in aviso
+
+    livro = Livro()
+    livro.nota(date(2020, 3, 2), livro.op("C", "PRIO3", 50, "40", pme_ate=PME_ATE))
+    _a_termo(livro)
+    livro.nota(LIQUIDA, livro.op("V", "PRIO3", 150, "25"))
+    [aviso] = _avisos_de_perda(livro)
+    assert "R$ 500,00" in aviso
+    assert categoria(livro.apurar(date(2020, 5, 29)), 2020, 5, Categoria.COMUM).resultado == -500
+
+    livro = Livro()
+    _a_termo(livro)
+    _a_termo(livro, pme_ate=None)
+    livro.nota(LIQUIDA, livro.op("V", "PRIO3", 200, "25"))
+    [aviso] = _avisos_de_perda(livro)
+    assert "R$ 1.000,00" in aviso
+
+
+@pytest.mark.parametrize(("visao", "quantos"), [(Visao.TITULAR, 1), (Visao.CONTA, 0)])
+def test_aviso_da_perda_so_na_visao_fiscal(visao: Visao, quantos: int) -> None:
+    livro = Livro()
+    _a_termo(livro)
+    livro.nota(LIQUIDA, livro.op("V", "PRIO3", 100, "25"))
+    avisos: list[str] = []
+    movimentar(livro.notas, livro.eventos, REFS.parametros, date(2020, 5, 29), visao, avisos)
+    assert len([a for a in avisos if "deu perda de" in a]) == quantos
