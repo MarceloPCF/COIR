@@ -38,6 +38,7 @@ from coir.domain.fiscal import (
     OutroCusto,
     SaldoInicial,
     TipoAtivo,
+    TipoEvento,
     Visao,
 )
 from coir.domain.parametros import Calendario, ParametrosFiscais
@@ -306,6 +307,7 @@ class _Vendida:
     ordem_recompra: int | None = None
     em_31_12: bool = False
     meses: list[date] = field(default_factory=list[date])  # meses das vendas (1º dia)
+    da_custodia: date | None = None  # vendida já na custódia inicial: o mês da venda não se sabe
 
     def anotar(self, dia: date) -> None:
         mes = date(dia.year, dia.month, 1)
@@ -380,6 +382,9 @@ def _descobertos(
                 v = _Vendida(m.ativo, m.ticker, m.tipo, m.data, numero)
                 abertas[m.ativo] = v
                 todas.append(v)
+            if m.evento is TipoEvento.CUSTODIA_INICIAL:
+                v.da_custodia = m.data
+                continue
             v.anotar(m.data)  # venda a descoberto em outro mês: o limite se reparte entre eles
         elif v is not None and m.cv == "C" and m.quantidade_apos >= 0:
             v.fechada_em, v.ordem_recompra = m.data, numero
@@ -403,7 +408,7 @@ def _aviso_vendida(v: _Vendida, params: ParametrosFiscais) -> str:
     isentavel = v.tipo is TipoAtivo.ACAO or (
         v.tipo is TipoAtivo.UNIT and params.booleano("units_na_isencao", v.aberta_em)
     )
-    mes = v.nomes_meses
+    mes = v.nomes_meses if v.meses else ""
     varios = len(v.meses) > 1
     numero = v.ordem if v.ordem is not None else v.ordem_recompra
     texto = ""
@@ -427,6 +432,16 @@ def _aviso_vendida(v: _Vendida, params: ParametrosFiscais) -> str:
             f"aparece nesta simulação. {limite} A taxa do aluguel não reduz o ganho de pessoa "
             "física (SC Cosit 42/2020)."
         )
+    elif isentavel and v.da_custodia is not None:
+        recompra = v.ordem_recompra if v.ordem_recompra is not None else numero
+        texto = (
+            f"Ordem {recompra} ({v.ticker}): a posição vendida vem da custódia inicial de "
+            f"{v.da_custodia:%d/%m/%Y}. O ganho da recompra é isento ou tributado conforme a "
+            "sua resposta em Cadastros, aba Saldos iniciais; sem ela, é tributado."
+        )
+        if mes:
+            texto += (f" A parte vendida a descoberto em {mes} segue o limite de cada mês "
+                      "(critério do COIR).")  # fmt: skip
     elif isentavel and (varios or date(v.fechada_em.year, v.fechada_em.month, 1) != v.meses[0]):
         recompra = v.ordem_recompra if v.ordem_recompra is not None else numero
         em = f"Ordem {recompra} ({v.ticker}): o ganho da recompra em {v.fechada_em:%m/%Y}"

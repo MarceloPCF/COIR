@@ -10,11 +10,8 @@ comum, day trade (arts. 64 e 65) e FII (art. 37 §2º).
 from datetime import date
 from decimal import Decimal
 
-import pytest
-
-from coir.domain.fiscal import Categoria, SaldoInicial, TipoAtivo, TipoEvento
+from coir.domain.fiscal import Categoria, SaldoInicial, TipoEvento
 from coir.engine.apuracao import apurar
-from coir.erros import MotorError
 from tests.fiscal_cases.apoio import REFS, Livro, categoria
 
 D = Decimal
@@ -48,23 +45,6 @@ def test_prejuizo_inicial_compensa_por_categoria() -> None:
     marco = categoria(ap, 2025, 3, Categoria.COMUM)
     assert (marco.base, marco.imposto) == (D("2000.00"), D("300.00"))
     assert categoria(ap, 2025, 3, Categoria.DAY_TRADE).prejuizo_a_compensar == D("-500")
-
-
-@pytest.mark.parametrize(
-    ("cv", "tipo_ativo"), [("V", TipoAtivo.ACAO), ("C", TipoAtivo.OPCAO), ("C", TipoAtivo.FUTURO)]
-)
-def test_custodia_inicial_so_de_posicao_comprada_a_vista(cv: str, tipo_ativo: TipoAtivo) -> None:
-    """Critério do COIR: opções, futuros e posição vendida pedem as notas desde a abertura."""
-    livro = Livro()
-    livro.evento(FIM, "XPTO3", TipoEvento.CUSTODIA_INICIAL, cv, "100", "1000",
-                 tipo_ativo=tipo_ativo)  # fmt: skip
-    livro.nota(date(2025, 1, 10), livro.op("C", "PETR4", 100, "30"))
-    with pytest.raises(MotorError, match="custódia inicial"):
-        livro.movimentos(date(2025, 1, 31))
-    # na apuração, o ativo fica isolado e o resto segue
-    ap = livro.apurar(date(2025, 1, 31))
-    [isolado] = ap.isolados
-    assert isolado.ticker == "XPTO3" and "custódia inicial" in isolado.motivo
 
 
 def test_imposto_acumulado_abaixo_do_minimo_continua_no_ano_seguinte() -> None:

@@ -277,3 +277,19 @@ def test_venda_real_em_um_mes_e_ordem_em_outro_repartem_o_limite() -> None:
     (aviso,) = r.avisos
     assert aviso.startswith("Ordem 3 (YYYY3): o ganho da recompra em 01/2027 se reparte entre "
                             "11/2026 e 12/2026")  # fmt: skip
+
+
+@pytest.mark.parametrize(("resposta", "isento"), [(True, "3000.00"), (None, "0")])
+def test_recompra_da_vendida_da_custodia_segue_a_resposta_do_usuario(
+    resposta: bool | None, isento: str
+) -> None:
+    """Vendida de 1.000 YYYY3 por 15.000,00 em 31/12/2025; compra simulada a 12,00 em 10/11: ganho
+    de 3.000,00. O mês da venda não se sabe: o aviso fala da resposta, e não do limite de
+    dezembro."""
+    livro = _livro()
+    livro.evento(date(2025, 12, 31), "YYYY3", TipoEvento.CUSTODIA_INICIAL, "V", "1000", "15000",
+                 no_limite=resposta)  # fmt: skip
+    r = _simular(livro, [_ordem(livro, 1, "YYYY3", 1000, "12", DIA_10, cv="C")])
+    assert _comum(r, 2026, 11).isento == D(isento)
+    [aviso] = [a for a in r.avisos if a.startswith("Ordem")]
+    assert "vem da custódia inicial de 31/12/2025" in aviso and "limite" not in aviso

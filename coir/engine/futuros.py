@@ -14,10 +14,15 @@ e aos custos do negócio que encerra. No vencimento, sai o que sobrar. Day trade
 Mudança do tamanho do contrato (ex.: bitcoin, de 0,1 para 0,01 em 16/06/2025, OC B3 013/2025-VPC): a
 bolsa multiplica a quantidade da posição aberta para preservar o valor. Não é encerramento: o
 acumulado segue igual e só a quantidade muda, antes dos negócios do dia.
+
+Custódia inicial (posição em 31/12 de quem não tem as notas da abertura): entra com a quantidade e
+os ajustes acumulados desde a abertura, menos os custos. Nada foi realizado até ali, e o acumulado é
+do mês em que a posição encerrar (parecer do especialista de 27/12/2026). Vale a fotografia do fim
+do dia: as notas até 31/12 do mesmo contrato, se houver, dão lugar a ela, com aviso.
 """
 
 from collections import defaultdict
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
@@ -26,6 +31,7 @@ from coir.domain.fiscal import (
     ZERO,
     AjusteFuturo,
     Categoria,
+    Evento,
     Grupo,
     Movimento,
     NotaMotor,
@@ -65,9 +71,10 @@ class _Contrato:
 
 def movimentos_futuros(
     notas: Iterable[NotaMotor], ate: date, avisos: list[str] | None = None,
-    abertas: list[PosicaoFuturo] | None = None,
+    abertas: list[PosicaoFuturo] | None = None, eventos: Sequence[Evento] = (),
 ) -> list[Movimento]:  # fmt: skip
-    """Resultados realizados até `ate`; `abertas` recebe os contratos ainda em aberto."""
+    """Resultados realizados até `ate`; `abertas` recebe os contratos ainda em aberto. De `eventos`
+    só vale a custódia inicial de futuros."""
     saida: list[Movimento] = []
     contratos: dict[tuple[int, str], _Contrato] = {}
     por_dia: dict[date, list[NotaMotor]] = defaultdict(list)
@@ -81,7 +88,13 @@ def movimentos_futuros(
                              "negócio nem ajuste para ratear")  # fmt: skip
     vencimentos = {a.vencimento for n in (x for d in por_dia.values() for x in d)
                    for a in n.ajustes if a.vencimento and a.vencimento <= ate}  # fmt: skip
-    for dia in sorted(set(por_dia) | vencimentos):
+    custodias: dict[date, list[Evento]] = defaultdict(list)
+    for e in eventos:
+        if e.custodia_de_futuro and e.data <= ate:
+            custodias[e.data].append(e)
+            if e.vencimento is not None and e.vencimento <= ate:
+                vencimentos.add(e.vencimento)
+    for dia in sorted(set(por_dia) | vencimentos | set(custodias)):
         linhas: list[tuple[NotaMotor, AjusteFuturo, Decimal]] = []
         for nota in sorted(por_dia.get(dia, []), key=lambda n: (n.numero.zfill(20), n.id)):
             custos = ratear(nota.custos, [a.volume for a in nota.ajustes])
@@ -91,6 +104,7 @@ def movimentos_futuros(
         # ajuste da posição carregada antes dos negócios do dia, em todas as notas (contas) do dia
         for nota, a, custo in sorted(linhas, key=lambda x: x[1].tipo is not TipoAjuste.AJUPOS):
             saida += _linha(contratos, nota, a, custo, avisos)
+        _custodia_inicial(contratos, custodias.get(dia, ()), avisos)
         for (titular, mercadoria), c in list(contratos.items()):
             if c.quantidade and c.vencimento == dia:
                 if c.entrega_fisica and avisos is not None:
@@ -112,6 +126,41 @@ def movimentos_futuros(
             avisos.append(f"{mercadoria}: posição de {c.quantidade} contrato(s) sem vencimento "
                           "conhecido; o resultado só sai no encerramento")  # fmt: skip
     return saida
+
+
+def _custodia_inicial(
+    contratos: dict[tuple[int, str], _Contrato], eventos: Sequence[Evento],
+    avisos: list[str] | None,
+) -> None:  # fmt: skip
+    """As posições em aberto no fim do dia. O mesmo contrato em duas contas soma; em sentidos
+    contrários, falha: a posição é uma só, e o resultado da parte que se anula já saiu."""
+    do_dia: dict[tuple[int, str], list[Evento]] = defaultdict(list)
+    for e in eventos:
+        if e.grupo is None or e.vencimento is None or e.vencimento <= e.data or not e.quantidade:
+            raise MotorError(f"custódia inicial de {e.ticker} ({e.data}): futuro sem o contrato "
+                             "cadastrado, o vencimento ou a quantidade", e.data)  # fmt: skip
+        do_dia[(e.titular, e.ticker)].append(e)
+    for chave, grupo in do_dia.items():
+        e = grupo[0]
+        if len({x.cv for x in grupo}) > 1:
+            raise MotorError(f"custódia inicial de {e.ticker} ({e.data}): comprado numa conta e "
+                             "vendido em outra; lance só a posição líquida", e.data)  # fmt: skip
+        anterior = contratos.get(chave)
+        if anterior is not None and anterior.quantidade and avisos is not None:
+            avisos.append(
+                f"{e.data:%d/%m/%Y}: a custódia inicial de {e.ticker} substituiu a posição de "
+                f"{anterior.quantidade.normalize():f} contrato(s) que as notas até essa data "
+                "davam. Confira se os ajustes acumulados que você informou são os de toda a posição"
+            )
+        sinal = Decimal(1) if e.cv == "C" else Decimal(-1)
+        contratos[chave] = _Contrato(
+            grupo=e.grupo or Grupo.INDICE,
+            quantidade=sinal * sum((x.quantidade or ZERO for x in grupo), ZERO),
+            acumulado=sum((x.valor for x in grupo), ZERO),
+            vencimento=e.vencimento, entrega_fisica=e.entrega_fisica,
+            conversoes=tuple(c for c in e.conversoes if c[0] > e.data),
+            origens={(x.conta, x.corretora) for x in grupo},
+        )  # fmt: skip
 
 
 def _linha(

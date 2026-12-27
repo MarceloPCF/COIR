@@ -46,7 +46,7 @@ def apuracao(tmp_path_factory: pytest.TempPathFactory) -> Apuracao:
         )
     assert rel.rejeitadas == []
     with fabrica() as s:
-        importar_eventos(s, ler_csv(eventos))
+        importar_eventos(s, ler_csv(eventos), refs, referencias.carregar_fiscais())
     fabrica.kw["bind"].dispose()  # type: ignore[union-attr]
     return apurar_banco(banco, refs, referencias.carregar_fiscais(), date(2026, 10, 15))
 

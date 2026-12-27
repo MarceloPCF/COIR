@@ -118,6 +118,7 @@ EVENTOS = frozenset(
         "eventos.proposta",
         "eventos.salvo",
         "eventos.excluido",
+        "termo.liquidacao_informada",
         "proventos.fundo_nao_isento",
         "proventos.informe_bdr",
         "darf.linha",

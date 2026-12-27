@@ -19,7 +19,11 @@ from coir.domain.fiscal import (
     NaturezaEvento,
     TipoEvento,
 )
+from coir.domain.parametros import ReferenciasFiscais
+from coir.domain.referencias import Referencias
 from coir.erros import ImportacaoError
+from coir.servicos.apuracao import entradas
+from coir.servicos.eventos.custodia import completar, conferir_em_dobro, conferir_no_livro
 from coir.servicos.eventos.dados import (
     COLUNAS,
     DadosEvento,
@@ -94,13 +98,15 @@ def ler_csv(caminho: Path) -> list[dict[str, str]]:
 
 
 def importar_eventos(
-    sessao: Session, linhas: list[dict[str, str]], substituir: bool = False
-) -> RelatorioEventos:
+    sessao: Session, linhas: list[dict[str, str]], refs: Referencias,
+    fiscais: ReferenciasFiscais, substituir: bool = False,
+) -> RelatorioEventos:  # fmt: skip
     """Grava as linhas novas numa transação (qualquer linha inválida desfaz tudo). Eventos do
     banco que não estão no CSV são contados; com `substituir`, removidos (o CSV é a fonte), menos
-    os lançados na tela 7."""
+    os lançados na tela 7. A custódia inicial passa pelas mesmas recusas da tela Cadastros."""
     rel = RelatorioEventos()
     vistas: dict[str, int] = {}
+    custodias: list[EventoCorporativo] = []
     with sessao.begin():
         for n, linha in enumerate(linhas, start=2):
             chave, outra = _chaves(linha, n)
@@ -117,6 +123,8 @@ def importar_eventos(
                 dia = date.fromisoformat(linha["data"])
                 natureza = (NaturezaEvento(linha["natureza"].upper()) if linha.get("natureza")
                             else None)  # fmt: skip
+                vencimento = (date.fromisoformat(linha["vencimento"]) if linha.get("vencimento")
+                              else None)  # fmt: skip
             except ValueError as erro:
                 raise ImportacaoError(f"eventos linha {n}: {erro}") from erro
             destino = None
@@ -127,7 +135,7 @@ def importar_eventos(
                 tipo=tipo, data=dia, conta=conta.id, ticker=linha["ticker"].upper(),
                 cv=linha["cv"].upper() or None,
                 quantidade=_decimal(linha["quantidade"], "quantidade", n),
-                valor=_decimal(linha["valor"], "valor", n) or Decimal(0),
+                valor=_decimal(linha["valor"], "valor", n, True) or Decimal(0),
                 conta_destino=None if destino is None else destino.id,
                 ticker_destino=linha.get("ticker_destino", "").upper() or None,
                 quantidade_destino=_decimal(linha.get("quantidade_destino", ""),
@@ -136,9 +144,11 @@ def importar_eventos(
                 percentual_custo=_decimal(linha.get("percentual_custo", ""), "percentual_custo",
                                           n),
                 valor_corrente=_decimal(linha.get("valor_corrente", ""), "valor_corrente", n),
+                vencimento=vencimento,
                 observacao=linha["observacao"], origem=linha["origem"] or "manual",
             )  # fmt: skip
             try:
+                d = completar(d, refs, fiscais)
                 _validar(d)
             except ImportacaoError as erro:
                 raise ImportacaoError(f"eventos linha {n}: {erro}") from erro
@@ -146,9 +156,20 @@ def importar_eventos(
                 raise ImportacaoError(
                     f"eventos linha {n}: transferência entre titulares diferentes"
                 )
+            if d.vencimento != vencimento:  # calculado agora: a chave é a do lançamento pela tela
+                chave, outra = _chaves(linha | {"vencimento": f"{d.vencimento}"}, n)
+                if (anterior := vistas.get(chave, n)) != n:
+                    raise ImportacaoError(f"eventos linha {n}: repete a linha {anterior}")
+                vistas[chave] = vistas[outra] = n
+                if sessao.scalar(select(EventoCorporativo).where(
+                        EventoCorporativo.chave.in_((chave, outra)))):  # fmt: skip
+                    rel.ja_no_banco += 1
+                    continue
             registro = EventoCorporativo()
             _preencher(sessao, registro, d, chave, _ativo(sessao, d.ticker, dia, n))
             sessao.add(registro)
+            if tipo is TipoEvento.CUSTODIA_INICIAL:
+                custodias.append(registro)
             rel.novos += 1
         fora = [e for e in sessao.scalars(select(EventoCorporativo))
                 if e.chave not in vistas and e.origem not in ORIGENS_TELA]  # fmt: skip
@@ -158,4 +179,17 @@ def importar_eventos(
             rel.removidos = len(fora)
         else:
             rel.fora_do_csv = len(fora)
+        if custodias:
+            sessao.flush()  # para ter os ids e para o motor ver o que entrou e o que saiu
+            _conferir_custodias(sessao, {e.id for e in custodias}, refs, fiscais)
     return rel
+
+
+def _conferir_custodias(sessao: Session, novas: set[int], refs: Referencias,
+                        fiscais: ReferenciasFiscais) -> None:  # fmt: skip
+    notas, eventos = entradas(sessao, refs, fiscais)
+    for titular in sorted({e.titular for e in eventos if e.id in novas}):
+        do_titular = [n for n in notas if n.titular == titular]
+        seus = [e for e in eventos if e.titular == titular]
+        conferir_em_dobro(novas, do_titular, seus, fiscais)
+        conferir_no_livro(novas, do_titular, seus, fiscais)

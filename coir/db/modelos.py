@@ -285,11 +285,37 @@ class EventoCorporativo(Base):
     natureza: Mapped[str | None] = mapped_column(String(24))
     percentual_custo: Mapped[Decimal | None]
     valor_corrente: Mapped[Decimal | None]  # dividendo em bens: valor de mercado na entrega
+    # custódia inicial: vencimento da opção ou do futuro; na ação vendida a descoberto, se as vendas
+    # do mês ficaram no limite de isenção (nulo: o usuário não sabe)
+    vencimento: Mapped[date | None]
+    vendas_no_limite: Mapped[bool | None]
 
     conta: Mapped[Conta] = relationship(foreign_keys=[conta_id])
     conta_destino: Mapped[Conta | None] = relationship(foreign_keys=[conta_destino_id])
     ativo: Mapped[Ativo] = relationship(foreign_keys=[ativo_id])
     ativo_destino: Mapped[Ativo | None] = relationship(foreign_keys=[ativo_destino_id])
+
+
+class LiquidacaoInformada(Base):
+    """Liquidação de um contrato a termo informada pelo usuário, para quem não tem a movimentação
+    da B3 (uma linha por data). Não aponta para ``operacao``, que o reprocessamento apaga e grava de
+    novo: vale o que identifica o contrato na nota (conta, pregão, ticker impresso, C/V e prazo). O
+    livro não muda (regra 7)."""
+
+    __tablename__ = "liquidacao_informada"
+    __table_args__ = (
+        UniqueConstraint("conta_id", "data_pregao", "ticker", "cv", "prazo_dias", "data"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    conta_id: Mapped[int] = mapped_column(ForeignKey("conta.id"))
+    data_pregao: Mapped[date]
+    ticker: Mapped[str] = mapped_column(String(20))
+    cv: Mapped[str] = mapped_column(String(1))
+    prazo_dias: Mapped[int]
+    data: Mapped[date]
+    quantidade: Mapped[Decimal]
+    informada_em: Mapped[datetime]
 
 
 class PropostaIgnorada(Base):

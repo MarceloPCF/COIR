@@ -24,6 +24,7 @@ from coir.domain.fiscal import (
     PosicaoAtivo,
     PosicaoFuturo,
     TipoAtivo,
+    TipoEvento,
 )
 from coir.domain.parametros import ReferenciasFiscais
 from coir.domain.referencias import Referencias, opcao_de_compra
@@ -115,9 +116,11 @@ def _ciclo(
     ticker: str, objeto: str, passos: list[Movimento], vencimento: date | None
 ) -> CicloOpcao:
     ultimo = passos[-1]
-    # o custo levado por um evento (conversão de série) não é prêmio pago nem recebido
+    # o custo levado por um evento (conversão de série) não é prêmio pago nem recebido; a custódia
+    # inicial é o prêmio da abertura
     premio = sum(((m.valor if m.cv == "V" else -m.valor) for m in passos
-                  if m.cv and not m.origem.startswith("evento:")), ZERO)  # fmt: skip
+                  if m.cv and (m.evento is TipoEvento.CUSTODIA_INICIAL
+                               or not m.origem.startswith("evento:"))), ZERO)  # fmt: skip
     maior = max((m.quantidade_apos for m in passos), key=abs)
     if ultimo.quantidade_apos:
         situacao, posicao = "aberta", ultimo.quantidade_apos
@@ -166,11 +169,12 @@ def futuros_banco(
     banco: Path, refs: Referencias, fiscais: ReferenciasFiscais, titular: int, ate: date,
     base: Entradas | None = None,
 ) -> Futuros:  # fmt: skip
-    notas, _ = base if base is not None else ler_entradas(banco, refs, fiscais)
+    notas, eventos = base if base is not None else ler_entradas(banco, refs, fiscais)
     do_titular = [n for n in notas if n.titular == titular]
     abertas: list[PosicaoFuturo] = []
     avisos: list[str] = []
-    realizados = movimentos_futuros(do_titular, ate, avisos, abertas)
+    realizados = movimentos_futuros(do_titular, ate, avisos, abertas,
+                                    [e for e in eventos if e.titular == titular])  # fmt: skip
     ajustes = [
         LinhaAjuste(
             n.data, n.id, n.numero, a.mercadoria, _tipo(a), a.cv or "", a.quantidade, a.valor

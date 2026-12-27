@@ -105,6 +105,10 @@ class OperacaoMotor(Modelo):
     sem_b3: bool = False  # termo: data presumida (vencimento), sem a liquidação na B3
     # termo: a parte antecipada foi repartida por presunção entre negócios a preços diferentes
     aviso_reparticao: str = ""
+    aviso_informada: str = ""  # termo: a data informada pelo usuário não bate com a da B3
+    informada: bool = False  # termo: data informada pelo usuário
+    # termo: o usuário informou outra parte do contrato, e a tela diz que o resto fica no vencimento
+    resto_declarado: bool = False
     aviso_pme: str = ""  # termo: liquidou fora da janela de PME, e a ação entra como tributada
 
 
@@ -278,6 +282,21 @@ class Evento(Modelo):
     percentual_custo: Decimal | None = None  # cisão: fração do custo de A que vai para B (0..1)
     valor_corrente: Decimal | None = None  # dividendo em bens: valor de mercado na entrega
     observacao: str = ""
+    # custódia inicial de derivativo e de posição vendida (``valor``: na opção lançada e na venda a
+    # descoberto, a receita líquida; no futuro, os ajustes acumulados menos os custos, com sinal)
+    vencimento: date | None = None  # opção e futuro
+    objeto_tipo: TipoAtivo | None = None  # opção: tipo do ativo-objeto (None: não identificado)
+    # ação vendida a descoberto: as vendas de ações de cada mês dessas vendas ficaram no limite de
+    # isenção? None: o usuário não sabe, e o ganho da recompra é tributado
+    vendas_no_limite: bool | None = None
+    grupo: Grupo | None = None  # futuro: linha da apuração
+    entrega_fisica: bool = False  # futuro
+    conversoes: tuple[tuple[date, Decimal], ...] = ()  # futuro: mudanças do tamanho do contrato
+
+    @property
+    def custodia_de_futuro(self) -> bool:
+        """Só entra no cálculo dos futuros, não na posição do livro."""
+        return self.tipo is TipoEvento.CUSTODIA_INICIAL and self.tipo_ativo is TipoAtivo.FUTURO
 
 
 # --------------------------------------------------------------------------------------- saídas
@@ -288,6 +307,9 @@ class ParteLimite(Modelo):
     mes: date  # 1º dia do mês da venda a descoberto
     quantidade: Decimal  # parte da quantidade recomprada que cobre as vendas desse mês
     resultado: Decimal  # parte do resultado da recompra, em centavos
+    # posição vendida da custódia inicial: as vendas não estão no livro, e vale o que o usuário
+    # informou (True: dentro do limite; False: fora ou não sabe). None: decide a soma do mês
+    declarado: bool | None = None
 
 
 class Movimento(Modelo):
@@ -397,6 +419,9 @@ class ResultadoCategoria(Modelo):
     # só COMUM: meses (1º dia) do limite que deixaram isento o resultado isentável deste mês: o
     # próprio mês e, na recompra de venda a descoberto, o mês de cada venda (marca "isento")
     meses_isentos: tuple[date, ...] = ()
+    # só COMUM: saiu isento o ganho da recompra de posição vendida da custódia inicial, pelo limite
+    # que o usuário informou (``ParteLimite.declarado``)
+    custodia_isenta: bool = False
     prejuizo_anterior: Decimal = ZERO  # saldo (<= 0) de meses anteriores
     base: Decimal = ZERO  # resultado + prejuízo anterior, se positivo
     prejuizo_a_compensar: Decimal = ZERO  # saldo (<= 0) que passa ao mês seguinte
@@ -561,14 +586,23 @@ def isencao_do_movimento(m: Movimento, comum: ResultadoCategoria | None) -> str:
     "parcial" ou "". Cada parte segue o limite do seu mês de referência: o do movimento, ou, na
     recompra de venda a descoberto, o de cada mês da venda (`limites` ou `mes_limite`). Quem
     chama confere antes se o movimento conta na isenção (`conta_na_isencao`)."""
-    if comum is None or not comum.meses_isentos:
+    if comum is None:
         return ""
-    refs = [p.mes for p in m.limites] or [m.mes_limite or m.data]
-    meses = {date(r.year, r.month, 1) for r in refs}
-    isentos = meses.intersection(comum.meses_isentos)
-    if not isentos:
+    if m.limites:
+        isentas = {parte_isenta(p, comum) for p in m.limites}
+    else:
+        ref = m.mes_limite or m.data
+        isentas = {date(ref.year, ref.month, 1) in comum.meses_isentos}
+    if True not in isentas:
         return ""
-    return "total" if isentos == meses else "parcial"
+    return "total" if len(isentas) == 1 else "parcial"
+
+
+def parte_isenta(p: ParteLimite, comum: ResultadoCategoria) -> bool:
+    """A parte da recompra saiu isenta no mês apurado?"""
+    if p.declarado is None:
+        return p.mes in comum.meses_isentos
+    return p.declarado and comum.custodia_isenta
 
 
 def partes_da_recompra(m: Movimento) -> tuple[ParteLimite, ...]:

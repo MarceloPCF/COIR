@@ -159,7 +159,8 @@ def _aplicar_parte(
         baixa = pos.comprar(p.quantidade, p.valor)
         # só o resultado isentável precisa do limite de cada mês (opção, FII etc.: nunca isentos)
         coberta = min(p.quantidade, max(-antes, ZERO))
-        limites = _repartir(baixa.resultado, coberta, partes) if isentavel else ()
+        declarados = {m: x for m, x in pos.descoberto_declarado.items() if m in partes}
+        limites = _repartir(baixa.resultado, coberta, partes, declarados) if isentavel else ()
         _lote_pme(pos, o.op, dia, p.quantidade, p.valor, antes)
         venda_acao = ZERO
         if pos.quantidade >= 0:
@@ -202,7 +203,11 @@ def _aplicar_parte(
     if o.op.cv == "C" and o.op.tipo is TipoAtivo.OPCAO and o.op.mercado not in MERCADOS_EXERCICIO:
         base_irrf = -p.bruto
     termo = custo_termo is not None
-    livro.registrar(chave, dia, f"op:{o.op.id}", p.regra, de=_de(o),
+    regra = p.regra
+    if any(x.declarado is not None for x in limites):
+        regra += ("; posição vendida da custódia inicial: o limite de isenção é o que você "
+                  "informou (sem resposta, tributado)")  # fmt: skip
+    livro.registrar(chave, dia, f"op:{o.op.id}", regra, de=_de(o),
                     categoria=_categoria(o.op.tipo, day_trade=False), cv=o.op.cv,
                     quantidade=p.quantidade, valor=p.valor, custos=p.custos, baixa=baixa,
                     venda_acao=venda_acao, isentavel=isentavel and not pme and not termo,
@@ -211,12 +216,13 @@ def _aplicar_parte(
                     grupo=Grupo.TERMO if termo else None)  # fmt: skip
 
 
-def _repartir(resultado: Decimal, coberta: Decimal,
-              partes: dict[date, Decimal]) -> tuple[ParteLimite, ...]:  # fmt: skip
+def _repartir(resultado: Decimal, coberta: Decimal, partes: dict[date, Decimal],
+              declarados: dict[date, bool]) -> tuple[ParteLimite, ...]:  # fmt: skip
     """O resultado da recompra por mês da venda a descoberto, em centavos, e a quantidade
     recomprada (`coberta`: a que cobriu a posição vendida) que cobre cada mês, em 8 casas; a
-    última parte leva o resto, para as somas baterem. Um mês só: vazio (vale o `mes_limite`)."""
-    if len(partes) < 2:
+    última parte leva o resto, para as somas baterem. Um mês só: vazio (vale o `mes_limite`), salvo
+    o da custódia inicial, que leva a resposta do usuário (``declarados``)."""
+    if len(partes) < 2 and not declarados:
         return ()
     meses = sorted(partes)
     centavo, casas = Decimal("0.01"), Decimal("1E-8")
@@ -224,10 +230,12 @@ def _repartir(resultado: Decimal, coberta: Decimal,
     for mes in meses[:-1]:
         q = (coberta * partes[mes]).quantize(casas, rounding=ROUND_HALF_UP)
         r = (resultado * partes[mes]).quantize(centavo, rounding=ROUND_HALF_UP)
-        saida.append(ParteLimite(mes=mes, quantidade=q, resultado=r))
+        saida.append(ParteLimite(mes=mes, quantidade=q, resultado=r,
+                                 declarado=declarados.get(mes)))  # fmt: skip
     q = coberta - sum((x.quantidade for x in saida), ZERO)
     r = resultado - sum((x.resultado for x in saida), ZERO)
-    saida.append(ParteLimite(mes=meses[-1], quantidade=q, resultado=r))
+    saida.append(ParteLimite(mes=meses[-1], quantidade=q, resultado=r,
+                             declarado=declarados.get(meses[-1])))  # fmt: skip
     return tuple(saida)
 
 

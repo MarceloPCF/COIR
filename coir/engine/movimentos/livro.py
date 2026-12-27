@@ -157,16 +157,20 @@ def _avisar_conjugadas(
             livro.avisos.append(aviso)
 
 
+# na regra do movimento de termo (regra 12: a memória diz de onde veio a data)
+DATA_INFORMADA = "; data da liquidação informada por você"
+
+
 def _grupo(tipo: TipoAtivo) -> Grupo:
     return Grupo.OPCOES if tipo is TipoAtivo.OPCAO else Grupo.A_VISTA
 
 
-def _grupo_opcao(op: OperacaoMotor, params: ParametrosFiscais, dia: date) -> Grupo:
+def _grupo_opcao(objeto: TipoAtivo | None, params: ParametrosFiscais, dia: date) -> Grupo:
     """Linha da ficha do IRPF para a opção: "opções - ações" se o ativo-objeto é de um dos tipos
     do parâmetro (ação e unit); ETF, índice e outros vão para "opções - outros". Objeto não
     identificado fica em ações, como antes da F8."""
     acoes = {t.strip() for t in params.texto("opcoes_linha_acoes_tipos_objeto", dia).split(";")}
-    if op.objeto_tipo is None or op.objeto_tipo.value in acoes:
+    if objeto is None or objeto.value in acoes:
         return Grupo.OPCOES
     return Grupo.OPCOES_OUTROS
 
@@ -209,6 +213,8 @@ class Livro:
         self.cortes: dict[tuple[int, int], date] = {}
         # ativo puxado para fora por outro ligado (exercício, incorporação) -> o que o puxou
         self.puxados: dict[tuple[int, int], int] = {}
+        # posições que receberam custódia inicial
+        self.custodias: set[Chave] = set()
         # venda que passou de comprado a vendido: posição, dia, quantidade vendida, posição antes
         self.suspeitas: list[tuple[Chave, date, Decimal, Decimal]] = []
         # (titular, dia, ticker) -> perda na venda de PME no dia da liquidação do termo
@@ -311,3 +317,12 @@ def _ordem_negocio(o: _Op) -> tuple[date, str, int, int]:
     """Ordem dos negócios no dia: número da nota e ordem impressa (a nota não traz horário)."""
     numero = o.nota.numero
     return (o.nota.data, numero.zfill(20) if numero.isdigit() else numero, o.op.ordem, o.op.id)
+
+
+def _avisar_sem_objeto(livro: Livro, ticker: str, objeto: TipoAtivo | None) -> None:
+    aviso = (f"Opção {ticker}: o COIR não identificou o ativo-objeto pelo código. "
+             "No IRPF ela entra na linha \"Mercado de opções - ações\", o certo para "
+             "opção de ação; só se for opção de ETF ou índice é outra linha (avise "
+             "pelo formulário do site para corrigirmos a tabela).")  # fmt: skip
+    if objeto is None and livro.visao is Visao.TITULAR and aviso not in livro.avisos:
+        livro.avisos.append(aviso)

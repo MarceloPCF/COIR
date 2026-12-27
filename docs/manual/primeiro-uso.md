@@ -24,8 +24,8 @@
    primeira compra). Cada nota é conferida; centavos de arredondamento viram a linha "Ajuste de arredondamento", e as que não fecharem aparecem com o motivo.
 6. **Planilhas da B3** (opcional, recomendado): em Importar › Planilhas da B3, a movimentação da
    Área do Investidor traz proventos e eventos; o consolidado mensal permite a conciliação.
-7. **Histórico incompleto?** Se as notas começam depois de você já ter ações, informe a custódia
-   e os prejuízos em 31/12 do ano anterior em Cadastros › Saldos iniciais.
+7. **Histórico incompleto?** Se as notas começam depois de você já ter ações, opções ou
+   futuros, informe a custódia e os prejuízos em 31/12 do ano anterior em Cadastros › Saldos iniciais.
 8. **Cadastro de ativos da B3**: se a tela [Atualizações](telas/atualizacoes.md) mostrar ativos das
    suas notas fora do cadastro, baixe o arquivo no site da B3 e importe ali; o passo a passo está
    no manual dessa tela. Sem ele, um desdobramento ou grupamento pode não aparecer.

@@ -60,7 +60,7 @@ class Livro:
         self, cv: str, ticker: str, quantidade: str | int, preco: str | float, *,
         mercado: str = "VISTA", tipo: TipoAtivo | None = None, vencimento: date | None = None,
         opcao: str | None = None, liquidacao: date | None = None, pme_ate: date | None = None,
-        objeto: TipoAtivo | None = None,
+        objeto: TipoAtivo | None = None, informada: bool = False,
     ) -> OperacaoMotor:  # fmt: skip
         q, p = D(str(quantidade)), D(str(preco))
         if tipo is None:
@@ -69,7 +69,7 @@ class Livro:
             id=next(self._ids), ordem=0, ativo=self.ativo(ticker), ticker=ticker, tipo=tipo,
             mercado=mercado, cv=cv, quantidade=q, preco=p, total=q * p,  # type: ignore[arg-type]
             vencimento=vencimento, opcao=None if opcao is None else self.ativo(opcao),
-            liquidacao_termo=liquidacao, pme_ate=pme_ate, objeto_tipo=objeto,
+            liquidacao_termo=liquidacao, pme_ate=pme_ate, objeto_tipo=objeto, informada=informada,
         )  # fmt: skip
 
     def nota(
@@ -96,7 +96,9 @@ class Livro:
         corretora: str = "XP", corretora_destino: str | None = None, para: str | None = None,
         quantidade_destino: str | None = None, natureza: NaturezaEvento | None = None,
         percentual: str | None = None, pme_ate: date | None = None,
-        valor_corrente: str | None = None,
+        valor_corrente: str | None = None, vencimento: date | None = None,
+        no_limite: bool | None = None, objeto: TipoAtivo | None = None, grupo: Grupo | None = None,
+        conversoes: tuple[tuple[date, Decimal], ...] = (),
     ) -> None:  # fmt: skip
         """`para`: ativo de destino de incorporação e cisão (B)."""
         self.eventos.append(
@@ -113,6 +115,8 @@ class Livro:
                 natureza=natureza, percentual_custo=None if percentual is None else D(percentual),
                 pme_ate=pme_ate,
                 valor_corrente=None if valor_corrente is None else D(valor_corrente),
+                vencimento=vencimento, vendas_no_limite=no_limite, objeto_tipo=objeto, grupo=grupo,
+                conversoes=conversoes,
             )
         )  # fmt: skip
 

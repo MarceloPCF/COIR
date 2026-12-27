@@ -151,6 +151,7 @@ NOMES_TELA = {
     "futuros": "Futuros", "proventos": "Proventos", "outros_custos": "Outros custos",
     "apuracao": "Apuração mensal", "darf": "DARF", "declaracao": "Declaração anual",
     "conciliacao": "Conciliação B3", "cadastros": "Cadastros", "relatorios": "Relatórios",
+    "cadastros_custodia": "Cadastros (custódia inicial)", "cadastros_termo": "Cadastros (termo)",
     "atualizacoes": "Atualizações", "configuracoes": "Configurações",
     "secao_senha": "Senha e proteção", "suporte": "Suporte",
     "simulacao": "Simulação", "carne_leao": "Proventos (carnê-leão)",

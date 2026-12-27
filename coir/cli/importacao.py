@@ -478,6 +478,7 @@ def eventos_importar(
     ),
 ) -> None:
     """Grava no banco os eventos novos do CSV (reimportar não duplica)."""
+    from coir import referencias
     from coir.db.sessao import conectar, fazer_backup, migrar
     from coir.servicos.eventos import importar_eventos, ler_csv
 
@@ -487,7 +488,8 @@ def eventos_importar(
     linhas = ler_csv(arquivo or dados_dir(exigir=True) / ARQUIVO_EVENTOS)
     fazer_backup(caminho, agora)  # regra 8: backup antes de importar
     with conectar(caminho) as fabrica, fabrica() as sessao:
-        rel = importar_eventos(sessao, linhas, substituir)
+        rel = importar_eventos(sessao, linhas, referencias.carregar(),
+                               referencias.carregar_fiscais(), substituir)  # fmt: skip
     print(f"Eventos novos: {rel.novos}; já no banco: {rel.ja_no_banco}; removidos: {rel.removidos}")
     if rel.fora_do_csv:
         print(

@@ -56,7 +56,7 @@ def test_resgate_total_em_duas_contas_com_precos_diferentes() -> None:
 @pytest.mark.parametrize(
     ("tipo", "cv"),
     [(TipoEvento.BONIFICACAO, "C"), (TipoEvento.DESDOBRAMENTO, "C"),
-     (TipoEvento.CUSTODIA_INICIAL, "C"), (TipoEvento.REDUCAO_CAPITAL, "V")],
+     (TipoEvento.REDUCAO_CAPITAL, "V")],
 )  # fmt: skip
 def test_evento_em_posicao_vendida_nao_cobre_a_venda(tipo: TipoEvento, cv: str) -> None:
     livro = Livro()

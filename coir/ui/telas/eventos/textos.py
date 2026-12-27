@@ -47,7 +47,7 @@ AJUDA = {
                                "vezes preço). Entra no preço médio como qualquer compra.",
     TipoEvento.CUSTODIA_INICIAL: "Para quem não tem as notas antigas: a quantidade e o custo em "
                                  "31/12 do Bens e Direitos da última declaração (um por ativo e "
-                                 "conta). Opções e futuros em aberto pedem as notas.",
+                                 "conta).",
     TipoEvento.REDUCAO_CAPITAL: "Informe o valor restituído pela companhia. Ele reduz o custo, sem "
                                 "resultado.",
     TipoEvento.TRANSFERENCIA: "Move a posição para outra conta do titular, com o mesmo preço "
