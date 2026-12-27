@@ -1,5 +1,6 @@
 """Tela 10 — Proventos do ano: cartões pelas linhas do IRPF, gráfico mensal e a tabela dos
-lançamentos (da movimentação da B3), com os avisos (Lei 15.270, BDR, a classificar)."""
+lançamentos (da movimentação da B3), com os avisos (Lei 15.270, BDR, a classificar). A aba "Por
+ativo" (``proventos_por_ativo``) mostra quem mais pagou."""
 
 import asyncio
 from collections.abc import Awaitable, Callable
@@ -28,7 +29,7 @@ from coir.servicos.proventos import (
 from coir.ui import clique, mascara, tabela, tema
 from coir.ui.aviso import aviso
 from coir.ui.entrada import DATA_INVALIDA
-from coir.ui.telas import carne_leao
+from coir.ui.telas import carne_leao, proventos_por_ativo
 
 CREDITOS = ("data de crédito gravada", "datas de crédito gravadas")
 
@@ -81,12 +82,25 @@ def _r(v: Decimal) -> str:
 def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
     ui.label("Proventos").classes("coir-titulo-pagina")
     ui.label(
-        f"Os proventos de {estado.ano} pela movimentação da B3 (Importar > Planilhas da B3), "
+        "Os proventos pela movimentação da B3 (Importar > Planilhas da B3), "
         "separados como no IRPF. Bruto e IRRF do JCP são estimados: vale o informe da empresa."
     ).classes("coir-subtitulo")
     if aviso_b3 := estado.sem_fonte_b3("proventos"):
         ui.label(aviso_b3).classes("coir-carimbo text-sm").mark("sem-fonte-b3")
-    corpo = ui.column().classes("w-full gap-4")
+    with ui.tabs().props("no-caps align=left dense").classes("w-full coir-abas") as guia:
+        ui.tab("ano", "Do ano").mark("aba-do-ano")
+        ui.tab("ativo", "Por ativo").mark("aba-por-ativo")
+    with ui.tab_panels(guia, value="ano").classes("w-full bg-transparent").props("animated=false"):
+        with ui.tab_panel("ano").classes("p-0 pt-2"):
+            corpo = ui.column().classes("w-full gap-4")
+        with ui.tab_panel("ativo").classes("p-0 pt-2 gap-3"):
+            calcular_por_ativo = proventos_por_ativo.montar(estado)
+
+    async def ao_trocar(e: ValueChangeEventArguments) -> None:
+        if e.value == "ativo":
+            await calcular_por_ativo()
+
+    guia.on_value_change(ao_trocar)
 
     async def carregar() -> None:
         with corpo:

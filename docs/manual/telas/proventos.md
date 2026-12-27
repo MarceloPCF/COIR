@@ -24,4 +24,10 @@ A DARF abaixo de R$ 10 acumula para o mês seguinte. Se no mesmo mês você teve
 
 **Dividendo pago em bens:** quando a empresa paga o dividendo com ações ou cotas de outra empresa, lance o evento **Dividendo pago em bens** na tela [Eventos](eventos.md). O valor atribuído aos bens aparece aqui como dividendo isento.
 
+## Por ativo
+
+A aba **Por ativo** mostra quem mais pagou, do maior para o menor, com uma coluna por ano e a parte de cada um no total. **Desde o início** soma todos os anos; com mais de oito, os mais antigos vão juntos na primeira coluna. No ano escolhido no topo, a tabela mostra quantos pagamentos houve. Clique num ativo para ver os pagamentos dele.
+
+O valor é o líquido; o dividendo pago em ações de outra empresa entra pelo valor do evento lançado. O JCP conta no ano do crédito, como na declaração. A restituição de capital e a amortização que reduz o custo ficam de fora, porque não são rendimento. A empresa que trocou de código aparece com o atual.
+
 [Voltar ao índice do manual](../README.md)

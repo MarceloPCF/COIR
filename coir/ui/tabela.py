@@ -124,6 +124,14 @@ def grade(
     return tabela
 
 
+def largura(texto: str, inteiro: bool = False) -> int:
+    """Pixels para o valor caber sem reticências: um número cortado engana."""
+    if inteiro:
+        texto = texto.split(",")[0]
+    estreitos = sum(texto.count(c) for c in ".,-")
+    return max(42, 14 + 4 * estreitos + 7 * (len(texto) - estreitos))
+
+
 def esconder(tabela: ui.aggrid, colunas: Iterable[int]) -> None:
     """Tira da tela as colunas nessas posições (antes de a grade ser desenhada)."""
     for i in colunas:

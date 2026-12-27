@@ -303,6 +303,8 @@ h1, h2, h3, .coir-titulo {{ font-family: {FONTE_TITULO}; font-weight: 600; lette
 .coir-selo-mini {{ font-family: {FONTE_TITULO}; font-size: 11px; font-weight: 600;
   color: var(--coir-tinta-suave); border: 1px solid var(--coir-contorno); border-radius: 3px;
   padding: 0 4px; }}
+.coir-barra {{ height: 9px; border-radius: 0 3px 3px 0; background: var(--coir-caneta); }}
+.coir-total {{ border-top: 1px solid var(--coir-linha); padding-top: 4px; }}
 .coir-abas {{ border-bottom: 1px solid var(--coir-linha); }}
 .coir-item-ativo {{ background: var(--coir-caneta-fundo); color: var(--coir-caneta);
   font-weight: 600; }}

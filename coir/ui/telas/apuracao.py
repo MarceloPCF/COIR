@@ -154,6 +154,7 @@ def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
     memoria = ui.column().classes("w-full gap-3")
     meses: list[MesApurado] = []
     estado_apuracao: list[Apuracao] = []
+    escolhida, estado.apuracao_escolhida = estado.apuracao_escolhida, None
 
     async def carregar() -> None:
         with area:
@@ -198,6 +199,13 @@ def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
                 ano_aviso = Apuracao.ano_do_aviso(texto)
                 if ano_aviso is None or ano_aviso == estado.ano:  # avisos do ano (ou sem data)
                     aviso(f"Atenção: {mascara.texto(texto)}")
+        for i, m in enumerate(meses):
+            if (m.ano, m.mes) == escolhida:  # veio do gráfico do Painel
+                abrir(i, mapa)
+                with memoria:  # depois do cálculo, só com o lugar seguro
+                    ui.run_javascript(
+                        f"getHtmlElement({memoria.id})?.scrollIntoView({{behavior: 'smooth'}})"
+                    )
 
     def abrir(indice: int, mapa: dict[int, int]) -> None:
         m = meses[indice]

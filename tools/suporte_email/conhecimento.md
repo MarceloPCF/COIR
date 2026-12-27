@@ -153,6 +153,8 @@ Futuros, Conciliação com a B3 | Sistema: Cadastros, Configurações, Suporte.
   por categoria, imposto devido, DARFs pagas, prejuízo a compensar em dezembro); gráfico mês a mês
   por categoria (comum, day trade, FII), com o ganho isento à parte e a linha do acumulado (**Ano
   escolhido** ou **Desde o início**). [fonte: docs/manual/telas/painel.md; coir/ui/telas/painel.py]
+- Só depois da 3.2.2: clicar num mês do gráfico abre a memória de cálculo dele na Apuração mensal.
+  [fonte: docs/manual/telas/painel.md]
 - Aviso de versão nova aparece aqui se a opção estiver ligada em Configurações. [fonte: docs/manual/telas/painel.md]
 - Sino e Painel mostram os avisos da apuração só do titular escolhido; arquivos com nota rejeitada
   contam para todos. [fonte: CHANGELOG.md#3.1.1 Corrigido]
@@ -162,7 +164,10 @@ Futuros, Conciliação com a B3 | Sistema: Cadastros, Configurações, Suporte.
   mercado e dia da semana; futuros por mercadoria. Filtros de corretora, categoria e mercado; clicar num
   valor abre as operações. Só soma o que a apuração calculou e diz se confere com ela; não muda imposto.
   [fonte: docs/manual/telas/resultados.md]
-- Não mostra: proventos, posições abertas, cotação de mercado. [fonte: docs/manual/telas/resultados.md]
+- Aba **Resumo do mês**: compras, vendas, custos por taxa, IRRF, proventos e o que entrou ou saiu em cada
+  mês (ou ano); não é o extrato da corretora (termo à parte, vale a data do pregão). Os filtros não valem
+  nela. [fonte: docs/manual/telas/resultados.md]
+- Não mostra: posições abertas, cotação de mercado. [fonte: docs/manual/telas/resultados.md]
 
 ### 2.2 Importar — https://coir.com.br/docs/manual/telas/importar.html
 Abas "Notas de corretagem (PDF)" e "Planilhas da B3 (xlsx)". [fonte: coir/ui/telas/importar.py]
@@ -217,6 +222,7 @@ Abas "Notas de corretagem (PDF)" e "Planilhas da B3 (xlsx)". [fonte: coir/ui/tel
 - Lista das notas do ano, com filtros por mês, corretora e número. Ao escolher: resumo impresso ao lado
   do calculado (marca de conciliada), custos, operações lidas e o PDF original (com zoom).
   [fonte: docs/manual/telas/notas.md]
+- Só depois da 3.2.2: filtro **Ativo**, com o código ou parte dele. [fonte: docs/manual/telas/notas.md]
 - Nota alterada por reprocessamento: linha com data e o que mudou; botão **Ver versão anterior**.
   [fonte: docs/manual/telas/notas.md]
 - Mostra também a página de PDF protegido por senha. [fonte: CHANGELOG.md#3.1.0 Adicionado]
@@ -270,6 +276,8 @@ Abas "Notas de corretagem (PDF)" e "Planilhas da B3 (xlsx)". [fonte: coir/ui/tel
 - Dividendos, JCP, rendimentos de FII, reembolsos de BTC e atualizações pela Selic, lidos da
   movimentação da B3 (Importar > Planilhas da B3), separados como no IRPF (isentos código 09;
   tributação exclusiva código 10). [fonte: docs/manual/telas/proventos.md]
+- Só depois da 3.2.2: aba **Por ativo**, com quem mais pagou, ano a ano, e a parte de cada um no total;
+  clicar num ativo mostra os pagamentos. [fonte: docs/manual/telas/proventos.md]
 - JCP creditado num ano e pago no seguinte entra no ano do crédito (data com da B3 ou data informada
   no campo "Creditado em"). Reembolso de BTC sem origem identificada pode ser marcado como dividendo
   ou JCP. [fonte: docs/manual/telas/proventos.md; coir/ui/telas/proventos.py]

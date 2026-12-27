@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Resultados · COIR</title>
-<meta name="description" content="Quanto cada ativo deu em cada mês, onde você ganha e onde perde, e quanto rendeu cada mercadoria de futuro. A tela soma o que a apuração já calculou: não…">
+<meta name="description" content="Quanto cada ativo deu em cada mês, onde você ganha e onde perde, quanto rendeu cada mercadoria de futuro e o que você comprou, vendeu, pagou e recebeu no…">
 <link rel="canonical" href="https://coir.com.br/docs/manual/telas/resultados.html">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta property="og:title" content="Resultados">
-<meta property="og:description" content="Quanto cada ativo deu em cada mês, onde você ganha e onde perde, e quanto rendeu cada mercadoria de futuro. A tela soma o que a apuração já calculou: não…">
+<meta property="og:description" content="Quanto cada ativo deu em cada mês, onde você ganha e onde perde, quanto rendeu cada mercadoria de futuro e o que você comprou, vendeu, pagou e recebeu no…">
 <meta property="og:url" content="https://coir.com.br/docs/manual/telas/resultados.html">
 <meta property="og:site_name" content="COIR">
 <meta property="og:locale" content="pt_BR">
@@ -49,19 +49,20 @@ footer{max-width:980px;margin:0 auto;padding:0 20px 40px;font-size:14px;color:#6
 
 <p><img src="../imagens/resultados.png" alt="Resultados (banco de demonstração)" /></p>
 
-<p>Quanto cada ativo deu em cada mês, onde você ganha e onde perde, e quanto rendeu cada mercadoria de
-futuro. A tela soma o que a apuração já calculou: não muda imposto, DARF nem carteira.</p>
+<p>Quanto cada ativo deu em cada mês, onde você ganha e onde perde, quanto rendeu cada mercadoria de
+futuro e o que você comprou, vendeu, pagou e recebeu no mês. A tela soma o que a apuração já calculou: não muda imposto, DARF nem carteira.</p>
 
 <p>O valor é o <strong>resultado realizado</strong>: o que saiu de uma venda, do encerramento de um futuro ou do
 vencimento de uma opção. Os custos das notas já estão descontados, e o ganho isento entra. É o valor
-antes da compensação de prejuízos. Proventos e posições ainda abertas ficam fora.</p>
+antes da compensação de prejuízos. Posições ainda abertas ficam fora, e os proventos só aparecem no
+<strong>Resumo do mês</strong>.</p>
 
 <h2 id="periodo-e-filtros">Período e filtros</h2>
 
 <ul>
 <li><strong>O ano escolhido no topo ou desde o início</strong>: no ano, uma coluna por mês; desde o início, uma por
 ano, até hoje, qualquer que seja o ano do topo.</li>
-<li><strong>Corretora, Categoria e Mercado</strong> valem para as três abas. A corretora é a do encerramento: o preço
+<li><strong>Corretora, Categoria e Mercado</strong> valem para as três primeiras abas. A corretora é a do encerramento: o preço
 médio é um só por titular, mesmo com contas em corretoras diferentes. "Mais de uma" é o resultado
 de operações de contas em corretoras diferentes, calculadas juntas.</li>
 <li>Em <strong>Categoria</strong>, escolha <strong>Todas, somadas</strong> (uma linha por ativo, com comum e day trade juntos),
@@ -108,6 +109,32 @@ do comum. O resultado sai no encerramento ou no vencimento; o de day trade, no d
 
 <p><strong>Custos do encerramento</strong> já estão descontados do resultado. Os da abertura também estão, mas não
 aparecem à parte. As posições abertas e os ajustes dia a dia estão na tela Futuros.</p>
+
+<h2 id="resumo-do-mes">Resumo do mês</h2>
+
+<p>Uma linha por mês com nota, provento ou custo lançado (desde o início, uma por ano): compras, vendas,
+futuros, custos, IRRF, proventos, o que <strong>entrou ou saiu</strong> e o resultado da Apuração mensal. As colunas
+<strong>Futuros</strong> e <strong>Capital devolvido</strong> só aparecem para quem tem. Os filtros da tela não valem aqui, porque
+custo, IRRF e líquido são da nota inteira.</p>
+
+<p>Clique numa linha para ver a conta dela:</p>
+
+<ul>
+<li><strong>A conta</strong>: vendas, menos compras, custos das notas, IRRF e os custos que você lançou em Outros custos,
+mais futuros, proventos e capital devolvido. Algumas corretoras imprimem
+o IRRF na nota e não o descontam do líquido; quando acontece, há uma linha própria para isso.</li>
+<li><strong>Custos por taxa</strong>: corretagem, liquidação, emolumentos, ISS e as outras, somadas de todas as notas,
+com os custos lançados em Outros custos numa linha própria.</li>
+<li><strong>Proventos por tipo</strong>: o líquido creditado no mês do pagamento. O dividendo pago em ações de outra
+empresa não entra, porque não é dinheiro.</li>
+</ul>
+
+<p>Não é o extrato da corretora. Vale a data do pregão, e o dinheiro da nota entra ou sai da conta dias
+depois. A operação <strong>a termo</strong> só é paga no vencimento e aparece à parte. Transferências, depósitos e a
+amortização de fundo que não reduz o custo ficam de fora.</p>
+
+<p>Se o mês tem um ativo fora do cálculo por falta de um evento, a tela avisa que o resultado dele é
+provisório.</p>
 
 <p><a href="../">Voltar ao índice do manual</a></p>
 
