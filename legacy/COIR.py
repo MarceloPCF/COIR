@@ -4,7 +4,7 @@
 # =================================================================================================
 # Extração e exportação dos dados contidos nas Notas de Corretagem no padrão SINACOR
 # Testado nas corretoras BTG, XP, Rico e Agora
-# Para dúvidas e sugestões: https://marcelopcf.github.io/COIR/#contato
+# Para dúvidas e sugestões: https://coir.com.br/#contato
 # =================================================================================================
 
 # Importações padrão de bibliotecas Python

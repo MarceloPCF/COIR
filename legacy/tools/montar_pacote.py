@@ -264,9 +264,9 @@ comum para programas baixados da internet; ele faz parte deste pacote.
 Corretoras testadas: XP, Clear, Rico, Necton e BTG. Se voce opera em outra,
 entre em contato para que ela seja adicionada.
 
-Contato:  https://marcelopcf.github.io/COIR/#contato
+Contato:  https://coir.com.br/#contato
 Projeto:  https://github.com/MarceloPCF/COIR
-Pagina:   https://marcelopcf.github.io/COIR/
+Pagina:   https://coir.com.br/
 Licenca:  MIT (arquivo LICENSE)
 """ % VERSAO
 with open(os.path.join(raiz, "LEIA-ME.txt"), "w", encoding="utf-8-sig", newline="\r\n") as f:
