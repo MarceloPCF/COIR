@@ -105,9 +105,17 @@ Se a mudança mexeu em leitura de notas, cálculo ou importação (`coir/parsing
 reais quando existe no computador: não passe a ele as variáveis do passo 1. Caso contrário, marque
 como "não se aplica".
 
+Antes de chamá-lo, guarde a impressão do código, que identifica exatamente o que foi testado:
+
+```bash
+uv run python -m tools.impressao_codigo
+```
+
 ## 8. Revisar o código
 
-Depois de corrigir o que os passos anteriores acharam, chame o agente `revisor-codigo`.
+Depois de corrigir o que os passos anteriores acharam, chame o agente `revisor-codigo`. Se o passo 7
+rodou, passe a ele o resultado da suíte (passaram, falharam, pulados) e a impressão guardada: com o código
+igual, ele não repete os testes. Se o passo 7 não se aplicou, diga isso, e ele roda a suíte.
 
 Se um passo 7 ou 8 levar a alterar o código, repita os testes afetados antes de entregar.
 

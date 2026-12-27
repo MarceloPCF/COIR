@@ -29,7 +29,11 @@ Verifique, nesta ordem:
    `clique.unico`, cor só em `coir/ui/tema.py`.
 12. Simplicidade: código duplicado, abstração prematura, função > 50 linhas sem motivo.
 
-Rode `uv run ruff check .`, `uv run pyright` e `uv run pytest -q -m "not slow and not golden" -n auto` e inclua o resultado.
+Rode `uv run ruff check .` e `uv run pyright` e inclua o resultado.
+Testes: se quem chamou passou o resultado da suíte e a impressão do código em que ela rodou, calcule a
+impressão com `uv run python -m tools.impressao_codigo`. Se for igual, use o resultado recebido, diga que não
+repetiu a suíte e rode só o teste de que precisar para provar um defeito. Se for diferente, se faltar um
+dos dois ou se a suíte tiver falhado, rode `uv run pytest -q -m "not slow and not golden" -n auto`.
 
 Saída: lista priorizada (Bloqueante / Importante / Sugestão), cada item com arquivo:linha, o problema e a correção proposta.
 Se não houver nada bloqueante, diga claramente "aprovado com ressalvas" ou "aprovado".
