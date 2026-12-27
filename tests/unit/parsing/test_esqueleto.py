@@ -10,7 +10,7 @@ from hypothesis import given
 from hypothesis import strategies as st
 
 from coir.parsing import esqueleto
-from coir.parsing.esqueleto import mascarar, mascarar_linhas, palavras_mantidas
+from coir.parsing.esqueleto import mascarar, palavras_mantidas
 from tests.apoio import cpf_de_teste
 
 CPF = cpf_de_teste()
@@ -90,8 +90,8 @@ def test_email_some_por_inteiro() -> None:
     assert "corretora@" not in saida and saida.endswith("x@x.x.x")
 
 
-def test_mascarar_linhas_e_palavras_mantidas() -> None:
-    linhas = mascarar_linhas(["Folha 1", "MARIA 2"])
+def test_palavras_mantidas() -> None:
+    linhas = [mascarar(x) for x in ("Folha 1", "MARIA 2")]
     assert linhas == ["Folha 9", "x 9"]
     assert palavras_mantidas("\n".join(linhas)) == {"folha"}
 

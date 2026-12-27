@@ -13,7 +13,7 @@ from coir.erros import ExtracaoError
 from coir.parsing.cliente import cliente
 from coir.parsing.diagnostico import parece_nota
 from coir.parsing.extrair import extrair_textos
-from coir.parsing.paginas import carregar_perfis, classificar, nome_generico
+from coir.parsing.paginas import carregar_perfis, chave_corretora, classificar, nome_da_chave
 
 PASTA = Path(__file__).parents[2] / "fixtures" / "notas"
 FIXTURES = sorted(p.name.removesuffix(".txt") for p in PASTA.glob("*.txt"))
@@ -262,11 +262,14 @@ def test_sem_identificar_a_corretora_a_nota_e_recusada() -> None:
     assert res.notas == [] and "corretora não identificada" in res.rejeitadas[0].motivo
 
 
-def test_nome_generico_pelo_codigo_ou_pelo_cnpj() -> None:
-    assert nome_generico(["88-4 123", "sem nada"]) == "CORRETORA 88"
-    assert nome_generico(["C.N.P.J. 00.000.000/0001-91"]) == "CORRETORA CNPJ 00000000000191"
-    assert nome_generico(["88-4 123", "85-0 123"]) is None
-    assert nome_generico(["sem nada"]) is None
+def test_corretora_sem_perfil_pelo_codigo_ou_pelo_cnpj() -> None:
+    pelo_codigo = chave_corretora(["88-4 123", "sem nada"])
+    pelo_cnpj = chave_corretora(["C.N.P.J. 00.000.000/0001-91"])
+    assert (pelo_codigo, pelo_cnpj) == ("codigo:88", "cnpj:00000000000191")
+    assert nome_da_chave("codigo:88") == "CORRETORA 88"
+    assert nome_da_chave("cnpj:00000000000191") == "CORRETORA CNPJ 00000000000191"
+    assert chave_corretora(["88-4 123", "85-0 123"]) is None
+    assert chave_corretora(["sem nada"]) is None
 
 
 @pytest.mark.parametrize(

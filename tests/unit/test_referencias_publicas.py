@@ -422,16 +422,6 @@ def test_saida_do_cadastro_vai_para_o_resumo_com_ou_sem_sucessor() -> None:
     assert "Ativos que saíram do cadastro" in resumo.markdown(date(2026, 11, 9))
 
 
-def test_mesmo_isin_entra_na_tabela_de_trocas_com_o_ultimo_negocio() -> None:
-    instrumentos = [{"ticker": "AAAA3", "isin": "BRAAAA"}, {"ticker": "BBBB3", "isin": "BRAAAA"}]
-    nomes = [{"ticker": "AAAA3", "ate": "2026-10-30"}, {"ticker": "AAAA3", "ate": "2026-01-02"}]
-    linhas = gerar.juntar_trocas([], [("AAAA3", "BBBB3", "2026-11-02")], instrumentos, nomes)
-    assert linhas[0]["ate"] == "2026-10-30" and "mesmo ISIN" in linhas[0]["fonte"]
-    # já registrada: não duplica
-    assert len(gerar.juntar_trocas(linhas, [("AAAA3", "BBBB3", "2026-11-02")], instrumentos,
-                                   nomes)) == 1  # fmt: skip
-
-
 def test_nomes_de_renda_fixa_vem_da_lista_de_fundos() -> None:
     fundos = [{"typeName": "ETF-RF", "tradingName": "INVESTO LFTB", "tradingCode": "LFTB11"},
               {"typeName": "ETF", "tradingName": "ISHARES", "tradingCode": "BOVA11"}]  # fmt: skip

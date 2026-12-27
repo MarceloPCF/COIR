@@ -657,29 +657,6 @@ def _saidas(anteriores: list[dict[str, str]], atuais: list[Instrumento], vistos:
         resumo.saidas.append(f"{r['ticker']} ({r['especificacao']}, {r['nome']}){sugestao}")
 
 
-def juntar_trocas(anteriores: list[dict[str, str]], candidatas: Iterable[tuple[str, str, str]],
-                  instrumentos: list[dict[str, str]], nomes: Iterable[Mapping[str, str]],
-                  ) -> list[dict[str, str]]:  # fmt: skip
-    """Mesmo ISIN, código novo e o antigo fora do cadastro: é só troca de código, entra na tabela
-    (o PR da coleta mostra a linha). ``ate`` é o último negócio no COTAHIST, se houver."""
-    saida = [dict(r) for r in anteriores]
-    ja = {r["ticker_impresso"] for r in saida}
-    isin = {r["ticker"]: r["isin"] for r in instrumentos}
-    ultimo: dict[str, str] = {}
-    for n in nomes:
-        ultimo[n["ticker"]] = max(n["ate"], ultimo.get(n["ticker"], ""))
-    for antigo, novo, visto in candidatas:
-        if antigo in ja:
-            continue
-        ja.add(antigo)
-        ate = ultimo.get(antigo, visto)
-        saida.append({"ticker_impresso": antigo, "ticker": novo, "ate": ate,
-                      "isin_antigo": isin.get(antigo, ""), "isin_novo": isin.get(novo, ""),
-                      "fonte": f"B3: mesmo ISIN no cadastro de instrumentos; último negócio de "
-                               f"{antigo} em {ate}"})  # fmt: skip
-    return saida
-
-
 def juntar_nomes(anteriores: Iterable[Mapping[str, str]], novos: Iterable[Mapping[str, str]],
                  resumo: Resumo) -> list[dict[str, str]]:  # fmt: skip
     """União por (nome, ticker) com o período estendido; nunca apaga."""

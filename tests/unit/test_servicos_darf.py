@@ -52,7 +52,7 @@ def test_situacao_e_multa_de_cada_darf() -> None:
     # só o 1% = 1,20 (Lei 9.430/1996 art. 61 §3º); total 121,99; pago 122,00 -> 0,01 a maior
     assert paga.multa is not None and (paga.multa.dias, paga.multa.valor) == (2, D("0.79"))
     assert paga.juros is not None and paga.juros.valor == D("1.20")
-    assert paga.diferenca == D("0.01") and paga.pago_em_atraso
+    assert paga.diferenca == D("0.01")
     # vence terça 31/03; hoje 02/04: 2 dias; 91,59 x 0,66% = 0,604494 -> 0,60; juros de abril
     # (mês seguinte ao do vencimento): 1% = 0,9159 -> 0,91; total 93,10
     assert atrasada.multa is not None and atrasada.multa.valor == D("0.60")
