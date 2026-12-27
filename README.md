@@ -67,6 +67,8 @@ pela variável de ambiente `COIR_DADOS` (ou escolhida no assistente). Nunca vers
 - Banco de demonstração (notas fictícias): `uv run python -m tools.banco_demo <pasta>`.
 - Capturas de tela do manual: `uv run python -m tools.capturas`.
 - Pacote para Windows: `uv run python tools/empacotar.py`.
+- Código, dependência e caminho de documentação sem uso: `uv run python -m tools.sem_uso`.
+- Temporários do desenvolvimento (só mostra; apaga com `--apagar`): `uv run python -m tools.limpeza`.
 
 Regras fiscais: [`docs/regras-fiscais.md`](docs/regras-fiscais.md) e
 [`docs/fontes-fiscais.md`](docs/fontes-fiscais.md). Decisões de arquitetura: [`docs/adr/`](docs/adr/).

@@ -44,7 +44,6 @@ MESES = (
     "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro",
 )  # fmt: skip
 CABECALHO_DADOS = ("Corretora", "CPF", "Conta", "Nota", "Data", "C/V", "Papel", "Operacao")
-LINHAS_POR_ANO = 16
 
 
 def _indices(cabecalho: Sequence[object], exigidos: Sequence[str], aba: str) -> dict[str, int]:

@@ -109,10 +109,10 @@ baixado só para o ano de uma nota com nome de pregão desconhecido.
 | Banco Central, série 4390 (Selic mensal) | `https://api.bcb.gov.br/dados/serie/bcdata.sgs.4390/dados?formato=json` | Taxa Selic de cada mês encerrado. | `selic_mensal.csv` |
 | Banco Central, PTAX (API Olinda, `CotacaoDolarPeriodo`) | `https://olinda.bcb.gov.br/olinda/servico/PTAX/versao/v1/odata/CotacaoDolarPeriodo(...)` (uma consulta desde 01/12/2007) | Dólar de compra de cada dia útil; fica o do último dia útil até o dia 15 de cada mês, para o recebimento do mês seguinte (dividendo de BDR no carnê-leão). | `python -m tools.referencias dolar` → `dolar_quinzena.csv` |
 
-Regras da combinação (`tools/referencias/gerar.py`, `historico.py`):
+Regras da combinação (`coir/coleta/gerar.py`, `historico.py`):
 
 - nada é apagado sem registro: a linha que uma fonte deixou de mostrar continua no pacote. O que
-  sai vai para `tools/referencias/eventos_excluidos.csv`, com as colunas da chave do evento
+  sai vai para `data/eventos_excluidos.csv`, com as colunas da chave do evento
   (`isin`, `tipo`, `data_com`, `isin_emitido`, `fator`), o `motivo` e a `fonte`; a junção não
   reinsere o que está na lista, mesmo que a B3 o devolva de novo, e exclusão sem motivo ou sem
   fonte faz a geração falhar. Hoje: o par de ITUB 2011 (abaixo) e GSHP 26/03/2019, que a B3 lista

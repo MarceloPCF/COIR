@@ -473,7 +473,7 @@ Parecer do `especialista-fiscal-b3` e decisões do usuário; casos em
   caso de prejuízo de abertura digitado na DIRPF sem lastro nas notas.
 - Bens e Direitos: um item por ativo, custo médio do titular somando corretoras (P&R IRPF 2026
   pergunta 720); a discriminação lista a quantidade em cada corretora. CNPJ do emissor pelo pacote
-  público da B3 (`data/emissores_b3.csv`).
+  público da B3 (`emissores_b3.csv`, coletado em cada computador).
 - Bens e Direitos pelo custo de aquisição (IN RFB 1.585/2015 art. 58), também no ano da compra; a
   DIRPF 2026 entregue trouxe valor de mercado nos itens novos de 2025: divergência explicada, o COIR
   segue a norma (decisão do usuário de 20/10/2026).

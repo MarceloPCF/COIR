@@ -110,7 +110,6 @@ def _padrao(ticker: str, categoria: str = "") -> bool:
 
 
 COLUNAS_NOMES = ("nome_pregao", "ticker", "desde", "ate", "tipo")
-COLUNAS_TROCAS = ("ticker_impresso", "ticker", "ate", "isin_antigo", "isin_novo", "fonte")
 COLUNAS_INSTRUMENTOS = ("ticker", "isin", "categoria", "especificacao", "emissor", "nome",
                         "visto_desde", "visto_ate")  # fmt: skip
 COLUNAS_EMISSORES = ("emissor", "cnpj", "razao_social", "tipo", "visto_desde", "visto_ate")
