@@ -4,6 +4,8 @@ Valem para tudo o que se propõe ou publica no Instagram e no YouTube. Os agente
 `especialista-instagram` e `especialista-youtube` leem este arquivo; mude só aqui. As regras de cada
 plataforma (termos, limites, formatos) ficam no agente dela.
 
+- **Ok por publicação**: nada fica público sem o ok do mantenedor para aquele item, depois de ver o texto, a
+  mídia e onde vai sair.
 - **Norma fiscal clara**, conferida em [`regras-fiscais.md`](regras-fiscais.md) e no manual
   ([`manual/`](manual/)). Fica de fora o que é critério do COIR, leitura sem norma expressa, analogia ou
   ponto em disputa (ex.: day trade e exercício na soma dos R$ 20 mil, units, multa com a LC 236/2026, PME
