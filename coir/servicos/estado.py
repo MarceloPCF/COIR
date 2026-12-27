@@ -78,7 +78,10 @@ from coir.servicos import (
     nota_manual,
     notas,
     operacoes,
+    outros_custos,
+    proventos_por_ativo,
     resultados,
+    resumo_mes,
     saidas,
 )
 from coir.servicos import carne_leao as servico_carne_leao
@@ -212,6 +215,7 @@ class Estado:
         self.versao_nova: VersaoRemota | None = None  # última verificação do programa
         self.versao_verificada = False
         self.darf_escolhida: tuple[int, int] | None = None  # o Painel abre a DARF desta competência
+        self.apuracao_escolhida: tuple[int, int] | None = None  # e, na Apuração, este mês
         self.importacao: manutencao.ImportacaoFeita | None = None  # a última, para desfazer
         self.exige_senha = False  # a janela pergunta pela senha ao abrir um banco sem ela
         self.quer_senha = False  # o usuário pediu para criar a senha, em Configurações
@@ -357,7 +361,7 @@ class Estado:
     def _esquecer_dados(self) -> None:
         self.titular = self.ano = None
         self.importacao = None
-        self.darf_escolhida = None
+        self.darf_escolhida = self.apuracao_escolhida = None
         self.senhas_informadas.clear()
         self.invalidar()
         self._entradas = None  # depois de invalidar: ver ``entradas``
@@ -800,8 +804,8 @@ class Estado:
         if not self.existe:
             return []
         titular, ano = self.titular, self.ano
-        return self._guardado(("notas", titular, ano),
-                              lambda: notas.listar(self.banco, titular, ano))  # fmt: skip
+        return self._guardado(("notas", titular, ano), lambda: notas.listar(
+            self.banco, titular, ano, codigo_atual(self.refs)))  # fmt: skip
 
     def livro(self, todos_os_anos: bool = False) -> list[operacoes.LinhaOperacao]:
         """Livro de operações do titular e ano escolhidos (ou de todos os anos)."""
@@ -861,6 +865,32 @@ class Estado:
             return resultados.periodo(apuracao, titular, ano, nomes)
 
         return self._guardado(("resultados", titular, ate, ano), calcular)
+
+    def resumo_meses(self, todos_os_anos: bool = False) -> list[resumo_mes.ResumoMes]:
+        """Compras, vendas, custos por taxa, IRRF, proventos e o que sobra em cada mês do ano
+        escolhido, ou do início até hoje."""
+        if not self.existe or self.titular is None:
+            return []
+        titular = self.titular
+        ate = self.agora().date() if todos_os_anos else self.fim_do_ano()
+        ano = None if todos_os_anos else (self.ano or ate.year)
+
+        def calcular() -> list[resumo_mes.ResumoMes]:
+            recebidos, _ = self.proventos_de(titular)
+            return resumo_mes.meses(
+                self._guardado(("notas-por-mes", titular),
+                               lambda: resumo_mes.das_notas(self.banco, titular)),
+                recebidos, outros_custos.listar(self.banco, titular),
+                [m for m in self.apuracao(ate).meses if m.titular == titular], ate, ano,
+            )  # fmt: skip
+
+        return self._guardado(("resumo-meses", titular, ate, ano), calcular)
+
+    def proventos_por_ativo(self, todos_os_anos: bool = False) -> proventos_por_ativo.PorAtivo:
+        """Quem mais pagou proventos no ano escolhido, ou em todos os anos."""
+        lista, _ = self.proventos()
+        return proventos_por_ativo.por_ativo(lista, codigo_atual(self.refs),
+                                             None if todos_os_anos else self.ano)  # fmt: skip
 
     def notas_das_operacoes(self) -> dict[int, int]:
         return self._guardado(("op->nota",), lambda: carteira.notas_das_operacoes(self.banco))

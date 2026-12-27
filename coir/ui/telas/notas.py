@@ -47,7 +47,7 @@ def _dinheiro(valor: Decimal) -> str:
 
 
 def _filtrar(
-    lista: list[notas.ResumoNota], mes: int, corretora: str, conta: str, numero: str
+    lista: list[notas.ResumoNota], mes: int, corretora: str, conta: str, numero: str, ativo: str
 ) -> list[notas.ResumoNota]:
     return [
         n
@@ -56,6 +56,7 @@ def _filtrar(
         and (not corretora or n.corretora == corretora)
         and (not conta or n.conta == conta)
         and numero.strip() in n.numero
+        and (not ativo or any(ativo in codigo for codigo in n.ativos))
     ]
 
 
@@ -89,7 +90,7 @@ def montar(estado: Estado, ao_mudar: Callable[[], object], nota: int | None = No
         if nota is None:  # a nota pedida pelo endereço (/notas/<id>) pode ser de outro ano
             return
 
-    filtro = {"mes": 0, "corretora": "", "conta": "", "numero": ""}
+    filtro = {"mes": 0, "corretora": "", "conta": "", "numero": "", "ativo": ""}
     with ui.row().classes("w-full items-center gap-3"):
         ui.select(
             {0: "Todos os meses", **{i + 1: m for i, m in enumerate(MESES)}},
@@ -112,6 +113,9 @@ def montar(estado: Estado, ao_mudar: Callable[[], object], nota: int | None = No
                 label="Conta",
                 on_change=lambda e: mudar("conta", e.value),
             ).props("outlined dense options-dense").classes("w-[170px]")
+        ui.input("Ativo", on_change=lambda e: mudar("ativo", e.value or "")).props(
+            "outlined dense clearable"
+        ).classes("w-[130px]").mark("filtro-ativo-notas")
         ui.input("Número", on_change=lambda e: mudar("numero", e.value or "")).props(
             "outlined dense clearable"
         ).classes("w-[140px]").mark("filtro-numero")
@@ -142,6 +146,7 @@ def montar(estado: Estado, ao_mudar: Callable[[], object], nota: int | None = No
             str(filtro["corretora"]),
             str(filtro["conta"]),
             str(filtro["numero"]),
+            str(filtro["ativo"]).strip().upper(),
         )
         tabela.atualizar(lista, COLUNAS_LISTA, valores(vistas), chaves=[n.id for n in vistas])
         contador.set_text(f"{len(vistas)} de {_contagem(len(todas))}")
