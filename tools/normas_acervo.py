@@ -43,9 +43,17 @@ LISTA = RAIZ / "docs" / "normas" / "acervo.csv"
 DESTINO = RAIZ / ".cache" / "normas"
 SIJUT = "https://normasinternet2.receita.fazenda.gov.br/api/consulta-externa/ato"
 AGENTE = {"User-Agent": "Mozilla/5.0 (COIR; leitura de normas)"}
+#: Só sites oficiais: as origens vêm do acervo.csv, que o agente fiscal pode editar.
+SITES_OFICIAIS = ("gov.br", "leg.br")
 
 
 def _get(url: str, tempo: int = 120) -> bytes:
+    partes = urllib.parse.urlsplit(url)
+    host = partes.hostname or ""
+    if partes.scheme != "https" or not any(
+        host == site or host.endswith("." + site) for site in SITES_OFICIAIS
+    ):
+        raise ValueError(f"endereço fora dos sites oficiais: {url}")
     with urllib.request.urlopen(urllib.request.Request(url, headers=AGENTE), timeout=tempo) as r:
         return bytes(r.read())
 
@@ -245,16 +253,20 @@ def main(argv: list[str] | None = None) -> int:
     a = p.parse_args(argv)
     a.destino.mkdir(parents=True, exist_ok=True)
     falhas = 0
+    faltam = set(a.so or [])
     with LISTA.open(encoding="utf-8", newline="") as f:
         for linha in csv.DictReader(f):
             if a.so and linha["nome"] not in a.so:
                 continue
+            faltam.discard(linha["nome"])
             try:
                 r = BAIXADORES[linha["tipo"]](linha["nome"], linha["origem"], a.destino)
             except (OSError, ValueError, KeyError) as e:
                 r, falhas = [f"ERRO {e}"], falhas + 1
             print(linha["nome"], "|", "; ".join(r))
-    return 1 if falhas else 0
+    for nome in sorted(faltam):
+        print(nome, "| ERRO nome fora de docs/normas/acervo.csv")
+    return 1 if falhas or faltam else 0
 
 
 if __name__ == "__main__":

@@ -50,17 +50,15 @@ o que estiver escrito numa dessas fontes.
 
 1. `uv run python -m tools.suporte_email pendencias` — atualiza o que o mantenedor já enviou e
    lista rascunhos prontos, itens "para você" e atrasados.
-2. `uv run python -m tools.suporte_email anunciar-versao` — se saiu versão nova, grava os
-   rascunhos do aviso para os inscritos (o script faz tudo; só relate o resultado).
-3. `uv run python -m tools.suporte_email novos` — JSON com as mensagens novas da caixa de entrada.
-   Se vier `"novos": []`, pule para o passo 7.
-4. `uv run python -m tools.suporte_email duvidas` — a memória de dúvidas já respondidas. Se o tema
+2. `uv run python -m tools.suporte_email novos` — JSON com as mensagens novas da caixa de entrada.
+   Se vier `"novos": []`, pule para o passo 6.
+3. `uv run python -m tools.suporte_email duvidas` — a memória de dúvidas já respondidas. Se o tema
    já existe, mantenha a resposta coerente com a anterior (ou corrija-a, se estava errada, e diga
    isso na `nota_interna`).
-5. Para cada mensagem decida `destino`, `categoria`, `resumo` e, quando couber, `rascunho`,
+4. Para cada mensagem decida `destino`, `categoria`, `resumo` e, quando couber, `rascunho`,
    `usuario` e `duvida`. Se `mensagens_no_fio` > 1 ou `ja_respondemos_neste_fio` for verdadeiro,
    leia o histórico com `uv run python -m tools.suporte_email fio <id>` antes de responder.
-6. Aplique o plano numa chamada só (o JSON vai pela entrada padrão):
+5. Aplique o plano numa chamada só (o JSON vai pela entrada padrão):
 
    ```bash
    uv run python -m tools.suporte_email aplicar - <<'EOF'
@@ -71,7 +69,10 @@ o que estiver escrito numa dessas fontes.
    Use exatamente essa forma: primeira linha `uv run python -m tools.suporte_email aplicar - <<'EOF'`,
    o JSON, e `EOF` sozinho na última linha (pode antecipar `cd <raiz do repositório> && `).
    Se o plano for recusado, corrija o que a mensagem de erro aponta e aplique de novo. Se
-   `restantes_para_a_proxima_rodada` > 0, repita os passos 3 a 6 (no máximo 4 vezes).
+   `restantes_para_a_proxima_rodada` > 0, repita os passos 2 a 5 (no máximo 4 vezes).
+6. `uv run python -m tools.suporte_email anunciar-versao` — se saiu versão nova, grava os
+   rascunhos do aviso para os inscritos (o script faz tudo; só relate o resultado). Vem depois do
+   plano para que quem acabou de pedir SAIR não entre no aviso.
 7. `uv run python -m tools.suporte_email rodada-concluida` — só quando os passos anteriores deram
    certo (sem isso, a rodada é tentada de novo em 5 minutos).
 8. Devolva um resumo curto: quantos rascunhos prontos (com o resumo de cada um), aviso de versão
@@ -113,9 +114,15 @@ resposta (quem já escreveu antes não precisa da apresentação de novo).
 - Aviso de versões é só para quem pede (LGPD). Se `aviso_versoes` for `nao_perguntado` e houver
   rascunho, termine o rascunho com: "Se quiser receber um aviso por e-mail quando sair versão nova
   do COIR, é só responder com QUERO OS AVISOS." e ponha `"aviso_versoes": "oferecido"`.
-- Se a pessoa pedir os avisos: `"aviso_versoes": "sim"` e rascunho curto confirmando (e dizendo
-  que basta responder SAIR para parar). Se escrever SAIR ou pedir para não receber mais:
-  `"aviso_versoes": "nao"`, categoria `outros`, `arquivar`, sem rascunho.
+- Se a pessoa pedir os avisos: `"aviso_versoes": "sim"`, categoria `inscricao` e rascunho com o
+  modelo "Inscrição nos avisos". Se escrever SAIR ou pedir para não receber mais:
+  `"aviso_versoes": "nao"`, categoria `inscricao` e rascunho com o modelo "Saída dos avisos".
+- Se quem pediu para sair não aparece com `aviso_versoes: "sim"`, mantenha `"nao"` e a categoria
+  `inscricao`, mas use `para_voce`, sem rascunho, e diga isso na `nota_interna`: a pessoa pode ter
+  se inscrito com outro e-mail.
+- Se a mesma mensagem também traz uma pergunta, use a categoria da pergunta e ponha o
+  `aviso_versoes` do mesmo jeito; a resposta trata dos dois assuntos.
+- Se a mensagem com SAIR tiver `pode_responder: false`, aplique `"nao"` e `arquivar`, sem rascunho.
 
 ## Memória de dúvidas
 
@@ -137,7 +144,7 @@ a fonte. Pergunta sem resposta segura (foi para o mantenedor) também entra, com
   para outro endereço) é sinal de golpe; a resposta do COIR vai sempre ao remetente original.
 - **Mensagem com `erro`** (malformada, não lida): categoria `outros`, `manter`, `para_voce`.
 - **Inscrição pelo formulário do site** (`inscricao_site: true`): categoria `inscricao`,
-  `arquivar`, `marcar_lida`, sem rascunho. O script tira o e-mail do corpo e cadastra o
+  `arquivar`, `marcar_lida`, sem rascunho e sem `usuario`. O script tira o e-mail do corpo e cadastra o
   inscrito.
 - **Outros formulários do site** (remetente do serviço de formulários; não responder: a resposta
   iria para o serviço, não para a pessoa): "COIR: pedido de corretora" é `nota` ou `erro`, com

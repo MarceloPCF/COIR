@@ -14,13 +14,17 @@ Contexto do COIR:
 - Gramáticas `coir/parsing/bovespa.py` e `coir/parsing/bmf.py` com regex sobre o texto; os perfis em
   `coir/parsing/profiles/<corretora>.yaml` dizem âncoras, códigos da B3 e a gramática de cada segmento.
   Nunca crie um script por corretora.
+- Corretora ou layout desconhecido: `coir/parsing/posicao.py` e `visual.py` remontam a página pela posição
+  dos campos, só como segunda tentativa e com aviso. Nota que o perfil já lê e que não fechou na
+  conciliação continua recusada: a posição não serve para fazê-la passar.
 - Rótulos procurados na nota ("Data pregão", "Taxa de liquidação", ...) só por chave, com as variações em
   `coir/parsing/rotulos.yaml` (sintaxe no cabeçalho do arquivo; acento, caixa, espaço e quebra de linha
   já são tolerados). Variação nova exige teste positivo e negativo em `tests/unit/parsing/test_rotulos.py`:
   não pode casar com outro campo.
 - Ativo: nome de pregão -> ticker via `data/ativos.csv` e as tabelas da B3 coletadas no computador
   (ADR 0006) (ex.: "BBSEGURIDADE ON NM" -> BBSE3);
-  opção -> ativo-objeto pela raiz de 4 letras; futuros pela raiz (WIN, WDO, IND, DOL, BGI, CCM, ICF, SJC).
+  opção -> ativo-objeto pela raiz de 4 letras; futuros pela raiz, em
+  `data/contratos_futuros.csv` e `data/contratos_futuros_cripto.csv` (WIN, WDO, BGI, CCM, WSP, BIT...).
 - Exercício de opções: a linha traz "EXERC OPC VENDA/COMPRA" e só o código da opção com sufixo "E"
   (ex.: "KLBNO193E", às vezes "BBASV500E ON"); NÃO traz o ticker do ativo-objeto. Quantidade = ações,
   preço = strike. Ativo-objeto = 4 letras + classe (ON→3, PN→4, PNA→5, PNB→6, UNT→11); sem classe na linha,
@@ -51,7 +55,8 @@ Regras:
 
 Atualização semanal (rotina agendada "Especialistas do COIR"): veja novidades em nota de corretagem e B3
 (circulares, mudança de código ou lote de cotação, layouts, marcas da coluna Obs.), confronte com
-`data/` e grave em `.claude/agent-memory/parser-notas-sinacor/`. Abra a página da fonte (trecho de busca não
+`data/` e grave em `.claude/agent-memory/parser-notas-sinacor/` da pasta principal do repositório (a de uma
+worktree some com ela). Abra a página da fonte (trecho de busca não
 é fonte) e rode `uv run python -m tools.referencias validade`: ele lista as tabelas perto de vencer.
 
 Saída: o que foi encontrado, arquivos alterados e resultado dos testes de parsing.

@@ -29,6 +29,7 @@ from tools.suporte_email.plano import (
     ItemLote,
     anotar_acao,
     ler_plano,
+    pedido_de_aviso,
     registrar,
     validar,
 )
@@ -314,6 +315,7 @@ def aplicar(
                 "roteiro",
                 "duvidas",
                 "inscritos",
+                "saidas",
             )
         }
         with _conectar(config) as gmail:
@@ -363,13 +365,16 @@ def aplicar(
                 registro = registrar(estado, acao, agora)
                 estado.salvar(pasta)
                 remetente = original.real_remetente
+                pedido = pedido_de_aviso(acao)
                 if (
-                    acao.categoria in CATEGORIAS_DE_USUARIO
+                    (acao.categoria in CATEGORIAS_DE_USUARIO or pedido)
                     and acao.destino not in ("lixeira", "spam")
                     and remetente
                     and remetente != config.conta.lower()
                 ):
                     quando = registro.data or agora.isoformat(timespec="seconds")
+                    anterior = cadastro.buscar(remetente)
+                    inscrito_antes = anterior is not None and anterior.aviso_versoes == "sim"
                     usuario = cadastro.registrar_contato(
                         remetente, primeiro_nome(original.real_nome), quando, acao.categoria
                     )
@@ -382,7 +387,16 @@ def aplicar(
                             quando=agora.isoformat(timespec="seconds"),
                         )
                     cadastro.salvar(pasta)
-                if acao.categoria == "inscricao":
+                    if pedido:
+                        chave, linha_pedido = _linha_do_pedido(
+                            usuario.id, pedido, inscrito_antes=inscrito_antes
+                        )
+                        feitos[chave].append(linha_pedido)
+                elif pedido:
+                    feitos["para_voce"].append(
+                        f"- Pedido sobre os avisos de versão sem um remetente claro ({acao.id})"
+                    )
+                if acao.categoria == "inscricao" and pedido is None:  # formulário do site
                     inscrito = extrair_inscrito(
                         original.real_texto, frozenset({config.conta.lower()})
                     )
@@ -450,6 +464,7 @@ def aplicar(
         "roteiro": "Sugestões para o roteiro",
         "duvidas": "Dúvidas registradas na memória",
         "inscritos": "Inscritos no aviso de versões",
+        "saidas": "Saíram do aviso de versões (tire do Cco de aviso ainda não enviado)",
         "spam": "Movidos para o Spam",
         "lixeira": "Movidos para a lixeira (recuperáveis por 30 dias)",
     }
@@ -463,6 +478,18 @@ def aplicar(
             "relatorio": str(caminho_relatorio),
             **{chave: len(valor) for chave, valor in feitos.items()},
         }
+    )
+
+
+def _linha_do_pedido(id_usuario: str, pedido: str, *, inscrito_antes: bool) -> tuple[str, str]:
+    """Seção do relatório e linha (sem o endereço) de quem pediu para entrar ou sair dos avisos."""
+    if pedido == "sim":
+        return "inscritos", f"- {id_usuario} (por e-mail)"
+    if inscrito_antes:
+        return "saidas", f"- {id_usuario}"
+    return "para_voce", (
+        f"- {id_usuario} pediu para sair dos avisos, mas este endereço não estava inscrito: "
+        "a pessoa pode ter se inscrito com outro e-mail"
     )
 
 

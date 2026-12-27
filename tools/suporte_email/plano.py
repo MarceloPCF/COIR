@@ -5,6 +5,8 @@ TUDO antes de executar qualquer coisa. Travas:
 
 - só mensagens do último ``novos`` (o agente não age sobre o que não viu);
 - categorias da lista fechada de ``regras.CATEGORIAS``;
+- ``inscricao`` só para o formulário do site ou para quem pede, por e-mail, para receber os avisos
+  de versão (``aviso_versoes`` "sim") ou para sair deles ("nao");
 - spam nunca para remetente protegido; lixeira para remetente protegido só quando o próprio
   Gmail pôs a mensagem na aba Promoções (newsletter/propaganda da plataforma); lixeira/spam
   nunca com rascunho e nunca para quem está "para você";
@@ -132,6 +134,37 @@ def ler_plano(texto: str) -> Plano:
         raise ErroSuporteEmail(f"Plano inválido: {detalhes}") from erro
 
 
+def pedido_de_aviso(acao: Acao) -> Literal["sim", "nao"] | None:
+    """O pedido, por e-mail, de receber os avisos de versão ("sim") ou de sair deles ("nao")."""
+    aviso = acao.usuario.aviso_versoes if acao.usuario else None
+    return aviso if aviso in ("sim", "nao") else None
+
+
+def _problemas_de_usuario(acao: Acao, item: ItemLote) -> list[str]:
+    """Onde cabem a inscrição, os dados do usuário e a dúvida."""
+    # Descartada nunca vale como inscrição nem leva dados do usuário.
+    if acao.destino in ("lixeira", "spam") and (acao.usuario or acao.duvida):
+        return ["usuario/duvida só em mensagem de usuário"]
+    pedido = pedido_de_aviso(acao)
+    if acao.categoria == "inscricao":
+        if item.inscricao_site:
+            if acao.usuario or acao.duvida:
+                return ["o formulário do site não leva usuario/duvida (o script cadastra)"]
+            return []
+        if pedido is None:
+            return [
+                "categoria 'inscricao' só para o formulário do site ou com "
+                "usuario.aviso_versoes 'sim' ou 'nao'"
+            ]
+        if acao.duvida:
+            return ["mensagem com dúvida leva a categoria da dúvida, não 'inscricao'"]
+    elif (acao.usuario or acao.duvida) and acao.categoria not in CATEGORIAS_DE_USUARIO:
+        return ["usuario/duvida só em mensagem de usuário"]
+    if pedido == "sim" and item.automatica:  # sair pode sempre; entrar, só uma pessoa
+        return ["mensagem automática não inscreve ninguém nos avisos"]
+    return []
+
+
 def validar(plano: Plano, estado: Estado) -> None:
     """Confere o plano inteiro; qualquer problema recusa tudo (nada é executado)."""
     problemas: list[str] = []
@@ -164,12 +197,7 @@ def validar(plano: Plano, estado: Estado) -> None:
                 )
             if (acao.rascunho or acao.para_voce) and acao.destino != "manter":
                 problemas.append(f"{rotulo}: com rascunho ou para você o destino deve ser 'manter'")
-        if acao.categoria == "inscricao" and not item.inscricao_site:
-            problemas.append(f"{rotulo}: categoria 'inscricao' só para o formulário do site")
-        if (acao.usuario or acao.duvida) and (
-            descartar or acao.categoria not in CATEGORIAS_DE_USUARIO
-        ):
-            problemas.append(f"{rotulo}: usuario/duvida só em mensagem de usuário")
+        problemas += [f"{rotulo}: {p}" for p in _problemas_de_usuario(acao, item)]
         if acao.rascunho is not None:
             if item.automatica:
                 problemas.append(f"{rotulo}: não se responde mensagem automática/lista de envio")

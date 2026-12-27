@@ -590,6 +590,69 @@ def test_inscricao_pelo_formulario_do_site(ambiente: FakeImap, tmp_path: Path) -
     assert codigo != 0 and "formulário do site" in erro
 
 
+def _pedir_aviso(
+    ambiente: FakeImap, uid: str, de: str, aviso: str, categoria: str = "inscricao"
+) -> dict[str, Any]:
+    msgid = f"20{uid}"
+    ambiente.adicionar(uid, msgid, _email(de, f"Re: COIR disponível {uid}", "SAIR"))
+    _rodar("novos")
+    acao = {
+        "id": msgid,
+        "destino": "manter",
+        "categoria": categoria,
+        "resumo": "Pedido sobre os avisos",
+        "rascunho": "Pronto.",
+        "usuario": {"aviso_versoes": aviso},
+    }
+    codigo, saida, erro = _rodar("aplicar", "-", entrada=json.dumps({"acoes": [acao]}))
+    assert codigo == 0, erro
+    dados: dict[str, Any] = json.loads(saida)
+    assert "Contatos/Aviso de versões" in ambiente.msgs[uid]["rotulos"] or categoria != "inscricao"
+    return dados
+
+
+def test_entrar_e_sair_dos_avisos_por_email(ambiente: FakeImap, tmp_path: Path) -> None:
+    from tools.suporte_email.usuarios import Cadastro
+
+    ana = '"Ana Exemplo" <ana@exemplo.com>'
+    dados = _pedir_aviso(ambiente, "21", ana, "sim")
+    assert (dados["inscritos"], dados["saidas"], dados["para_voce"]) == (1, 0, 0)
+    assert [u.email for u in Cadastro.carregar(tmp_path).inscritos()] == ["ana@exemplo.com"]
+
+    dados = _pedir_aviso(ambiente, "22", ana, "nao")
+    assert (dados["inscritos"], dados["saidas"], dados["para_voce"]) == (0, 1, 0)
+    cadastro = Cadastro.carregar(tmp_path)
+    assert cadastro.inscritos() == []
+    usuario = cadastro.buscar("ana@exemplo.com")
+    assert usuario is not None and usuario.mensagens == 2
+    relatorio = Path(dados["relatorio"]).read_text(encoding="utf-8")
+    assert "Saíram do aviso de versões" in relatorio and "ana@" not in relatorio
+
+
+def test_sair_junto_com_uma_pergunta(ambiente: FakeImap, tmp_path: Path) -> None:
+    from tools.suporte_email.usuarios import Cadastro
+
+    ana = "ana@exemplo.com"
+    _pedir_aviso(ambiente, "21", ana, "sim")
+    dados = _pedir_aviso(ambiente, "22", ana, "nao", categoria="uso")
+    assert dados["saidas"] == 1
+    assert Cadastro.carregar(tmp_path).inscritos() == []
+
+
+def test_sair_de_endereco_nao_inscrito_avisa_o_mantenedor(
+    ambiente: FakeImap, tmp_path: Path
+) -> None:
+    from tools.suporte_email.usuarios import Cadastro
+
+    dados = _pedir_aviso(ambiente, "21", "outro.endereco@exemplo.com", "nao")
+    assert (dados["saidas"], dados["para_voce"]) == (0, 1)
+    relatorio = Path(dados["relatorio"]).read_text(encoding="utf-8")
+    assert "outro e-mail" in relatorio and "outro.endereco" not in relatorio
+    # Fica marcado como "nao": uma lista importada depois não o inscreve.
+    usuario = Cadastro.carregar(tmp_path).buscar("outro.endereco@exemplo.com")
+    assert usuario is not None and usuario.aviso_versoes == "nao"
+
+
 def test_importar_inscritos_respeita_quem_saiu(ambiente: FakeImap, tmp_path: Path) -> None:
     from tools.suporte_email.usuarios import Cadastro
 

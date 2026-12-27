@@ -39,9 +39,13 @@ _CHAVE = re.compile(
     r"\b[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\b"
 )
 _CNPJ = re.compile(r"(?<!\d)\d{2}[.\s]?\d{3}[.\s]?\d{3}[/\s]?\d{4}[-.\s]?\d{2}(?!\d)")
-# CPF com ou sem pontuação, inclusive espaços e vírgulas entre os grupos; o dígito final é
-# separado por hífen, ponto ou espaço (vírgula antes de 2 dígitos é valor em reais).
-_CPF = re.compile(r"(?<!\d)\d{3}[.\s,]?\d{3}[.\s,]?\d{3}[-.\s]?\d{2}(?![\d,])")
+# CPF com traço ou barra antes do dígito final: é CPF, venha o que vier depois.
+_CPF_COM_TRACO = re.compile(
+    r"(?<!\d)\d{3}[.\s,-]?\d{3}[.\s,-]?\d{3}\s?[-\u2010-\u2014/]\s?\d{2}(?!\d)"
+)
+# CPF sem o traço: só pontos, espaços, vírgulas entre os grupos ou nada. Vírgula seguida de 1 ou 2
+# dígitos é valor em reais e fica como está; qualquer outra vírgula é da frase.
+_CPF = re.compile(r"(?<!\d)\d{3}[.\s,]?\d{3}[.\s,]?\d{3}[.\s]?\d{2}(?!\d|,\d{1,2}(?!\d))")
 _RG = re.compile(r"(?<!\d)\d{1,2}\.\d{3}\.\d{3}-[\dxX](?![\dxX])")
 # Conta no padrão das notas ("85-0 000000000") e conta/agência com dígito ("12345-6").
 _CONTA_NOTA = re.compile(r"(?<!\d)\d{1,4}-\d\s+\d{4,12}(?!\d)")
@@ -70,6 +74,7 @@ def mascarar(texto: str, *, manter_emails: frozenset[str] = frozenset()) -> str:
     texto = _EMAIL_DISFARCADO.sub("[E-MAIL]", texto)
     texto = _CHAVE.sub("[CHAVE]", texto)
     texto = _CNPJ.sub("[CNPJ]", texto)
+    texto = _CPF_COM_TRACO.sub("[CPF]", texto)
     texto = _CPF.sub("[CPF]", texto)
     texto = _RG.sub("[RG]", texto)
     texto = _CONTA_NOTA.sub("[CONTA]", texto)

@@ -348,6 +348,30 @@ def test_plano_valido() -> None:
             "marca [CPF]",
         ),
         ('{"id": "1", "destino": "spam", "resumo": "x", "rascunho": "Oi"}', "não combina"),
+        (
+            '{"id": "1", "destino": "manter", "categoria": "inscricao", "resumo": "x",'
+            ' "usuario": {"aviso_versoes": "oferecido"}}',
+            "formulário do site",
+        ),
+        (
+            '{"id": "1", "destino": "lixeira", "categoria": "inscricao", "resumo": "x"}',
+            "formulário do site",
+        ),
+        (
+            '{"id": "1", "destino": "lixeira", "categoria": "inscricao", "resumo": "x",'
+            ' "usuario": {"aviso_versoes": "nao"}}',
+            "só em mensagem de usuário",
+        ),
+        (
+            '{"id": "3", "destino": "manter", "categoria": "inscricao", "resumo": "x",'
+            ' "usuario": {"aviso_versoes": "sim"}}',
+            "não inscreve",
+        ),
+        (
+            '{"id": "3", "destino": "manter", "categoria": "uso", "resumo": "x",'
+            ' "usuario": {"aviso_versoes": "sim"}}',
+            "não inscreve",
+        ),
     ],
 )
 def test_plano_recusado(acao: str, trecho: str) -> None:
@@ -366,6 +390,20 @@ def test_plano_com_campo_desconhecido_e_recusado() -> None:
     ("texto", "esperado"),
     [
         ("CPF 123 456 789 09", "CPF [CPF]"),  # dados-pessoais: ok
+        # Pontuação da frase logo depois do CPF não o deixa passar.
+        ("CPF 123.456.789-09, conta 1", "CPF [CPF], conta 1"),  # dados-pessoais: ok
+        ("CPF 123.456.789-09,conta 1", "CPF [CPF],conta 1"),  # dados-pessoais: ok
+        ("CPF 123.456.789-09,85", "CPF [CPF],85"),  # dados-pessoais: ok
+        ("(CPF 123.456.789-09); ok", "(CPF [CPF]); ok"),  # dados-pessoais: ok
+        ("CPF 123 456 789 09, ok", "CPF [CPF], ok"),  # dados-pessoais: ok
+        ("CPF 12345678909, ok", "CPF [CPF], ok"),  # dados-pessoais: ok
+        ("CPF 123.456.789 - 09, ok", "CPF [CPF], ok"),  # dados-pessoais: ok
+        ("CPF 123.456.789\u201309, ok", "CPF [CPF], ok"),  # dados-pessoais: ok
+        ("CPF 123.456.789/09, ok", "CPF [CPF], ok"),  # dados-pessoais: ok
+        ("CPF 123-456-789-09, ok", "CPF [CPF], ok"),  # dados-pessoais: ok
+        ("conta 12345-6, ok", "conta [CONTA], ok"),
+        ("RG 12.345.678-9, ok", "RG [RG], ok"),
+        ("CNPJ 12.345.678/0001-95, ok", "CNPJ [CNPJ], ok"),
         ("conta 56789-0 ag 1234", "conta [CONTA] ag 1234"),
         ("cel 99999-8888 ou 9 9999 8888", "cel [TELEFONE] ou [TELEFONE]"),
         ("RG 12.345.678-9", "RG [RG]"),
@@ -379,6 +417,8 @@ def test_mascara_casos_atipicos(texto: str, esperado: str) -> None:
 
 def test_mascara_nao_estraga_texto_fiscal() -> None:
     texto = "Prejuízo de R$ 1.234.567,89 em 2025-2026; nota 12345 de 2026-11-13."
+    assert mascarar(texto) == texto
+    texto = "De R$ 123.456.789,55 a R$ 12.345.678.909,55, com 100, 200 e 300 ações a 38,50, e só."
     assert mascarar(texto) == texto
 
 
