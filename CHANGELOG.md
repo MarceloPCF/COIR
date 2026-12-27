@@ -54,9 +54,10 @@ O formato deste arquivo segue o [Keep a Changelog](https://keepachangelog.com/pt
 - **Botão "Procurar..."**: pastas com acento no nome voltavam trocadas quando o COIR abre no navegador.
 - **Crédito do JCP pela declaração**: com muitos pagamentos no ano, a busca podia travar por horas.
 - **PDF chamado "nota manual..."**: era tratado como nota digitada à mão.
+- **Importar pela janela e pela linha de comando ao mesmo tempo**: a segunda importação parava com um erro técnico. Agora ela espera a primeira e pula as notas que já entraram. O banco não era afetado.
 - **Planilha da B3 importada em outro titular**: o COIR respondia só "já importado"; agora diz que foi em outro titular.
 - **Eventos em CSV**: linha com mais colunas que o cabeçalho é recusada com o número da linha, em vez de erro técnico.
-- **Linha de comando**: ano impossível e lista vazia em `--formato` ou `--relatorio` dizem o que está errado, e o nome do titular tem o mesmo limite da tela.
+- **Linha de comando**: ano ou data impossível, visão que não existe e lista vazia em `--formato` ou `--relatorio` dizem o que está errado, e o nome do titular tem o mesmo limite da tela.
 - **Textos e datas cortados**: a data, o tipo e a conta em Eventos aparecem inteiros; a linha da ordem na Simulação não empurra mais a página para o lado; um aviso com endereço comprido não sai da caixa.
 - **Relatório de IRRF**: o ano saía como "2.025", na tela e nos arquivos exportados.
 - **Futuros: negócio que o COIR não reconhece**: a linha com ajuste zero e o nome da mercadoria fora do padrão podia ficar de fora sem aviso, porque não muda nenhum total. Agora a nota é recusada, com o motivo.

@@ -5,7 +5,10 @@ dos PDFs: o extrator é injetado.
 """
 
 import hashlib
+import threading
+import time
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
@@ -385,6 +388,33 @@ def test_importar_duas_vezes_nao_muda_nada(fabrica: sessionmaker[Session], tmp_p
     with fabrica() as s:
         assert repo.carregar_notas(s) == notas_antes
     assert antes["nota_corretagem"] == 14 and antes["operacao"] > 14
+
+
+def test_duas_importacoes_ao_mesmo_tempo_gravam_uma_vez_so(
+    fabrica: sessionmaker[Session], tmp_path: Path
+) -> None:
+    """A janela e a linha de comando importando a mesma pasta juntas: a segunda espera a primeira e
+    vê os arquivos já importados. Sem a reserva no começo, as duas conferiam o banco vazio e a
+    segunda parava com um erro técnico de registro repetido."""
+    arquivos = _copiar(tmp_path / "notas", sorted(p.stem for p in FIXTURES.glob("*.txt"))[0])
+    dentro = threading.Event()
+
+    def devagar(caminho: Path) -> ResultadoExtracao:
+        dentro.set()
+        time.sleep(0.5)  # tempo para a segunda chegar ao banco
+        return extrator_txt(caminho)
+
+    def importar(extrator: Callable[[Path], ResultadoExtracao]) -> RelatorioImportacao:
+        with fabrica() as s:
+            return importar_arquivos(s, arquivos, REFS, AGORA, extrator=extrator)
+
+    with ThreadPoolExecutor(2) as linhas:
+        primeira = linhas.submit(importar, devagar)
+        assert dentro.wait(10)
+        segunda = linhas.submit(importar, extrator_txt)
+        feitas = primeira.result(), segunda.result()
+    assert feitas[0].notas_gravadas >= 1
+    assert not feitas[1].mudou and len(feitas[1].arquivos_ignorados) == 1
 
 
 def test_ida_e_volta_nota_e_operacoes_iguais_as_extraidas(

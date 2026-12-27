@@ -117,7 +117,7 @@ ROTULO_VALOR = {
     TipoEvento.CUSTODIA_INICIAL: "Custo de aquisição",
     TipoEvento.REDUCAO_CAPITAL: "Valor restituído",
     TipoEvento.LEILAO_FRACAO: "Valor líquido recebido",
-    TipoEvento.EXERCICIO_DIREITO: "Valor pago na subscrição",
+    TipoEvento.EXERCICIO_DIREITO: "Valor pago",
     TipoEvento.DIVIDENDO_EM_BENS: "Valor atribuído no aviso (total)",
 }
 
@@ -126,9 +126,7 @@ ROTULO_ATIVO = {TipoEvento.DIVIDENDO_EM_BENS: "Empresa que pagou (código)"}
 
 
 # incorporação e cisão: "Ativo recebido" e "Quantidade recebida"
-ROTULO_RECEBIDO = {
-    TipoEvento.EXERCICIO_DIREITO: ("Recibo (ou ação) recebido", "Quantidade subscrita")
-}
+ROTULO_RECEBIDO = {TipoEvento.EXERCICIO_DIREITO: ("Recibo ou ação", "Quantidade subscrita")}
 
 
 # se o evento soma ou tira da posição: só aparece para escolher quando foge do normal (ajuste de

@@ -166,6 +166,10 @@ def importar_arquivos(
     como o da nota idêntica a uma já gravada, e só volta a ser lido reprocessando."""
     rel = RelatorioImportacao()
     with sessao.begin():
+        # reserva a gravação antes de conferir o que já entrou: o sqlite3 do Python só a pediria no
+        # primeiro INSERT, e outra importação (janela e linha de comando juntas) poderia gravar as
+        # mesmas notas entre a conferência e a gravação
+        sessao.connection().exec_driver_sql("BEGIN IMMEDIATE")
         tentar = [*senhas, *senhas_do_cpf(t.cpf for t in repo.titulares(sessao))]
         contas = repo.Contas(sessao, _titular(sessao, titular), explicito=titular is not None)
         ativos = repo.Ativos(sessao)

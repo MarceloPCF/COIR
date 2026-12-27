@@ -18,7 +18,7 @@ from coir.ui.abrir import abrir
 
 NOVO = "novo"
 ROTULOS = {
-    "endereco": "Endereço (como sai nas notas; um por linha se mudou)",
+    "endereco": "Endereço (um por linha, se mudou)",
     "bairro": "Bairro",
     "cidade": "Cidade",
     "cep": "CEP",

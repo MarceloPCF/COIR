@@ -12,8 +12,9 @@ from coir.config import VAR_DADOS, dados_dir
 from coir.erros import SenhaError
 
 if TYPE_CHECKING:
-    from datetime import datetime
+    from datetime import date, datetime
 
+    from coir.domain.fiscal import Visao
     from coir.domain.parametros import ReferenciasFiscais
     from coir.domain.referencias import Referencias
 
@@ -122,6 +123,21 @@ def _mes(texto: str) -> tuple[int, int]:
         raise typer.BadParameter("use AAAA-MM")
     limites.ano(int(m[1]), "mês")
     return int(m[1]), int(m[2])
+
+
+def _dia_e_visao(data: str | None, visao: str) -> "tuple[date | None, Visao]":
+    """--data (AAAA-MM-DD) e --visao, com a recusa em português (a do Python sai em inglês)."""
+    from datetime import date
+
+    from coir.domain.fiscal import Visao
+
+    try:
+        dia = date.fromisoformat(data) if data else None
+    except ValueError as erro:
+        raise typer.BadParameter(f"data inválida: {data} (use AAAA-MM-DD)") from erro
+    if visao not in list(Visao):
+        raise typer.BadParameter(f"visão desconhecida: {visao} (use {', '.join(Visao)})")
+    return dia, Visao(visao)
 
 
 def _pasta_refs(dados: Path | None = None) -> Path:
