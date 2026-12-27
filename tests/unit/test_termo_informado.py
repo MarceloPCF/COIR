@@ -2,6 +2,7 @@
 da liquidação antecipada: a alienação do vendedor e a entrada das ações do comprador são da data em
 que o contrato liquidou (IN RFB 1.585/2015 art. 59 §2º IV e art. 62)."""
 
+import json
 import sqlite3
 from collections.abc import Sequence
 from dataclasses import replace
@@ -16,10 +17,12 @@ from hypothesis import strategies as st
 from coir import referencias
 from coir.db.sessao import conectar
 from coir.domain.fiscal import Visao
+from coir.domain.referencias import TrocaTicker
 from coir.engine.rateio import ratear
 from coir.erros import ImportacaoError
 from coir.servicos import termo_informado as servico
 from coir.servicos.apuracao import apurar_banco, carteira_banco, ler_entradas
+from coir.servicos.importacao import aplicar_tabelas
 from coir.servicos.termo import Contrato, LinhaLiquidacao, Liquidacao, liquidacoes
 from coir.servicos.termo_informado import ChaveTermo, ParteInformada
 from tools.banco_demo import criar
@@ -285,6 +288,30 @@ def test_banco_releitura_aproveitada_ve_a_data_nova(termo: Path) -> None:
     _gravar(termo, (MAIO, "300"))
     novas = ler_entradas(termo, REFS, FISCAIS, lidas)
     assert [o.liquidacao_termo for n in novas[0] for o in n.operacoes if o.id == 1] == [MAIO]
+
+
+def test_banco_a_data_informada_sobrevive_a_troca_de_codigo(termo: Path) -> None:
+    """Uma troca de código que entra nas tabelas depois (pela coleta da B3 ou numa versão nova)
+    regrava a operação com o código novo. A data informada continua valendo; antes ficava órfã, e
+    o termo voltava ao vencimento sem aviso, mudando o custo e o mês do resultado."""
+    with sqlite3.connect(termo) as con:
+        [(texto,)] = con.execute("select json_nota from nota_corretagem where id=1")
+        nota = json.loads(texto)
+        nota["negocios_bovespa"][0].update(mercado="TERMO", prazo="60")
+        con.execute("update nota_corretagem set json_nota=? where id=1", (json.dumps(nota),))
+    con.close()
+    _gravar(termo, (MAIO, "300"))
+    troca = TrocaTicker(ticker_impresso="GGBR4", ticker="GGXX4", ate=date(2026, 12, 18))
+    refs = REFS.model_copy(update={"trocas": (*REFS.trocas, troca)})
+    assert aplicar_tabelas(termo, refs, AGORA)
+    entradas = ler_entradas(termo, refs, FISCAIS)
+    [contrato] = servico.contratos(termo, 1, entradas, FISCAIS.calendario)
+    assert (contrato.ticker, contrato.chave.ticker, contrato.quantidade) == (
+        "GGXX4", "GGBR4", D(300))  # fmt: skip
+    assert [(u.data, u.quantidade, u.fonte) for u in contrato.usadas] == [
+        (MAIO, D(300), servico.FONTE_INFORMADA)
+    ]
+    assert [p.data for p in contrato.informadas] == [MAIO]
 
 
 @pytest.mark.parametrize(

@@ -935,14 +935,14 @@ class Estado:
         """DARFs do titular e ano escolhidos, com situação e multa até hoje."""
         if not self.existe or self.titular is None or self.ano is None:
             return []
-        hoje, titular, ano = self.agora().date(), self.titular, self.ano
+        hoje, titular, ano, ate = self.agora().date(), self.titular, self.ano, self.fim_do_ano()
 
         def calcular() -> list[darf.LinhaDarf]:
-            meses = [m for m in self.apuracao(self.fim_do_ano()).meses
+            meses = [m for m in self.apuracao(ate).meses
                      if m.titular == titular and m.ano == ano]  # fmt: skip
             linhas = darf.darfs(meses, darf.pagamentos(self.banco, titular), hoje, self.fiscais,
                                 ano)  # fmt: skip
-            return _ordenadas(linhas + self._darfs_carne_leao(hoje, ano))
+            return _ordenadas(linhas + self._darfs_carne_leao(titular, hoje, ano))
 
         return self._guardado(("darfs", titular, ano, hoje), calcular)
 
@@ -955,7 +955,7 @@ class Estado:
         def calcular() -> list[darf.LinhaDarf]:
             meses = [m for m in self.apuracao(hoje).meses if m.titular == titular]
             linhas = darf.darfs(meses, darf.pagamentos(self.banco, titular), hoje, self.fiscais)
-            return _ordenadas(linhas + self._darfs_carne_leao(hoje))
+            return _ordenadas(linhas + self._darfs_carne_leao(titular, hoje))
 
         return self._guardado(("darfs-todos", titular, hoje), calcular)
 
@@ -963,19 +963,22 @@ class Estado:
         """Carnê-leão do dividendo de BDR do titular escolhido (todos os anos)."""
         if not self.existe or self.titular is None:
             return []
-        titular = self.titular
+        return self._carne_leao(self.titular)
+
+    def _carne_leao(self, titular: int) -> list[MesCarneLeao]:
+        """Com o titular dado: o escolhido no topo pode mudar no meio de um cálculo que o usa."""
 
         def calcular() -> list[MesCarneLeao]:
-            lista, _ = self.proventos()
+            lista, _ = self.proventos_de(titular)
             return servico_carne_leao.calcular(self.banco, titular, lista, self.fiscais)
 
         return self._guardado(("carne-leao", titular), calcular)
 
-    def _darfs_carne_leao(self, hoje: date, ano: int | None = None) -> list[darf.LinhaDarf]:
-        meses = [m for m in self.carne_leao() if ano is None or m.ano == ano]
-        if self.titular is None:
-            return []
-        pagos = darf.pagamentos(self.banco, self.titular, darf.CARNE_LEAO)
+    def _darfs_carne_leao(
+        self, titular: int, hoje: date, ano: int | None = None
+    ) -> list[darf.LinhaDarf]:
+        meses = [m for m in self._carne_leao(titular) if ano is None or m.ano == ano]
+        pagos = darf.pagamentos(self.banco, titular, darf.CARNE_LEAO)
         return darf.darfs_carne_leao(meses, pagos, hoje, self.fiscais, ano)
 
     # ------------------------------------------------------------- declaração anual (tela 14)
