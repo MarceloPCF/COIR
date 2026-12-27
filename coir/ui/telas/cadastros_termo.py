@@ -39,7 +39,7 @@ def _linha(c: ContratoTermo) -> tuple[Valor, ...]:
         usada = "; ".join(f"{formatar(u.quantidade, T.INTEIRO)} em {u.data:%d/%m/%Y}" if varias
                           else f"{u.data:%d/%m/%Y}" for u in c.usadas)  # fmt: skip
         fonte = "; ".join(dict.fromkeys(u.fonte for u in c.usadas))
-    return (c.chave.pregao, c.chave.ticker, LADO[c.chave.cv], f"{c.corretora} {c.numero_conta}",
+    return (c.chave.pregao, c.ticker, LADO[c.chave.cv], f"{c.corretora} {c.numero_conta}",
             c.quantidade, c.vencimento, usada, fonte)  # fmt: skip
 
 
@@ -106,7 +106,7 @@ def _dialogo(
 ) -> None:
     chave = c.chave
     with ui.dialog() as janela, ui.card().classes("w-[560px] max-w-full gap-2"):
-        ui.label(f"{LADO[chave.cv]} a termo de {chave.ticker} em {chave.pregao:%d/%m/%Y}").classes(
+        ui.label(f"{LADO[chave.cv]} a termo de {c.ticker} em {chave.pregao:%d/%m/%Y}").classes(
             "coir-titulo text-base"
         )
         linhas: list[tuple[ui.input, ui.input]] = []

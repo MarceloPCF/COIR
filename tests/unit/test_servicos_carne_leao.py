@@ -1,6 +1,7 @@
 """Carnê-leão do dividendo de BDR no banco: informe do depositário, outros rendimentos do mês, a
 DARF 0190 ao lado da 6015 (pagamentos separados pelo código) e as fichas da declaração."""
 
+from collections.abc import Callable
 from datetime import date, datetime
 from decimal import Decimal
 from pathlib import Path
@@ -116,6 +117,31 @@ def test_darf_0190_na_tela_e_nas_fichas(estado: Estado) -> None:
     assert linha.situacao is darf.Situacao.PAGA and linha.diferenca == D("0.00")
     f, _ = estado.fichas_irpf()
     assert f is not None and f.pf_exterior[0].carne_leao == D("1850.40")
+
+
+@pytest.mark.parametrize("lista", ["darfs", "darfs_todos_os_anos", "carne_leao"])
+def test_trocar_o_titular_no_meio_do_calculo_nao_mistura_cpfs(estado: Estado, lista: str) -> None:
+    """O titular 1 deve o carnê-leão de 10/2025 e o 2 não tem nada. Trocar de titular (e de ano)
+    durante o cálculo de um guardava a lista dele com a DARF 0190 do outro, ou sem ela."""
+    carne_leao.informar(estado.banco, FISCAIS, "bdr", InformeBdr(bruto_usd=D("2000.00")), AGORA)
+    outro = adicionar_titular(estado.banco, cpf_de_teste("111444777"), "Outro")
+    guardado, calculando = estado._guardado, False  # pyright: ignore[reportPrivateUsage]
+
+    def troca_no_meio(chave: tuple[object, ...], calcular: Callable[[], object]) -> object:
+        def trocar() -> object:
+            nonlocal calculando
+            if not calculando:
+                calculando = True
+                estado.titular, estado.ano = 3 - (estado.titular or 0), 2024
+            return calcular()
+
+        return guardado(chave, trocar)
+
+    estado._guardado = troca_no_meio  # type: ignore[method-assign]
+    for titular, quantas in ((1, 1), (outro, 0)):
+        for _ in range(2):  # a segunda vez vem do que ficou guardado
+            estado.titular, estado.ano, calculando = titular, 2025, False
+            assert len(getattr(estado, lista)()) == quantas
 
 
 def test_sem_informe_vira_pendencia(estado: Estado) -> None:

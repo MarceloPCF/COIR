@@ -256,8 +256,10 @@ def _informadas(
     if not digitadas:
         return {}
     grupo = {c.chave: c.da_conta for c in contratos}
-    por_chave = {(r.conta_id, r.data_pregao, o.papel, o.cv, o.prazo_termo_dias): grupo[o.id]
-                 for r in registros for o in operacoes.get(r.id, ()) if o.id in grupo}  # fmt: skip
+    por_chave = {
+        (r.conta_id, r.data_pregao, o.ticker_impresso, o.cv, o.prazo_termo_dias): grupo[o.id]
+        for r in registros for o in operacoes.get(r.id, ()) if o.id in grupo
+    }  # fmt: skip
     saida: dict[tuple[ChaveContrato, int], list[tuple[date, Decimal]]] = {}
     for d in digitadas:
         contrato = por_chave.get((d.conta_id, d.data_pregao, d.ticker, d.cv, d.prazo_dias))
@@ -392,7 +394,8 @@ _NOTAS = (
 )  # fmt: skip
 _OPERACOES = select(
     Operacao.nota_id, Operacao.id, Operacao.ordem, Operacao.ativo_id, Operacao.papel,
-    Operacao.mercado, Operacao.cv, Operacao.ativo_objeto, Operacao.prazo_termo_dias,
+    Operacao.ticker_impresso, Operacao.mercado, Operacao.cv, Operacao.ativo_objeto,
+    Operacao.prazo_termo_dias,
     type_coerce(Operacao.quantidade, Text).label("quantidade"),
     type_coerce(Operacao.preco, Text).label("preco"),
     type_coerce(Operacao.total, Text).label("total"),

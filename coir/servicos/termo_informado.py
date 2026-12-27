@@ -29,7 +29,8 @@ from coir.servicos.eventos import conferir_no_motor, pendencia_antes
 
 
 class ChaveTermo(NamedTuple):
-    """O que identifica o contrato na nota e continua igual depois de reprocessá-la."""
+    """O que identifica o contrato na nota e continua igual depois de reprocessá-la. ``ticker``: o
+    impresso, que uma troca de código aplicada depois não altera."""
 
     conta: int
     pregao: date
@@ -54,6 +55,7 @@ class ParteUsada:
 @dataclass(frozen=True)
 class ContratoTermo:
     chave: ChaveTermo
+    ticker: str  # o código do ativo hoje (o impresso, se a nota não está mais no livro)
     corretora: str
     numero_conta: str
     vencimento: date
@@ -67,18 +69,19 @@ FONTE_INFORMADA = "informada por você"
 FONTE_VENCIMENTO = "vencimento do contrato"
 
 
-def _operacoes(s: Session, titular: int) -> dict[int, tuple[ChaveTermo, Decimal]]:
-    """As operações a termo do titular: id -> contrato e quantidade."""
+def _operacoes(s: Session, titular: int) -> dict[int, tuple[ChaveTermo, Decimal, str]]:
+    """As operações a termo do titular: id -> contrato, quantidade e código do ativo hoje."""
     linhas = s.execute(
-        select(Operacao.id, NotaCorretagem.conta_id, NotaCorretagem.data_pregao, Operacao.papel,
-               Operacao.cv, Operacao.prazo_termo_dias, Operacao.quantidade)
+        select(Operacao.id, NotaCorretagem.conta_id, NotaCorretagem.data_pregao,
+               Operacao.ticker_impresso, Operacao.cv, Operacao.prazo_termo_dias,
+               Operacao.quantidade, Operacao.papel)
         .join(NotaCorretagem, Operacao.nota_id == NotaCorretagem.id)
         .join(Conta, NotaCorretagem.conta_id == Conta.id)
         .where(Conta.titular_id == titular, Operacao.mercado == "TERMO",
                Operacao.prazo_termo_dias.is_not(None))
     )  # fmt: skip
-    return {i: (ChaveTermo(conta, pregao, papel, cv, prazo or 0), quantidade)
-            for i, conta, pregao, papel, cv, prazo, quantidade in linhas}  # fmt: skip
+    return {i: (ChaveTermo(conta, pregao, impresso, cv, prazo or 0), quantidade, papel)
+            for i, conta, pregao, impresso, cv, prazo, quantidade, papel in linhas}  # fmt: skip
 
 
 def _digitadas(s: Session, titular: int) -> dict[ChaveTermo, list[LiquidacaoInformada]]:
@@ -91,6 +94,14 @@ def _digitadas(s: Session, titular: int) -> dict[ChaveTermo, list[LiquidacaoInfo
     ):
         saida[ChaveTermo(r.conta_id, r.data_pregao, r.ticker, r.cv, r.prazo_dias)].append(r)
     return saida
+
+
+def sem_contrato(banco: Path, titular: int) -> int:
+    """Quantos contratos têm data informada e não estão mais no livro, porque a nota saiu ou foi
+    corrigida: o COIR não usa essa data, e o termo volta à da B3 ou ao vencimento."""
+    with conectar(banco) as fabrica, fabrica() as s:
+        digitadas = _digitadas(s, titular).keys()
+        return len(digitadas - {x[0] for x in _operacoes(s, titular).values()}) if digitadas else 0
 
 
 def contratos(
@@ -123,11 +134,14 @@ def contratos(
                          FONTE_VENCIMENTO if op.sem_b3 else FONTE_B3)  # fmt: skip
                 partes[operacoes[op.id][0]][op.liquidacao_termo, fonte] += op.quantidade
     totais: dict[ChaveTermo, Decimal] = defaultdict(Decimal)
-    for chave, quantidade in operacoes.values():
+    codigos: dict[ChaveTermo, str] = {}
+    for chave, quantidade, papel in operacoes.values():
         totais[chave] += quantidade
+        codigos[chave] = papel
     saida = [
         ContratoTermo(
-            chave=chave, corretora=contas[chave.conta][0], numero_conta=contas[chave.conta][1],
+            chave=chave, ticker=codigos.get(chave, chave.ticker),
+            corretora=contas[chave.conta][0], numero_conta=contas[chave.conta][1],
             vencimento=liquidacao_termo(chave.pregao, chave.prazo, calendario),
             quantidade=totais.get(chave, ZERO),
             usadas=tuple(ParteUsada(dia, q, fonte)
@@ -149,7 +163,7 @@ def gravar(
         conta = s.get(Conta, chave.conta)
         if conta is None or conta.titular_id != titular:
             raise ImportacaoError("conta de outro titular ou inexistente")
-        quantidade = sum((q for c, q in _operacoes(s, titular).values() if c == chave), ZERO)
+        quantidade = sum((q for c, q, _ in _operacoes(s, titular).values() if c == chave), ZERO)
         if partes:
             _validar(chave, partes, quantidade, fiscais.calendario, agora.date())
         antes = pendencia_antes(s, titular, refs, fiscais)
