@@ -77,7 +77,11 @@ horarios_rodada = [8, 18]   # se mudar, ajuste também o horário da tarefa agen
   versão do COIR, categoria e situação do aviso).
 - O aviso de versão é **só para quem pede** (consentimento, LGPD art. 7º, I). O agente oferece
   no primeiro rascunho ("responda QUERO OS AVISOS"); quem pedir passa a `sim`; quem responder
-  SAIR passa a `nao`. À mão: `usuario-aviso <id> sim|nao`.
+  SAIR passa a `nao`. Os dois pedidos levam o rótulo `Contatos/Aviso de versões` e aparecem no
+  relatório da rodada; se quem pediu para sair escreve de um endereço que não estava inscrito, o
+  relatório avisa (pode ter se inscrito com outro e-mail). À mão: `usuario-aviso <id> sim|nao`.
+- Quem sai não entra em aviso novo, mas um rascunho de aviso já gravado e ainda não enviado guarda
+  a lista antiga: tire o endereço do Cco antes de enviar.
 - A cada rodada, `anunciar-versao` consulta a última versão publicada no GitHub. Na primeira vez
   só grava a versão atual como referência; depois, cada versão nova vira rascunho(s) "COIR x.y.z
   disponível" para você revisar e enviar, com até 90 inscritos por rascunho em **cópia oculta**.

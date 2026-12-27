@@ -63,6 +63,23 @@ Sem o .zip anexado:
 >
 > Qualquer dúvida, é só responder este e-mail.
 
+## Inscrição nos avisos
+
+> Olá, {nome}!
+>
+> Pronto: você vai receber um e-mail quando sair uma versão nova do COIR. Usamos o seu endereço só
+> para isso.
+>
+> Para parar de receber, é só responder com a palavra SAIR.
+
+## Saída dos avisos
+
+> Olá, {nome}!
+>
+> Pronto: tirei o seu e-mail da lista, e você não vai mais receber os avisos de versão nova.
+>
+> Se mudar de ideia, é só responder com QUERO OS AVISOS.
+
 ## Agradecimento
 
 > Olá, {nome}!
