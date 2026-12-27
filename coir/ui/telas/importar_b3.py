@@ -57,11 +57,12 @@ def area(estado: Estado, ao_mudar: Callable[[], object]) -> None:
         finally:
             lote["ativo"] = False
         estado.invalidar()
-        if rel.novas:
+        if rel.mudou:
             linhas = "linha nova" if rel.novas == 1 else "linhas novas"
+            texto = f"{rel.novas} {linhas}" if rel.novas else "preços"
             await run.io_bound(
-                estado.importou, rel.backup, "planilhas", f"{rel.novas} {linhas} das planilhas"
-            )
+                estado.importou, rel.backup, "planilhas", f"{texto} das planilhas"
+            )  # fmt: skip
         ao_mudar()
         if rel.recusadas:
             quantas = ("1 planilha foi recusada" if rel.recusadas == 1
@@ -94,7 +95,8 @@ def area(estado: Estado, ao_mudar: Callable[[], object]) -> None:
         arquivos = _planilhas(pasta_b3)
         try:
             with ocupado.processando("Conferindo a pasta das planilhas"):
-                conferencia = await run.io_bound(conferir_planilhas, estado.banco, arquivos)
+                conferencia = await run.io_bound(conferir_planilhas, estado.banco, arquivos,
+                                                 estado.titular)  # fmt: skip
         except CoirError as erro:
             ui.notify(str(erro), type="negative", multi_line=True)
             return
@@ -145,13 +147,14 @@ def area(estado: Estado, ao_mudar: Callable[[], object]) -> None:
         with resultado, ui.column().classes("coir-folha w-full gap-0 p-0"):
             for a in rel.arquivos:
                 with ui.row().classes("coir-item-lista w-full items-start gap-3 px-4 py-2"):
+                    gravou = a.novas > 0 or a.completada
                     if a.recusada:
                         icone = "error"
                     elif a.tipo is None:
                         icone = "info"  # não é planilha da B3 reconhecida, ou já importada
                     else:
-                        icone = "check_circle" if a.novas else "drag_handle"
-                    cor = "coir-positivo" if a.novas else "coir-negativo" if a.recusada else ""
+                        icone = "check_circle" if gravou else "drag_handle"
+                    cor = "coir-positivo" if gravou else "coir-negativo" if a.recusada else ""
                     ui.icon(icone, size="20px").classes(cor)
                     with ui.column().classes("gap-0 grow min-w-0"):
                         ui.label(a.arquivo).classes("font-medium break-all")

@@ -73,6 +73,7 @@ from coir.servicos import (
     derivativos,
     em_dia,
     eventos,
+    fiis,
     historico_b3,
     manutencao,
     nota_manual,
@@ -83,6 +84,7 @@ from coir.servicos import (
     resultados,
     resumo_mes,
     saidas,
+    valor_mercado,
 )
 from coir.servicos import carne_leao as servico_carne_leao
 from coir.servicos.apuracao import (
@@ -216,6 +218,7 @@ class Estado:
         self.versao_verificada = False
         self.darf_escolhida: tuple[int, int] | None = None  # o Painel abre a DARF desta competência
         self.apuracao_escolhida: tuple[int, int] | None = None  # e, na Apuração, este mês
+        self.aba_carteira: str | None = None  # Proventos abre a Carteira nesta aba
         self.importacao: manutencao.ImportacaoFeita | None = None  # a última, para desfazer
         self.exige_senha = False  # a janela pergunta pela senha ao abrir um banco sem ela
         self.quer_senha = False  # o usuário pediu para criar a senha, em Configurações
@@ -361,7 +364,7 @@ class Estado:
     def _esquecer_dados(self) -> None:
         self.titular = self.ano = None
         self.importacao = None
-        self.darf_escolhida = self.apuracao_escolhida = None
+        self.darf_escolhida = self.apuracao_escolhida = self.aba_carteira = None
         self.senhas_informadas.clear()
         self.invalidar()
         self._entradas = None  # depois de invalidar: ver ``entradas``
@@ -1158,6 +1161,49 @@ class Estado:
             return saida
 
         return self._guardado(("conciliacoes", titular), calcular)
+
+    def datas_valor_mercado(self) -> list[date]:
+        """As datas com relatório de posição da B3, da mais antiga à mais recente."""
+        if not self.existe or self.titular is None:
+            return []
+        return self._datas_b3(self.titular)
+
+    def _datas_b3(self, titular: int) -> list[date]:
+        return self._guardado(("datas-b3", titular),
+                              lambda: conciliacao.datas_b3(self.banco, titular))  # fmt: skip
+
+    def carteira_mercado(self, dia: date) -> valor_mercado.CarteiraMercado | None:
+        """A carteira pelo preço do relatório da B3 de `dia`; None se não há relatório da data."""
+        if not self.existe or self.titular is None:
+            return None
+        return self._carteira_mercado(self.titular, dia)
+
+    def _carteira_mercado(self, titular: int, dia: date) -> valor_mercado.CarteiraMercado | None:
+        """Com o titular dado: o escolhido no topo pode mudar no meio de um cálculo que a usa."""
+        if dia not in self._datas_b3(titular):
+            return None
+        return self._guardado(
+            ("valor-mercado", titular, dia),
+            lambda: valor_mercado.do_banco(self.banco, self.refs, self.fiscais, titular, dia,
+                                           self.carteira(dia, Visao.TITULAR)[0]),
+        )  # fmt: skip
+
+    def painel_fiis(self, ate: date) -> fiis.PainelFii | None:
+        """FIIs e Fiagros em `ate`: peso, recebido em 12 meses e rendimento sobre o custo."""
+        if not self.existe or self.titular is None:
+            return None
+        titular = self.titular
+
+        def calcular() -> fiis.PainelFii:
+            carteiras = carteiras_banco(self.banco, self.refs, self.fiscais, fiis.datas(ate),
+                                        Visao.TITULAR, base=self.entradas())  # fmt: skip
+            do_titular = {d: [p for p in ps if p.titular == titular] for d, ps in carteiras.items()}
+            isolados = {i.ticker for i in self.apuracao(ate).isolados if i.titular == titular}
+            return fiis.painel(ate, do_titular, self.proventos_de(titular)[0], self.fiscais.tipos,
+                               codigo_atual(self.refs), self._carteira_mercado(titular, ate),
+                               isolados)  # fmt: skip
+
+        return self._guardado(("fiis", titular, ate), calcular)
 
     def opcoes(self) -> list[derivativos.CicloOpcao]:
         """Ciclos das séries de opção do titular até o fim do ano escolhido (ou hoje)."""

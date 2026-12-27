@@ -20,7 +20,7 @@ from coir.servicos.carteira import nota_de
 from coir.servicos.estado import Estado
 from coir.servicos.resultados import Encerramento, Parte, Resultados
 from coir.servicos.resumo_mes import ResumoMes
-from coir.ui import mascara, tabela, tema
+from coir.ui import mascara, numeros, tabela, tema
 from coir.ui.telas import resumo_mes
 
 T = TipoColuna
@@ -410,16 +410,12 @@ def _ganhos_e_perdas(dados: Resultados, itens: list[Encerramento], operacoes: _O
         return
     g = servico.ganhos_e_perdas(itens)
     acerto = formatar(g.total.acerto, T.PERCENTUAL)
-    with ui.row().classes("w-full gap-x-10 gap-y-2").mark("resumo-ganhos"):
-        for rotulo, texto, cor in (
-            ("Ganhos", f"R$ {mascara.dinheiro(g.total.ganhos)}", "coir-positivo"),
-            ("Perdas", f"R$ {mascara.dinheiro(g.total.perdas)}", "coir-negativo"),
-            ("Resultado das operações", f"R$ {mascara.dinheiro(g.total.liquido)}", ""),
-            ("Operações com lucro", f"{g.total.com_lucro} de {g.total.quantos} ({acerto})", ""),
-        ):
-            with ui.column().classes("gap-0"):
-                ui.label(rotulo).classes("coir-campo-rotulo")
-                ui.label(texto).classes(f"coir-numero text-xl {cor}")
+    numeros.linha((
+        ("Ganhos", f"R$ {mascara.dinheiro(g.total.ganhos)}", "coir-positivo"),
+        ("Perdas", f"R$ {mascara.dinheiro(g.total.perdas)}", "coir-negativo"),
+        ("Resultado das operações", f"R$ {mascara.dinheiro(g.total.liquido)}", ""),
+        ("Operações com lucro", f"{g.total.com_lucro} de {g.total.quantos} ({acerto})", ""),
+    )).mark("resumo-ganhos")  # fmt: skip
     with ui.element("div").classes("w-full grid grid-cols-1 lg:grid-cols-3 gap-3"):
         for titulo, partes, marca, chave in (
             ("Por tipo de ativo", g.por_tipo, "tipo", lambda x: x.tipo),

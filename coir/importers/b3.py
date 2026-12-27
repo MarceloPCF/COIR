@@ -40,11 +40,13 @@ ABA_MOVIMENTACAO = "Movimentação"
 ABA_NEGOCIACAO = "Negociação"
 ABA_POSICAO_ACOES = "Posição - Ações"
 ABA_POSICAO_BDR = "Posição - BDR"  # vista num anual; noutros o BDR vem junto das ações
+ABA_POSICAO_ETF = "Posição - ETF"
+ABA_POSICAO_FUNDOS = "Posição - Fundos"  # FII, Fiagro e outros fundos de bolsa
 ABA_POSICAO_OPCOES = "Posição - Opções"
 ABA_POSICAO_EMPRESTIMOS = "Posição - Empréstimos"
 ABA_POSICAO_FUTURO = "Posição - Futuro"
-ABAS_POSICAO = (ABA_POSICAO_ACOES, ABA_POSICAO_BDR, ABA_POSICAO_OPCOES, ABA_POSICAO_EMPRESTIMOS,
-                ABA_POSICAO_FUTURO)  # fmt: skip
+ABAS_POSICAO = (ABA_POSICAO_ACOES, ABA_POSICAO_BDR, ABA_POSICAO_ETF, ABA_POSICAO_FUNDOS,
+                ABA_POSICAO_OPCOES, ABA_POSICAO_EMPRESTIMOS, ABA_POSICAO_FUTURO)  # fmt: skip
 ABAS_FORA_DO_ESCOPO = ("Posição - Renda Fixa", "Posição - Tesouro Direto")
 MESES = ("janeiro", "fevereiro", "marco", "abril", "maio", "junho", "julho", "agosto", "setembro",
          "outubro", "novembro", "dezembro")  # fmt: skip
@@ -57,6 +59,11 @@ COLUNAS = {
 }  # fmt: skip
 COLUNAS_ACOES = ("Produto", "Instituição", "Conta", "Código de Negociação",
                  "Código ISIN / Distribuição", "Quantidade")  # fmt: skip
+# as abas de ETF e de fundos vêm de descrições públicas do relatório (o mantenedor não tem esses
+# ativos): só o indispensável é exigido, para uma coluna acessória diferente não recusar a planilha
+COLUNAS_FUNDOS = ("Produto", "Instituição", "Código de Negociação", "Quantidade")
+COLUNA_PRECO = "Preço de Fechamento"
+COLUNA_VALOR = "Valor Atualizado"
 COLUNAS_OPCOES = ("Produto", "Instituição", "Código de Negociação", "Condição", "Quantidade")
 COLUNAS_EMPRESTIMOS = ("Produto", "Instituição", "Natureza", "Quantidade")
 COLUNAS_FUTURO = ("Produto", "Instituição", "Condição", "Quantidade")
@@ -185,6 +192,14 @@ def _positivo(v: Any, contexto: str) -> Decimal | None:
     return numero
 
 
+def _reais(x: dict[str, Any], coluna: str, contexto: str) -> Decimal | None:
+    """Preço ou valor da posição; None se a coluna não veio ou está vazia (nunca zero)."""
+    v = x.get(coluna)
+    if isinstance(v, str):
+        v = v.strip().removeprefix("R$").strip()
+    return _numero(v, f"{contexto}, {coluna}")
+
+
 def _ler_numero(v: Any, contexto: str) -> Decimal:
     if isinstance(v, bool):
         raise ImportacaoError(f"{contexto}: número ilegível {v!r}")
@@ -279,23 +294,30 @@ def abas_desconhecidas(caminho: Path) -> list[str]:
 
 
 def posicao(caminho: Path, data: date | None = None) -> list[LinhaPosicao]:
-    """Posição do consolidado (anual ou mensal) na `data` (padrão: pelo nome do arquivo): ações
-    (inclui FII e ETF), BDR (na aba das ações ou numa própria, com as mesmas colunas), ações
-    emprestadas (doador soma, tomador subtrai: continuam do titular para o IR), opções (lançada
-    negativa) e futuros (vendido negativo)."""
+    """Posição do consolidado (anual ou mensal) na `data` (padrão: pelo nome do arquivo): ações,
+    BDR, ETF e fundos (na aba das ações ou numa própria, com as mesmas colunas), ações emprestadas
+    (doador soma, tomador subtrai: continuam do titular para o IR), opções (lançada negativa) e
+    futuros (vendido negativo). O preço e o valor são os da B3 na data; o valor leva o sinal da
+    quantidade, porque a B3 imprime sem sinal o da opção lançada."""
     data = data or data_do_consolidado(caminho)
     abas = set(_abas(caminho))
     saida: list[LinhaPosicao] = []
-    for aba, nome in ((ABA_POSICAO_ACOES, "ações"), (ABA_POSICAO_BDR, "BDR")):
+    for aba, nome, colunas in (
+        (ABA_POSICAO_ACOES, "ações", COLUNAS_ACOES),
+        (ABA_POSICAO_BDR, "BDR", COLUNAS_ACOES),
+        (ABA_POSICAO_ETF, "ETF", COLUNAS_FUNDOS),
+        (ABA_POSICAO_FUNDOS, "fundos", COLUNAS_FUNDOS),
+    ):
         if aba not in abas:
             continue
-        for i, x in enumerate(_linhas(caminho, aba, COLUNAS_ACOES), 2):
+        for i, x in enumerate(_linhas(caminho, aba, colunas), 2):
             contexto = f"{caminho.name}, {nome}, linha {i}"
             saida.append(LinhaPosicao(
-                data=data, instituicao=_texto(x["Instituição"]), conta=_texto(x["Conta"]),
+                data=data, instituicao=_texto(x["Instituição"]), conta=_texto(x.get("Conta")),
                 codigo=_texto(x["Código de Negociação"]),
-                isin=_texto(x["Código ISIN / Distribuição"]),
+                isin=_texto(x.get("Código ISIN / Distribuição")),
                 quantidade=_numero(x["Quantidade"], contexto) or Decimal(0),
+                preco=_reais(x, COLUNA_PRECO, contexto), valor=_reais(x, COLUNA_VALOR, contexto),
             ))  # fmt: skip
     if ABA_POSICAO_EMPRESTIMOS in abas:
         for i, x in enumerate(_linhas(caminho, ABA_POSICAO_EMPRESTIMOS, COLUNAS_EMPRESTIMOS), 2):
@@ -304,11 +326,13 @@ def posicao(caminho: Path, data: date | None = None) -> list[LinhaPosicao]:
             if natureza not in ("Doador", "Tomador"):
                 raise ImportacaoError(f"{contexto}: natureza {natureza!r}")
             quantidade = _numero(x["Quantidade"], contexto) or Decimal(0)
+            valor = _reais(x, COLUNA_VALOR, contexto)
             saida.append(LinhaPosicao(
                 data=data, instituicao=_texto(x["Instituição"]), conta="",
                 codigo=_codigo(_texto(x["Produto"])), isin="",
                 quantidade=quantidade if natureza == "Doador" else -quantidade,
-                origem="emprestimo",
+                origem="emprestimo", preco=_reais(x, COLUNA_PRECO, contexto),
+                valor=valor if valor is None or natureza == "Doador" else -valor,
             ))  # fmt: skip
     derivativos: tuple[tuple[str, tuple[str, ...], Literal["opcao", "futuro"]], ...] = (
         (ABA_POSICAO_OPCOES, COLUNAS_OPCOES, "opcao"),
@@ -328,10 +352,12 @@ def posicao(caminho: Path, data: date | None = None) -> list[LinhaPosicao]:
             vendida = condicao in ("LANÇADOR", "VENDIDO", "VENDEDOR")
             produto = _texto(x["Produto"])
             codigo = _texto(x.get("Código de Negociação")) or _codigo(produto)
+            valor = _reais(x, COLUNA_VALOR, contexto) if origem == "opcao" else None
             destino = sem_nome if produto.startswith("-") else nomeadas
             destino.append(LinhaPosicao(
                 data=data, instituicao=_texto(x["Instituição"]), conta="", codigo=codigo,
                 isin="", quantidade=-quantidade if vendida else quantidade, origem=origem,
+                valor=-valor if vendida and valor is not None else valor,
             ))  # fmt: skip
         saida += nomeadas + _sem_as_copias(sem_nome, nomeadas)
     return saida

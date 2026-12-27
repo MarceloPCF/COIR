@@ -55,3 +55,7 @@ class LinhaPosicao(Modelo):
     isin: str
     quantidade: Decimal  # opção lançada, futuro vendido e ação tomada emprestada: negativa
     origem: Literal["acao", "emprestimo", "opcao", "futuro"] = "acao"
+    # na data do relatório; None quando a B3 não informa (o futuro não tem valor de mercado: o
+    # ajuste é pago todo dia). A opção traz só o valor, sem o preço
+    preco: Decimal | None = None  # "Preço de Fechamento"
+    valor: Decimal | None = None  # "Valor Atualizado", com o sinal da quantidade

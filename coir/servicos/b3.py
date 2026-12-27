@@ -40,6 +40,7 @@ class ResultadoPlanilha:
     novas: int = 0
     detalhe: str = ""
     recusada: bool = False  # é da B3, mas tem um valor ilegível: nada dela foi gravado
+    completada: bool = False  # posição já importada que ganhou o que uma versão anterior não lia
 
 
 @dataclass
@@ -50,6 +51,11 @@ class RelatorioB3:
     @property
     def novas(self) -> int:
         return sum(a.novas for a in self.arquivos)
+
+    @property
+    def mudou(self) -> bool:
+        """Algo foi gravado: linha nova, ou posição completada (há o que desfazer)."""
+        return self.novas > 0 or any(a.completada for a in self.arquivos)
 
     @property
     def recusadas(self) -> int:
@@ -79,7 +85,7 @@ def importar_planilhas(
         if s.get(Titular, titular) is None:
             raise ImportacaoError(f"titular {titular} não cadastrado")
     rel = RelatorioB3()
-    if conferir_planilhas(banco, arquivos).novos:
+    if conferir_planilhas(banco, arquivos, titular).novos:
         rel.backup = fazer_backup(banco, agora)
     with conectar(banco) as fabrica, fabrica.begin() as s:
         # o sqlite3 do Python não abre a transação antes de um SAVEPOINT, e soltar o primeiro
@@ -104,22 +110,30 @@ def importar_planilhas(
 
 
 def _incompletas(s: Session, registro: ArquivoB3, caminho: Path) -> list[LinhaPosicao]:
-    """As posições de um consolidado já importado por uma versão que não lia todas as abas (a de
-    BDR, até a 3.2.2): reimportar o mesmo arquivo completa. Vazio se nada falta ou se a posição da
-    data já é a de outro arquivo, mais recente."""
+    """As posições de um consolidado já importado por uma versão que não lia tudo (até a 3.2.2, as
+    abas de BDR, ETF e fundos, o preço e o valor): reimportar o mesmo arquivo completa. Vazio se
+    nada falta ou se a posição da data já é a de outro arquivo, mais recente."""
     if registro.tipo != TipoPlanilha.POSICAO.value:
         return []
     # a data é a do nome com que ele entrou: o arquivo pode ter sido renomeado depois
     posicoes = b3.posicao(caminho, b3.data_do_consolidado(Path(registro.nome)))
-    if len(posicoes) <= registro.linhas:
+    com_valor = select(PosicaoB3.id).where(PosicaoB3.arquivo_id == registro.id,
+                                           PosicaoB3.valor.is_not(None))  # fmt: skip
+    falta_valor = any(p.valor is not None for p in posicoes) and (
+        s.scalar(com_valor.limit(1)) is None
+    )
+    if len(posicoes) <= registro.linhas and not falta_valor:
         return []
+    dele = select(PosicaoB3.id).where(PosicaoB3.arquivo_id == registro.id)
+    if registro.linhas and s.scalar(dele.limit(1)) is None:
+        return []  # trocada pela de um arquivo mais recente, que pode não ter linha nenhuma
     de_outro = select(PosicaoB3.id).where(PosicaoB3.titular_id == registro.titular_id,
                                           PosicaoB3.data.in_({p.data for p in posicoes}),
                                           PosicaoB3.arquivo_id != registro.id)  # fmt: skip
     return [] if s.scalar(de_outro.limit(1)) is not None else posicoes
 
 
-def _contar(arquivos: Sequence[Path], s: Session | None) -> tuple[int, int]:
+def _contar(arquivos: Sequence[Path], s: Session | None, titular: int | None) -> tuple[int, int]:
     """(planilhas que gravam algo, xlsx que não são da B3)."""
     novos = estranhos = 0
     for caminho in arquivos:
@@ -127,7 +141,9 @@ def _contar(arquivos: Sequence[Path], s: Session | None) -> tuple[int, int]:
         registro = s and s.scalar(select(ArquivoB3).where(ArquivoB3.sha256 == sha))
         try:
             if s and registro:
-                novos += bool(_incompletas(s, registro, caminho))
+                # a de outro titular não é completada: a importação só avisa
+                deste = titular is None or registro.titular_id == titular
+                novos += deste and bool(_incompletas(s, registro, caminho))
             else:
                 b3.tipo(caminho)
                 novos += 1
@@ -136,21 +152,26 @@ def _contar(arquivos: Sequence[Path], s: Session | None) -> tuple[int, int]:
     return novos, estranhos
 
 
-def conferir_planilhas(banco: Path, arquivos: Sequence[Path]) -> Conferencia:
-    """Quantas das planilhas são novas e quantas já foram importadas; xlsx que não é da B3 não é
-    registrado na importação, e por isso sai contado à parte."""
+def conferir_planilhas(
+    banco: Path, arquivos: Sequence[Path], titular: int | None = None
+) -> Conferencia:
+    """Quantas das planilhas gravariam algo para o `titular` (None: para qualquer um) e quantas já
+    foram importadas; xlsx que não é da B3 não é registrado na importação, e por isso sai contado à
+    parte."""
     if banco.is_file():
         with conectar(banco) as fabrica, fabrica() as s:
-            novos, estranhos = _contar(arquivos, s)
+            novos, estranhos = _contar(arquivos, s, titular)
     else:
-        novos, estranhos = _contar(arquivos, None)
+        novos, estranhos = _contar(arquivos, None, titular)
     return Conferencia(novos, len(arquivos) - novos - estranhos, estranhos=estranhos)
 
 
 def _gravar_posicao(
-    s: Session, registro: ArquivoB3, caminho: Path, posicoes: list[LinhaPosicao], antes: int = 0
-) -> ResultadoPlanilha:
-    """A posição da data passa a ser a deste arquivo. `antes`: linhas que ele já tinha gravado."""
+    s: Session, registro: ArquivoB3, caminho: Path, posicoes: list[LinhaPosicao],
+    antes: int | None = None,
+) -> ResultadoPlanilha:  # fmt: skip
+    """A posição da data passa a ser a deste arquivo. `antes`: linhas que ele já tinha gravado
+    (None: arquivo novo)."""
     abas = b3.abas_desconhecidas(caminho)
     if abas and not posicoes:  # gravar zero linhas apagaria a posição da data
         raise ImportacaoError(f"{caminho.name}: nenhuma posição lida, e há aba que o COIR não "
@@ -162,13 +183,15 @@ def _gravar_posicao(
               for p in posicoes)  # fmt: skip
     registro.linhas = len(posicoes)
     detalhe = "posição em " + ", ".join(f"{d:%d/%m/%Y}" for d in sorted(datas))
-    if antes:
-        detalhe += "; completada com as linhas que uma versão anterior do COIR não lia"
+    if antes is not None:
+        detalhe += "; completada com o que uma versão anterior do COIR não lia"
+        detalhe += " (linhas e preços)" if len(posicoes) > antes else " (preços)"
     if abas:
         detalhe += (f"; aba que o COIR não conhece e não leu: {', '.join(abas)} (avise pela tela "
                     "Suporte)")  # fmt: skip
     return ResultadoPlanilha(caminho.name, TipoPlanilha.POSICAO, len(posicoes),
-                             len(posicoes) - antes, detalhe)  # fmt: skip
+                             max(len(posicoes) - (antes or 0), 0), detalhe,
+                             completada=antes is not None)  # fmt: skip
 
 
 def _importar(s: Session, caminho: Path, titular: int, agora: datetime) -> ResultadoPlanilha:

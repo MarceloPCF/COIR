@@ -127,17 +127,17 @@ class Agrupamento(StrEnum):
 @dataclass(frozen=True)
 class Fatia:
     nome: str
-    custo: Decimal
-    fracao: Decimal  # do custo total (0,25 = 25%)
+    valor: Decimal  # o custo ou, na carteira a mercado, o valor na data
+    fracao: Decimal  # do total (0,25 = 25%)
 
 
 @dataclass(frozen=True)
 class Distribuicao:
     fatias: list[Fatia]  # da maior para a menor; "Outros" por último
-    total: Decimal  # custo das posições que entram
-    vendidas: int  # posições vendidas (quantidade negativa): fora da rosca
-    termos: int  # compras e vendas a termo a liquidar: fora da rosca
-    custo_zero: int  # compradas sem custo (direito recebido, bonificação sem valor): fora da rosca
+    total: Decimal  # das posições que entram
+    vendidas: int = 0  # posições vendidas (quantidade negativa): fora da rosca
+    termos: int = 0  # compras e vendas a termo a liquidar: fora da rosca
+    custo_zero: int = 0  # compradas sem custo (direito recebido, bonificação sem valor): fora dela
     sem_setor: int = 0  # por setor: ações e units sem setor encontrado (na fatia "Sem setor")
 
 
@@ -158,6 +158,17 @@ def setores(tickers: Iterable[str], refs: Referencias, fiscais: ReferenciasFisca
     por_cnpj = fontes.setores(pasta)
     return {t: por_cnpj[i.cnpj] for t, i in info_ativos(tickers, refs, fiscais, pasta).items()
             if i.cnpj and i.cnpj in por_cnpj}  # fmt: skip
+
+
+def repartir(grupos: Mapping[str, Decimal], maximo: int = 10) -> list[Fatia]:
+    """Da maior para a menor; mais de ``maximo`` grupos: os menores viram "Outros"."""
+    ordem = sorted(grupos.items(), key=lambda g: (-g[1], g[0]))
+    if len(ordem) > maximo:
+        resto = ordem[maximo:]
+        outros = sum((v for _, v in resto), Decimal(0))
+        ordem = [*ordem[:maximo], (f"Outros ({len(resto)})", outros)]
+    total = sum(grupos.values(), Decimal(0))
+    return [Fatia(nome, valor, valor / total) for nome, valor in ordem]
 
 
 def distribuicao(
@@ -198,14 +209,8 @@ def distribuicao(
                 nome = {Agrupamento.ATIVO: p.ticker, Agrupamento.TIPO: p.tipo,
                         Agrupamento.CORRETORA: p.corretora or "Sem corretora"}[agrupar]  # fmt: skip
             grupos[nome] += p.custo
-    ordem = sorted(grupos.items(), key=lambda g: (-g[1], g[0]))
-    if len(ordem) > maximo:
-        resto = ordem[maximo:]
-        outros = sum((c for _, c in resto), Decimal(0))
-        ordem = [*ordem[:maximo], (f"Outros ({len(resto)})", outros)]
     total = sum(grupos.values(), Decimal(0))
-    fatias = [Fatia(nome, custo, custo / total) for nome, custo in ordem]
-    return Distribuicao(fatias, total, vendidas, termos, custo_zero, sem_setor)
+    return Distribuicao(repartir(grupos, maximo), total, vendidas, termos, custo_zero, sem_setor)
 
 
 def trilha(movimentos: list[Movimento], titular: int | None, posicao: LinhaPosicao,

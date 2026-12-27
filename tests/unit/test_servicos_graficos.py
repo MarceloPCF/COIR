@@ -95,18 +95,18 @@ CARTEIRA = [
 def test_distribuicao_por_ativo_tipo_e_corretora() -> None:
     """Entram PETR4 4.500,00 (3.000 + 1.500), MXRF11 5.000,00 e BOVA11 500,00 = 10.000,00."""
     d = distribuicao(CARTEIRA, Agrupamento.ATIVO)
-    assert [(f.nome, f.custo, f.fracao) for f in d.fatias] == [
+    assert [(f.nome, f.valor, f.fracao) for f in d.fatias] == [
         ("MXRF11", D("5000.00"), D("0.5")),
         ("PETR4", D("4500.00"), D("0.45")),
         ("BOVA11", D("500.00"), D("0.05")),
     ]
     assert (d.total, d.vendidas, d.termos) == (D("10000.00"), 2, 1)
     por_tipo = distribuicao(CARTEIRA, Agrupamento.TIPO)
-    assert [(f.nome, f.custo) for f in por_tipo.fatias] == [
+    assert [(f.nome, f.valor) for f in por_tipo.fatias] == [
         ("FII/Fiagro", D("5000.00")), ("Ação", D("4500.00")), ("ETF", D("500.00"))]  # fmt: skip
     # XP: 3.000 + 5.000 = 8.000,00 (80%); BTG: 1.500 + 500 = 2.000,00 (20%)
     por_corretora = distribuicao(CARTEIRA, Agrupamento.CORRETORA)
-    assert [(f.nome, f.custo, f.fracao) for f in por_corretora.fatias] == [
+    assert [(f.nome, f.valor, f.fracao) for f in por_corretora.fatias] == [
         ("XP", D("8000.00"), D("0.8")), ("BTG", D("2000.00"), D("0.2"))]  # fmt: skip
 
 
@@ -116,7 +116,7 @@ def test_distribuicao_junta_os_menores_em_outros() -> None:
     linhas = [_pos(t, "Ação", "1", c) for t, c in (("D", "100"), ("B", "300"), ("C", "200"),
                                                     ("A", "400"))]  # fmt: skip
     d = distribuicao(linhas, Agrupamento.ATIVO, maximo=2)
-    assert [(f.nome, f.custo) for f in d.fatias] == [("A", D(400)), ("B", D(300)),
+    assert [(f.nome, f.valor) for f in d.fatias] == [("A", D(400)), ("B", D(300)),
                                                      ("Outros (2)", D(300))]  # fmt: skip
     assert d.total == D(1000) and d.fatias[-1].fracao == D("0.3")
     empate = distribuicao([_pos("Y", "Ação", "1", "10"), _pos("X", "Ação", "1", "10")],
@@ -166,7 +166,7 @@ def test_distribuicao_por_setor_acao_e_unit_pelo_setor_e_o_resto_pelo_tipo() -> 
     setores = {"PETR4": "Petróleo, gás e química", "UNIP6": "Petróleo, gás e química",
                "TAEE11": "Energia elétrica", "MXRF11": "não usado: FII vai pelo tipo"}  # fmt: skip
     d = distribuicao(linhas, Agrupamento.SETOR, setores=setores)
-    assert [(f.nome, f.custo) for f in d.fatias] == [
+    assert [(f.nome, f.valor) for f in d.fatias] == [
         ("Petróleo, gás e química", D("5500.00")),
         ("FII/Fiagro", D("5000.00")),
         ("Energia elétrica", D("2000.00")),
@@ -174,14 +174,14 @@ def test_distribuicao_por_setor_acao_e_unit_pelo_setor_e_o_resto_pelo_tipo() -> 
         ("ETF", D("500.00")),
         ("Opção", D("300.00")),
     ]
-    assert d.total == D("14250.00") and sum(f.custo for f in d.fatias) == d.total
+    assert d.total == D("14250.00") and sum(f.valor for f in d.fatias) == d.total
     assert (d.sem_setor, d.vendidas, d.termos, d.custo_zero) == (2, 2, 1, 1)
     # 5.500 / 14.250 = 0,385964...
     assert d.fatias[0].fracao.quantize(D("0.0001")) == D("0.3860")
     # sem a tabela de setores (pacote antigo): toda ação e unit em "Sem setor"
     sem_tabela = distribuicao(linhas, Agrupamento.SETOR)
     assert sem_tabela.sem_setor == 6  # as duas linhas de PETR4 (XP e BTG) contam cada uma
-    assert ("Sem setor", D("8450.00")) in [(f.nome, f.custo) for f in sem_tabela.fatias]
+    assert ("Sem setor", D("8450.00")) in [(f.nome, f.valor) for f in sem_tabela.fatias]
     # nos outros agrupamentos não se conta "sem setor"
     assert distribuicao(linhas, Agrupamento.ATIVO, setores=setores).sem_setor == 0
 

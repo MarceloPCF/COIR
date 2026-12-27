@@ -469,6 +469,8 @@ class PosicaoB3(Base):
     isin: Mapped[str] = mapped_column(String(12))
     quantidade: Mapped[Decimal]
     origem: Mapped[str] = mapped_column(String(12))
+    preco: Mapped[Decimal | None]  # de fechamento, na data; None: a B3 não informou
+    valor: Mapped[Decimal | None]  # "Valor Atualizado" da B3, com o sinal da quantidade
 
 
 class OutroCusto(Base):
