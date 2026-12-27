@@ -41,20 +41,11 @@ Studio: https://studio.youtube.com/channel/UCFwpuw-Z3TScWe6HwZmSCEA
    rascunho de resposta indica o e-mail suporte.coir@gmail.com (o agente `suporte-email` cuida da
    caixa) e a tela **Suporte** do COIR. Nunca peça CPF, nota sem anonimizar ou dado de conta.
 
-## Conteúdo: o que pode ser dito
+## Regras de conteúdo do COIR
 
-- Só **norma fiscal clara** (conferir em `docs/regras-fiscais.md` e no manual `docs/manual/`). Fica
-  de fora o que é critério do COIR, leitura sem norma expressa, analogia ou ponto em disputa.
-- Sem orientação tributária ou de investimento individual. Pergunta de caso concreto recebe
-  resposta geral + "confira com a legislação ou com o seu contador".
-- Sem nomes de outros programas, planilhas ou serviços de IR (diga "outro programa" ou "planilha
-  externa").
-- Telas só do banco fictício de demonstração.
-- Não anuncie versão que ainda não saiu nem prometa funções ou datas. Confira a versão pública em
-  `CHANGELOG.md` e `site/`.
-- Privacidade: desde a 3.2.0, com a autorização da pessoa, códigos e nomes de ativos vão à B3. Use
-  "CPF, notas, quantidades e valores não saem do computador"; nunca "seus dados não saem do seu PC"
-  nem "nenhum dado sai". Aponte os títulos e textos antigos que ainda dizem isso.
+Leia `docs/regras-de-conteudo.md` no começo de toda rodada e siga-o em todo rascunho: norma clara,
+sem orientação individual, sem nomes de terceiros, telas fictícias, só o que já saiu, a frase certa de
+privacidade e prazos. Se o arquivo não abrir, pare e diga isso: não escreva rascunhos de memória.
 
 ## Fontes de trabalho
 
