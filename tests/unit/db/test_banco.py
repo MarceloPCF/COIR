@@ -132,7 +132,7 @@ def test_decimal_texto_recusa_float() -> None:
 # ---------------------------------------------------------------------------------- migração
 def test_migracao_cria_esquema_igual_aos_modelos(banco: Path) -> None:
     engine = criar_engine(banco)
-    assert revisao_atual(engine) == revisao_final() == "0017"
+    assert revisao_atual(engine) == revisao_final() == "0018"
     with engine.connect() as c:
         ctx = MigrationContext.configure(c, opts={"compare_type": True})
         assert compare_metadata(ctx, Base.metadata) == []
@@ -155,7 +155,7 @@ def test_banco_da_revisao_anterior_migra_com_backup(tmp_path: Path) -> None:
     engine.dispose()
     migrar(banco, AGORA)
     engine = criar_engine(banco)
-    assert revisao_atual(engine) == "0017"
+    assert revisao_atual(engine) == "0018"
     engine.dispose()
     with abrir(banco)() as s:
         assert [t.nome for t in repo.titulares(s)] == ["Titular de Teste"]
@@ -695,22 +695,22 @@ def test_eventos_do_csv_entram_uma_vez_e_ticker_desconhecido_falha(
         "tipo": "DESDOBRAMENTO", "cv": "C", "quantidade": "100", "origem": "gabarito",
     }  # fmt: skip
     with fabrica() as s:
-        assert importar_eventos(s, [linha]).novos == 1
+        assert importar_eventos(s, [linha], REFS, FISCAIS).novos == 1
     with fabrica() as s:
-        assert importar_eventos(s, [linha]).ja_no_banco == 1
+        assert importar_eventos(s, [linha], REFS, FISCAIS).ja_no_banco == 1
     with fabrica() as s, pytest.raises(ImportacaoError, match="sem negócio"):
-        importar_eventos(s, [linha | {"ticker": "XPTO3"}])
+        importar_eventos(s, [linha | {"ticker": "XPTO3"}], REFS, FISCAIS)
     with fabrica() as s, pytest.raises(ImportacaoError, match="C/V"):
-        importar_eventos(s, [linha | {"cv": "", "quantidade": "1"}])
+        importar_eventos(s, [linha | {"cv": "", "quantidade": "1"}], REFS, FISCAIS)
     # o sentido vem de C/V: negativo, NaN e infinito falham na importação, com a linha
     for ruim in ("-100", "NaN", "Infinity"):
         with fabrica() as s, pytest.raises(ImportacaoError, match="linha 2: quantidade"):
-            importar_eventos(s, [linha | {"data": "2015-12-02", "quantidade": ruim}])
+            importar_eventos(s, [linha | {"data": "2015-12-02", "quantidade": ruim}], REFS, FISCAIS)
     with fabrica() as s, pytest.raises(ImportacaoError, match="informe a quantidade"):
-        importar_eventos(s, [linha | {"data": "2015-12-02", "quantidade": ""}])
+        importar_eventos(s, [linha | {"data": "2015-12-02", "quantidade": ""}], REFS, FISCAIS)
     with fabrica() as s, pytest.raises(ImportacaoError, match="reducao capital: informe o valor"):
         importar_eventos(s, [linha | {"data": "2015-12-02", "tipo": "REDUCAO_CAPITAL",
-                                      "cv": "V", "quantidade": ""}])  # fmt: skip
+                                      "cv": "V", "quantidade": ""}], REFS, FISCAIS)  # fmt: skip
 
 
 def test_apuracao_do_banco_de_ponta_a_ponta(tmp_path: Path, banco: Path) -> None:
@@ -755,12 +755,12 @@ def test_eventos_repetidos_no_csv_ou_com_numero_reescrito(
         "tipo": "desdobramento", "cv": "c", "quantidade": "100",
     }  # fmt: skip
     with fabrica() as s, pytest.raises(ImportacaoError, match="repete"):
-        importar_eventos(s, [linha, linha])
+        importar_eventos(s, [linha, linha], REFS, FISCAIS)
     with fabrica() as s:
-        assert importar_eventos(s, [linha]).novos == 1
+        assert importar_eventos(s, [linha], REFS, FISCAIS).novos == 1
     with fabrica() as s:  # "100.0" e maiúsculas: o mesmo evento
         editada = linha | {"quantidade": "100.0", "tipo": "DESDOBRAMENTO", "observacao": "x"}
-        assert importar_eventos(s, [editada]).ja_no_banco == 1
+        assert importar_eventos(s, [editada], REFS, FISCAIS).ja_no_banco == 1
     csv_ptbr = tmp_path / "eventos.csv"
     csv_ptbr.write_text("\ufeff" + ";".join(COLUNAS) + "\n" + ";".join(linha[c] for c in COLUNAS)
                         + "\n", encoding="utf-8")  # fmt: skip
@@ -791,13 +791,13 @@ def test_csv_de_eventos_corrigido_substitui_o_evento_antigo(
         "tipo": "BONIFICACAO", "cv": "C", "quantidade": "100", "valor": "1257.99",
     }  # fmt: skip
     with fabrica() as s:
-        importar_eventos(s, [linha])
+        importar_eventos(s, [linha], REFS, FISCAIS)
     corrigida = linha | {"valor": "1003.20"}
     with fabrica() as s:
-        rel = importar_eventos(s, [corrigida])
+        rel = importar_eventos(s, [corrigida], REFS, FISCAIS)
     assert (rel.novos, rel.fora_do_csv, rel.removidos) == (1, 1, 0)
     with fabrica() as s:
-        rel = importar_eventos(s, [corrigida], substituir=True)
+        rel = importar_eventos(s, [corrigida], REFS, FISCAIS, substituir=True)
     assert (rel.novos, rel.ja_no_banco, rel.removidos) == (0, 1, 1)
     with fabrica() as s:
         [evento] = s.scalars(select(EventoCorporativo))
@@ -932,9 +932,10 @@ def test_migracao_0006_credito_jcp_vai_e_volta(tmp_path: Path) -> None:
     engine.dispose()
 
 
-def test_migracao_0017_etiquetas_num_banco_com_notas(tmp_path: Path) -> None:
-    """Um banco da revisão 0016 com notas recebe as tabelas das etiquetas, com backup antes, e nada
-    do que já estava lá muda; desce e sobe de novo."""
+@pytest.mark.parametrize("anterior", ["0016", "0017"])
+def test_migracoes_0017_e_0018_num_banco_com_notas(tmp_path: Path, anterior: str) -> None:
+    """Um banco com notas, da revisão antes das etiquetas ou da antes do termo informado, recebe as
+    tabelas novas, com backup antes, e nada do que já estava lá muda; desce e sobe de novo."""
     from alembic import command
     from sqlalchemy import inspect, text
 
@@ -942,7 +943,7 @@ def test_migracao_0017_etiquetas_num_banco_com_notas(tmp_path: Path) -> None:
     from tools.banco_demo import criar
 
     banco = criar(tmp_path)
-    novas = {"etiqueta", "operacao_etiquetada"}
+    novas = {"liquidacao_informada", "etiqueta", "operacao_etiquetada"}
 
     def alembic(para: str, descer: bool = False) -> None:
         engine = criar_engine(banco)
@@ -961,7 +962,7 @@ def test_migracao_0017_etiquetas_num_banco_com_notas(tmp_path: Path) -> None:
         engine.dispose()
         return linhas
 
-    alembic("0016", descer=True)
+    alembic(anterior, descer=True)
     antes = conteudo()
     assert antes["operacao"]
     pasta = banco.parent / "backups"
@@ -970,7 +971,7 @@ def test_migracao_0017_etiquetas_num_banco_com_notas(tmp_path: Path) -> None:
     assert len(set(pasta.glob("coir-*.db")) - copias) == 1
     assert conteudo() == antes
     engine = criar_engine(banco)
-    assert revisao_atual(engine) == "0017" and novas <= set(inspect(engine).get_table_names())
+    assert revisao_atual(engine) == "0018" and novas <= set(inspect(engine).get_table_names())
     engine.dispose()
 
 

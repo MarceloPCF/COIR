@@ -23,6 +23,7 @@ from coir.db.modelos import (
     Conta,
     Corretora,
     EventoCorporativo,
+    LiquidacaoInformada,
     MovimentacaoB3,
     NotaCorretagem,
     Operacao,
@@ -48,20 +49,26 @@ from coir.domain.fiscal import (
     TipoAtivo,
     TipoEvento,
     Visao,
+    parte_isenta,
     partes_da_recompra,
 )
 from coir.domain.nota import CategoriaCusto, NegocioBMF, NotaExtraida
 from coir.domain.parametros import IsencaoPME, ParametrosFiscais, ReferenciasFiscais
-from coir.domain.referencias import RE_SERIE_OPCAO, Referencias, codigo_atual
+from coir.domain.referencias import (
+    RE_SERIE_OPCAO,
+    ContratoFuturo,
+    Referencias,
+    codigo_atual,
+)
 from coir.engine.apuracao import apurar
 from coir.engine.apuracao import conta_na_isencao as conta_na_isencao  # também para a tela
-from coir.engine.calendario import liquidacao_termo, vencimento_opcao
+from coir.engine.calendario import dia_de_pregao, liquidacao_termo, vencimento_opcao
 from coir.engine.futuros import movimentos_futuros
 from coir.engine.movimentos import Passadas, carteira, carteiras, movimentar, termos_em_aberto
 from coir.erros import ReferenciaError
 from coir.parsing import futuros
 from coir.servicos import outros_custos, saldos_iniciais, trilha
-from coir.servicos.termo import Contrato, Liquidacao, ler_linhas, liquidacoes
+from coir.servicos.termo import ChaveContrato, Contrato, Liquidacao, ler_linhas, liquidacoes
 
 RE_PRAZO = re.compile(r"^(?P<mes>\d{2})/(?P<ano>\d{2})$")
 RE_SEMANAL = re.compile(r"\dW(?P<semana>[1-5])$")  # strike + Wn; "ABEVW5" é put de novembro
@@ -204,6 +211,9 @@ def _partes_do_termo(op: OperacaoMotor, liq: Liquidacao) -> list[OperacaoMotor]:
             "sem_b3": liq.sem_b3 and ultima,
             "aviso": liq.aviso if liq.aviso and ultima else "",
             "aviso_reparticao": liq.aviso_reparticao if i == 0 else "",
+            "aviso_informada": liq.aviso_informada if i == 0 else "",
+            "informada": dia in liq.informadas,
+            "resto_declarado": liq.resto_declarado and ultima,
         }))  # fmt: skip
     return saida
 
@@ -211,13 +221,15 @@ def _partes_do_termo(op: OperacaoMotor, liq: Liquidacao) -> list[OperacaoMotor]:
 def _termos(
     sessao: Session, registros: Sequence[_Linha], operacoes: dict[int, list[_Linha]],
     refs: Referencias, fiscais: ReferenciasFiscais, tickers: Tickers,
+    digitadas: Sequence[_Linha],
 ) -> dict[int, Liquidacao]:  # fmt: skip
-    """Liquidação de cada compra e venda a termo (id da operação), pela movimentação da B3."""
+    """Liquidação de cada compra e venda a termo (id da operação), pela movimentação da B3 e, no
+    que ela não mostra, pelas datas que o usuário informou (``digitadas``)."""
     contratos = [
         Contrato(chave=o.id, titular=r.titular_id, corretora=r.corretora,
                  ativo=o.ativo_id, ticker=o.papel, cv=o.cv, pregao=r.data_pregao,
                  vencimento=liquidacao_termo(r.data_pregao, o.prazo_termo_dias, fiscais.calendario),
-                 quantidade=Decimal(o.quantidade), preco=Decimal(o.preco))
+                 quantidade=Decimal(o.quantidade), preco=Decimal(o.preco), conta=r.conta_id)
         for r in registros for o in operacoes.get(r.id, ())
         if o.mercado == "TERMO" and o.prazo_termo_dias is not None
     ]  # fmt: skip
@@ -230,7 +242,44 @@ def _termos(
         for o in operacoes.get(r.id, ()):
             if o.cv == "V" and o.mercado != "TERMO":
                 vendas.setdefault((r.titular_id, o.ativo_id), []).append(r.data_pregao)
-    return liquidacoes(contratos, linhas, periodo, vendas)
+    return liquidacoes(contratos, linhas, periodo, vendas,
+                       _informadas(digitadas, registros, operacoes, contratos),
+                       lambda dia: dia_de_pregao(dia, fiscais.calendario))  # fmt: skip
+
+
+def _informadas(
+    digitadas: Sequence[_Linha], registros: Sequence[_Linha],
+    operacoes: dict[int, list[_Linha]], contratos: Sequence[Contrato],
+) -> dict[tuple[ChaveContrato, int], list[tuple[date, Decimal]]]:  # fmt: skip
+    """As datas informadas, por contrato e conta. A linha digitada guarda a conta, o pregão, o
+    ticker impresso, o lado e o prazo; sem operação com essa chave no livro, não vale nada."""
+    if not digitadas:
+        return {}
+    grupo = {c.chave: c.da_conta for c in contratos}
+    por_chave = {(r.conta_id, r.data_pregao, o.papel, o.cv, o.prazo_termo_dias): grupo[o.id]
+                 for r in registros for o in operacoes.get(r.id, ()) if o.id in grupo}  # fmt: skip
+    saida: dict[tuple[ChaveContrato, int], list[tuple[date, Decimal]]] = {}
+    for d in digitadas:
+        contrato = por_chave.get((d.conta_id, d.data_pregao, d.ticker, d.cv, d.prazo_dias))
+        if contrato is not None:
+            saida.setdefault(contrato, []).append((d.data, d.quantidade))
+    return saida
+
+
+def _grupo_do_futuro(mercadoria: str, contrato: ContratoFuturo) -> Grupo:
+    grupo = next((g for g in GRUPOS_FUTUROS if g.value == contrato.grupo), None)
+    if grupo is None:
+        raise ReferenciaError(f"contrato futuro {mercadoria}: grupo {contrato.grupo} "
+                              "sem linha na apuração")  # fmt: skip
+    return grupo
+
+
+def contrato_futuro(ticker: str, dia: date, refs: Referencias) -> ContratoFuturo | None:
+    """O contrato de um código como WINJ26, vigente em `dia`; None se não é código de futuro."""
+    if not futuros.RE_CONTRATO.match(ticker) or ticker.endswith("PPPP"):
+        return None
+    da_raiz = (c for c in refs.contratos if c.raiz == ticker[:3] and c.e_codigo(ticker))
+    return next((c for c in da_raiz if c.vigente(dia)), None)
 
 
 def _ajustes(nota: NotaExtraida, refs: Referencias) -> tuple[AjusteFuturo, ...]:
@@ -243,10 +292,7 @@ def _ajustes(nota: NotaExtraida, refs: Referencias) -> tuple[AjusteFuturo, ...]:
             if tipo is TipoAjuste.OUTRO and n.valor == 0:
                 continue  # taxa de permanência zerada de mercadoria sem cadastro
             raise ReferenciaError(f"contrato futuro {n.mercadoria} sem cadastro")
-        grupo = next((g for g in GRUPOS_FUTUROS if g.value == contrato.grupo), None)
-        if grupo is None:
-            raise ReferenciaError(f"contrato futuro {n.mercadoria}: grupo {contrato.grupo} "
-                                  "sem linha na apuração")  # fmt: skip
+        grupo = _grupo_do_futuro(n.mercadoria, contrato)
         sem_negocio = tipo in (TipoAjuste.AJUPOS, TipoAjuste.OUTRO)
         volume = abs(n.preco * n.quantidade * contrato.multiplicador)
         saida.append(
@@ -314,7 +360,8 @@ class Entradas(tuple[Sequence[NotaMotor], Sequence[Evento]]):
 class _Linhas:
     """As linhas do banco que decidem as entradas, como lidas, e as tabelas usadas com elas."""
 
-    notas: tuple[Sequence[_Linha], ...]  # notas, operações, tickers e movimentação do termo
+    # notas, operações, tickers, movimentação do termo, período dela e datas informadas do termo
+    notas: tuple[Sequence[_Linha], ...]
     eventos: tuple[Sequence[_Linha], ...]
     refs: Referencias
     fiscais: ReferenciasFiscais
@@ -370,7 +417,8 @@ def _ler_linhas(sessao: Session, refs: Referencias, fiscais: ReferenciasFiscais)
 
     historico = tudo(select(TickerHistorico.__table__).order_by(TickerHistorico.id))
     return _Linhas(
-        notas=(tudo(_NOTAS), tudo(_OPERACOES), historico, tudo(_LINHAS_TERMO), tudo(_PERIODO_B3)),
+        notas=(tudo(_NOTAS), tudo(_OPERACOES), historico, tudo(_LINHAS_TERMO), tudo(_PERIODO_B3),
+               tudo(select(LiquidacaoInformada.__table__).order_by(LiquidacaoInformada.id))),
         eventos=(
             tudo(select(EventoCorporativo.__table__).order_by(EventoCorporativo.id)),
             tudo(select(Conta.id, Conta.titular_id, Corretora.nome.label("corretora"))
@@ -407,7 +455,7 @@ def _notas(
     operacoes: dict[int, list[_Linha]] = {}
     for o in linhas.notas[1]:
         operacoes.setdefault(o.nota_id, []).append(o)
-    termos = _termos(sessao, registros, operacoes, refs, fiscais, tickers)
+    termos = _termos(sessao, registros, operacoes, refs, fiscais, tickers, linhas.notas[5])
     notas: list[NotaMotor] = []
     for r in registros:
         nota = NotaExtraida.model_validate_json(r.json_nota)
@@ -439,6 +487,13 @@ def _eventos(
         destino = None if e.ativo_destino_id is None else tickers.ticker(e.ativo_destino_id,
                                                                          e.data)  # fmt: skip
         tipo = TipoEvento(e.tipo)
+        tipo_ativo = _tipo_evento(fiscais, ticker)
+        contrato = None
+        if e.vencimento is not None and tipo_ativo is not TipoAtivo.OPCAO:
+            contrato = contrato_futuro(ticker, e.data, refs)
+            if contrato is None:
+                raise ReferenciaError(f"contrato futuro {ticker} sem cadastro")
+            tipo_ativo = TipoAtivo.FUTURO
         isencao = fiscais.pme.get(atual(ticker))
         no_lote = (isencao is not None and tipo in EVENTOS_DO_LOTE_PME
                    and isencao.compra_elegivel(e.data))  # fmt: skip
@@ -447,7 +502,7 @@ def _eventos(
                 id=e.id, data=e.data, titular=contas[e.conta_id].titular_id, conta=e.conta_id,
                 corretora=contas[e.conta_id].corretora, ativo=e.ativo_id, ticker=ticker,
                 tipo=tipo,
-                tipo_ativo=_tipo_evento(fiscais, ticker),
+                tipo_ativo=tipo_ativo,
                 cv=e.cv,
                 quantidade=e.quantidade, valor=e.valor, conta_destino=e.conta_destino_id,
                 corretora_destino=(None if e.conta_destino_id is None
@@ -457,7 +512,13 @@ def _eventos(
                 quantidade_destino=e.quantidade_destino,
                 natureza=None if e.natureza is None else NaturezaEvento(e.natureza),
                 percentual_custo=e.percentual_custo, observacao=e.observacao,
-                valor_corrente=e.valor_corrente,
+                valor_corrente=e.valor_corrente, vencimento=e.vencimento,
+                objeto_tipo=(_objeto_tipo(ticker, refs, fiscais)
+                             if tipo_ativo is TipoAtivo.OPCAO else None),
+                vendas_no_limite=e.vendas_no_limite,
+                grupo=None if contrato is None else _grupo_do_futuro(ticker, contrato),
+                entrega_fisica=contrato is not None and contrato.liquidacao == "FISICA",
+                conversoes=() if contrato is None else contrato.conversoes,
                 pme_ate=isencao.vendas_ate if isencao and no_lote else None,
                 pme_media_fim=isencao.media_fim if isencao and no_lote else None,
                 aviso=_aviso_custodia_pme(ticker, e.data, isencao) if isencao
@@ -535,7 +596,7 @@ def movimentos_banco(
     base = base if base is not None else ler_entradas(banco, refs, fiscais)
     return movimentar(
         *base, fiscais.parametros, ate, visao, isolados=[], passadas=base.passadas
-    ) + movimentos_futuros(base[0], ate)
+    ) + movimentos_futuros(base[0], ate, eventos=base[1])
 
 
 @auditoria.operacao("apuracao")
@@ -567,7 +628,9 @@ class ParteDaRecompra:
     mes_venda: date  # 1º dia do mês da venda a descoberto
     quantidade: Decimal
     resultado: Decimal
-    vendas_do_mes: Decimal  # vendas de ações do mês da venda, todas as corretoras
+    # vendas de ações do mês da venda, todas as corretoras; None na posição vendida da custódia
+    # inicial, em que vale o que o usuário informou
+    vendas_do_mes: Decimal | None
     isento: bool
 
 
@@ -588,7 +651,6 @@ def partes_das_recompras(
         return comuns.get((a, m))
 
     deste = comum(ano, mes)
-    isentos = deste.meses_isentos if deste else ()
     primeiro = date(ano, mes, 1)
     saida: list[ParteDaRecompra] = []
     for x in apuracao.movimentos:
@@ -602,6 +664,8 @@ def partes_das_recompras(
             venda = comum(p.mes.year, p.mes.month)
             saida.append(ParteDaRecompra(
                 data=x.data, ticker=x.ticker, mes_venda=p.mes, quantidade=p.quantidade,
-                resultado=p.resultado, vendas_do_mes=venda.vendas_limite if venda else ZERO,
-                isento=p.mes in isentos))  # fmt: skip
+                resultado=p.resultado,
+                vendas_do_mes=(None if p.declarado is not None else
+                               venda.vendas_limite if venda else ZERO),
+                isento=deste is not None and parte_isenta(p, deste)))  # fmt: skip
     return saida

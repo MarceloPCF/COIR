@@ -31,6 +31,7 @@ from coir.engine.movimentos.eventos import (
     _chave_evento,
     _cisao,
     _contas_opostas,
+    _custodia_inicial,
     _direito_nao_exercido,
     _dividendo_em_bens,
     _evento,
@@ -40,6 +41,7 @@ from coir.engine.movimentos.eventos import (
     _leilao_fracao,
 )
 from coir.engine.movimentos.livro import (
+    DATA_INFORMADA,
     MERCADOS_ACAO_A_VISTA,
     MERCADOS_DT,
     MERCADOS_EXERCICIO,
@@ -50,6 +52,7 @@ from coir.engine.movimentos.livro import (
     OpsDoDia,
     _avisar_come_cotas,
     _avisar_conjugadas,
+    _avisar_sem_objeto,
     _categoria,
     _de,
     _Dia,
@@ -200,7 +203,7 @@ def _cadastro(notas: list[NotaMotor], eventos: list[Evento], ate: date) -> _Cada
         for op in nota.operacoes:
             _registrar_op(c.tickers, c.tipos, None, op, None, nota.data)
     for evento in eventos:
-        if evento.data <= ate:
+        if evento.data <= ate and not evento.custodia_de_futuro:
             _registrar_evento(c.tickers, c.tipos, evento)
     return c
 
@@ -433,13 +436,7 @@ def _ler_notas(
         for op, custo, parte in zip(nota.operacoes, custos, ttas, strict=True):
             _registrar_op(livro.tickers, livro.tipos, livro.grupos, op, parametros, nota.data)
             if op.tipo is TipoAtivo.OPCAO:
-                aviso = (f"Opção {op.ticker}: o COIR não identificou o ativo-objeto pelo código. "
-                         "No IRPF ela entra na linha \"Mercado de opções - ações\", o certo para "
-                         "opção de ação; só se for opção de ETF ou índice é outra linha (avise "
-                         "pelo formulário do site para corrigirmos a tabela).")  # fmt: skip
-                if (op.objeto_tipo is None and livro.visao is Visao.TITULAR
-                        and aviso not in livro.avisos):  # fmt: skip
-                    livro.avisos.append(aviso)
+                _avisar_sem_objeto(livro, op.ticker, op.objeto_tipo)
             if op.tipo is TipoAtivo.FIP and op.cv == "V" and livro.visao is Visao.TITULAR:
                 _avisar_come_cotas(livro, op.ticker, nota.data, parametros)
             # o termo liquida em outro dia e nunca é day trade: a TTA entra direto
@@ -454,11 +451,11 @@ def _ler_notas(
                                      "data de liquidação (prazo)")  # fmt: skip
                 if op.cv == "V":
                     lidas.vendas_a_termo.append((nota, op))
-                elif op.sem_b3:
+                elif op.sem_b3 and not op.resto_declarado:
                     lidas.compras_sem_b3.append((nota, op))
                 if op.liquidacao_termo <= ate:
                     lidas.ops.append((op.liquidacao_termo, item))
-                    for aviso in (op.aviso, op.aviso_reparticao, op.aviso_pme):
+                    for aviso in (op.aviso, op.aviso_reparticao, op.aviso_informada, op.aviso_pme):
                         if (aviso and livro.visao is Visao.TITULAR
                                 and aviso not in livro.avisos):  # fmt: skip
                             livro.avisos.append(aviso)
@@ -477,10 +474,11 @@ def _ler_notas(
 
 
 def _eventos_ate(livro: Livro, eventos: list[Evento], ate: date) -> list[Evento]:
-    """Os eventos até `ate`, registrando no livro o ticker e o tipo do ativo (e do destino)."""
+    """Os eventos até `ate`, registrando no livro o ticker e o tipo do ativo (e do destino). A
+    custódia inicial de futuro fica de fora: é de ``engine/futuros.py``."""
     ate_hoje: list[Evento] = []
     for evento in eventos:
-        if evento.data <= ate:
+        if evento.data <= ate and not evento.custodia_de_futuro:
             _registrar_evento(livro.tickers, livro.tipos, evento)
             ate_hoje.append(evento)
     return ate_hoje
@@ -495,7 +493,7 @@ def _registrar_op(
     tickers[op.ativo] = op.ticker
     tipos[op.ativo] = op.tipo
     if op.tipo is TipoAtivo.OPCAO and grupos is not None and parametros is not None:
-        grupos[op.ativo] = _grupo_opcao(op, parametros, dia)
+        grupos[op.ativo] = _grupo_opcao(op.objeto_tipo, parametros, dia)
 
 
 def _registrar_evento(tickers: dict[int, str], tipos: dict[int, TipoAtivo], evento: Evento) -> None:
@@ -531,7 +529,8 @@ def _percorrer(
         (dias[dia].termos if item.op.mercado == "TERMO" else dias[dia].operacoes).append(item)
     for evento in ate_hoje:
         dias[evento.data].eventos.append(evento)
-    for venc in lidas.vencimentos:
+    da_custodia = {e.vencimento for e in ate_hoje if e.tipo is TipoEvento.CUSTODIA_INICIAL}
+    for venc in lidas.vencimentos | {v for v in da_custodia if v is not None}:
         if venc <= ate:
             dias.setdefault(venc, _Dia())  # o pó acontece mesmo sem negócio no dia
     ofertas = [e for e in eventos if e.tipo is TipoEvento.OFERTA_PUBLICA
@@ -695,6 +694,8 @@ def _processar_dia(livro: Livro, dia: date, d: _Dia, params: ParametrosFiscais) 
             _direito_nao_exercido(livro, evento)
         elif evento.tipo is TipoEvento.EXERCICIO_DIREITO:
             _exercicio_direito(livro, evento)
+        elif evento.tipo is TipoEvento.CUSTODIA_INICIAL:
+            _custodia_inicial(livro, evento)
         elif evento.id in opostas:
             if opostas[evento.id][0] is evento:
                 _evento_das_contas(livro, opostas[evento.id])
@@ -736,6 +737,8 @@ def _processar_dia(livro: Livro, dia: date, d: _Dia, params: ParametrosFiscais) 
         regra = "termo liquidado: entra pelo preço a termo + custos da compra"
         if baixa.resultado or baixa.custo_baixa:
             regra += "; cobre a venda feita antes da liquidação (resultado nesta data)"
+        if t.op.informada:
+            regra += DATA_INFORMADA
         # o ganho na liquidação do termo nunca é isento (IN RFB 1.585/2015 art. 59 §2º IV)
         livro.registrar(chave, dia, f"termo:{t.op.id}", regra, de=_de(t),
                         categoria=_categoria(t.op.tipo, day_trade=False), cv="C",

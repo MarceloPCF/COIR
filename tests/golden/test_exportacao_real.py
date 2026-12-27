@@ -44,7 +44,7 @@ def banco(tmp_path_factory: pytest.TempPathFactory) -> Path:
             s, arquivos_da_pasta(notas, RelatorioImportacao(), SUFIXO_NOTAS), refs, AGORA
         )
     with fabrica() as s:
-        importar_eventos(s, ler_csv(eventos))
+        importar_eventos(s, ler_csv(eventos), refs, referencias.carregar_fiscais())
     fabrica.kw["bind"].dispose()  # type: ignore[union-attr]
     return caminho
 

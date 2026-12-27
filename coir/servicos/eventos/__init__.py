@@ -3,17 +3,18 @@ usuário (em COIR_DADOS) -> banco.
 
 Colunas: data, corretora, conta, ticker, tipo, cv, quantidade, valor, corretora_destino,
 conta_destino, observacao, origem e, opcionais, ticker_destino, quantidade_destino, natureza,
-percentual_custo e valor_corrente. Ajuste de posição: C soma quantidade e custo (valor), V
-subtrai (como na aba Eventos_B3 do gabarito). Transferência: cv vazio, conta de destino e
-quantidade (vazia = toda a posição). Incorporação e cisão: cv vazio, quantidade de origem, ativo
-e quantidade recebidos (natureza na incorporação; percentual do custo na cisão). Leilão de
-fração: quantidade e valor líquido. Dividendo em bens: cv vazio, ticker da companhia que pagou,
-ativo e quantidade recebidos, valor atribuído no aviso e valor_corrente (o de mercado na
-entrega). Reimportar o mesmo CSV não duplica (chave = hash da linha).
+percentual_custo, valor_corrente e vencimento (custódia inicial de opção e de futuro). Ajuste de
+posição: C soma quantidade e custo (valor), V subtrai (como na aba Eventos_B3 do gabarito).
+Transferência: cv vazio, conta de destino e quantidade (vazia = toda a posição). Incorporação e
+cisão: cv vazio, quantidade de origem, ativo e quantidade recebidos (natureza na incorporação;
+percentual do custo na cisão). Leilão de fração: quantidade e valor líquido. Dividendo em bens: cv
+vazio, ticker da companhia que pagou, ativo e quantidade recebidos, valor atribuído no aviso e
+valor_corrente (o de mercado na entrega). Reimportar o mesmo CSV não duplica (chave = hash da
+linha).
 
-O serviço fica em arquivos por assunto (dados, arquivo_csv, pacote, sugestoes, lancamento); este
-módulo reexporta os nomes de sempre, inclusive alguns internos (com _) que os testes usam. Para
-trocar uma função num teste (monkeypatch), troque no arquivo onde ela é usada
+O serviço fica em arquivos por assunto (dados, arquivo_csv, pacote, sugestoes, lancamento,
+custodia); este módulo reexporta os nomes de sempre, inclusive alguns internos (com _) que os testes
+usam. Para trocar uma função num teste (monkeypatch), troque no arquivo onde ela é usada
 (``eventos.lancamento``, ``eventos.pacote``...): trocar aqui só muda esta cópia do nome.
 """
 
@@ -23,6 +24,7 @@ from coir.servicos.eventos.arquivo_csv import (
     importar_eventos,
     ler_csv,
 )
+from coir.servicos.eventos.custodia import Especie, especie_da_custodia
 from coir.servicos.eventos.dados import (
     AVISO_INCORPORACAO_ACOES,
     COLUNAS,
@@ -147,6 +149,7 @@ __all__ = [
     "TIPOS_SEGUROS",
     "BonificacoesDoPacote",
     "DadosEvento",
+    "Especie",
     "EventoJaGravado",
     "EventoLancado",
     "Proposta",
@@ -162,6 +165,7 @@ __all__ = [
     "bonificacoes_sem_custo_de",
     "conferir_no_motor",
     "contas_do_titular",
+    "especie_da_custodia",
     "excluir",
     "excluir_lote",
     "ignoradas",

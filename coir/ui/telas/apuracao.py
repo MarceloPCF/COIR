@@ -250,7 +250,7 @@ def _partes(partes: list[ParteDaRecompra]) -> None:
             (
                 p.data,
                 p.ticker,
-                f"{p.mes_venda:%m/%Y}",
+                "custódia inicial" if p.vendas_do_mes is None else f"{p.mes_venda:%m/%Y}",
                 p.quantidade,
                 p.resultado,
                 p.vendas_do_mes,
@@ -263,7 +263,9 @@ def _partes(partes: list[ParteDaRecompra]) -> None:
     ui.label(
         "O resultado da recompra se reparte entre os meses das vendas a descoberto, na proporção "
         "da quantidade vendida em cada mês, e cada parte segue o limite de isenção do mês da "
-        "venda (critério do COIR; resultado na recompra pela IN RFB 1.585/2015 art. 76)."
+        "venda (critério do COIR; resultado na recompra pela IN RFB 1.585/2015 art. 76). Na "
+        "posição vendida da custódia inicial, vale o que você informou em Cadastros; sem resposta, "
+        "o ganho é tributado."
     ).classes("coir-subtitulo text-xs")
 
 

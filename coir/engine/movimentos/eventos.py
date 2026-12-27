@@ -19,13 +19,18 @@ from coir.domain.fiscal import (
 )
 from coir.domain.formato import reais
 from coir.domain.parametros import ParametrosFiscais
-from coir.engine.movimentos.livro import Chave, Livro, _categoria
+from coir.engine.movimentos.livro import (
+    Chave,
+    Livro,
+    _avisar_sem_objeto,
+    _categoria,
+    _grupo_opcao,
+)
 from coir.engine.posicao import Posicao, proporcao_isenta
 from coir.erros import MotorError
 
 ABREM_POSICAO = frozenset(
-    {TipoEvento.SUBSCRICAO, TipoEvento.OFERTA_PUBLICA, TipoEvento.CUSTODIA_INICIAL,
-     TipoEvento.DIREITO_RECEBIDO}
+    {TipoEvento.SUBSCRICAO, TipoEvento.OFERTA_PUBLICA, TipoEvento.DIREITO_RECEBIDO}
 )  # fmt: skip
 
 
@@ -446,6 +451,80 @@ CUSTODIA = (
     "custódia inicial em 31/12: entra pelo custo de aquisição (IN RFB 1.585/2015 art. 58; "
     "o da declaração), sem resultado"
 )
+CUSTODIA_OPCAO = (
+    "custódia inicial em 31/12: opção comprada, entra pelo prêmio pago mais os custos (IN RFB "
+    "1.585/2015 arts. 56 §3º e 60), sem resultado"
+)
+CUSTODIA_LANCADA = (
+    "custódia inicial em 31/12: opção lançada, entra pelo prêmio recebido menos os custos; o "
+    "resultado sai no encerramento, no exercício ou no vencimento (IN RFB 1.585/2015 art. 60)"
+)
+CUSTODIA_VENDIDA = (
+    "custódia inicial em 31/12: venda a descoberto, entra pela receita líquida; o resultado sai na "
+    "recompra (IN RFB 1.585/2015 art. 76; Lei 15.265/2025 art. 29)"
+)
+# sem fonte localizada para a venda a descoberto dos demais (parecer do especialista de 27/12/2026)
+VENDIDA_NA_CUSTODIA = frozenset({TipoAtivo.ACAO, TipoAtivo.UNIT, TipoAtivo.ETF, TipoAtivo.BDR,
+                                 TipoAtivo.FII, TipoAtivo.OPCAO})  # fmt: skip
+
+
+def _custodia_inicial(livro: Livro, e: Evento) -> None:
+    """Posição em 31/12 de quem não tem as notas anteriores: a fotografia do fim do dia (critério do
+    COIR; parecer do especialista de 27/12/2026). Comprada: o custo. Vendida (venda a descoberto,
+    opção lançada): a receita líquida, com o resultado só no fechamento. A mesma posição comprada
+    numa conta e vendida em outra não entra: o custo médio é um só por CPF (art. 58), e somar custo
+    com receita daria outro. Futuros: ``engine/futuros.py``."""
+    opcao = e.tipo_ativo is TipoAtivo.OPCAO
+    if e.cv is None or not e.quantidade or e.quantidade < 0 or e.valor < 0:
+        raise MotorError(f"{_nome(e)} sem o C/V, a quantidade ou o valor")
+    if opcao and (e.vencimento is None or e.vencimento <= e.data):
+        raise MotorError(f"{_nome(e)}: a opção precisa do vencimento, depois de {e.data:%d/%m/%Y}")
+    if e.cv == "V" and e.tipo_ativo not in VENDIDA_NA_CUSTODIA:
+        raise MotorError(f"{_nome(e)}: não há norma para a posição vendida neste tipo de ativo")
+    de = (e.conta, e.corretora)
+    chave = livro.chave(e.titular, de, e.ativo, e.vencimento if opcao else None)
+    pos = livro.posicoes[chave]
+    sinal = Decimal(1) if e.cv == "C" else Decimal(-1)
+    if pos.quantidade * sinal < 0:
+        raise MotorError(
+            f"{_nome(e)}: já há posição no sentido contrário ({pos.quantidade}) nessa data. Se o "
+            "ativo está comprado numa conta e vendido em outra, lance só o líquido: a quantidade "
+            "que sobra e o custo (ou a receita) dela pelo preço médio"
+        )
+    titular = livro.visao is Visao.TITULAR
+    if pos.quantidade and chave not in livro.custodias and titular:
+        livro.avisos.append(
+            f"{e.data:%d/%m/%Y}: a custódia inicial de {e.ticker} foi somada aos "
+            f"{abs(pos.quantidade).normalize():f} que as notas anteriores já davam nessa data, e a "
+            "posição pode estar em dobro. Se a custódia já inclui o que está nas notas, corrija-a "
+            "em Cadastros, aba Saldos iniciais"
+        )
+    livro.custodias.add(chave)
+    if opcao:
+        _avisar_sem_objeto(livro, e.ticker, e.objeto_tipo)
+    if opcao and e.ativo not in livro.grupos:
+        livro.grupos[e.ativo] = _grupo_opcao(e.objeto_tipo, livro.parametros, e.data)
+    antes = pos.quantidade
+    pos.ajustar(sinal * e.quantidade, sinal * e.valor)
+    if e.cv == "V":
+        acao = e.tipo_ativo is TipoAtivo.ACAO
+        pos.abrir_vendida_da_custodia(e.data, antes, acao and e.vendas_no_limite is True)
+        if acao and e.vendas_no_limite is None and titular:
+            livro.avisos.append(
+                f"{e.data:%d/%m/%Y}: posição vendida de {e.ticker} na custódia inicial: sem saber "
+                "se as vendas de ações do mês em que você vendeu a descoberto ficaram no limite "
+                "de isenção, o COIR trata o ganho da recompra como tributado. Se ficaram, informe "
+                "em Cadastros, aba Saldos iniciais"
+            )
+    elif e.pme_ate is not None and e.data <= e.pme_ate:
+        # IN 1.585 art. 67 IV e art. 69-A §1º: a data da custódia decide o lote
+        pos.somar_isento(e.quantidade, e.valor, e.pme_ate, e.pme_media_fim)
+    if e.cv == "C" and e.aviso and titular and e.aviso not in livro.avisos:
+        livro.avisos.append(e.aviso)
+    regra = (CUSTODIA_LANCADA if opcao else CUSTODIA_VENDIDA) if e.cv == "V" else (
+        CUSTODIA_OPCAO if opcao else CUSTODIA)  # fmt: skip
+    livro.registrar(chave, e.data, f"evento:{e.id}", regra, de=de, categoria=Categoria.COMUM,
+                    cv=e.cv, quantidade=e.quantidade, valor=e.valor, evento=e.tipo)  # fmt: skip
 
 
 def _conferir_vendida(e: Evento, pos: Posicao) -> None:
@@ -460,9 +539,7 @@ def _conferir_vendida(e: Evento, pos: Posicao) -> None:
             "aluguel, o que o evento deu é devido ao doador: lance como V, com valor zero. Com "
             "ações numa conta e venda a descoberto em outra, lance o evento das duas"
         )
-    if e.tipo is TipoEvento.CUSTODIA_INICIAL or (
-        e.tipo is TipoEvento.REDUCAO_CAPITAL and e.tipo_ativo is not TipoAtivo.OPCAO
-    ):
+    if e.tipo is TipoEvento.REDUCAO_CAPITAL and e.tipo_ativo is not TipoAtivo.OPCAO:
         raise MotorError(f"{vendida} (confira a data e as vendas anteriores)")
 
 
@@ -591,14 +668,6 @@ def _evento(livro: Livro, e: Evento, obs: str = "") -> None:
     sinal = 1 if e.cv == "C" else -1
     quantidade = (e.quantidade or ZERO) * sinal
     custo = e.valor * sinal
-    if e.tipo is TipoEvento.CUSTODIA_INICIAL and (
-        e.cv != "C" or e.tipo_ativo in (TipoAtivo.OPCAO, TipoAtivo.FUTURO)
-    ):
-        # critério do COIR (25/10/2026): só posição comprada à vista; opção, futuro e posição
-        # vendida em aberto pedem as notas desde a abertura (prêmio, ajustes diários)
-        raise MotorError(f"custódia inicial de {e.ticker} ({e.data}): só compra de ações, ETF, "
-                         "BDR, units e FII; para opções, futuros e posição vendida, importe as "
-                         "notas desde a abertura")  # fmt: skip
     if e.tipo is TipoEvento.DIREITO_RECEBIDO:
         _so_direito(e)
     if e.tipo is TipoEvento.DIREITO_RECEBIDO and (e.cv != "C" or e.valor):
@@ -615,8 +684,9 @@ def _evento(livro: Livro, e: Evento, obs: str = "") -> None:
                          "a B3 creditou os direitos, anterior à primeira venda")  # fmt: skip
     abre = (e.tipo in ABREM_POSICAO or e.natureza is NaturezaEvento.OUTRA_CLASSE) and e.cv == "C"
     if pos.quantidade == 0 and not abre:
-        # só a subscrição, a oferta pública, a custódia inicial e a bonificação noutra classe abrem
-        # posição; nos demais o evento cairia numa posição que não existe
+        # só a subscrição, a oferta pública e a bonificação noutra classe abrem posição (e a
+        # custódia inicial, em _custodia_inicial); nos demais o evento cairia numa posição que
+        # não existe
         raise MotorError(
             f"evento {e.tipo.value} de {e.ticker} ({e.data}) sem posição na conta "
             f"{e.corretora} {e.conta} (confira data, conta e ticker do evento)"
@@ -670,15 +740,13 @@ def _evento(livro: Livro, e: Evento, obs: str = "") -> None:
     pos.ajustar(quantidade, custo)
     if (e.cv == "C" and e.pme_ate is not None and e.data <= e.pme_ate
             and e.tipo in (TipoEvento.BONIFICACAO, TipoEvento.SUBSCRICAO,
-                           TipoEvento.CUSTODIA_INICIAL, TipoEvento.OFERTA_PUBLICA)):  # fmt: skip
+                           TipoEvento.OFERTA_PUBLICA)):  # fmt: skip
         # IN 1.585 art. 67 IV e art. 69-A §1º: a data do evento decide o lote
         pos.somar_isento(quantidade, custo, e.pme_ate, e.pme_media_fim)
     if e.aviso and livro.visao is Visao.TITULAR and e.aviso not in livro.avisos:
         livro.avisos.append(e.aviso)
     regra = (
-        CUSTODIA
-        if e.tipo is TipoEvento.CUSTODIA_INICIAL
-        else DIREITO_RECEBIDO
+        DIREITO_RECEBIDO
         if e.tipo is TipoEvento.DIREITO_RECEBIDO
         else f"evento {e.tipo.value.lower()}: ajusta quantidade e custo, sem resultado{obs}"
     )

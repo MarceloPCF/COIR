@@ -20,7 +20,7 @@ from coir.domain.fiscal import (
     TipoAtivo,
 )
 from coir.domain.formato import reais
-from coir.engine.movimentos.livro import Chave, Livro, _categoria, _de, _Op
+from coir.engine.movimentos.livro import DATA_INFORMADA, Chave, Livro, _categoria, _de, _Op
 from coir.engine.rateio import ratear
 from coir.erros import MotorError
 
@@ -119,8 +119,8 @@ def _termo_descoberto(livro: Livro, linhas: _Contrato) -> str:
         "movimentação da B3). Sem ações em custódia, a entrega da venda exigiu a liquidação "
         f"antecipada do termo, de 1 a 3 dias úteis depois da venda: {em_jogo}, com DARF "
         "que vence antes (IN RFB 1.585/2015 art. 59 §2º IV e art. 62 I). Importe a "
-        "movimentação da B3 que cobre o período do contrato para o COIR ler a data da "
-        "liquidação"
+        "movimentação da B3 que cobre o período do contrato ou informe a data da liquidação em "
+        "Cadastros, aba Termo"
     )
 
 
@@ -191,7 +191,8 @@ def _ja_vendida(livro: Livro, linhas: _Contrato, ate: date) -> str:
         f"Termo: a posição de {op.ticker} já estava vendida ({posicao.normalize():f}) no fim do "
         f"pregão da compra a termo de {nota.data:%d/%m/%Y} ({nota.corretora}), e o COIR usou o "
         f"vencimento, {vencimento:%d/%m/%Y}, como data de liquidação. {efeito}. Confira no extrato "
-        "da corretora ou importe a movimentação da B3 que cobre o período do contrato"
+        "da corretora: importe a movimentação da B3 que cobre o período do contrato ou informe a "
+        "data da liquidação em Cadastros, aba Termo"
     )
 
 
@@ -224,7 +225,8 @@ def _venda_a_termo(livro: Livro, dia: date, chave: Chave, t: _Op) -> None:
     livro.registrar(
         chave, dia, f"termo:{op.id}",
         "venda a termo liquidada: preço a termo - custos da venda - custo médio do dia da "
-        "liquidação (IN 1.585 art. 62 II e III); nunca isento (art. 59 §2º IV)",
+        "liquidação (IN 1.585 art. 62 II e III); nunca isento (art. 59 §2º IV)"
+        + (DATA_INFORMADA if op.informada else ""),
         de=_de(t), categoria=_categoria(op.tipo, day_trade=False), cv="V",
         quantidade=op.quantidade, valor=t.valor, custos=t.custos, baixa=baixa,
         venda_acao=op.total if acao else ZERO, isentavel=False,

@@ -29,11 +29,13 @@ from coir.domain.fiscal import (
 )
 from coir.domain.parametros import ReferenciasFiscais
 from coir.domain.referencias import Referencias
+from coir.engine.futuros import movimentos_futuros
 from coir.engine.movimentos import movimentar
 from coir.erros import CoirError, ImportacaoError, MotorError, ReferenciaError
 from coir.servicos import trilha
 from coir.servicos.apuracao import entradas
 from coir.servicos.eventos.contas import DEVE
+from coir.servicos.eventos.custodia import completar, conferir_em_dobro
 from coir.servicos.eventos.dados import (
     QUANTIDADE_INFORMADA,
     DadosEvento,
@@ -73,6 +75,7 @@ def salvar_lote(
     evento da B3 mudada à mão (sem ser ``da_proposta``) fica marcada como informada."""
     for d, _ in lote:
         limites.dia(d.data, "data do evento", hoje)
+    lote = [(completar(d, refs, fiscais), evento_id) for d, evento_id in lote]
     feitos: list[int] = []
     with conectar(banco) as fabrica, fabrica.begin() as s:
         antes = pendencia_antes(s, titular, refs, fiscais)
@@ -82,6 +85,10 @@ def salvar_lote(
                     and gravado.quantidade != d.quantidade):  # fmt: skip
                 d = _informada(d)
             feitos.append(_gravar(s, titular, d, evento_id, refs))
+        if any(d.tipo is TipoEvento.CUSTODIA_INICIAL for d, _ in lote):
+            notas, eventos = entradas(s, refs, fiscais)
+            conferir_em_dobro(feitos, [n for n in notas if n.titular == titular],
+                              [e for e in eventos if e.titular == titular], fiscais)  # fmt: skip
         conferir_no_motor(s, titular, refs, fiscais, antes)
     for d, evento_id in lote:
         trilha.evento_salvo(titular, d, evento_id is not None)
@@ -169,7 +176,8 @@ def _gravar(
     if ativo is None and (outra_classe or d.tipo in SEM_NEGOCIO_NO_BANCO):
         # quem começa sem as notas antigas, compra na oferta, recebe outra classe da companhia
         # ou recebe e exerce um direito de subscrição lança ativo ainda sem negócio no banco
-        if not RE_TICKER_CUSTODIA.match(d.ticker):
+        # opção e futuro: ``completar`` já conferiu o código
+        if d.vencimento is None and not RE_TICKER_CUSTODIA.match(d.ticker):
             raise ImportacaoError(f"{d.ticker}: código de negociação inválido (ex.: PETR4)")
         ativo = repo.Ativos(s).ativo_id(atual, d.data)
     if ativo is None:
@@ -203,6 +211,10 @@ def _erro_do_livro(
             movimentar(notas, eventos, fiscais.parametros, date.max, visao)
         except MotorError as erro:
             erros.append(erro)
+    try:
+        movimentos_futuros(notas, date.max, eventos=eventos)
+    except MotorError as erro:
+        erros.append(erro)
     return min(erros, key=lambda e: e.data or date.min, default=None)
 
 

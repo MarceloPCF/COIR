@@ -40,6 +40,9 @@ class Posicao:
     # quantidade vendida a descoberto em cada mês (1º dia do mês), para o limite de isenção da
     # recompra: cada mês decide a parte dele (critério proporcional, decisão de 01/12/2026)
     descoberto_meses: dict[date, Decimal] = field(default_factory=dict[date, Decimal])
+    # mês da custódia inicial de posição vendida -> as vendas ficaram no limite de isenção? (o que o
+    # usuário informou: essas vendas não estão no livro)
+    descoberto_declarado: dict[date, bool] = field(default_factory=dict[date, bool])
     pme_ate: date | None = None  # lote isento de PME: vendas isentas até a data
     pme_media: Decimal | None = None  # média dos 30 pregões do fim da isenção (Lei 13.043 art. 17)
     isento_quantidade: Decimal = ZERO  # parte da posição no lote isento de PME
@@ -92,6 +95,15 @@ class Posicao:
         if nova > 0:
             mes = date(dia.year, dia.month, 1)
             self.descoberto_meses[mes] = self.descoberto_meses.get(mes, ZERO) + nova
+
+    def abrir_vendida_da_custodia(self, dia: date, antes: Decimal, no_limite: bool) -> None:
+        """Depois de somar a posição vendida da custódia inicial: a parte dela não segue a soma das
+        vendas do mês, que o livro não tem, e sim o que o usuário informou. Duas contas com
+        respostas diferentes: fora do limite (leitura conservadora)."""
+        mes = date(dia.year, dia.month, 1)
+        self.abrir_descoberto(dia, antes)
+        self.descoberto_desde = self.descoberto_desde or dia
+        self.descoberto_declarado[mes] = self.descoberto_declarado.get(mes, True) and no_limite
 
     def cobrir_descoberto(self, quantidade: Decimal) -> dict[date, Decimal]:
         """Antes de uma compra: a fração de cada mês na posição vendida (a recompra se reparte

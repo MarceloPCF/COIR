@@ -134,7 +134,7 @@ O que cada norma diz (vigência, artigos, pontos em aberto) está na base normat
 </tr>
 <tr>
   <td>Lei 11.051/2004</td>
-  <td>7</td>
+  <td>9</td>
   <td><a href="https://github.com/MarceloPCF/COIR/blob/main/docs/normas/lei-11051-2004.md">lei-11051-2004.md</a></td>
 </tr>
 <tr>
@@ -179,7 +179,7 @@ O que cada norma diz (vigência, artigos, pontos em aberto) está na base normat
 </tr>
 <tr>
   <td>Lei 13.043/2014</td>
-  <td>46</td>
+  <td>47</td>
   <td><a href="https://github.com/MarceloPCF/COIR/blob/main/docs/normas/lei-13043-2014.md">lei-13043-2014.md</a></td>
 </tr>
 <tr>
@@ -214,7 +214,7 @@ O que cada norma diz (vigência, artigos, pontos em aberto) está na base normat
 </tr>
 <tr>
   <td>Lei 15.265/2025</td>
-  <td>27</td>
+  <td>30</td>
   <td><a href="https://github.com/MarceloPCF/COIR/blob/main/docs/normas/lei-15265-2025.md">lei-15265-2025.md</a></td>
 </tr>
 <tr>
@@ -239,7 +239,7 @@ O que cada norma diz (vigência, artigos, pontos em aberto) está na base normat
 </tr>
 <tr>
   <td>IN RFB 1.585/2015</td>
-  <td>205</td>
+  <td>209</td>
   <td><a href="https://github.com/MarceloPCF/COIR/blob/main/docs/normas/in-rfb-1585-2015.md">in-rfb-1585-2015.md</a></td>
 </tr>
 <tr>
@@ -995,8 +995,10 @@ termos de uso da B3; nenhuma tabela da B3 é redistribuída. O COIR não tem ví
 <li><code>docs/regras-fiscais.md</code> — Critérios do COIR: Futuros no encerramento (Lei 11.051/2004 art. 32), encerramento parcial pelo preço médio.</li>
 <li><code>docs/regras-fiscais.md</code> — Futuros de S&amp;P 500 e de criptoativos: Regime: o de qualquer futuro em bolsa (Lei 11.051/2004 art. 32; IN RFB 1.585/2015 arts. 57, 61, 63</li>
 <li><code>docs/regras-fiscais.md</code> — R11: …no dia | Ajustes da posição aberta acumulados por contrato e realizados no encerramento ou vencimento | Lei 11.051/2004 art. 32 (caput e §2º II); IN RFB 1.585/2015 art. 61; P&amp;R IRPF 2026 pergunta 728 | A</li>
+<li><code>docs/regras-fiscais.md</code> — Saldos iniciais de derivativos e termo informado (critério do COIR): <strong>Futuro:</strong> entra com a soma dos ajustes desde a abertura, menos os custos, e o resultado sai no encerramento (Lei 11.051/2004 art. 32;</li>
 <li><code>tests/fiscal_cases/test_casos_fiscais.py</code> — test<em>futuros</em>inversao<em>de</em>posicao<em>e</em>falhas_altas: Lei 11.051/2004 art. 32: comprado em 1, a venda de 3 encerra 1 (resultado: ajuste acumulado 10 + 1/3 do ajuste do…</li>
 <li><code>tests/fiscal_cases/test_casos_fiscais.py</code> — test<em>futuros</em>resultado<em>no</em>encerramento<em>da</em>posicao: R11: Lei 11.051/2004 art. 32; IN 1.585 art. 61; P&amp;R IRPF 2026 pergunta 728 (resultado na liquidação ou encerramento).…</li>
+<li><code>tests/fiscal_cases/test_custodia_derivativos.py</code> — módulo: …no vencimento); venda a descoberto, art. 76 e Lei 15.265/2025 art. 29 (resultado na recompra); futuros, Lei 11.051/2004 art. 32 e IN 1.585 art. 61 (soma dos ajustes, no encerramento); termo, arts. 59 §2º IV e 62 (a…</li>
 <li><code>tests/fiscal_cases/test_futuros_bitcoin_sp500.py</code> — módulo: …Futuro de S&amp;P 500 (US$ 50,00), com ajuste em reais pela taxa de câmbio da B3. Resultado no encerramento: Lei 11.051/2004 art. 32 e IN RFB 1.585/2015 art. 61. Casos fechados à mão.</li>
 </ul>
 
@@ -1126,6 +1128,7 @@ termos de uso da B3; nenhuma tabela da B3 é redistribuída. O COIR não tem ví
 <li><code>tests/fiscal_cases/test_casos_fiscais.py</code> — test<em>pme</em>day<em>trade</em>isento: …estão em tests/fiscal<em>cases/test</em>pme_lotes.py. Entrada simplificada (critério do COIR: só anotar): a Lei 13.043/2014 art. 17 §8º afasta o IRRF de 1% na venda isenta de PME; o IRRF de day trade da nota só confirma…</li>
 <li><code>tests/fiscal_cases/test_casos_fiscais.py</code> — test<em>pme</em>ganho<em>isento</em>e<em>fora</em>do_limite: Lei 13.043/2014 art. 16; IN 1.585 arts. 66 e 67 §3º: ganho na venda de ações de PME é isento e o valor não entra…</li>
 <li><code>tests/fiscal_cases/test_casos_fiscais.py</code> — test<em>venda</em>a<em>descoberto</em>resultado<em>na</em>recompra<em>e</em>limite<em>do</em>mes<em>da</em>venda: Venda a descoberto: resultado na recompra (IN RFB 1.585/2015 art. 76; Lei 13.043/2014 art. 9º; Lei 15.265/2025 art. 29 desde 2026); limite pelo mês da venda (critério do COIR, sem…</li>
+<li><code>tests/fiscal_cases/test_custodia_derivativos.py</code> — test<em>termo</em>de<em>pme</em>antecipado<em>em</em>parte<em>dentro</em>do_prazo: …20/01 e o resto depois do prazo. Venda de 1.000 a 80,00: 4.000,00 isentos e 6.000,00 tributados, 900,00 (Lei 13.043/2014 art. 16; IN RFB 1.585/2015 arts. 66 e 67).</li>
 <li><code>tests/fiscal_cases/test_evento_em_venda_a_descoberto.py</code> — módulo: …da venda não, e o resultado só sai na recompra. Fonte: IN RFB 1.585/2015 arts. 58 (caput e §7º II) e 76; Lei 13.043/2014 art. 9º (até 2025) e Lei 15.265/2025 art. 29 §§1º e 2º. O lançamento da quantidade devida como V…</li>
 <li><code>tests/fiscal_cases/test_oferta_publica.py</code> — test<em>oferta</em>de<em>pme</em>tem<em>o</em>ganho<em>isento</em>e<em>fora</em>do_limite: IN RFB 1.585/2015 art. 67 I e Lei 13.043/2014 art. 16: ações de PME adquiridas em oferta. 1.000 a 27,00 (27.000,00) vendidas a 30,00: ganho de…</li>
 <li><code>tests/fiscal_cases/test_outros_custos.py</code> — módulo: …ao doador não é dedutível por pessoa física (SC Cosit 42/2020); corretagem e emolumentos do tomador: Lei 13.043/2014 art. 9º par. único, IN RFB 1.585/2015 art. 76 par. único e, desde 2026, art. 56 §3º.</li>
@@ -1231,7 +1234,10 @@ termos de uso da B3; nenhuma tabela da B3 é redistribuída. O COIR não tem ví
 <li><code>docs/regras-fiscais.md</code> — Proventos: reteria (art. 7º §1º II; Lei 15.265 art. 20), mas o desconto não é IRRF do doador; é isento até</li>
 <li><code>docs/regras-fiscais.md</code> — R8b: …só aviso, por falta de norma | IN RFB 1.585/2015 arts. 58 e 76; Lei 13.043/2014 art. 9º (até 2025); Lei 15.265/2025 art. 29 §§1º a 3º. Nenhuma fala desses eventos na posição vendida: o lançamento sem valor e o…</li>
 <li><code>docs/regras-fiscais.md</code> — R8c: …(falta o evento da outra conta). A venda abate antes as ações próprias, com resultado no mês da venda; a Lei 15.265/2025 art. 29 §§2º e 3º trata a venda de ações emprestadas à parte, na recompra ou na liquidação: o…</li>
+<li><code>docs/regras-fiscais.md</code> — Saldos iniciais de derivativos e termo informado (critério do COIR): <strong>Comprado e vendido em contas diferentes:</strong> o custo médio é único por CPF (art. 58), então lança-se o líquido. A Lei 15.265/2025</li>
+<li><code>docs/regras-fiscais.md</code> — Saldos iniciais de derivativos e termo informado (critério do COIR): 13.043/2014 art. 9º até 2025; Lei 15.265/2025 art. 29). Outros tipos (direito, FIDC, ETF de renda fixa etc.) são</li>
 <li><code>tests/fiscal_cases/test_casos_fiscais.py</code> — test<em>venda</em>a<em>descoberto</em>resultado<em>na</em>recompra<em>e</em>limite<em>do</em>mes<em>da</em>venda: Venda a descoberto: resultado na recompra (IN RFB 1.585/2015 art. 76; Lei 13.043/2014 art. 9º; Lei 15.265/2025 art. 29 desde 2026); limite pelo mês da venda (critério do COIR, sem norma específica sobre o…</li>
+<li><code>tests/fiscal_cases/test_custodia_derivativos.py</code> — módulo: …prêmio só vira resultado no encerramento, no exercício ou no vencimento); venda a descoberto, art. 76 e Lei 15.265/2025 art. 29 (resultado na recompra); futuros, Lei 11.051/2004 art. 32 e IN 1.585 art. 61 (soma dos…</li>
 <li><code>tests/fiscal_cases/test_evento_em_venda_a_descoberto.py</code> — módulo: …recompra. Fonte: IN RFB 1.585/2015 arts. 58 (caput e §7º II) e 76; Lei 13.043/2014 art. 9º (até 2025) e Lei 15.265/2025 art. 29 §§1º e 2º. O lançamento da quantidade devida como V ou C sem valor é critério do COIR…</li>
 <li><code>tests/fiscal_cases/test_marca_isento_recompra.py</code> — módulo: …conferidos à mão, sem custos. Fontes: resultado na recompra (IN RFB 1.585/2015 art. 76; Lei 15.265/2025 art. 29); limite de R$ 20.000,00 das alienações de ações no mês (Lei 11.033/2004 art. 3º I); mês…</li>
 <li><code>tests/fiscal_cases/test_proventos.py</code> — módulo: …ou do crédito); Lei 11.033/2004 art. 3º III (rendimentos de FII isentos); IN RFB 1.585/2015 art. 74 e Lei 15.265/2025 arts. 20 e 21 (reembolso de BTC); IN 1.585 art. 58 §8º (restituição de capital reduz o custo);…</li>
@@ -1431,6 +1437,7 @@ termos de uso da B3; nenhuma tabela da B3 é redistribuída. O COIR não tem ví
 <li><code>docs/regras-fiscais.md</code> — R8b: …sai na recompra. A bonificação devida entra sem valor mesmo com custo atribuído, que é do acionista (IN RFB 1.585/2015 art. 58 §1º). A fração devida é truncada, para que toda a receita vire resultado na recompra; o…</li>
 <li><code>docs/regras-fiscais.md</code> — R8c: …à parte, na recompra ou na liquidação: o total é o mesmo, muda o mês | custo médio por CPF, IN RFB 1.585/2015 art. 58 caput; critério do COIR (critério do COIR); casos no mesmo arquivo e em…</li>
 <li><code>docs/regras-fiscais.md</code> — R9: …(ON→3, PN→4, PNA→5, PNB→6, UNT→11); sem classe: classe da abertura da série, depois opcoes.csv | IN RFB 1.585/2015 | M</li>
+<li><code>docs/regras-fiscais.md</code> — Saldos iniciais de derivativos e termo informado (critério do COIR): <strong>Opção comprada:</strong> entra pelo prêmio pago mais os custos, sem resultado em 31/12 (IN RFB 1.585/2015 arts. 56 §3º e 60).</li>
 <li><code>tests/fiscal_cases/test_casos_fiscais.py</code> — test<em>bonificacao</em>ajusta<em>a</em>quantidade<em>da</em>serie<em>sem</em>custo: R8 (Lei 9.249/1995 art. 10 §1º e IN RFB 1.585/2015 art. 58: o custo atribuído da bonificação vai para as ações) e ajuste de proventos da B3 nas…</li>
 <li><code>tests/fiscal_cases/test_casos_fiscais.py</code> — test<em>compensacao</em>separada<em>entre</em>comum<em>e</em>day_trade: R2: prejuízo de day trade só compensa com ganho de day trade (IN RFB 1.585/2015).</li>
 <li><code>tests/fiscal_cases/test_casos_fiscais.py</code> — test<em>eventos</em>ajustam<em>quantidade</em>e<em>custo</em>sem_resultado: R8: bonificação soma quantidade com custo atribuído; desdobramento e grupamento só a quantidade; redução de capital reduz o custo (RIR/2018 art. 843 §1º e §3º II; IN RFB 1.585/2015 art. 58 §§1º, 7º e 8º).</li>
@@ -1447,6 +1454,9 @@ termos de uso da B3; nenhuma tabela da B3 é redistribuída. O COIR não tem ví
 <li><code>tests/fiscal_cases/test_casos_fiscais.py</code> — test<em>termo</em>liquidado<em>depois</em>da<em>venda</em>das<em>acoes</em>realiza<em>o</em>resultado: R18 + venda a descoberto (critério do COIR; IN RFB 1.585/2015 art. 58: custo médio): sem posição, compra a termo de 1.000 a 31,00 (custos 40) em 03/01 e venda…</li>
 <li><code>tests/fiscal_cases/test_casos_fiscais.py</code> — test<em>venda</em>a<em>descoberto</em>resultado<em>na</em>recompra<em>e</em>limite<em>do</em>mes<em>da</em>venda: Venda a descoberto: resultado na recompra (IN RFB 1.585/2015 art. 76; Lei 13.043/2014 art. 9º; Lei 15.265/2025 art. 29 desde 2026); limite pelo mês da venda…</li>
 <li><code>tests/fiscal_cases/test_casos_fiscais.py</code> — test<em>venda</em>a<em>termo</em>sem<em>acoes</em>na<em>liquidacao</em>falha<em>alto</em>com<em>a</em>nota: …na liquidação, o motor para (regra 5), dizendo a nota e a data; antes da liquidação nada acontece (IN RFB 1.585/2015 art. 59 §2º IV: a alienação se dá na liquidação).</li>
+<li><code>tests/fiscal_cases/test_custodia_derivativos.py</code> — módulo: …termo com a data informada: casos com os números conferidos à mão no critério do COIR. Fontes: opção, IN RFB 1.585/2015 arts. 56 §3º e 60 (o prêmio só vira resultado no encerramento, no exercício ou no vencimento);…</li>
+<li><code>tests/fiscal_cases/test_custodia_derivativos.py</code> — test<em>termo</em>de<em>dois</em>negocios<em>antecipado</em>em_parte: …e 200, com custo 3.000 + 2.100 + 10,20 = 5.110,20. Venda das 500 a 12,00: ganho de 889,80, isento (IN RFB 1.585/2015 arts. 56 §4º, 58 e 59 I).</li>
+<li><code>tests/fiscal_cases/test_custodia_derivativos.py</code> — test<em>termo</em>de<em>pme</em>antecipado<em>em</em>parte<em>dentro</em>do_prazo: …Venda de 1.000 a 80,00: 4.000,00 isentos e 6.000,00 tributados, 900,00 (Lei 13.043/2014 art. 16; IN RFB 1.585/2015 arts. 66 e 67).</li>
 <li><code>tests/fiscal_cases/test_day_trade_marcacao.py</code> — módulo: Day trade pela marcação D da corretora. IN RFB 1.585/2015 art. 65 §3º: o day trade casa "pela ordem" a 1ª compra com a 1ª venda, isto é, na ordem…</li>
 <li><code>tests/fiscal_cases/test_day_trade_parcial.py</code> — módulo: …D a linha inteira, e só parte dela fecha no dia (critério do COIR; números conferidos à mão). Fontes (IN RFB 1.585/2015): - art. 65 §1º: day trade é a operação iniciada e encerrada no mesmo dia, com o mesmo ativo, na…</li>
 <li><code>tests/fiscal_cases/test_day_trade_parcial.py</code> — test<em>venda</em>em<em>day</em>trade<em>entra</em>na<em>soma</em>do<em>limite</em>de_isencao: Lei 11.033/2004 art. 3º I e IN RFB 1.585/2015 art. 59 I ("total das alienações"); o §2º I só tira o day trade da isenção (parâmetro…</li>

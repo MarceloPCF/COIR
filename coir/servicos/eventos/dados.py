@@ -25,7 +25,7 @@ from coir.domain.fiscal import (
     NaturezaEvento,
     TipoEvento,
 )
-from coir.domain.referencias import Referencias
+from coir.domain.referencias import RE_SERIE_OPCAO, Referencias
 from coir.erros import ImportacaoError
 from coir.servicos.apuracao import Tickers
 
@@ -34,20 +34,22 @@ COLUNAS = ("data", "corretora", "conta", "ticker", "tipo", "cv", "quantidade", "
 
 
 EXTRAS = ("ticker_destino", "quantidade_destino", "natureza", "percentual_custo",
-          "valor_corrente")  # opcionais  # fmt: skip
+          "valor_corrente", "vencimento")  # opcionais  # fmt: skip
 
 
 NUMERICAS = {"quantidade", "valor", "quantidade_destino", "percentual_custo", "valor_corrente"}
 
 
-def _decimal(texto: str, campo: str, linha: int) -> Decimal | None:
+def _decimal(texto: str, campo: str, linha: int, com_sinal: bool = False) -> Decimal | None:
     if not texto:
         return None
     try:
         valor = Decimal(texto)
     except InvalidOperation as erro:
         raise ImportacaoError(f"eventos linha {linha}: {campo} inválido ({texto!r})") from erro
-    if not valor.is_finite() or valor < 0:  # o sentido vem da coluna C/V, nunca do sinal
+    # o sentido vem da coluna C/V, nunca do sinal; ``com_sinal``: os ajustes acumulados de um futuro
+    # na custódia inicial podem ser perda (nos outros, quem recusa é _validar)
+    if not valor.is_finite() or (valor < 0 and not com_sinal):
         raise ImportacaoError(f"eventos linha {linha}: {campo} deve ser número >= 0 ({texto!r})")
     return valor
 
@@ -66,7 +68,7 @@ def _chave(linha: dict[str, str], n: int) -> str:
     for nome in nomes:
         campo = linha.get(nome, "").upper()
         if nome in NUMERICAS:
-            numero = _decimal(campo, nome, n)
+            numero = _decimal(campo, nome, n, nome == "valor")
             campo = "" if numero is None else format(numero.normalize(), "f")
         campos.append(campo if nome in COLUNAS else f"{nome}={campo}")
     return hashlib.sha256("|".join(campos).encode()).hexdigest()
@@ -75,7 +77,7 @@ def _chave(linha: dict[str, str], n: int) -> str:
 def _chaves(linha: dict[str, str], n: int) -> tuple[str, str]:
     """A chave da linha e a da mesma linha com o valor zero escrito do outro jeito ("" ou "0"):
     o mesmo evento lançado na tela e no CSV não duplica."""
-    valor = _decimal(linha.get("valor", ""), "valor", n)
+    valor = _decimal(linha.get("valor", ""), "valor", n, True)
     outra = "0" if not linha.get("valor", "") else ("" if valor == 0 else linha["valor"])
     return _chave(linha, n), _chave({**linha, "valor": outra}, n)
 
@@ -121,6 +123,20 @@ class DadosEvento:
     observacao: str = ""
     origem: str = "tela"
     valor_corrente: Decimal | None = None  # dividendo em bens: valor de mercado na entrega
+    vencimento: date | None = None  # custódia inicial de opção ou de futuro
+    # custódia inicial de ação vendida a descoberto: em todos os meses dessas vendas, a soma das
+    # vendas de ações ficou no limite de isenção? None: não sabe
+    vendas_no_limite: bool | None = None
+
+    @property
+    def opcao(self) -> bool:
+        return RE_SERIE_OPCAO.match(self.ticker.strip().upper()) is not None
+
+    @property
+    def futuro(self) -> bool:
+        """Custódia inicial de contrato futuro (``valor``: ajustes acumulados, com sinal)."""
+        return (self.tipo is TipoEvento.CUSTODIA_INICIAL and self.vencimento is not None
+                and not self.opcao)  # fmt: skip
 
 
 @dataclass(frozen=True)
@@ -202,7 +218,8 @@ def listar(banco: Path, titular: int) -> list[EventoLancado]:
                 quantidade_destino=e.quantidade_destino,
                 natureza=None if e.natureza is None else NaturezaEvento(e.natureza),
                 percentual_custo=e.percentual_custo, observacao=e.observacao, origem=e.origem,
-                valor_corrente=e.valor_corrente,
+                valor_corrente=e.valor_corrente, vencimento=e.vencimento,
+                vendas_no_limite=e.vendas_no_limite,
             )  # fmt: skip
             destino_nome = None if e.conta_destino is None else _nome_conta(e.conta_destino)
             saida.append(EventoLancado(e.id, _nome_conta(e.conta), destino_nome, dados))
@@ -238,7 +255,8 @@ def _validar_comuns(d: DadosEvento, erro: Erro) -> None:
     for nome, numero in (("quantidade", d.quantidade), ("valor", d.valor),
                          ("quantidade recebida", d.quantidade_destino),
                          ("valor de mercado", d.valor_corrente)):  # fmt: skip
-        if numero is not None and (not numero.is_finite() or numero < 0):
+        com_sinal = nome == "valor" and d.futuro
+        if numero is not None and (not numero.is_finite() or (numero < 0 and not com_sinal)):
             raise erro(f"{nome} deve ser um número >= 0")
         if numero is not None:
             limites.numero(numero, nome)
@@ -277,14 +295,19 @@ def _validar_por_tipo(d: DadosEvento, erro: Erro) -> None:
     if d.tipo is TipoEvento.EXERCICIO_DIREITO and not d.valor:
         raise erro("informe o valor pago na subscrição (quantidade vezes o preço de subscrição)")
     if d.tipo is TipoEvento.CUSTODIA_INICIAL:
-        # critérios do COIR (25/10/2026): só em 31/12 e só posição comprada
+        # critério do COIR (25/10/2026): só em 31/12
         if (d.data.month, d.data.day) != (12, 31):
             raise erro("a custódia inicial é a posição em 31/12 (a do Bens e Direitos da última "
                        "declaração)")  # fmt: skip
-        if d.cv != "C":
-            raise erro("lance a posição comprada (C); posição vendida pede as notas")
-        if not d.valor:
-            raise erro("informe o custo de aquisição (o valor do Bens e Direitos)")
+        if d.opcao and d.vencimento is None:
+            raise erro("informe o vencimento da opção")
+        if d.vencimento is not None and d.vencimento <= d.data:
+            raise erro(f"o vencimento tem de ser depois de {d.data:%d/%m/%Y}")
+        if not d.valor and not d.futuro:
+            raise erro("informe o custo de aquisição (o valor do Bens e Direitos)" if d.cv == "C"
+                       else "informe o valor recebido na venda, menos os custos")  # fmt: skip
+    elif d.vencimento is not None or d.vendas_no_limite is not None:
+        raise erro("vencimento e limite das vendas só valem na custódia inicial")
 
 
 def _validar_destino(d: DadosEvento, erro: Erro) -> None:
@@ -331,6 +354,7 @@ def _campos_chave(conta: Conta, destino: Conta | None, d: DadosEvento) -> dict[s
         "natureza": "" if d.natureza is None else d.natureza.value,
         "percentual_custo": numero(d.percentual_custo),
         "valor_corrente": numero(d.valor_corrente),
+        "vencimento": "" if d.vencimento is None else d.vencimento.isoformat(),
     }  # fmt: skip
 
 
@@ -351,6 +375,7 @@ def _preencher(
     registro.quantidade_destino, registro.percentual_custo = (
         d.quantidade_destino, d.percentual_custo)  # fmt: skip
     registro.valor_corrente = d.valor_corrente
+    registro.vencimento, registro.vendas_no_limite = d.vencimento, d.vendas_no_limite
     registro.natureza = None if d.natureza is None else d.natureza.value
     registro.observacao, registro.origem = d.observacao, d.origem
 

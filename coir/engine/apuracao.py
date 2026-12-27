@@ -108,7 +108,8 @@ def apurar(
         movimentos += movimentar(do_titular, [e for e in eventos if e.titular == titular],
                                  parametros, ate, avisos=aviso, isolados=isolados,
                                  passadas=passadas)  # fmt: skip
-        movimentos += movimentos_futuros(do_titular, ate, aviso)
+        do_cpf = [e for e in eventos if e.titular == titular]
+        movimentos += movimentos_futuros(do_titular, ate, aviso, eventos=do_cpf)
     isolados.sort(key=lambda i: i.desde)
     movimentos += [m for c in outros_custos if (m := _outro_custo(c)).data <= ate]
     movimentos.sort(key=lambda m: m.data)
@@ -416,16 +417,21 @@ def _categoria(
     vendas = no_limite = ZERO
     isento = ZERO
     isentos: list[date] = []
+    custodia_isenta = False
     if cat is Categoria.COMUM:
         vendas = comuns_mes.get((dia.year, dia.month), ZERO)
         no_limite = vendas_mes.get((dia.year, dia.month), ZERO)
         # resultado isentável por mês de referência do limite (o da venda, na venda a descoberto)
         por_ref: dict[tuple[int, int], Decimal] = defaultdict(lambda: ZERO)
+        da_custodia = ZERO  # posição vendida da custódia inicial que o usuário pôs no limite
         for m in movs:
             if conta_na_isencao(m, params):
                 if m.limites:  # vendas a descoberto de meses diferentes: cada mês a sua parte
                     for parte in m.limites:
-                        por_ref[(parte.mes.year, parte.mes.month)] += parte.resultado
+                        if parte.declarado is None:
+                            por_ref[(parte.mes.year, parte.mes.month)] += parte.resultado
+                        elif parte.declarado:
+                            da_custodia += parte.resultado
                     continue
                 ref = m.mes_limite or m.data
                 por_ref[(ref.year, ref.month)] += m.resultado
@@ -437,6 +443,11 @@ def _categoria(
                 isentos.append(date(ano, mes, 1))
                 por_grupo[Grupo.A_VISTA] -= isentavel
                 total -= isentavel
+        if da_custodia > 0 or (da_custodia and not compensa):
+            custodia_isenta = True
+            isento += da_custodia
+            por_grupo[Grupo.A_VISTA] -= da_custodia
+            total -= da_custodia
         # custo lançado à mão em mês de ganho isento: reduz o isento antes de reduzir o tributável,
         # senão o ganho ficaria isento e o custo ainda viraria prejuízo (decisão de 08/11/2026)
         custos = sum((-m.resultado for m in movs if m.origem.startswith("custo:")), ZERO)
@@ -452,6 +463,7 @@ def _categoria(
         categoria=cat, por_grupo={g: centavos(v) for g, v in por_grupo.items()},
         resultado=resultado, vendas_acoes=centavos(vendas), vendas_limite=centavos(no_limite),
         isento=centavos(isento), meses_isentos=tuple(sorted(isentos)),
+        custodia_isenta=custodia_isenta,
         prejuizo_anterior=prejuizo_anterior, base=base,
         prejuizo_a_compensar=saldo if saldo < 0 else ZERO, aliquota=aliquota,
         imposto=truncar(base * aliquota),

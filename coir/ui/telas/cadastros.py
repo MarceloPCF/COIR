@@ -1,5 +1,6 @@
 """Tela 16 — Cadastros, em abas: titulares (adicionar e renomear), contas e corretoras, ativos e
-tickers, e os parâmetros fiscais com vigência e fonte (consulta: vêm da importação e de data/)."""
+tickers, saldos iniciais, termo e os parâmetros fiscais com vigência e fonte (consulta: vêm da
+importação e de data/)."""
 
 from collections.abc import Callable
 from datetime import date
@@ -8,14 +9,15 @@ from decimal import Decimal
 from nicegui import run, ui
 
 from coir.domain.cpf import cpf_valido
-from coir.domain.fiscal import SaldoInicial, TipoEvento
-from coir.domain.formato import quantos
+from coir.domain.fiscal import SaldoInicial
 from coir.erros import CoirError
 from coir.reports.modelo import Coluna, TipoColuna, Valor, formatar
-from coir.servicos import cadastros, eventos, saldos_iniciais
+from coir.servicos import cadastros, saldos_iniciais
 from coir.servicos.estado import Estado
 from coir.ui import clique, mascara, tabela
 from coir.ui.entrada import invalido, valor_br
+from coir.ui.telas import cadastros_termo
+from coir.ui.telas.cadastros_custodia import custodia
 
 T = TipoColuna
 COLUNAS_CONTAS = (
@@ -49,7 +51,7 @@ def _saldos(estado: Estado, ao_mudar: Callable[[], object]) -> None:
         "Se você não tem todas as notas desde o começo, informe a situação em 31/12 de um ano: o "
         "prejuízo a compensar (ficha de renda variável de dezembro da última declaração: "
         "operações comuns, day trade e FII, cada um separado) e, abaixo, a custódia de cada ativo "
-        "(quantidade e custo do Bens e Direitos). Importe as notas a partir de janeiro "
+        "ou derivativo em aberto. Importe as notas a partir de janeiro "
         "seguinte."
     ).classes("coir-subtitulo text-sm")
     if not estado.existe or estado.titular is None:
@@ -101,110 +103,7 @@ def _saldos(estado: Estado, ao_mudar: Callable[[], object]) -> None:
             ui.button("Salvar", icon="save", on_click=salvar).mark("salvar-saldos")
             ui.button("Apagar", icon="delete_outline", on_click=lambda: salvar(apagar=True)).props(
                 "flat")  # fmt: skip
-    _custodia(estado, titular, ano, ao_mudar)
-
-
-LINHAS_CUSTODIA = 5  # linhas em branco por vez
-
-
-def _custodia(estado: Estado, titular: int, ano: ui.select, ao_mudar: Callable[[], object]) -> None:
-    """Custódia em 31/12 (eventos "Custódia inicial"): os lançados e linhas para lançar vários
-    ativos de uma vez, conferidos juntos pelo motor."""
-    contas = eventos.contas_do_titular(estado.banco, titular)
-
-    @ui.refreshable
-    def lancados() -> None:
-        lista = [e for e in eventos.listar(estado.banco, titular)
-                 if e.dados.tipo is TipoEvento.CUSTODIA_INICIAL]  # fmt: skip
-        if not lista:
-            ui.label("Nenhuma custódia inicial lançada.").classes("coir-subtitulo text-sm")
-        for e in lista:
-            d = e.dados
-            with ui.row().classes("items-center gap-3"):
-                ui.label(f"{d.data:%d/%m/%Y} {e.conta_nome} {d.ticker}").classes(
-                    "coir-numero w-[260px]")  # fmt: skip
-                ui.label(f"{formatar(d.quantidade, T.INTEIRO)} ações · custo "
-                         f"{mascara.dinheiro(d.valor)}").classes("coir-numero")  # fmt: skip
-                ui.button(icon="delete_outline", on_click=lambda _, i=e.id: excluir(i)).props(
-                    'flat dense round aria-label="Excluir"').tooltip("Excluir")  # fmt: skip
-
-    @clique.unico
-    async def excluir(evento_id: int) -> None:
-        try:
-            quantos = await run.io_bound(eventos.excluir, estado.banco, titular, evento_id,
-                                         estado.refs, estado.fiscais)  # fmt: skip
-        except CoirError as erro:
-            ui.notify(f"Não excluído: {erro}", type="negative", multi_line=True)
-            return
-        if quantos > 1:
-            ui.notify("Excluído, junto com o da outra conta: um não fecha sem o outro.",
-                      type="positive")  # fmt: skip
-        estado.invalidar()
-        ao_mudar()
-        lancados.refresh()  # refreshable: ignora sozinho a tela que já foi apagada
-
-    with ui.column().classes("coir-folha gap-2 w-full").mark("form-custodia"):
-        ui.label("Custódia em 31/12").classes("coir-titulo text-base")
-        ui.label(
-            "Cada ativo que você tinha em 31/12 do ano acima, como no Bens e Direitos da "
-            "declaração: conta, ticker, quantidade e custo total. Só ações, units, ETF, BDR e FII "
-            "(opções, futuros e posição vendida pedem as notas)."
-        ).classes("coir-subtitulo text-xs")
-        if not contas:
-            ui.label("Importe ao menos uma nota para criar a conta da corretora.").classes(
-                "coir-vazio")  # fmt: skip
-            return
-        lancados()
-        linhas = []
-        for i in range(LINHAS_CUSTODIA):
-            with ui.row().classes("items-center gap-2 no-wrap"):
-                linhas.append((
-                    ui.select(contas, value=next(iter(contas)), label="Conta").props(
-                        "outlined dense").classes("w-[200px]"),
-                    ui.input("Ticker").props("outlined dense").classes("w-[120px]").mark(
-                        f"custodia-ticker-{i}"),
-                    ui.input("Quantidade").props("outlined dense input-class=text-right"
-                                                 ).classes("w-[130px]"),
-                    ui.input("Custo total (R$)").props("outlined dense input-class=text-right"
-                                                       ).classes("w-[170px]"),
-                ))  # fmt: skip
-
-        @clique.unico
-        async def gravar() -> None:
-            lote: list[tuple[eventos.DadosEvento, int | None]] = []
-            dia = date(int(ano.value), 12, 31)
-            for conta, ticker, quantidade, custo in linhas:
-                if not (ticker.value or "").strip():
-                    continue
-                q, c = valor_br(quantidade.value or ""), valor_br(custo.value or "")
-                if q is None or c is None:
-                    qual = "quantidade" if q is None else "custo total"
-                    ui.notify(invalido(f"{ticker.value}, {qual}"), type="warning")
-                    return
-                lote.append((eventos.DadosEvento(
-                    tipo=TipoEvento.CUSTODIA_INICIAL, data=dia, conta=int(conta.value),
-                    ticker=ticker.value, cv="C", quantidade=q, valor=c), None))  # fmt: skip
-            if not lote:
-                ui.notify("Preencha ao menos um ticker.", type="warning")
-                return
-            try:
-                await run.io_bound(eventos.salvar_lote, estado.banco, titular, lote, estado.refs,
-                                   estado.fiscais)  # fmt: skip
-            except CoirError as erro:
-                ui.notify(f"Nada gravado: {erro}", type="negative", multi_line=True)
-                return
-            for _, ticker, quantidade, custo in linhas:
-                for campo in (ticker, quantidade, custo):
-                    if not campo.is_deleted:  # a tela pode ter sido refeita durante a gravação
-                        campo.set_value("")
-            estado.invalidar()
-            ao_mudar()
-            lancados.refresh()
-            ui.notify(f"{quantos(len(lote), 'ativo lançado', 'ativos lançados')} na custódia de "
-                      f"31/12/{dia.year}.",
-                      type="positive")  # fmt: skip
-
-        ui.button("Gravar a custódia", icon="save", on_click=gravar).mark("gravar-custodia")
+    custodia(estado, titular, ano, ao_mudar)
 
 
 def _moeda(valor: Decimal) -> str:
@@ -223,6 +122,7 @@ def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
         t_ativos = ui.tab("Ativos e tickers").mark("aba-ativos")
         t_parametros = ui.tab("Parâmetros fiscais").mark("aba-parametros")
         t_saldos = ui.tab("Saldos iniciais").mark("aba-saldos")
+        t_termo = ui.tab("Termo").mark("aba-termo")
     with ui.tab_panels(abas, value=t_titulares).classes("w-full bg-transparent"):
         with ui.tab_panel(t_titulares).classes("p-0 pt-3"):
             _titulares(estado, ao_mudar)
@@ -254,6 +154,8 @@ def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
             )
         with ui.tab_panel(t_saldos).classes("p-0 pt-3"):
             _saldos(estado, ao_mudar)
+        with ui.tab_panel(t_termo).classes("p-0 pt-3"):
+            cadastros_termo.aba(estado, ao_mudar)
         with ui.tab_panel(t_parametros).classes("p-0 pt-3"):
             parametros = sorted(
                 estado.fiscais.parametros.parametros, key=lambda p: (p.nome, p.inicio or date.min)

@@ -5,17 +5,18 @@ se o dia não for útil). O comprador pode antecipar a liquidação, total ou em
 do vendedor se dá nessa data (IN RFB 1.585/2015 art. 59 §2º IV: "no vencimento ou liquidação
 antecipada"). A movimentação da Área do Investidor B3 registra a entrega das ações numa linha
 "Liquidação Termo" (crédito para o comprador, débito para o vendedor), com o código da ação
-seguido de "T" no produto. Esta é a única fonte da data antecipada; sem a movimentação do período,
-fica o vencimento, que é o desfecho normal do contrato. Só há aviso quando existe algo a conferir
-(ver ``liquidacoes``), e um por contrato, mesmo que a nota o traga em vários negócios.
+seguido de "T" no produto. Quem não tem essa planilha informa a data na tela Cadastros
+(``servicos/termo_informado``): ela vale só para o que a B3 não mostra. Sem nenhuma das duas, fica o
+vencimento, que é o desfecho normal do contrato. Só há aviso quando existe algo a conferir (ver
+``liquidacoes``), e um por contrato, mesmo que a nota o traga em vários negócios.
 """
 
 import re
 import unicodedata
 from collections import defaultdict
-from collections.abc import Callable, Iterable, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, timedelta
 from decimal import ROUND_DOWN, Decimal
 
 from coir.domain.fiscal import ZERO
@@ -23,9 +24,11 @@ from coir.domain.formato import quantos
 
 RE_TICKER_TERMO = re.compile(r"^([A-Z0-9]{4}\d{1,2})T$")  # PETR4T -> PETR4
 LIQUIDACAO_TERMO = "liquidacao termo"
+ONDE_INFORMAR = "informe a data em Cadastros, aba Termo"
 
 # titular, corretora, ativo, lado, pregão e vencimento
 type ChaveContrato = tuple[int, str, int, str, date, date]
+type ChaveNegocios = tuple[ChaveContrato, int | None]  # a conta só separa se houver data informada
 
 
 def _normal(texto: str) -> str:
@@ -79,12 +82,19 @@ class Contrato:
     vencimento: date
     quantidade: Decimal
     preco: Decimal | None = None  # preço a termo do negócio
+    conta: int = 0
 
     @property
     def grupo(self) -> ChaveContrato:
         """O que identifica o contrato, no casamento com a B3 e no aviso. O preço fica de fora: a
         ordem pode ser executada a preços diferentes."""
         return (self.titular, self.corretora, self.ativo, self.cv, self.pregao, self.vencimento)
+
+    @property
+    def da_conta(self) -> tuple[ChaveContrato, int]:
+        """O contrato como o usuário o vê, numa conta: a B3 não diz a conta, mas a data informada é
+        só da conta em que foi digitada."""
+        return self.grupo, self.conta
 
 
 @dataclass(frozen=True)
@@ -94,13 +104,17 @@ class Liquidacao:
     partes: tuple[tuple[date, Decimal], ...]
     sem_b3: bool = False  # a B3 não mostra a liquidação: a última parte usa o vencimento
     aviso: str = ""  # o que conferir nesse caso; vazio se não há nada
-    aviso_reparticao: str = ""  # a B3 mostra, mas não diz de qual negócio do contrato
+    aviso_reparticao: str = ""  # a data é conhecida, mas não o negócio do contrato
+    informadas: frozenset[date] = frozenset()  # datas que o usuário informou (a B3 não mostra)
+    aviso_informada: str = ""  # o que o usuário informou é diferente do que a B3 mostra
+    resto_declarado: bool = False  # sem_b3, mas o usuário informou as outras partes: nada a avisar
 
 
 @dataclass
 class _Saldo:
     linha: LinhaLiquidacao
     restante: Decimal
+    dono: ChaveNegocios | None = None  # o contrato a que as datas informadas ligam a linha
 
 
 @dataclass
@@ -142,6 +156,8 @@ def liquidacoes(
     linhas: Sequence[LinhaLiquidacao],
     periodo: dict[int, tuple[date, date]],
     vendas: dict[tuple[int, int], list[date]] | None = None,
+    informadas: Mapping[tuple[ChaveContrato, int], Sequence[tuple[date, Decimal]]] | None = None,
+    pregao: Callable[[date], bool] = lambda dia: dia.weekday() < 5,
 ) -> dict[int, Liquidacao]:
     """Liga cada contrato às linhas "Liquidação Termo" do mesmo titular, corretora, ativo e lado
     (crédito na compra, débito na venda) entre o dia seguinte ao pregão e o vencimento. O contrato
@@ -163,6 +179,15 @@ def liquidacoes(
     um buraco entre duas planilhas não é visto, por isso o aviso diz "não encontrou", e não que a B3
     não mostra).
 
+    ``informadas``: (data, quantidade) que o usuário digitou para o contrato, numa conta: com ela,
+    contas diferentes da mesma corretora são contratos separados. Entre dois contratos, a linha da
+    B3 vai para o que tem a data informada igual a ela (``_reservar``). A movimentação da B3
+    prevalece: a parte informada na mesma data, ou de mesma quantidade até 3 pregões antes ou
+    depois (o intervalo entre o pedido e a entrega), é a mesma liquidação, e vale a data da B3. O
+    resto entra só no que falta. Diferença entre as duas sai com aviso. Com alguma parte informada,
+    o que ainda falta liquida no vencimento sem aviso: é o que a tela Cadastros diz (parecer do
+    especialista de 27/12/2026).
+
     Um aviso por contrato: os negócios dele recebem o mesmo texto, com a soma do que falta em
     todos, e o motor, que não repete texto igual, mostra um só.
 
@@ -177,22 +202,30 @@ def liquidacoes(
         )
         if linha.corretora is None or linha.ativo is None:
             soltas[linha.titular] += 1
-    grupos: dict[ChaveContrato, list[_Negocio]] = defaultdict(list)
+    informadas = informadas or {}
+    com_data = {grupo for grupo, _ in informadas}
+    grupos: dict[ChaveNegocios, list[_Negocio]] = defaultdict(list)
     for c in sorted(contratos, key=lambda c: (c.vencimento, c.pregao, c.chave)):
-        grupos[c.grupo].append(_Negocio(c, c.quantidade))
+        conta = c.conta if c.grupo in com_data else None
+        grupos[c.grupo, conta].append(_Negocio(c, c.quantidade))
+    if informadas:
+        _reservar(grupos, saldos, informadas, pregao)
     saida: dict[int, Liquidacao] = {}
-    for negocios in grupos.values():
+    for chave_grupo, negocios in grupos.items():
         c = negocios[0].contrato
         do_contrato = [
             s
             for s in saldos.get((c.titular, c.corretora, c.ativo, c.cv == "C"), [])
-            if c.pregao < s.linha.data <= c.vencimento and s.restante > 0
+            if _no_prazo(c, s) and s.restante > 0 and s.dono in (None, chave_grupo)
         ]
         presumidas = _casar(negocios, do_contrato)
+        do_usuario = informadas.get(c.da_conta, ())
+        do_periodo = _no_periodo(c, periodo.get(c.titular))
+        digitadas, conferir = _usar_informadas(negocios, do_usuario, presumidas, pregao, do_periodo)
         sem_b3 = {n.contrato.chave: n.falta for n in negocios if n.falta > 0}
         vendidas = (vendas or {}).get((c.titular, c.ativo), [])
         aviso = ""
-        if sem_b3:
+        if sem_b3 and not do_usuario:
             aviso = _aviso(c, sum(sem_b3.values(), ZERO), periodo.get(c.titular), vendidas,
                            soltas.get(c.titular, 0))  # fmt: skip
         for n in negocios:
@@ -203,8 +236,58 @@ def liquidacoes(
             saida[chave] = Liquidacao(
                 partes=tuple(sorted(n.partes.items())), sem_b3=chave in sem_b3,
                 aviso=aviso if chave in sem_b3 else "", aviso_reparticao=reparticao,
+                informadas=digitadas & n.partes.keys(),
+                aviso_informada=_aviso_informada(c, conferir),
+                resto_declarado=chave in sem_b3 and bool(do_usuario),
             )  # fmt: skip
     return saida
+
+
+def _no_prazo(c: Contrato, s: _Saldo) -> bool:
+    return c.pregao < s.linha.data <= c.vencimento
+
+
+def _reservar(
+    grupos: Mapping[ChaveNegocios, Sequence[_Negocio]],
+    saldos: Mapping[tuple[int, str | None, int | None, bool], Sequence[_Saldo]],
+    informadas: Mapping[tuple[ChaveContrato, int], Sequence[tuple[date, Decimal]]],
+    pregao: Callable[[date], bool],
+) -> None:  # fmt: skip
+    """Com mais de um contrato do mesmo ativo aberto, a movimentação da B3 não diz de qual é a
+    linha, e a heurística a daria ao que vence antes. O que o usuário informou desempata:
+
+    1. a linha de mesma quantidade e data (ou até 3 pregões) é do contrato com essa data informada;
+    2. se um contrato tem todas as ações com data informada e nenhuma é a da linha, ela é do outro
+       contrato, sem data informada, que tenha exatamente essa quantidade."""
+    disputas: dict[tuple[int, str, int, bool], list[ChaveNegocios]] = defaultdict(list)
+    for chave, negocios in grupos.items():
+        c = negocios[0].contrato
+        disputas[c.titular, c.corretora, c.ativo, c.cv == "C"].append(chave)
+    for disputa, chaves in disputas.items():
+        if len(chaves) < 2:
+            continue
+        digitadas = {k: informadas.get(grupos[k][0].contrato.da_conta, ()) for k in chaves}
+        linhas = saldos.get(disputa, ())
+        for exata in (True, False):  # a mesma data, de qualquer contrato, vem antes da aproximada
+            for k in chaves:
+                c = grupos[k][0].contrato
+                tomadas = {s.linha.data for s in linhas if s.dono == k}
+                for dia, quantidade in digitadas[k]:
+                    livres = [s for s in linhas if s.dono is None and _no_prazo(c, s)
+                              and s.restante == quantidade and dia not in tomadas
+                              and (s.linha.data == dia if exata
+                                   else _perto(s.linha.data, dia, pregao))]  # fmt: skip
+                    if livres:
+                        min(livres, key=lambda s: abs((s.linha.data - dia).days)).dono = k
+        for s in linhas:
+            na_disputa = [k for k in chaves if _no_prazo(grupos[k][0].contrato, s)]
+            if s.dono is not None or not any(
+                sum((q for _, q in digitadas[k]), ZERO) >= _falta(grupos[k]) for k in na_disputa
+            ):
+                continue
+            com_dono = {x.dono for x in linhas}
+            s.dono = next((k for k in na_disputa if not digitadas[k] and k not in com_dono
+                           and _falta(grupos[k]) == s.restante), None)  # fmt: skip
 
 
 def _casar(negocios: Sequence[_Negocio], saldos: Sequence[_Saldo]) -> dict[date, Decimal]:
@@ -240,6 +323,119 @@ def _casar(negocios: Sequence[_Negocio], saldos: Sequence[_Saldo]) -> dict[date,
         if len(precos) > 1 and _falta(negocios) > 0 and usado > 0:
             presumidas[s.linha.data] += usado
     return presumidas
+
+
+PREGOES_DO_PEDIDO = 3  # do pedido de liquidação antecipada à entrega das ações, no máximo
+
+
+def _no_periodo(c: Contrato, periodo: tuple[date, date] | None) -> bool:
+    """A movimentação importada vai do pregão ao vencimento do contrato?"""
+    return periodo is not None and periodo[0] <= c.pregao and c.vencimento <= periodo[1]
+
+
+def _pregoes_entre(a: date, b: date, pregao: Callable[[date], bool]) -> int:
+    inicio, fim = min(a, b), max(a, b)
+    return sum(pregao(inicio + timedelta(days=n)) for n in range(1, (fim - inicio).days + 1))
+
+
+def _perto(a: date, b: date, pregao: Callable[[date], bool]) -> bool:
+    """Datas da mesma liquidação: do pedido à entrega, no máximo ``PREGOES_DO_PEDIDO``."""
+    if abs((a - b).days) > 7 * PREGOES_DO_PEDIDO:
+        return False
+    return _pregoes_entre(a, b, pregao) <= PREGOES_DO_PEDIDO
+
+
+def _ja_na_b3(
+    informadas: Sequence[tuple[date, Decimal]], da_b3: Mapping[date, Decimal],
+    pregao: Callable[[date], bool],
+) -> tuple[list[tuple[date, Decimal]], list[str]]:  # fmt: skip
+    """Tira do que o usuário informou as liquidações que a B3 também mostra: as da mesma data e, das
+    que sobram, as de mesma quantidade em data próxima. Devolve o resto e o que conferir."""
+    livres, conferir = dict(da_b3), list[str]()
+    resto: list[tuple[date, Decimal]] = []
+    outras: list[tuple[date, Decimal]] = []
+    for dia, quantidade in sorted(informadas):
+        mostrada = livres.pop(dia, None)
+        if mostrada is None:
+            outras.append((dia, quantidade))
+        elif quantidade > mostrada:
+            resto.append((dia, quantidade - mostrada))
+            conferir.append(f"em {dia:%d/%m/%Y}, você informou {_acoes(quantidade)} e a B3 mostra "
+                            f"{_acoes(mostrada)}")  # fmt: skip
+    for dia, quantidade in outras:
+        vizinhas = [d for d in livres if _perto(d, dia, pregao)]
+        perto = [d for d in vizinhas if livres[d] == quantidade]
+        if perto:
+            iguais = [min(perto, key=lambda d: (abs((d - dia).days), d))]
+        elif sum((livres[d] for d in vizinhas), ZERO) == quantidade:  # entregue em mais de um dia
+            iguais = sorted(vizinhas)
+        else:
+            resto.append((dia, quantidade))
+            continue
+        for d in iguais:
+            del livres[d]
+        em = " e ".join(f"{d:%d/%m/%Y}" for d in iguais)
+        conferir.append(f"as {_acoes(quantidade)} que você informou em {dia:%d/%m/%Y} são as que a "
+                        f"B3 mostra em {em}, e vale a data da B3")  # fmt: skip
+    return sorted(resto), conferir
+
+
+def _acoes(quantidade: Decimal) -> str:
+    return f"{quantidade.normalize():f} {'ação' if quantidade == 1 else 'ações'}"
+
+
+def _usar_informadas(
+    negocios: Sequence[_Negocio], informadas: Sequence[tuple[date, Decimal]],
+    presumidas: dict[date, Decimal], pregao: Callable[[date], bool], b3_cobre: bool,
+) -> tuple[frozenset[date], list[str]]:  # fmt: skip
+    """Dá ao que falta as partes que o usuário informou e a B3 não mostra, na ordem da data. Devolve
+    as datas usadas e o que conferir (a diferença para a B3); soma em ``presumidas`` o que foi
+    repartido por proporção. ``b3_cobre``: a movimentação importada cobre o contrato todo, e a parte
+    que não está nela merece conferência."""
+    da_b3: dict[date, Decimal] = defaultdict(Decimal)
+    for n in negocios:
+        for dia, quantidade in n.partes.items():
+            da_b3[dia] += quantidade
+    c = negocios[0].contrato
+    datas: set[date] = set()
+    sobra = ZERO
+    resto, conferir = _ja_na_b3(informadas, da_b3, pregao)
+    for dia, quantidade in resto:
+        saldo = _Saldo(
+            LinhaLiquidacao(titular=c.titular, corretora=c.corretora, ativo=c.ativo,
+                            entrada=c.cv == "C", data=dia, quantidade=quantidade),
+            quantidade,
+        )  # fmt: skip
+        precos = {n.contrato.preco for n in negocios if n.falta > 0}
+        exatos = _da_quantidade(saldo, negocios)
+        usado = _usar(saldo, exatos if len(exatos) == 1 else negocios)
+        if usado > 0:
+            datas.add(dia)
+            if len(precos) > 1 and len(exatos) != 1 and _falta(negocios) > 0:
+                presumidas[dia] += usado
+            if b3_cobre and dia not in da_b3:
+                conferir.append(f"a movimentação da B3 importada não mostra as {_acoes(usado)} de "
+                                f"{dia:%d/%m/%Y}, e vale a data que você informou")  # fmt: skip
+        sobra += saldo.restante
+    if sobra and da_b3:
+        datas_b3 = ", ".join(f"{d:%d/%m/%Y}" for d in sorted(da_b3))
+        conferir.append(f"a B3 mostra a liquidação em {datas_b3}, e {_acoes(sobra)} do que você "
+                        "informou não cabem no contrato e ficaram de fora")  # fmt: skip
+    elif sobra:  # a nota foi relida com menos ações do que quando a data foi informada
+        conferir.append(f"o que você informou passa do contrato em {_acoes(sobra)}, que ficaram de "
+                        "fora")  # fmt: skip
+    return frozenset(datas), conferir
+
+
+def _aviso_informada(c: Contrato, conferir: Sequence[str]) -> str:
+    if not conferir:
+        return ""
+    lado = "compra" if c.cv == "C" else "venda"
+    return (
+        f"Termo: liquidação informada para a {lado} a termo de {c.pregao:%d/%m/%Y} ({c.ticker}, "
+        f"{c.corretora}): {'; '.join(conferir)}. Confira no extrato da corretora e, se preciso, "
+        "corrija em Cadastros, aba Termo"
+    )
 
 
 def _identificar(negocios: Sequence[_Negocio], saldos: Sequence[_Saldo]) -> None:
@@ -323,7 +519,7 @@ def _aviso_reparticao(
     total = sum((n.contrato.quantidade for n in negocios), ZERO)
     datas = ", ".join(f"{d:%d/%m/%Y}" for d in sorted(presumidas))
     return (
-        f"Termo: a B3 mostra a liquidação de {sum(presumidas.values(), ZERO).normalize():f} das "
+        f"Termo: consta a liquidação de {sum(presumidas.values(), ZERO).normalize():f} das "
         f"{total.normalize():f} ações da {lado} a termo de {c.pregao:%d/%m/%Y} ({c.ticker}, "
         f"{c.corretora}) em {datas}, sem identificar o negócio da nota. Como os preços são "
         "diferentes, o COIR repartiu a quantidade na proporção de cada negócio. Confira no extrato "
@@ -343,7 +539,7 @@ def _aviso(
     vazio se não há nada a conferir."""
     lado = "compra" if c.cv == "C" else "venda"
     qtd = f"{falta.normalize():f}"
-    if periodo is not None and periodo[0] <= c.pregao and c.vencimento <= periodo[1]:
+    if _no_periodo(c, periodo):
         sem_cadastro = (
             f' Há {quantos(soltas, "linha", "linhas")} "Liquidação Termo" que o COIR não ligou a '
             "uma corretora "
@@ -355,7 +551,8 @@ def _aviso(
             f"Termo: o COIR não encontrou na movimentação da B3 importada a liquidação de {qtd} "
             f"ações da {lado} a termo de {c.pregao:%d/%m/%Y} ({c.ticker}, {c.corretora}) e "
             f"usou o vencimento, {c.vencimento:%d/%m/%Y}. Confira o extrato da corretora e se "
-            f"a movimentação importada cobre todo o período do contrato.{sem_cadastro}"
+            "a movimentação importada cobre todo o período do contrato. Se souber a data da "
+            f"liquidação, {ONDE_INFORMAR}.{sem_cadastro}"
         )
     if c.cv == "C":
         vendeu = min((d for d in vendas if c.pregao <= d < c.vencimento), default=None)
@@ -366,13 +563,13 @@ def _aviso(
             f"vencimento da compra a termo de {c.pregao:%d/%m/%Y} ({c.corretora}), e o COIR "
             f"usou o vencimento, {c.vencimento:%d/%m/%Y}, como data de liquidação. Se o "
             "contrato foi liquidado antes, o preço médio dessa venda muda (IN RFB 1.585/2015 "
-            "art. 62 I e §1º): importe a movimentação da B3 que cobre o período do contrato "
-            "para o COIR ler a liquidação antecipada"
+            "art. 62 I e §1º): importe a movimentação da B3 que cobre o período do contrato ou "
+            f"{ONDE_INFORMAR}"
         )
     return (
         f"Termo: o COIR usou o vencimento, {c.vencimento:%d/%m/%Y}, como data de liquidação de "
         f"{qtd} ações da venda a termo de {c.pregao:%d/%m/%Y} ({c.ticker}, "
         f"{c.corretora}). Se o contrato foi liquidado antes, o ganho e o preço médio mudam de "
-        "data: importe a movimentação da B3 que cobre o período do contrato para o COIR ler a "
-        "liquidação antecipada"
+        "data: importe a movimentação da B3 que cobre o período do contrato ou "
+        f"{ONDE_INFORMAR}"
     )

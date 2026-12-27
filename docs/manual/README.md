@@ -47,7 +47,7 @@ mostram os números lidos, para achar o problema.
 | | [Opções](telas/opcoes.md) | ciclos de cada série: abertura, exercício, pó |
 | | [Futuros](telas/futuros.md) | resultado de futuros por dia e posições |
 | | [Conciliação com a B3](telas/conciliacao.md) | a custódia do COIR contra a da B3 |
-| Sistema | [Cadastros](telas/cadastros.md) | titulares, contas, ativos, parâmetros e saldos iniciais |
+| Sistema | [Cadastros](telas/cadastros.md) | titulares, contas, ativos, parâmetros, saldos iniciais e data do termo |
 | | [Atualizações](telas/atualizacoes.md) | versão do programa, tabelas da CVM, do Banco Central e da B3, histórico antigo |
 | | [Configurações](telas/configuracoes.md) | pasta de dados, tema, backups, registro |
 | | [Suporte](telas/suporte.md) | enviar uma nota que o COIR não lê, sem os seus dados |

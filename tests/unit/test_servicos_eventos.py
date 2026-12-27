@@ -143,7 +143,7 @@ def test_csv_com_incorporacao_e_codigo_antigo_do_ativo(demo: Path) -> None:
         {**sem_extras, "natureza": ""}, 2
     )
     with conectar(demo) as fabrica, fabrica() as s:
-        rel = eventos.importar_eventos(s, [linha])
+        rel = eventos.importar_eventos(s, [linha], REFS, FISCAIS)
     assert rel.novos == 1
     assert _carteira(demo, date(2023, 3, 1))["GOAU4"] == (150, D(18687))
 
@@ -233,10 +233,10 @@ def test_mesmo_evento_na_tela_e_no_csv_nao_duplica(demo: Path) -> None:
              "corretora_destino": "", "conta_destino": "", "observacao": "",
              "origem": ""}  # fmt: skip
     with conectar(demo) as fabrica, fabrica() as s:
-        rel = eventos.importar_eventos(s, [linha])
+        rel = eventos.importar_eventos(s, [linha], REFS, FISCAIS)
     assert (rel.novos, rel.ja_no_banco) == (0, 1)
     with conectar(demo) as fabrica, fabrica() as s:
-        rel = eventos.importar_eventos(s, [], substituir=True)
+        rel = eventos.importar_eventos(s, [], REFS, FISCAIS, substituir=True)
     assert rel.removidos == 0 and len(eventos.listar(demo, 1)) == 1
 
 
@@ -386,7 +386,7 @@ def test_custodia_com_codigo_antigo_vai_para_o_ativo_das_notas(demo: Path) -> No
     refs = REFS.model_copy(update={"trocas": (*REFS.trocas, TrocaTicker(
         ticker_impresso="VELH4", ticker="GGBR4", ate=date(2023, 12, 31)))})  # fmt: skip
     antes = _carteira(demo, date(2024, 1, 31))["GGBR4"]
-    d = DadosEvento(tipo=TipoEvento.CUSTODIA_INICIAL, data=date(2023, 12, 31), conta=AGORA_CONTA,
+    d = DadosEvento(tipo=TipoEvento.CUSTODIA_INICIAL, data=date(2007, 12, 31), conta=AGORA_CONTA,
                     ticker="VELH4", cv="C", quantidade=D(100), valor=D(3000))  # fmt: skip
     eventos.salvar_lote(demo, 1, [(d, None)], refs, FISCAIS)
     depois = _carteira(demo, date(2024, 1, 31))
@@ -1080,7 +1080,7 @@ def test_dividendo_em_bens_pelo_csv_e_o_mesmo_da_tela(demo: Path) -> None:
              "ticker_destino": "KNRI11", "quantidade_destino": "20",
              "valor_corrente": "1900.00"}  # fmt: skip
     with conectar(demo) as fabrica, fabrica() as s:
-        rel = eventos.importar_eventos(s, [linha])
+        rel = eventos.importar_eventos(s, [linha], REFS, FISCAIS)
     assert (rel.novos, rel.ja_no_banco) == (0, 1)
 
 
