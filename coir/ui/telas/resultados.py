@@ -1,6 +1,6 @@
 """Tela Resultados: quanto cada ativo deu em cada mês, onde o usuário ganha e onde perde, e quanto
-rendeu cada mercadoria de futuro. Três abas com os mesmos filtros; clicar num valor abre as
-operações que o formam."""
+rendeu cada mercadoria de futuro, em três abas com os mesmos filtros; clicar num valor abre as
+operações que o formam. A quarta aba, sem os filtros, é o resumo do mês (``resumo_mes``)."""
 
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -19,7 +19,9 @@ from coir.servicos import resultados as servico
 from coir.servicos.carteira import nota_de
 from coir.servicos.estado import Estado
 from coir.servicos.resultados import Encerramento, Parte, Resultados
+from coir.servicos.resumo_mes import ResumoMes
 from coir.ui import mascara, tabela, tema
+from coir.ui.telas import resumo_mes
 
 T = TipoColuna
 SOMADAS, SEPARADAS = "", "separadas"
@@ -61,13 +63,14 @@ NOME_COM_SELO = """p => {
 
 @dataclass
 class _Escolha:
-    """Os filtros valem para as três abas."""
+    """Os filtros valem para as três primeiras abas."""
 
     todos_os_anos: bool = False
     corretora: str = ""
     categoria: str = SOMADAS  # ou SEPARADAS, ou o nome de uma categoria
     mercado: str = ""
     por_empresa: bool = False
+    aba: str = "ativo"  # continua a mesma ao trocar o período
 
     def filtrar(self, itens: tuple[Encerramento, ...]) -> list[Encerramento]:
         categoria = "" if self.categoria == SEPARADAS else self.categoria
@@ -104,11 +107,16 @@ def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
             with corpo:
                 ui.label(f"Não foi possível calcular: {erro}").classes("coir-negativo")
             return
+        resumo, erro_resumo = [], ""
+        try:  # à parte: usa os proventos, e um erro neles não pode esconder as outras abas
+            resumo = await run.io_bound(estado.resumo_meses, todos)
+        except CoirError as erro:
+            erro_resumo = f"Não foi possível calcular o resumo: {erro}"
         if espera.is_deleted:
             return  # a tela foi refeita (titular, ano, período) ou fechada durante o cálculo
         corpo.clear()
         with corpo:
-            _conteudo(estado, escolha, dados, notas, trocar_periodo)
+            _conteudo(estado, escolha, dados, notas, resumo, erro_resumo, trocar_periodo)
 
     def trocar_periodo(todos: bool) -> None:
         escolha.todos_os_anos = todos
@@ -123,19 +131,20 @@ def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
 
 def _conteudo(
     estado: Estado, escolha: _Escolha, dados: Resultados | None, notas: dict[int, int],
-    trocar_periodo: Callable[[bool], None],
+    resumo: list[ResumoMes], erro_resumo: str, trocar_periodo: Callable[[bool], None],
 ) -> None:  # fmt: skip
     itens = dados.itens if dados else ()
-
     vazio = dados is None or not (itens or dados.custos or dados.pendentes)
     with ui.row().classes("w-full items-center gap-3"):
         ui.toggle(
             {False: str(estado.ano), True: "Desde o início"}, value=escolha.todos_os_anos,
             on_change=lambda e: trocar_periodo(bool(e.value)),
         ).props("dense no-caps").mark("periodo-resultados")  # fmt: skip
+        filtros = ui.row().classes("items-center gap-3")
         if not vazio:
-            _filtros(escolha, itens, lambda: abas.refresh())
-    if dados is None or vazio:
+            with filtros:
+                _filtros(escolha, itens, lambda: abas.refresh())
+    if vazio and not (resumo or erro_resumo):
         ui.label("Nenhuma operação encerrada neste período.").classes("coir-vazio w-full")
         return
     operacoes = _Operacoes(notas)
@@ -146,19 +155,35 @@ def _conteudo(
         with ui.tab_panels(guia, value=guia.value).classes("w-full bg-transparent").props(
             "animated=false"
         ):  # fmt: skip
-            with ui.tab_panel("ativo").classes("p-0 pt-2 gap-2"):
-                _ativo_por_mes(dados, filtrados, escolha, abas.refresh, operacoes)
-            with ui.tab_panel("ganhos").classes("p-0 pt-2 gap-3"):
-                _ganhos_e_perdas(dados, filtrados, operacoes)
-            with ui.tab_panel("futuros").classes("p-0 pt-2 gap-3"):
-                _futuros(filtrados, operacoes)
+            for nome, espaco, desenhar in (
+                ("ativo", "gap-2", lambda d: _ativo_por_mes(d, filtrados, escolha, abas.refresh,
+                                                            operacoes)),
+                ("ganhos", "gap-3", lambda d: _ganhos_e_perdas(d, filtrados, operacoes)),
+                ("futuros", "gap-3", lambda d: _futuros(filtrados, operacoes)),
+            ):  # fmt: skip
+                with ui.tab_panel(nome).classes(f"p-0 pt-2 {espaco}"):
+                    if dados is None or vazio:
+                        ui.label("Nenhuma operação encerrada neste período.").classes(
+                            "coir-vazio w-full")  # fmt: skip
+                    else:
+                        desenhar(dados)
+            with ui.tab_panel("resumo").classes("p-0 pt-2 gap-3"):
+                if erro_resumo:
+                    ui.label(erro_resumo).classes("coir-negativo")
+                else:
+                    resumo_mes.montar(resumo, escolha.todos_os_anos)
 
+    por_ano = escolha.todos_os_anos
     with ui.tabs().props("no-caps align=left dense").classes("w-full coir-abas") as guia:
-        ui.tab("ativo", "Ativo por ano" if dados.ano is None else "Ativo por mês").mark(
-            "aba-ativo")  # fmt: skip
+        ui.tab("ativo", "Ativo por ano" if por_ano else "Ativo por mês").mark("aba-ativo")
         ui.tab("ganhos", "Ganhos e perdas").mark("aba-ganhos")
         ui.tab("futuros", "Futuros por mercadoria").mark("aba-futuros")
-    guia.set_value("ativo")
+        ui.tab("resumo", "Resumo por ano" if por_ano else "Resumo do mês").mark("aba-resumo")
+    # quem só comprou ainda não tem resultado, mas já tem o que ver no resumo
+    guia.set_value(escolha.aba if not vazio else "resumo")
+    guia.on_value_change(lambda e: setattr(escolha, "aba", str(e.value)))
+    # os filtros são do encerramento; custo, IRRF e líquido são da nota inteira
+    filtros.bind_visibility_from(guia, "value", lambda aba: aba != "resumo")
     abas()
 
 
@@ -312,7 +337,7 @@ def _grade_da_matriz(
     todas = [*grade.options["rowData"], *grade.options["pinnedBottomRowData"]]
     for i in range(1, len(colunas)):
         inteiro = not centavos and i < len(colunas) - 1  # o total leva sempre os centavos
-        definicoes[i]["minWidth"] = max(_largura(x[f"c{i}"], inteiro) for x in todas)
+        definicoes[i]["minWidth"] = max(tabela.largura(x[f"c{i}"], inteiro) for x in todas)
         definicoes[i]["cellClassRules"] |= {
             "coir-carimbo": f"data.c{i} === '{PENDENTE}'",
         }
@@ -324,14 +349,6 @@ def _grade_da_matriz(
                     f"(Math.round(Number(p.data.n{i})) + 0).toLocaleString('pt-BR')"
                 )
     return grade
-
-
-def _largura(texto: str, inteiro: bool) -> int:
-    """Pixels para o valor caber sem reticências: um número cortado engana."""
-    if inteiro:
-        texto = texto.split(",")[0]
-    estreitos = sum(texto.count(c) for c in ".,-")
-    return max(42, 14 + 4 * estreitos + 7 * (len(texto) - estreitos))
 
 
 def _fundo(i: int, maior: Decimal) -> str:

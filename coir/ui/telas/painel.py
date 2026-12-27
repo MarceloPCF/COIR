@@ -7,6 +7,7 @@ from collections.abc import Callable
 from decimal import Decimal
 
 from nicegui import run, ui
+from nicegui.events import GenericEventArguments
 
 from coir.domain.fiscal import Apuracao, Categoria, MesApurado
 from coir.erros import CoirError
@@ -180,6 +181,14 @@ def _conteudo(
 
         return abrir
 
+    def abrir_mes(ano: int, mes: int) -> None:
+        """Abre a memória de cálculo do mês (no gráfico desde o início, pode ser de outro ano)."""
+        estado.apuracao_escolhida = (ano, mes)
+        if ano != estado.ano:
+            estado.ano = ano
+            ao_mudar()
+        ui.navigate.to("/apuracao")
+
     meses = [m for m in apuracao.meses if m.titular == estado.titular and m.ano == estado.ano]
     atrasadas = [x for x in todas if x.situacao is darf.Situacao.EM_ATRASO]
     with ui.row().classes("w-full items-stretch gap-4"):
@@ -222,7 +231,8 @@ def _conteudo(
         ui.label("Nada apurado neste ano: importe as notas.").classes("coir-vazio w-full")
         return
     _numeros(painel.resumo(meses, darfs), MESES[meses[-1].mes - 1].lower())
-    _grafico([m for m in apuracao.meses if m.titular == estado.titular], meses[-1].ano)
+    _grafico([m for m in apuracao.meses if m.titular == estado.titular], meses[-1].ano,
+             abrir_mes)  # fmt: skip
 
 
 def _numeros(r: painel.ResumoAno, ultimo_mes: str) -> None:
@@ -244,9 +254,10 @@ def _numeros(r: painel.ResumoAno, ultimo_mes: str) -> None:
 PERIODOS = {"ano": "Ano escolhido", "inicio": "Desde o início"}
 
 
-def _grafico(todos: list[MesApurado], ano: int) -> None:
+def _grafico(todos: list[MesApurado], ano: int, abrir_mes: Callable[[int, int], None]) -> None:
     """Resultado realizado mês a mês (barras empilhadas por categoria, com o isento à parte) e a
-    linha do acumulado do período; a legenda liga e desliga cada série."""
+    linha do acumulado do período; a legenda liga e desliga cada série. Clicar num mês abre a
+    apuração dele."""
     with ui.row().classes("w-full items-center gap-3"):
         ui.label("Resultado realizado mês a mês e acumulado").classes("coir-titulo text-base")
         periodo = ui.toggle(PERIODOS, value="ano").props("dense no-caps").mark("periodo-resultado")
@@ -257,18 +268,33 @@ def _grafico(todos: list[MesApurado], ano: int) -> None:
         meses = [m for m in todos if m.ano == ano] if do_ano else todos
         area.clear()
         with area:
-            _barras(painel.evolucao(meses), do_ano)
+            _barras(painel.evolucao(meses), do_ano, abrir_mes)
             ui.label(
                 "Resultado apurado de cada mês, antes da compensação de prejuízos: o tributável "
                 "por categoria e, à parte, o ganho isento (ações até o limite e PME). A linha soma "
-                "os meses do período."
+                "os meses do período. Clique num mês para ver a apuração dele."
             ).classes("coir-subtitulo text-xs")
 
     periodo.on_value_change(lambda _: desenhar())
     desenhar()
 
 
-def _barras(evolucao: list[painel.MesEvolucao], do_ano: bool) -> None:
+# A coluna inteira do mês, até o nome dele no eixo (24 px abaixo): o clique do próprio gráfico só
+# vale em cima da barra ou do ponto, e o mês sem resultado não tem barra.
+MES_CLICADO = """(e) => {
+    const grafico = getElement(%d).chart, x = e.offsetX, y = e.offsetY;
+    if (grafico.containPixel('grid', [x, y]) || grafico.containPixel('grid', [x, y - 24]))
+        emit(grafico.convertFromPixel({xAxisIndex: 0}, x));
+}"""
+
+
+def _barras(
+    evolucao: list[painel.MesEvolucao], do_ano: bool, abrir_mes: Callable[[int, int], None]
+) -> None:
+    def clicar(e: GenericEventArguments) -> None:
+        mes = evolucao[int(e.args)]
+        abrir_mes(mes.ano, mes.mes)
+
     curto = [(MESES[x.mes - 1][:3], x.ano % 100) for x in evolucao]
     rotulos = [mes if do_ano else f"{mes.lower()}/{ano:02d}" for mes, ano in curto]
     barras = [
@@ -279,7 +305,7 @@ def _barras(evolucao: list[painel.MesEvolucao], do_ano: bool) -> None:
     linha = {"name": "Acumulado", "type": "line", "symbol": "circle", "symbolSize": 5,
              "showSymbol": do_ano, "itemStyle": {":color": tema.cor_js("eixo")},
              "lineStyle": {"width": 2}, "data": [float(x.acumulado) for x in evolucao]}  # fmt: skip
-    ui.echart(mascara.grafico({
+    grafico = ui.echart(mascara.grafico({
         "animation": False,
         "grid": {"left": 80, "right": 20, "top": 40, "bottom": 30},
         "legend": {"top": 0, "textStyle": tema.texto_grafico()},
@@ -293,3 +319,4 @@ def _barras(evolucao: list[painel.MesEvolucao], do_ano: bool) -> None:
                   "splitLine": {"lineStyle": {":color": tema.cor_js("linha")}}},
         "series": [*barras, linha],
     })).classes("w-full h-[360px] coir-folha").mark("grafico-resultado")  # fmt: skip
+    grafico.on("click", clicar, js_handler=MES_CLICADO % grafico.id)

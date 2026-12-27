@@ -333,6 +333,25 @@ async def test_notas_filtra_pelo_numero(demo: Path) -> None:
 
 
 @pytest.mark.asyncio
+async def test_notas_filtra_pelo_ativo(demo: Path) -> None:
+    """O código em minúsculas e com espaço também serve; limpar o filtro volta a lista inteira."""
+    estado = _estado(demo)
+    estado.ano = 2023  # duas notas: uma de ações e opções, outra de futuros
+    async with user_simulation(lambda: montar(estado)) as user:
+        await user.open("/notas")
+        lista = user.find(marker="lista-notas").elements.pop()
+        assert isinstance(lista, ui.aggrid)
+        todas = estado.lista_notas()
+        com_ele = {n.id for n in todas if "WINZ23" in n.ativos}
+        assert len(com_ele) == 1 and len(todas) == 2
+        user.find(marker="filtro-ativo-notas").type(" winz23 ")
+        await user.should_see("1 de 2 notas")
+        assert {r["_chave"] for r in lista.options["rowData"]} == com_ele
+        user.find(marker="filtro-ativo-notas").clear()
+        await user.should_see("2 de 2 notas")
+
+
+@pytest.mark.asyncio
 async def test_operacoes_filtra_por_ativo_e_soma_no_rodape(demo: Path) -> None:
     estado = _estado(demo)
     async with user_simulation(lambda: montar(estado)) as user:
@@ -721,6 +740,27 @@ async def test_apuracao_abre_a_memoria_do_mes(demo: Path) -> None:
         user.find(marker="movimentos-por-ativo").trigger("rowClicked", {"data": linha})
         await user.should_see("Resultado por ativo")
         assert len(movimentos.options["rowData"]) == 13
+
+
+@pytest.mark.asyncio
+async def test_clicar_no_mes_do_grafico_do_painel_abre_a_apuracao(demo: Path) -> None:
+    """No gráfico desde o início, o mês pode ser de outro ano: o ano do topo muda junto."""
+    estado = _estado(demo)
+    async with user_simulation(lambda: montar(estado)) as user:
+        await user.open("/")
+        await user.should_see("Clique num mês para ver a apuração dele.", retries=ESPERA)
+        periodo = user.find(marker="periodo-resultado").elements.pop()
+        assert isinstance(periodo, ui.toggle)
+        periodo.set_value("inicio")
+        grafico = user.find(marker="grafico-resultado").elements.pop()
+        assert isinstance(grafico, ui.echart)
+        i = grafico.options["xAxis"]["data"].index("jan/24")
+        user.find(marker="grafico-resultado").trigger("click", i)  # o navegador manda a coluna
+        await user.should_see("Memória de janeiro de 2024", retries=ESPERA)
+        assert estado.ano == 2024 and estado.apuracao_escolhida is None
+        await user.open("/apuracao")  # a escolha vale uma vez só
+        await user.should_see("Apurado até 31/12/2024", retries=ESPERA)
+        await user.should_not_see("Memória de")
 
 
 @pytest.mark.asyncio

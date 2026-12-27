@@ -2,18 +2,19 @@
 
 ![Resultados (banco de demonstração)](../imagens/resultados.png)
 
-Quanto cada ativo deu em cada mês, onde você ganha e onde perde, e quanto rendeu cada mercadoria de
-futuro. A tela soma o que a apuração já calculou: não muda imposto, DARF nem carteira.
+Quanto cada ativo deu em cada mês, onde você ganha e onde perde, quanto rendeu cada mercadoria de
+futuro e o que você comprou, vendeu, pagou e recebeu no mês. A tela soma o que a apuração já calculou: não muda imposto, DARF nem carteira.
 
 O valor é o **resultado realizado**: o que saiu de uma venda, do encerramento de um futuro ou do
 vencimento de uma opção. Os custos das notas já estão descontados, e o ganho isento entra. É o valor
-antes da compensação de prejuízos. Proventos e posições ainda abertas ficam fora.
+antes da compensação de prejuízos. Posições ainda abertas ficam fora, e os proventos só aparecem no
+**Resumo do mês**.
 
 ## Período e filtros
 
 - **O ano escolhido no topo ou desde o início**: no ano, uma coluna por mês; desde o início, uma por
   ano, até hoje, qualquer que seja o ano do topo.
-- **Corretora, Categoria e Mercado** valem para as três abas. A corretora é a do encerramento: o preço
+- **Corretora, Categoria e Mercado** valem para as três primeiras abas. A corretora é a do encerramento: o preço
   médio é um só por titular, mesmo com contas em corretoras diferentes. "Mais de uma" é o resultado
   de operações de contas em corretoras diferentes, calculadas juntas.
 - Em **Categoria**, escolha **Todas, somadas** (uma linha por ativo, com comum e day trade juntos),
@@ -57,5 +58,29 @@ do comum. O resultado sai no encerramento ou no vencimento; o de day trade, no d
 
 **Custos do encerramento** já estão descontados do resultado. Os da abertura também estão, mas não
 aparecem à parte. As posições abertas e os ajustes dia a dia estão na tela Futuros.
+
+## Resumo do mês
+
+Uma linha por mês com nota, provento ou custo lançado (desde o início, uma por ano): compras, vendas,
+futuros, custos, IRRF, proventos, o que **entrou ou saiu** e o resultado da Apuração mensal. As colunas
+**Futuros** e **Capital devolvido** só aparecem para quem tem. Os filtros da tela não valem aqui, porque
+custo, IRRF e líquido são da nota inteira.
+
+Clique numa linha para ver a conta dela:
+
+- **A conta**: vendas, menos compras, custos das notas, IRRF e os custos que você lançou em Outros custos,
+  mais futuros, proventos e capital devolvido. Algumas corretoras imprimem
+  o IRRF na nota e não o descontam do líquido; quando acontece, há uma linha própria para isso.
+- **Custos por taxa**: corretagem, liquidação, emolumentos, ISS e as outras, somadas de todas as notas,
+  com os custos lançados em Outros custos numa linha própria.
+- **Proventos por tipo**: o líquido creditado no mês do pagamento. O dividendo pago em ações de outra
+  empresa não entra, porque não é dinheiro.
+
+Não é o extrato da corretora. Vale a data do pregão, e o dinheiro da nota entra ou sai da conta dias
+depois. A operação **a termo** só é paga no vencimento e aparece à parte. Transferências, depósitos e a
+amortização de fundo que não reduz o custo ficam de fora.
+
+Se o mês tem um ativo fora do cálculo por falta de um evento, a tela avisa que o resultado dele é
+provisório.
 
 [Voltar ao índice do manual](../README.md)

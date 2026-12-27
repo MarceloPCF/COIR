@@ -155,6 +155,7 @@ NOMES_TELA = {
     "secao_senha": "Senha e proteção", "suporte": "Suporte",
     "simulacao": "Simulação", "carne_leao": "Proventos (carnê-leão)",
     "importar_recusas": "Importar (notas não lidas)", "resultados": "Resultados",
+    "resumo_mes": "Resultados (resumo do mês)", "proventos_por_ativo": "Proventos (por ativo)",
 }  # fmt: skip
 
 

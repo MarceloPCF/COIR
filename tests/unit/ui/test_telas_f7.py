@@ -16,7 +16,7 @@ from nicegui.testing import User
 from nicegui.testing.user_simulation import user_simulation
 
 from coir.domain.fiscal import Categoria, TipoEvento
-from coir.domain.proventos import TipoProvento
+from coir.domain.proventos import Provento, TipoProvento
 from coir.servicos import eventos, outros_custos
 from coir.servicos.b3 import importar_planilhas
 from coir.servicos.cadastros import adicionar_titular
@@ -28,6 +28,8 @@ from tests.apoio import cpf_de_teste
 from tests.unit.test_importador_b3 import CAB_ACOES, CAB_MOV, CAB_OPCOES, movimentacao, planilha
 from tests.unit.ui.test_telas import AGORA, ESPERA, _cores_fixas, _estado
 from tools.banco_demo import criar
+
+D = Decimal
 
 
 @pytest.fixture(scope="module")
@@ -675,3 +677,66 @@ async def test_proventos_trocar_a_origem_depressa_grava_a_ultima(
         await asyncio.sleep(1)  # a escolha de Dividendos, se esperava a vez, grava agora
     with conectar(estado.banco) as fabrica, fabrica() as s:
         assert [o.origem for o in s.scalars(select(OrigemReembolso))] == ["DIVIDENDO"]
+
+
+def _provento(codigo: str, ano: int, liquido: str) -> Provento:
+    return Provento(
+        data=date(ano, 5, 10), titular=1, codigo=codigo, empresa=codigo, instituicao="XP",
+        tipo=TipoProvento.DIVIDENDO, quantidade=D(1), liquido=D(liquido), bruto=D(liquido),
+        irrf=D(0), aliquota=D(0), ano_declaracao=ano, origem="mov:1",
+    )  # fmt: skip
+
+
+@pytest.mark.asyncio
+async def test_proventos_por_ativo_junta_os_anos_antigos_e_abre_os_pagamentos(
+    tmp_path: Path,
+) -> None:
+    """AAAA3 pagou 10,00 em cada ano de 2015 a 2026 (120,00) e BBBB4, 40,00 em 2026: 75% e 25%.
+    Cabem oito anos (2019 a 2026); 2015 a 2018 somam 40,00 em "Antes de 2019"."""
+    estado = _estado(tmp_path / "coir.db")
+    estado.preparar(AGORA)
+    adicionar_titular(estado.banco, cpf_de_teste(), "Titular")
+    lista = [_provento("AAAA3", ano, "10.00") for ano in range(2015, 2027)]
+    lista.append(_provento("BBBB4", 2026, "40.00"))
+    estado.proventos = lambda: (lista, [])  # type: ignore[method-assign]
+    async with user_simulation(lambda: montar(estado)) as user:
+        await user.open("/proventos")
+        await user.should_see("Dividendos · isentos (09)", retries=ESPERA)
+        user.find(marker="aba-por-ativo").click()
+        await user.should_see(marker="grade-por-ativo", retries=ESPERA)
+        opcoes = _grade(user, "grade-por-ativo").options
+        titulos = [c["headerName"] for c in opcoes["columnDefs"]]
+        assert titulos == ["Ativo", "Antes de 2019", *map(str, range(2019, 2027)),
+                           "Total líquido", "Parte do total"]  # fmt: skip
+        aaaa, bbbb = opcoes["rowData"]
+        assert (aaaa["c1"], aaaa["c10"], aaaa["c11"]) == ("40,00", "120,00", "75,00%")
+        assert (bbbb["c0"], bbbb["c1"], bbbb["c11"]) == ("BBBB4", "", "25,00%")
+        assert opcoes["pinnedBottomRowData"][0]["c9"] == "50,00"  # 2026
+
+        user.find(marker="grade-por-ativo").trigger("rowClicked", {"data": aaaa})
+        await user.should_see("Proventos de AAAA3")
+        assert len(_grade(user, "grade-pagamentos").options["rowData"]) == 12
+
+        periodo = user.find(marker="periodo-por-ativo").elements.pop()
+        assert isinstance(periodo, ui.toggle)
+        estado.ano = 2026
+        periodo.set_value(False)
+        for _ in range(ESPERA):
+            await asyncio.sleep(0.05)
+            opcoes = _grade(user, "grade-por-ativo").options
+            if len(opcoes["columnDefs"]) == 4:
+                break
+        # em 2026, BBBB4 pagou mais: 40,00 de 50,00
+        assert [(x["c0"], x["c1"], x["c3"]) for x in opcoes["rowData"]] == [
+            ("BBBB4", "1", "80,00%"), ("AAAA3", "1", "20,00%")]  # fmt: skip
+
+
+@pytest.mark.asyncio
+async def test_proventos_por_ativo_sem_nenhum_provento(tmp_path: Path) -> None:
+    estado = _estado(tmp_path / "coir.db")
+    estado.preparar(AGORA)
+    adicionar_titular(estado.banco, cpf_de_teste(), "Titular")
+    async with user_simulation(lambda: montar(estado)) as user:
+        await user.open("/proventos")
+        user.find(marker="aba-por-ativo").click()
+        await user.should_see("Nenhum provento neste período.", retries=ESPERA)

@@ -1,7 +1,9 @@
 """Notas gravadas para a interface: a lista com filtros, o detalhe com a conciliação e a página
 do PDF em imagem (para conferir a nota ao lado do original)."""
 
-from collections.abc import Sequence
+import json
+from collections import defaultdict
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime
 from decimal import Decimal
@@ -11,10 +13,10 @@ from pathlib import Path
 from sqlalchemy import func, select
 from sqlalchemy.orm import selectinload
 
-from coir.db.modelos import ArquivoImportado, Conta, NotaAnterior, NotaCorretagem
+from coir.db.modelos import ArquivoImportado, Conta, NotaAnterior, NotaCorretagem, Operacao
 from coir.db.repositorio import operacoes_gravadas, versoes_anteriores
 from coir.db.sessao import conectar
-from coir.domain.nota import NotaExtraida, OperacaoExtraida
+from coir.domain.nota import NotaExtraida, OperacaoExtraida, Segmento
 from coir.erros import BancoError, ConciliacaoError, ExtracaoError
 from coir.parsing.conciliar import conciliar
 from coir.parsing.texto_pdf import TRAVA_PDFIUM, PdfError, PdfSenhaError, abrir
@@ -36,6 +38,9 @@ class ResumoNota:
     liquido: Decimal
     arquivo: str
     paginas: tuple[int, ...]
+    # só em ``listar``: os códigos dos negócios (o da época e o atual; na opção, também o
+    # ativo-objeto) e, em futuros, os contratos que só têm ajuste no dia
+    ativos: frozenset[str] = frozenset()
 
 
 @dataclass(frozen=True)
@@ -72,17 +77,21 @@ class DetalheNota:
     anteriores: tuple[VersaoAnterior, ...] = ()  # da mais recente à mais antiga
 
 
-def _resumo(n: NotaCorretagem) -> ResumoNota:
+def _resumo(n: NotaCorretagem, ativos: Iterable[str] = ()) -> ResumoNota:
     return ResumoNota(
         id=n.id, data=n.data_pregao, corretora=n.conta.corretora.nome, conta=n.conta.numero,
         numero=n.numero, segmento=n.segmento, valor_operacoes=n.valor_operacoes,
         custos=n.custos_total, irrf=n.irrf + n.irrf_day_trade, liquido=n.liquido,
         arquivo=n.arquivo.nome, paginas=tuple(int(p) for p in n.paginas.split(",") if p),
+        ativos=frozenset(ativos),
     )  # fmt: skip
 
 
-def listar(banco: Path, titular: int | None, ano: int | None) -> list[ResumoNota]:
-    """Notas do titular no ano, da mais recente à mais antiga."""
+def listar(
+    banco: Path, titular: int | None, ano: int | None, atual: Callable[[str], str] = str
+) -> list[ResumoNota]:
+    """Notas do titular no ano, da mais recente à mais antiga. ``atual``: o código de hoje de um
+    ativo que trocou de código."""
     consulta = (
         select(NotaCorretagem)
         .join(Conta)
@@ -92,13 +101,30 @@ def listar(banco: Path, titular: int | None, ano: int | None) -> list[ResumoNota
         )
         .order_by(NotaCorretagem.data_pregao.desc(), NotaCorretagem.id.desc())
     )
+    negocios = (
+        select(Operacao.nota_id, Operacao.papel, Operacao.ticker_impresso, Operacao.ativo_objeto)
+        .join(NotaCorretagem, Operacao.nota_id == NotaCorretagem.id)
+        .join(Conta, NotaCorretagem.conta_id == Conta.id)
+        .distinct()
+    )
     if titular is not None:
-        consulta = consulta.where(Conta.titular_id == titular)
+        dele = Conta.titular_id == titular
+        consulta, negocios = consulta.where(dele), negocios.where(dele)
     if ano is not None:
         no_ano = NotaCorretagem.data_pregao.between(date(ano, 1, 1), date(ano, 12, 31))
-        consulta = consulta.where(no_ano)
+        consulta, negocios = consulta.where(no_ano), negocios.where(no_ano)
     with conectar(banco) as fabrica, fabrica() as s:
-        return [_resumo(n) for n in s.scalars(consulta)]
+        ativos: dict[int, set[str]] = defaultdict(set)
+        for id_nota, *codigos in s.execute(negocios):
+            ativos[id_nota].update(x for c in codigos if c for x in (c, atual(c)))
+        return [_resumo(n, ativos[n.id] | _contratos(n)) for n in s.scalars(consulta)]
+
+
+def _contratos(n: NotaCorretagem) -> set[str]:
+    """Os contratos da nota de futuros, com os que só têm ajuste de posição (não são operação)."""
+    if n.segmento != Segmento.BMF.value:
+        return set()
+    return {str(x["mercadoria"]) for x in json.loads(n.json_nota)["negocios_bmf"]}
 
 
 def _conferencias(nota: NotaExtraida) -> tuple[Conferencia, ...]:

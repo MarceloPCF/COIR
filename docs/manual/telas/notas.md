@@ -2,7 +2,7 @@
 
 ![Notas (banco de demonstração)](../imagens/notas.png)
 
-Lista das notas do ano com filtros por mês, corretora e número. Ao escolher uma nota, o COIR mostra o resumo impresso ao lado do calculado (com a marca de conciliada), os custos, as operações lidas e o PDF original, que pode ser ampliado.
+Lista das notas do ano com filtros por mês, corretora, ativo e número. No filtro **Ativo**, digite o código ou parte dele: ficam as notas em que ele foi negociado, inclusive as de opções sobre a ação e as de futuros que só têm o ajuste do dia. Se a empresa trocou de código, valem o antigo e o atual. Ao escolher uma nota, o COIR mostra o resumo impresso ao lado do calculado (com a marca de conciliada), os custos, as operações lidas e o PDF original, que pode ser ampliado.
 
 Se a nota foi alterada por um reprocessamento, uma linha mostra a data e o que mudou, e o botão **Ver versão anterior** abre o que ela dizia antes.
 
