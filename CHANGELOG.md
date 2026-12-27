@@ -338,7 +338,7 @@ O formato deste arquivo segue o [Keep a Changelog](https://keepachangelog.com/pt
 - **Eventos depois da última nota** não aparecem como pendência: o COIR não sabe se você ainda tinha o ativo. Com as notas seguintes, eles passam a valer.
 - **A janela abre maximizada**, em vez do tamanho fixo que não cabia nas telas menores.
 - **Centavos de arredondamento não recusam mais a nota.** A diferença entre os valores impressos vira a linha de custo "Ajuste de arredondamento", e a nota fecha com o líquido impresso. Só o que passar do que o arredondamento explica consome a tolerância de R$ 0,05 por nota, com aviso; acima dela, a nota é recusada.
-- **Endereço do site:** o site e o manual passam a ficar em https://coir.com.br; o endereço antigo (marcelopcf.github.io/COIR) leva ao novo.
+- **Endereço do site:** o site e o manual passam a ficar em https://coir.com.br; o endereço antigo leva ao novo.
 - **Manual:** imagens de todas as telas refeitas com a versão atual, e as páginas de Eventos, Apuração, Carteira, Importar e Configurações descrevem o que entrou nesta versão (avisos e propostas da aba A conferir, soma do limite com o day trade, resultado por ativo, termo em aberto, corretora sem perfil, licença e o botão **Como faço?**).
 
 ### Corrigido
