@@ -132,7 +132,7 @@ def test_decimal_texto_recusa_float() -> None:
 # ---------------------------------------------------------------------------------- migração
 def test_migracao_cria_esquema_igual_aos_modelos(banco: Path) -> None:
     engine = criar_engine(banco)
-    assert revisao_atual(engine) == revisao_final() == "0016"
+    assert revisao_atual(engine) == revisao_final() == "0017"
     with engine.connect() as c:
         ctx = MigrationContext.configure(c, opts={"compare_type": True})
         assert compare_metadata(ctx, Base.metadata) == []
@@ -155,7 +155,7 @@ def test_banco_da_revisao_anterior_migra_com_backup(tmp_path: Path) -> None:
     engine.dispose()
     migrar(banco, AGORA)
     engine = criar_engine(banco)
-    assert revisao_atual(engine) == "0016"
+    assert revisao_atual(engine) == "0017"
     engine.dispose()
     with abrir(banco)() as s:
         assert [t.nome for t in repo.titulares(s)] == ["Titular de Teste"]
@@ -929,6 +929,48 @@ def test_migracao_0006_credito_jcp_vai_e_volta(tmp_path: Path) -> None:
             (command.downgrade if alvo == "0005" else command.upgrade)(config, alvo)
         tabelas = inspect(engine).get_table_names()
         assert ("credito_jcp" in tabelas, "irpf_lancado" in tabelas) == (credito, lancado)
+    engine.dispose()
+
+
+def test_migracao_0017_etiquetas_num_banco_com_notas(tmp_path: Path) -> None:
+    """Um banco da revisão 0016 com notas recebe as tabelas das etiquetas, com backup antes, e nada
+    do que já estava lá muda; desce e sobe de novo."""
+    from alembic import command
+    from sqlalchemy import inspect, text
+
+    from coir.db.sessao import _config_alembic  # pyright: ignore[reportPrivateUsage]
+    from tools.banco_demo import criar
+
+    banco = criar(tmp_path)
+    novas = {"etiqueta", "operacao_etiquetada"}
+
+    def alembic(para: str, descer: bool = False) -> None:
+        engine = criar_engine(banco)
+        with engine.begin() as c:
+            config = _config_alembic()
+            config.attributes["connection"] = c
+            (command.downgrade if descer else command.upgrade)(config, para)
+        engine.dispose()
+
+    def conteudo() -> dict[str, list[tuple[object, ...]]]:
+        engine = criar_engine(banco)
+        with engine.connect() as c:
+            tabelas = set(inspect(engine).get_table_names()) - novas - {"alembic_version"}
+            linhas = {t: [tuple(x) for x in c.execute(text(f'SELECT * FROM "{t}"'))]
+                      for t in sorted(tabelas)}  # fmt: skip
+        engine.dispose()
+        return linhas
+
+    alembic("0016", descer=True)
+    antes = conteudo()
+    assert antes["operacao"]
+    pasta = banco.parent / "backups"
+    copias = set(pasta.glob("coir-*.db"))
+    migrar(banco, AGORA)
+    assert len(set(pasta.glob("coir-*.db")) - copias) == 1
+    assert conteudo() == antes
+    engine = criar_engine(banco)
+    assert revisao_atual(engine) == "0017" and novas <= set(inspect(engine).get_table_names())
     engine.dispose()
 
 

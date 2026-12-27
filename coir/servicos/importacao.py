@@ -624,8 +624,9 @@ def _gravar(
     elif reprocessar:
         mudou = _o_que_mudou(NotaExtraida.model_validate_json(existente.json_nota), nota)
         _marcar_alteracao(rel, existente.conta.titular_id, existente.data_pregao)
-        repo.remover_nota(sessao, existente, "substituida", mudou, agora)
-        repo.gravar_nota(sessao, nota, ops, arquivo, conta, ativos)
+        etiquetas = repo.remover_nota(sessao, existente, "substituida", mudou, agora)
+        nova = repo.gravar_nota(sessao, nota, ops, arquivo, conta, ativos)
+        repo.levar_etiquetas(sessao, etiquetas, [nova])
         rel.notas_substituidas += 1
         rel.operacoes_gravadas += len(ops)
         rel.gravadas_por_arquivo[nota.arquivo] += 1
@@ -694,11 +695,14 @@ def _remover_sem_releitura(
                                   "a gravada foi mantida; veja o motivo na lista")  # fmt: skip
                 continue
             _marcar_alteracao(rel, gravada.conta.titular_id, gravada.data_pregao)
-            for nova in certas:  # a certa pode ser de outro mês ou de outra conta
-                certa = repo.nota_por_chave(sessao, nova.chave)
-                if certa is not None:
-                    _marcar_alteracao(rel, certa.conta.titular_id, certa.data_pregao)
-            repo.remover_nota(sessao, gravada, "removida", "conta, número ou data", agora)
+            # a certa pode ser de outro mês ou de outra conta
+            no_banco = [c for n in certas if (c := repo.nota_por_chave(sessao, n.chave))]
+            for certa in no_banco:
+                _marcar_alteracao(rel, certa.conta.titular_id, certa.data_pregao)
+            etiquetas = repo.remover_nota(
+                sessao, gravada, "removida", "conta, número ou data", agora
+            )
+            repo.levar_etiquetas(sessao, etiquetas, no_banco)
             rel.notas_removidas += 1
             trilha.nota(antiga, "removida")
             rel.avisos.append(f"nota {antiga.numero} de {nome}: registro antigo removido, a "

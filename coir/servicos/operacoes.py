@@ -13,6 +13,7 @@ from sqlalchemy import select
 from coir.db.modelos import Conta, Corretora, NotaCorretagem, Operacao
 from coir.db.sessao import conectar
 from coir.engine.rateio import ratear
+from coir.servicos import etiquetas
 
 
 @dataclass(frozen=True)
@@ -30,6 +31,8 @@ class LinhaOperacao:
     preco: Decimal
     total: Decimal
     custos: Decimal | None  # BM&F: os custos entram no resultado do dia (não por negócio)
+    id: int  # para pôr a etiqueta
+    etiqueta: str  # vazia: sem etiqueta
 
 
 def livro(banco: Path, titular: int | None, ano: int | None) -> list[LinhaOperacao]:
@@ -44,8 +47,8 @@ def livro(banco: Path, titular: int | None, ano: int | None) -> list[LinhaOperac
         .order_by(NotaCorretagem.data_pregao, NotaCorretagem.id)
     )  # fmt: skip
     operacoes = (
-        select(Operacao.nota_id, Operacao.papel, Operacao.mercado, Operacao.cv, Operacao.categoria,
-               Operacao.quantidade, Operacao.preco, Operacao.total)
+        select(Operacao.id, Operacao.nota_id, Operacao.papel, Operacao.mercado, Operacao.cv,
+               Operacao.categoria, Operacao.quantidade, Operacao.preco, Operacao.total)
         .join(NotaCorretagem, Operacao.nota_id == NotaCorretagem.id)
         .join(Conta, NotaCorretagem.conta_id == Conta.id)
         .order_by(Operacao.nota_id, Operacao.ordem)
@@ -58,6 +61,7 @@ def livro(banco: Path, titular: int | None, ano: int | None) -> list[LinhaOperac
         notas, operacoes = notas.where(dele), operacoes.where(dele)
     linhas: list[LinhaOperacao] = []
     with conectar(banco) as fabrica, fabrica() as s:
+        marcadas = etiquetas.por_operacao(s, titular)
         por_nota: dict[int, list[Any]] = defaultdict(list)
         for o in s.execute(operacoes):
             por_nota[o.nota_id].append(o)
@@ -73,7 +77,8 @@ def livro(banco: Path, titular: int | None, ano: int | None) -> list[LinhaOperac
                         id_nota=nota.id, data=nota.data_pregao, corretora=nota.corretora,
                         conta=nota.conta, nota=nota.numero, ativo=o.papel, mercado=o.mercado,
                         cv=o.cv, day_trade=o.categoria == "DAY_TRADE", quantidade=o.quantidade,
-                        preco=o.preco, total=o.total, custos=custo,
+                        preco=o.preco, total=o.total, custos=custo, id=o.id,
+                        etiqueta=marcadas.get(o.id, ""),
                     )
                 )  # fmt: skip
     return linhas

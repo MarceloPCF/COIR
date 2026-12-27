@@ -2,10 +2,12 @@
 
 import hashlib
 from collections import defaultdict
-from collections.abc import Iterable, Iterator
+from collections.abc import Iterable, Iterator, Sequence
+from dataclasses import dataclass
 from datetime import date, datetime, timedelta
+from decimal import Decimal
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import func, or_, select, tuple_
 from sqlalchemy.orm import Session, selectinload
 
 from coir.db.modelos import (
@@ -16,10 +18,12 @@ from coir.db.modelos import (
     Corretora,
     CorretoraEscolhida,
     DarfPagamento,
+    Etiqueta,
     NotaAnterior,
     NotaCorretagem,
     NotaCusto,
     Operacao,
+    OperacaoEtiquetada,
     SerieOpcao,
     TickerHistorico,
     Titular,
@@ -532,9 +536,11 @@ def notas_do_arquivo(sessao: Session, arquivo: ArquivoImportado) -> list[NotaCor
 
 def remover_nota(
     sessao: Session, registro: NotaCorretagem, motivo: str, mudou: str, agora: datetime
-) -> None:
+) -> "EtiquetasDaNota":
     """Só no reprocessamento pedido pelo usuário: guarda a versão atual em ``nota_anterior`` e
-    apaga a nota, os custos e as operações."""
+    apaga a nota, os custos e as operações. Devolve as etiquetas dela, para quem gravar a versão
+    nova as levar (``levar_etiquetas``)."""
+    etiquetas = etiquetas_da_nota(sessao, registro)
     sessao.add(
         NotaAnterior(
             arquivo_id=registro.arquivo_id, conta_id=registro.conta_id, numero=registro.numero,
@@ -548,6 +554,7 @@ def remover_nota(
     sessao.flush()
     sessao.delete(registro)
     sessao.flush()
+    return etiquetas
 
 
 def versoes_anteriores(sessao: Session, registro: NotaCorretagem) -> list[NotaAnterior]:
@@ -607,12 +614,99 @@ def substituir_operacoes(
     sessao: Session, registro: NotaCorretagem, ops: Iterable[OperacaoExtraida], ativos: Ativos
 ) -> None:
     """Operações são derivadas da nota (json_nota + data/): regrava quando a normalização muda."""
+    etiquetas = etiquetas_da_nota(sessao, registro)
     for antiga in registro.operacoes:
         sessao.delete(antiga)
     sessao.flush()
     sessao.expire(registro, ["operacoes"])
     registro.operacoes.extend(_linha_operacao(i, o, ativos) for i, o in enumerate(ops))
     sessao.flush()
+    levar_etiquetas(sessao, etiquetas, [registro])
+
+
+# -------------------------------------------------------------------------------------- etiquetas
+# conta, número, pregão, segmento, ticker impresso, C/V e categoria (ver OperacaoEtiquetada)
+ChaveOperacao = tuple[int, str, date, str, str, str, str]
+
+
+def chave_da_marca(marca: OperacaoEtiquetada) -> ChaveOperacao:
+    return (marca.conta_id, marca.numero, marca.data_pregao, marca.segmento, marca.ticker,
+            marca.cv, marca.categoria)  # fmt: skip
+
+
+def _chave_operacao(nota: NotaCorretagem, o: Operacao) -> ChaveOperacao:
+    return (nota.conta_id, nota.numero, nota.data_pregao, nota.segmento, o.ticker_impresso, o.cv,
+            o.categoria)  # fmt: skip
+
+
+@dataclass(frozen=True)
+class EtiquetasDaNota:
+    """As marcas de uma nota que vai ser regravada e, para cada uma, os negócios (sentido, preço e
+    quantidade) que ela marcava."""
+
+    marcas: tuple[tuple[OperacaoEtiquetada, frozenset[tuple[str, Decimal, Decimal]]], ...] = ()
+
+
+def etiquetas_da_nota(sessao: Session, registro: NotaCorretagem) -> EtiquetasDaNota:
+    marcas = sessao.scalars(
+        select(OperacaoEtiquetada).where(
+            OperacaoEtiquetada.conta_id == registro.conta_id,
+            OperacaoEtiquetada.numero == registro.numero,
+            OperacaoEtiquetada.data_pregao == registro.data_pregao,
+            OperacaoEtiquetada.segmento == registro.segmento,
+        )
+    )
+    return EtiquetasDaNota(tuple(
+        (m, frozenset((o.cv, o.preco, o.quantidade) for o in registro.operacoes
+                      if _chave_operacao(registro, o) == chave_da_marca(m)))
+        for m in marcas
+    ))  # fmt: skip
+
+
+def levar_etiquetas(
+    sessao: Session, etiquetas: EtiquetasDaNota, novas: Sequence[NotaCorretagem]
+) -> None:
+    """Passa as marcas da versão antiga da nota para a nova, quando a releitura mudou o que as
+    identifica (conta, número, data, código ou day trade): pela mesma operação ou, se o código era
+    outro, pelo negócio de mesmo sentido, preço e quantidade. A que não acha a operação continua
+    gravada: a tela mostra, e ela volta a valer se a operação voltar."""
+    if not etiquetas.marcas:
+        return
+    sessao.flush()
+    # a de mesma categoria escolhe primeiro; a que mudou de comum para day trade, o que sobrar
+    tipos = {(o.ticker_impresso, o.cv, o.categoria) for n in novas for o in n.operacoes}
+    em_ordem = sorted(etiquetas.marcas, key=lambda x: (
+        x[0].ticker, x[0].cv, x[0].categoria) not in tipos)  # fmt: skip
+    for marca, negocios in em_ordem:
+        if not negocios:  # já estava sem operação antes: não passa para outra
+            continue
+        titular = sessao.scalar(select(Etiqueta.titular_id).where(Etiqueta.id == marca.etiqueta_id))
+        pares = [(n, o) for n in novas if n.conta.titular_id == titular for o in n.operacoes]
+        mesmas = [(n, o) for n, o in pares
+                  if (o.ticker_impresso, o.cv) == (marca.ticker, marca.cv)]  # fmt: skip
+        achadas = (
+            [(n, o) for n, o in mesmas if o.categoria == marca.categoria]
+            or mesmas
+            or [(n, o) for n, o in pares if (o.cv, o.preco, o.quantidade) in negocios]
+        )
+        if len({o.ticker_impresso for _, o in achadas}) > 1:
+            continue  # negócios iguais de dois ativos: não há como saber qual era
+        chaves = list(dict.fromkeys(_chave_operacao(n, o) for n, o in achadas))
+        if not chaves or chave_da_marca(marca) in chaves:
+            continue
+        colunas = tuple_(
+            OperacaoEtiquetada.conta_id, OperacaoEtiquetada.numero, OperacaoEtiquetada.data_pregao,
+            OperacaoEtiquetada.segmento, OperacaoEtiquetada.ticker, OperacaoEtiquetada.cv,
+            OperacaoEtiquetada.categoria,
+        )  # fmt: skip
+        ocupadas = {chave_da_marca(m) for m in sessao.scalars(
+            select(OperacaoEtiquetada).where(colunas.in_(chaves)))}  # fmt: skip
+        for i, chave in enumerate(c for c in chaves if c not in ocupadas):
+            alvo = marca if i == 0 else OperacaoEtiquetada(etiqueta_id=marca.etiqueta_id)
+            (alvo.conta_id, alvo.numero, alvo.data_pregao, alvo.segmento, alvo.ticker, alvo.cv,
+             alvo.categoria) = chave  # fmt: skip
+            sessao.add(alvo)
+        sessao.flush()
 
 
 def _operacao(nota: NotaCorretagem, o: Operacao) -> OperacaoExtraida:

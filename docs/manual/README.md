@@ -31,7 +31,7 @@ mostram os números lidos, para achar o problema.
 | Grupo | Tela | Para quê |
 |---|---|---|
 | | [Painel](telas/painel.md) | resumo do ano: imposto, DARFs, pendências, resultado acumulado |
-| | [Resultados](telas/resultados.md) | quanto cada ativo deu em cada mês, ganhos e perdas, futuros por mercadoria |
+| | [Resultados](telas/resultados.md) | quanto cada ativo deu em cada mês, ganhos e perdas, futuros por mercadoria, resultado por etiqueta |
 | Lançamentos | [Importar](telas/importar.md) | notas em PDF e planilhas da B3 |
 | | [Notas](telas/notas.md) | cada nota lida, com o PDF ao lado |
 | | [Operações](telas/operacoes.md) | o livro de operações, com filtros |

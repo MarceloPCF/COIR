@@ -24,6 +24,7 @@ from coir.domain.fiscal import (
 )
 from coir.engine.apuracao import FORA_DA_APURACAO
 from coir.servicos.carteira import TIPOS
+from coir.servicos.etiquetas import A_DEFINIR, SEM_ETIQUETA
 from coir.servicos.painel import evolucao
 
 FORA = "Fora da apuração"  # ETF de renda fixa (imposto na fonte) e fundo de alíquota zero
@@ -65,6 +66,7 @@ class Encerramento:
     resultado: Decimal
     origens: tuple[str, ...]  # de Movimento.origem, para abrir a nota
     encerra: bool = True  # False: só taxa ou ajuste de futuro, que não conta como operação
+    etiqueta: str = SEM_ETIQUETA  # a estratégia (ver ``etiquetas_resultado``)
 
     @property
     def mercadoria(self) -> str:
@@ -86,6 +88,9 @@ class Resultados:
 
     ano: int | None  # None: desde o início
     itens: tuple[Encerramento, ...]
+    # os mesmos resultados, com o encerramento separado quando as vendas do dia têm etiquetas
+    # diferentes: à parte, para marcar não mudar a contagem de operações das outras abas
+    por_etiqueta: tuple[Encerramento, ...]
     custos: tuple[tuple[date, Decimal], ...]  # lançados à mão, fora das notas (valor negativo)
     custos_sem_mes: (
         Decimal  # lançados em mês que a apuração não tem (antes da 1ª nota): fora do total
@@ -108,18 +113,32 @@ class Resultados:
 
 
 def periodo(
-    apuracao: Apuracao, titular: int, ano: int | None, empresas: Mapping[str, str]
-) -> Resultados:
-    """``ano`` None: desde o início. ``empresas``: ticker -> nome (sem ele, o próprio ticker)."""
-    movimentos = [m for m in apuracao.movimentos
-                  if m.titular == titular and ano in (None, m.data.year)]  # fmt: skip
+    apuracao: Apuracao, titular: int, ano: int | None, empresas: Mapping[str, str],
+    etiquetas: Sequence[str] = (),
+) -> Resultados:  # fmt: skip
+    """``ano`` None: desde o início. ``empresas``: ticker -> nome (sem ele, o próprio ticker).
+    ``etiquetas``: a de cada movimento da apuração, na ordem deles (vazio: nenhuma)."""
+    com_etiqueta = [
+        (m, e)
+        for m, e in zip(
+            apuracao.movimentos, etiquetas or [SEM_ETIQUETA] * len(apuracao.movimentos), strict=True
+        )
+        if m.titular == titular and ano in (None, m.data.year)
+    ]
+    movimentos = [m for m, _ in com_etiqueta]
+    itens = tuple(_encerramentos(((m, SEM_ETIQUETA) for m in movimentos), empresas))
     meses = [m for m in apuracao.meses if m.titular == titular and ano in (None, m.ano)]
     apurados = {(m.ano, m.mes) for m in meses}
     lancados = [m for m in movimentos if _custo_lancado(m)]
     usados = [m for m in lancados if (m.data.year, m.data.month) in apurados]
     return Resultados(
         ano=ano,
-        itens=tuple(_encerramentos(movimentos, empresas)),
+        itens=itens,
+        por_etiqueta=(
+            tuple(_encerramentos(com_etiqueta, empresas))
+            if any(e != SEM_ETIQUETA for _, e in com_etiqueta)
+            else itens
+        ),
         custos=tuple((m.data, m.resultado) for m in usados),
         custos_sem_mes=soma(lancados) - soma(usados),
         pendentes=tuple(_pendentes(apuracao, titular, ano)),
@@ -161,14 +180,16 @@ def _apurado(meses: Sequence[MesApurado]) -> Decimal:
 
 
 def _encerramentos(
-    movimentos: Iterable[Movimento], empresas: Mapping[str, str]
+    movimentos: Iterable[tuple[Movimento, str]], empresas: Mapping[str, str]
 ) -> list[Encerramento]:
-    grupos: dict[tuple[object, ...], list[Movimento]] = defaultdict(list)
-    for m in movimentos:
+    grupos: dict[tuple[date, str, Categoria, Grupo, str | None, str | None, str],
+                 list[Movimento]] = defaultdict(list)  # fmt: skip
+    for m, etiqueta in movimentos:
         if m.resultado and not _custo_lancado(m):
-            grupos[(m.data, m.ticker, m.categoria, m.grupo, m.corretora, m.cv)].append(m)
+            chave = (m.data, m.ticker, m.categoria, m.grupo, m.corretora, m.cv, etiqueta)
+            grupos[chave].append(m)
     saida: list[Encerramento] = []
-    for passos in grupos.values():
+    for (*_, etiqueta), passos in grupos.items():
         m = passos[0]
         mercado = MERCADOS[m.grupo]
         saida.append(Encerramento(
@@ -183,8 +204,10 @@ def _encerramentos(
             resultado=soma(passos),
             origens=tuple(x.origem for x in passos),
             encerra=not all(map(_so_taxa_ou_ajuste, passos)),
+            etiqueta=etiqueta,
         ))  # fmt: skip
-    return sorted(saida, key=lambda x: (x.data, x.ativo, x.categoria, x.corretora, x.cv))
+    return sorted(saida, key=lambda x: (x.data, x.ativo, x.categoria, x.corretora, x.cv,
+                                        x.etiqueta))  # fmt: skip
 
 
 def nome_da_mercadoria(raiz: str) -> str:
@@ -322,6 +345,14 @@ def ganhos_e_perdas(itens: Sequence[Encerramento]) -> GanhosPerdas:
         maiores_ganhos=[p for p in ativos if p.liquido > 0][:MAIORES],
         maiores_perdas=[p for p in reversed(ativos) if p.liquido < 0][:MAIORES],
     )
+
+
+def por_etiqueta(itens: Iterable[Encerramento]) -> list[Parte]:
+    """Um grupo por etiqueta, do maior resultado para o menor; "A definir" e "Sem etiqueta" ficam
+    no fim. Somam o total dos itens: cada encerramento tem uma etiqueta só."""
+    fim = (A_DEFINIR, SEM_ETIQUETA)
+    return sorted(por(itens, lambda x: x.etiqueta),
+                  key=lambda p: fim.index(p.nome) + 1 if p.nome in fim else 0)  # fmt: skip
 
 
 # ------------------------------------------------------------------------- futuros por mercadoria
