@@ -1,6 +1,6 @@
 """Tela Resultados: quanto cada ativo deu em cada mês, onde o usuário ganha e onde perde, e quanto
-rendeu cada mercadoria de futuro, em três abas com os mesmos filtros; clicar num valor abre as
-operações que o formam. A quarta aba, sem os filtros, é o resumo do mês (``resumo_mes``)."""
+rendeu cada mercadoria de futuro e cada etiqueta de estratégia, em abas com os mesmos filtros;
+clicar num valor abre as operações que o formam. O resumo do mês (``resumo_mes``) não os usa."""
 
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -18,6 +18,7 @@ from coir.reports.modelo import Coluna, TipoColuna, Valor, formatar
 from coir.servicos import resultados as servico
 from coir.servicos.carteira import nota_de
 from coir.servicos.estado import Estado
+from coir.servicos.etiquetas import A_DEFINIR, SEM_ETIQUETA
 from coir.servicos.resultados import Encerramento, Parte, Resultados
 from coir.servicos.resumo_mes import ResumoMes
 from coir.ui import mascara, numeros, tabela, tema
@@ -44,6 +45,14 @@ COLUNAS_FUTUROS = (
     Coluna("Custos do encerramento", T.DINHEIRO),
     Coluna("Resultado", T.DINHEIRO),
 )
+COLUNAS_ETIQUETAS = (
+    Coluna("Etiqueta"),
+    Coluna("Ganhos", T.DINHEIRO),
+    Coluna("Perdas", T.DINHEIRO),
+    Coluna("Resultado", T.DINHEIRO),
+    Coluna("Operações", T.INTEIRO),
+    Coluna("Com lucro", T.PERCENTUAL),
+)
 COLUNAS_MAIORES = (
     Coluna("Ativo"),
     Coluna("Operações", T.INTEIRO),
@@ -63,7 +72,7 @@ NOME_COM_SELO = """p => {
 
 @dataclass
 class _Escolha:
-    """Os filtros valem para as três primeiras abas."""
+    """Os filtros valem para todas as abas, menos o resumo."""
 
     todos_os_anos: bool = False
     corretora: str = ""
@@ -160,6 +169,8 @@ def _conteudo(
                                                             operacoes)),
                 ("ganhos", "gap-3", lambda d: _ganhos_e_perdas(d, filtrados, operacoes)),
                 ("futuros", "gap-3", lambda d: _futuros(filtrados, operacoes)),
+                ("etiquetas", "gap-3", lambda d: _por_etiqueta(
+                    d, escolha.filtrar(d.por_etiqueta), escolha.filtrada, operacoes)),
             ):  # fmt: skip
                 with ui.tab_panel(nome).classes(f"p-0 pt-2 {espaco}"):
                     if dados is None or vazio:
@@ -179,6 +190,7 @@ def _conteudo(
         ui.tab("ganhos", "Ganhos e perdas").mark("aba-ganhos")
         ui.tab("futuros", "Futuros por mercadoria").mark("aba-futuros")
         ui.tab("resumo", "Resumo por ano" if por_ano else "Resumo do mês").mark("aba-resumo")
+        ui.tab("etiquetas", "Por etiqueta").mark("aba-etiquetas")
     # quem só comprou ainda não tem resultado, mas já tem o que ver no resumo
     guia.set_value(escolha.aba if not vazio else "resumo")
     guia.on_value_change(lambda e: setattr(escolha, "aba", str(e.value)))
@@ -452,7 +464,7 @@ def _ganhos_e_perdas(dados: Resultados, itens: list[Encerramento], operacoes: _O
 
 def _barras(
     titulo: str, partes: list[Parte], marca: str, itens: list[Encerramento],
-    chave: Callable[[Encerramento], str], operacoes: _Operacoes,
+    chave: Callable[[Encerramento], str], operacoes: _Operacoes, rotulos: int = 92,
 ) -> None:  # fmt: skip
     """Ganhos para a direita e perdas para a esquerda do zero; o resultado de cada grupo vai
     escrito à direita, para a leitura não depender da cor."""
@@ -464,7 +476,7 @@ def _barras(
             operacoes.abrir(nome, [x for x in itens if chave(x) == nome])
 
         eixo = {"type": "category", "data": nomes, "inverse": True, "axisTick": {"show": False}}
-        rotulo = {**tema.texto_grafico(), "width": 92, "overflow": "truncate"}
+        rotulo = {**tema.texto_grafico(), "width": rotulos, "overflow": "truncate"}
         liquidos = [mascara.dinheiro(p.liquido) for p in partes]
         series = [
             {"name": nome, "type": "bar", "stack": "resultado", "barMaxWidth": 14,
@@ -477,7 +489,7 @@ def _barras(
         ]  # fmt: skip
         ui.echart(mascara.grafico({
             "animation": False,
-            "grid": {"left": 100, "right": 84, "top": 28, "bottom": 4},
+            "grid": {"left": rotulos + 8, "right": 84, "top": 28, "bottom": 4},
             "legend": {"top": 0, "left": 0, "itemWidth": 10, "itemHeight": 10,
                        "textStyle": tema.texto_grafico()},
             "tooltip": {**tema.dica_grafico(), "trigger": "axis",
@@ -493,6 +505,52 @@ def _barras(
             "series": series,
         }), on_point_click=lambda e: abrir(nomes[e.data_index])).classes("w-full").style(
             f"height: {44 + 28 * len(partes)}px").mark(f"grafico-{marca}")  # fmt: skip
+
+
+# ----------------------------------------------------------------------------------- por etiqueta
+def _por_etiqueta(
+    dados: Resultados, itens: list[Encerramento], filtrada: bool, operacoes: _Operacoes
+) -> None:
+    if not itens:
+        ui.label("Nenhuma operação encerrada com estes filtros.").classes("coir-vazio w-full")
+        return
+    partes = servico.por_etiqueta(itens)
+    if [p.nome for p in partes] == [SEM_ETIQUETA]:
+        with ui.column().classes("coir-vazio w-full items-center gap-2"):
+            ui.label("Nenhum resultado deste período tem etiqueta. Marque as operações de cada "
+                     "estratégia para ver quanto ela rendeu.")  # fmt: skip
+            ui.button("Ir para Operações", icon="list_alt",
+                      on_click=lambda: ui.navigate.to("/operacoes")).props("flat").mark(
+                "ir-operacoes")  # fmt: skip
+        return
+    _barras("Resultado por etiqueta", partes, "etiquetas", itens, lambda x: x.etiqueta, operacoes,
+            rotulos=190)  # fmt: skip
+
+    def linha(p: Parte) -> tuple[Valor, ...]:
+        return (p.nome, p.ganhos, p.perdas, p.liquido, p.quantos, p.acerto if p.quantos else None)
+
+    corpo = [linha(p) for p in partes]
+    chaves: list[object] = [p.nome for p in partes]
+    [soma] = servico.por(itens, lambda _: "Total")
+    total = list(linha(soma))
+    if dados.custos and not filtrada:  # como em Ativo por mês: assim o total é o mesmo
+        custos = sum((v for _, v in dados.custos), ZERO)
+        corpo.append(("Outros custos lançados", None, None, custos, None, None))
+        chaves.append(None)
+        total[3] = soma.liquido + custos
+    tabela.grade(
+        COLUNAS_ETIQUETAS, corpo, chaves=chaves, total=total, altura="h-[420px]",
+        ao_clicar=lambda nome: operacoes.abrir(
+            str(nome), [x for x in itens if x.etiqueta == nome]),
+    ).mark("grade-etiquetas")  # fmt: skip
+    notas = ["A etiqueta da compra acompanha a posição até ela zerar; se a venda tiver a sua, vale "
+             "a da venda. No exercício, o prêmio da opção entra no resultado da ação e segue a "
+             "etiqueta dela."]  # fmt: skip
+    if any(p.nome == A_DEFINIR for p in partes):
+        notas.append(f'"{A_DEFINIR}": a posição foi aberta com etiquetas diferentes, ou só parte '
+                     "das compras tem uma. Para resolver, ponha a etiqueta na venda, em "
+                     "Operações.")  # fmt: skip
+    ui.label(" ".join(notas)).classes("coir-subtitulo text-sm").mark("notas-etiquetas")
 
 
 # ------------------------------------------------------------------------- futuros por mercadoria

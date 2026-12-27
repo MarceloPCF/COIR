@@ -14,7 +14,7 @@ antes da compensação de prejuízos. Posições ainda abertas ficam fora, e os 
 
 - **O ano escolhido no topo ou desde o início**: no ano, uma coluna por mês; desde o início, uma por
   ano, até hoje, qualquer que seja o ano do topo.
-- **Corretora, Categoria e Mercado** valem para as três primeiras abas. A corretora é a do encerramento: o preço
+- **Corretora, Categoria e Mercado** valem para todas as abas, menos o **Resumo do mês**. A corretora é a do encerramento: o preço
   médio é um só por titular, mesmo com contas em corretoras diferentes. "Mais de uma" é o resultado
   de operações de contas em corretoras diferentes, calculadas juntas.
 - Em **Categoria**, escolha **Todas, somadas** (uma linha por ativo, com comum e day trade juntos),
@@ -82,5 +82,18 @@ amortização de fundo que não reduz o custo ficam de fora.
 
 Se o mês tem um ativo fora do cálculo por falta de um evento, a tela avisa que o resultado dele é
 provisório.
+
+## Por etiqueta
+
+Quanto rendeu cada estratégia, para quem põe [etiquetas](operacoes.md) nas operações. Cada resultado
+entra em uma etiqueta só, e a soma é o total da tela. Clique numa barra ou numa linha para ver as operações.
+
+- **A etiqueta da compra acompanha a posição até ela zerar.** Se a venda tiver a sua, vale a da venda.
+  O vencimento de opção e de futuro segue a etiqueta de quem abriu a posição.
+- **A definir**: a posição foi aberta com etiquetas diferentes, ou só parte das compras tem uma. O preço
+  médio é um só, e não há como saber de qual compra saiu a venda. Ponha a etiqueta na venda para resolver.
+- **Day trade**: basta marcar a compra ou a venda do dia.
+- **Exercício de opção**: o prêmio entra no resultado da ação, como na apuração, e segue a etiqueta dela.
+- **Outros custos lançados** ficam numa linha própria, fora das etiquetas.
 
 [Voltar ao índice do manual](../README.md)

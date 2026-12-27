@@ -3,7 +3,7 @@
 Cadastros: titular, corretora, conta, ativo, ticker_historico, serie_opcao, codigo_escolhido.
 Fatos (imutáveis, regra 7): arquivo_importado, nota_corretagem, nota_custo, operacao. Só o
 reprocessamento pedido pelo usuário troca uma nota, e a versão anterior vai para
-nota_anterior.
+nota_anterior. As etiquetas (etiqueta, operacao_etiquetada) ficam à parte do livro.
 
 O ativo tem chave interna; o ISIN é único e opcional (a nota SINACOR não o traz; o pipeline de
 referências da F7 o preenche). O mesmo ticker pode ser de ativos diferentes em épocas diferentes:
@@ -202,6 +202,41 @@ class Operacao(Base):
     total: Mapped[Decimal]
     ativo_objeto: Mapped[str | None] = mapped_column(String(20))
     prazo_termo_dias: Mapped[int | None]
+
+
+class Etiqueta(Base):
+    """Nome que o usuário dá a uma estratégia, para ver o resultado dela."""
+
+    __tablename__ = "etiqueta"
+    __table_args__ = (UniqueConstraint("titular_id", "nome"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    titular_id: Mapped[int] = mapped_column(ForeignKey("titular.id"))
+    nome: Mapped[str] = mapped_column(String(40))
+
+
+class OperacaoEtiquetada(Base):
+    """A etiqueta das operações de um ativo numa nota, por sentido e tipo (comum ou day trade).
+    Não aponta para ``operacao``: o reprocessamento apaga as linhas de lá e grava outras. Vale a
+    chave da nota mais o que identifica a operação nela, e o livro não muda (regra 7).
+    ``ticker``: o impresso, que uma troca de código não altera."""
+
+    __tablename__ = "operacao_etiquetada"
+    __table_args__ = (
+        UniqueConstraint(
+            "conta_id", "numero", "data_pregao", "segmento", "ticker", "cv", "categoria"
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    etiqueta_id: Mapped[int] = mapped_column(ForeignKey("etiqueta.id"), index=True)
+    conta_id: Mapped[int] = mapped_column(ForeignKey("conta.id"))
+    numero: Mapped[str] = mapped_column(String(40))
+    data_pregao: Mapped[date]
+    segmento: Mapped[str] = mapped_column(String(10))
+    ticker: Mapped[str] = mapped_column(String(20))
+    cv: Mapped[str] = mapped_column(String(1))
+    categoria: Mapped[str] = mapped_column(String(10))
 
 
 class NotaAnterior(Base):

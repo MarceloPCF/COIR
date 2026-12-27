@@ -72,6 +72,8 @@ from coir.servicos import (
     declaracao,
     derivativos,
     em_dia,
+    etiquetas,
+    etiquetas_resultado,
     eventos,
     fiis,
     historico_b3,
@@ -865,7 +867,11 @@ class Estado:
             info = info_ativos(resultados.tickers(apuracao, titular), self.refs, self.fiscais,
                                self.pasta_refs)  # fmt: skip
             nomes = {t: i.razao_social or i.emissor for t, i in info.items()}
-            return resultados.periodo(apuracao, titular, ano, nomes)
+            marcaveis = self._guardado(
+                ("marcaveis", titular), lambda: etiquetas.operacoes_marcaveis(self.banco, titular)
+            )
+            nas_etiquetas = etiquetas_resultado.atribuir(apuracao.movimentos, titular, marcaveis)
+            return resultados.periodo(apuracao, titular, ano, nomes, nas_etiquetas)
 
         return self._guardado(("resultados", titular, ate, ano), calcular)
 

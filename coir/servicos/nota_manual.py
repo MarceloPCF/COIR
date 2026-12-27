@@ -473,12 +473,13 @@ def gravar(
         extraida = _extrair(nota, conta)
         antes = pendencia_antes(s, titular, refs, fiscais)
         situacao, desde, arquivo = "manual", extraida.data_pregao, None
+        etiquetas = repo.EtiquetasDaNota()
         if substituir is not None:
             velha = _manual(s, titular, substituir)
             # o mesmo registro de arquivo segue com a nota corrigida (mesmo que o número mude):
             # o histórico da tela Notas acha a versão anterior por ele
             arquivo, desde = velha.arquivo, min(desde, velha.data_pregao)
-            repo.remover_nota(s, velha, "substituida", "nota manual corrigida", agora)
+            etiquetas = repo.remover_nota(s, velha, "substituida", "nota manual corrigida", agora)
             s.flush()
             situacao = "manual_corrigida"
         _mesma_chave(s, extraida, None)
@@ -504,6 +505,7 @@ def gravar(
             s.add(arquivo)
         arquivo.nome = extraida.arquivo
         registro = repo.gravar_nota(s, extraida, ops, arquivo, conta, ativos)
+        repo.levar_etiquetas(s, etiquetas, [registro])
         s.flush()
         conferir_no_motor(s, titular, refs, fiscais, antes, "a nota")
         nota_id = registro.id
