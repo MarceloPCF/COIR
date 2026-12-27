@@ -1,11 +1,13 @@
-"""Tela 6 — Carteira e preço médio: a posição numa data (visão por titular, corretora ou conta)
-e, ao escolher um ativo, a trilha do PM ao lado (cada passo com a regra e a nota de origem)."""
+"""Tela 6 — Carteira, em três abas. "Posição e preço médio": a posição numa data (visão por
+titular, corretora ou conta) e, ao escolher um ativo, a trilha do PM ao lado (cada passo com a regra
+e a nota de origem). "Valor de mercado" (``carteira_mercado``) e "FIIs" (``carteira_fiis``)."""
 
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date
 
 from nicegui import run, ui
+from nicegui.events import ValueChangeEventArguments
 
 from coir.domain.fiscal import ZERO, Movimento, Visao
 from coir.domain.formato import quantos
@@ -13,7 +15,9 @@ from coir.erros import CoirError
 from coir.reports.modelo import Coluna, TipoColuna, Valor, formatar
 from coir.servicos import carteira, relatorios
 from coir.servicos.estado import Estado
-from coir.ui import clique, mascara, tabela, tema
+from coir.ui import clique, mascara, rosca, tabela
+from coir.ui.aba_por_data import Dia
+from coir.ui.telas import carteira_fiis, carteira_mercado
 
 T = TipoColuna
 VISOES = {Visao.TITULAR: "Titular (fiscal)", Visao.CORRETORA: "Corretora", Visao.CONTA: "Conta"}
@@ -88,6 +92,33 @@ class _Escolha:
 
 def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
     ui.label("Carteira e preço médio").classes("coir-titulo-pagina")
+    dia = Dia()  # a data escolhida numa das duas abas vale na outra
+    with ui.tabs().props("no-caps align=left dense").classes("w-full coir-abas") as guia:
+        ui.tab("posicao", "Posição e preço médio").mark("aba-posicao")
+        ui.tab("mercado", "Valor de mercado").mark("aba-mercado")
+        ui.tab("fiis", "FIIs").mark("aba-fiis")
+    paineis = ui.tab_panels(guia, value="posicao").classes("w-full bg-transparent")
+    with paineis.props("animated=false"):
+        with ui.tab_panel("posicao").classes("p-0 pt-2 gap-4"):
+            _posicao(estado)
+        with ui.tab_panel("mercado").classes("p-0 pt-2 gap-3"):
+            abrir_mercado = carteira_mercado.montar(estado, dia)
+        with ui.tab_panel("fiis").classes("p-0 pt-2 gap-3"):
+            abrir_fiis = carteira_fiis.montar(estado, dia)
+
+    async def ao_trocar(e: ValueChangeEventArguments) -> None:
+        if e.value == "mercado":
+            await abrir_mercado()
+        elif e.value == "fiis":
+            await abrir_fiis()
+
+    guia.on_value_change(ao_trocar)
+    pedida, estado.aba_carteira = estado.aba_carteira, None
+    if pedida:
+        guia.set_value(pedida)
+
+
+def _posicao(estado: Estado) -> None:
     ui.label(
         "A posição numa data e a trilha do preço médio de cada ativo. O PM que vale para o imposto "
         "é o da visão por titular; as visões por corretora e conta conferem a custódia."
@@ -144,7 +175,7 @@ def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
         ui.toggle(
             AGRUPAMENTOS, value=escolha.agrupar, on_change=lambda e: mudar("agrupar", e.value)
         ).props("dense no-caps").mark("agrupar-distribuicao")
-    rosca = ui.column().classes("w-full gap-1")
+    distribuicao = ui.column().classes("w-full gap-1")
 
     with ui.row().classes("w-full items-start gap-4"):
         lista = ui.column().classes("min-w-[440px] flex-[0.8] gap-2")
@@ -211,17 +242,17 @@ def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
                 setores = await run.io_bound(estado.setores, tickers)
         except CoirError:
             # a grade, carregada junto, mostra o motivo; a rosca não fica com a escolha anterior
-            if not rosca.is_deleted and (ate, agrupar) == (escolha.data, escolha.agrupar):
-                rosca.clear()
-                with rosca:
+            if not distribuicao.is_deleted and (ate, agrupar) == (escolha.data, escolha.agrupar):
+                distribuicao.clear()
+                with distribuicao:
                     ui.label("Não foi possível calcular a distribuição.").classes("coir-vazio")
             return
-        if rosca.is_deleted:
+        if distribuicao.is_deleted:
             return  # a tela foi refeita (titular, ano) ou fechada durante o cálculo
         if (ate, agrupar) != (escolha.data, escolha.agrupar):
             return  # data ou agrupamento trocado durante o cálculo
-        rosca.clear()
-        with rosca:
+        distribuicao.clear()
+        with distribuicao:
             _rosca(carteira.distribuicao(linhas_rosca, agrupar, setores=setores), agrupar)
 
     async def abrir(indice: int) -> None:
@@ -270,35 +301,11 @@ def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
 
 
 def _rosca(d: carteira.Distribuicao, agrupar: carteira.Agrupamento) -> None:
-    """Rosca do custo de aquisição, com o total no centro e o percentual de cada fatia na
-    legenda (percentual fica à mostra com o olho; o R$ do centro e da dica, não)."""
+    """Rosca do custo de aquisição, com o que ficou de fora dela escrito embaixo."""
     if not d.fatias:
         ui.label("Nenhuma posição comprada nesta data.").classes("coir-vazio w-full")
     else:
-        ui.echart(mascara.grafico({
-            "animation": False,
-            ":color": tema.series_js(),
-            # cores do tema que a janela mostra (tema.cor_js): o total com a tinta do texto
-            "title": {"text": mascara.dinheiro(d.total), "subtext": "custo total em R$",
-                      "left": "24%", "top": "middle", "textAlign": "center",
-                      "textStyle": {":color": tema.cor_js("tinta"), "fontSize": 15},
-                      "subtextStyle": {**tema.texto_grafico(), "fontSize": 11}},
-            "tooltip": {**tema.dica_grafico(), "trigger": "item", ":valueFormatter":
-                        "v => 'R$ ' + v.toLocaleString('pt-BR', {minimumFractionDigits: 2, "
-                        "maximumFractionDigits: 2})"},
-            "legend": {"type": "scroll", "orient": "vertical", "left": "50%", "top": "middle",
-                       "textStyle": tema.texto_grafico(), "pageTextStyle": tema.texto_grafico(),
-                       ":pageIconColor": tema.cor_js("caneta"),
-                       ":pageIconInactiveColor": tema.cor_js("linha")},
-            "series": [{"name": "Custo", "type": "pie", "radius": ["50%", "78%"],
-                        "center": ["25%", "50%"], "label": {"show": False},
-                        # a borda da cor do fundo separa as fatias vizinhas nos dois temas
-                        "itemStyle": {":borderColor": tema.cor_js("superficie"),
-                                      "borderWidth": 1},
-                        "data": [{"name": f"{f.nome}  {formatar(f.fracao, T.PERCENTUAL)}",
-                                  "value": float(f.custo)}  # só para desenhar
-                                 for f in d.fatias]}],
-        })).classes("w-full h-[280px] coir-folha").mark("grafico-distribuicao")  # fmt: skip
+        rosca.desenhar(d, "Custo", "custo total em R$").mark("grafico-distribuicao")
     notas = ["Pelo custo de aquisição, o mesmo da grade (sem cotação de mercado)."]
     if agrupar is carteira.Agrupamento.CORRETORA:
         notas.append(

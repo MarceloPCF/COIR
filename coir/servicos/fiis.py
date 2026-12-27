@@ -70,11 +70,17 @@ class PainelFii:
     valor: Decimal | None  # None se algum fundo está sem valor de mercado
     parte_da_carteira: Decimal | None  # dos FIIs no total comprado, na mesma base do peso
     custo_medio: Decimal | None
+    com_relatorio: bool = False  # há relatório da B3 na data, com ou sem os preços
 
     @property
     def pelo_mercado(self) -> bool:
         """O peso é pelo valor de mercado; senão, pelo custo."""
         return self.valor is not None
+
+    @property
+    def tem_custo(self) -> bool:
+        """Há fundo na carteira; só com isolados, o custo é desconhecido, e não zero."""
+        return any(x.quantidade for x in self.linhas) or not any(x.isolado for x in self.linhas)
 
     @property
     def recebido(self) -> Decimal:
@@ -136,7 +142,7 @@ def painel(
     pelo_mercado = bool(hoje) and len(valores) == len(hoje)
     pesos = valores if pelo_mercado else hoje
     total = sum(pesos.values(), ZERO)
-    fora = {codigo_atual(t) for t in isolados}
+    fora = {t for x in isolados if tipos.tipo_ou_sem(t := codigo_atual(x)) is TipoAtivo.FII}
     linhas = [
         LinhaFii(
             ticker=t, quantidade=cotas.get(t, ZERO), custo=hoje.get(t, ZERO), valor=valores.get(t),
@@ -144,7 +150,7 @@ def painel(
             recebido=sum(recebido.get(t, {}).values(), ZERO), meses_pagos=len(recebido.get(t, {})),
             custo_medio=_media([c.get(t, ZERO) for c in custos]), isolado=t in fora,
         )
-        for t in set(hoje) | set(recebido)
+        for t in set(hoje) | set(recebido) | fora  # o isolado aparece mesmo sem ter pago
     ]  # fmt: skip
     linhas.sort(key=lambda x: (x.peso is None, -(x.peso or ZERO), x.ticker))
     total_custo = sum(hoje.values(), ZERO)
@@ -155,6 +161,7 @@ def painel(
         custo=total_custo, valor=total_valor,
         parte_da_carteira=_parte(total_custo, total_valor, todas, mercado),
         custo_medio=_media([sum(c.values(), ZERO) for c in custos]),
+        com_relatorio=mercado is not None,
     )  # fmt: skip
 
 

@@ -42,7 +42,7 @@ mostram os números lidos, para achar o problema.
 | | [Outros custos](telas/outros-custos.md) | custos dedutíveis fora das notas |
 | | [Declaração anual](telas/declaracao.md) | as fichas do programa IRPF desde o exercício 2018, prontas para copiar |
 | | [Relatórios](telas/relatorios.md) | relatórios do ano em Excel, CSV e PDF |
-| Carteira | [Carteira e preço médio](telas/carteira.md) | posições, distribuição pelo custo e a trilha do preço médio |
+| Carteira | [Carteira e preço médio](telas/carteira.md) | posições, distribuição pelo custo, trilha do preço médio, valor de mercado pelo relatório da B3 e rendimento dos FIIs |
 | | [Eventos](telas/eventos.md) | desdobramentos, bonificações, incorporações |
 | | [Opções](telas/opcoes.md) | ciclos de cada série: abertura, exercício, pó |
 | | [Futuros](telas/futuros.md) | resultado de futuros por dia e posições |

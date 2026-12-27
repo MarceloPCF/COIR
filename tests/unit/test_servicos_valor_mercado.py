@@ -12,7 +12,7 @@ from sqlalchemy import select
 from coir.db.modelos import NotaCorretagem, Operacao
 from coir.db.sessao import conectar
 from coir.domain.b3 import LinhaPosicao
-from coir.domain.fiscal import PosicaoAtivo, TipoAtivo, Visao
+from coir.domain.fiscal import Apuracao, PosicaoAtivo, TipoAtivo, Visao
 from coir.domain.parametros import TiposAtivo
 from coir.domain.proventos import Provento, TipoProvento
 from coir.servicos import fiis, valor_mercado
@@ -275,3 +275,81 @@ def test_no_banco_a_liquidar_outro_titular_e_fundo_pelo_mercado(tmp_path: Path) 
                                estado.carteira(pregao, Visao.TITULAR)[0])  # fmt: skip
     [linha] = [x for x in c.linhas if x.ticker == comprado]  # a primeira compra do fundo
     assert (linha.situacao, linha.quantidade_b3) == (Situacao.A_LIQUIDAR, 0)
+
+
+def test_variacao_da_carteira_e_partes_da_rosca() -> None:
+    """ITSA4 +2.500 sobre 18.000 e a opção lançada +250 sobre 600: 2.750 / 18.600. O ativo com
+    quantidade diferente entra no valor (9.000 de 29.500), mas não na variação."""
+    c = _montar(
+        [_b3("ITSA4", "2000", "10.25", "20500"), _b3("ITSAL110", "-1000", None, "-350", "opcao"),
+         _b3("PETR4", "300", "30", "9000"), _b3("VALE3", "10", None, None)],
+        [_pos("ITSA4", "2000", "18000"), _pos("ITSAL110", "-1000", "-600", TipoAtivo.OPCAO),
+         _pos("PETR4", "100", "2500"), _pos("VALE3", "10", "600")],
+    )  # fmt: skip
+    assert c.variacao == D(2750) / D(18600)
+    d = c.distribuicao
+    assert [(f.nome, f.valor, f.fracao) for f in d.fatias] == [
+        ("ITSA4", D(20500), D(20500) / D(29500)),
+        ("PETR4", D(9000), D(9000) / D(29500)),
+    ]  # fmt: skip
+    assert d.total == D(29500)
+    vazia = _montar([], [_pos("VALE3", "10", "600")])
+    assert vazia.variacao is None and vazia.distribuicao.fatias == []
+    # o custo do rodapé é o dos ativos somados no valor: sem VALE3 (sem preço) nem a vendida
+    assert c.custo_comprado == D(20500) and c.tem_valor and not vazia.tem_valor
+
+
+def test_total_com_ativo_que_vale_zero_e_com_so_a_vendida_com_preco() -> None:
+    """Opção comprada por 300 que vale 0,00 é perda de 300, e o custo dela entra no total. Com
+    preço só na vendida, o total das compradas é desconhecido."""
+    acao, opcao = _pos("ITSA4", "100", "1000"), _pos("ITSAA100", "100", "300")
+    c = _montar([_b3("ITSA4", "100", "12", "1200"), _b3("ITSAA100", "100", "0", "0")],
+                [acao, opcao])  # fmt: skip
+    assert (c.comprado, c.custo_comprado, c.resultado) == (D(1200), D(1300), D(-100))
+    vendida, sem_preco = _pos("ITSAA100", "-100", "-300"), _b3("ITSA4", "100", None, None)
+    b3 = _b3("ITSAA100", "-100", "2", "-200")
+    assert not _montar([sem_preco, b3], [acao, vendida]).tem_valor
+    assert _montar([b3], [vendida]).tem_valor
+
+
+def test_so_fundo_isolado_nao_tem_custo_zero() -> None:
+    p = fiis.painel(DIA, _carteiras({}, []), [], TIPOS, lambda t: t, isolados={"HGLG11"})
+    assert [x.ticker for x in p.linhas] == ["HGLG11"] and not p.tem_custo
+
+
+def test_fundo_isolado_aparece_mesmo_sem_ter_pago() -> None:
+    """HGLG11 falta evento e não pagou: some da carteira, mas não da lista. A ação isolada não é da
+    aba. Com relatório sem preço, o painel diz que há relatório."""
+    hoje = [_pos("KNRI11", "10", "1000", TipoAtivo.FII)]
+    carteiras = _carteiras({"KNRI11": ["1000"] * 12}, hoje)
+    mercado = _montar([_b3("KNRI11", "10", None, None)], hoje)
+    p = fiis.painel(DIA, carteiras, [], TIPOS, lambda t: t, mercado, isolados={"HGLG11", "VALE3"})
+    assert [(x.ticker, x.isolado, x.quantidade) for x in p.linhas] == [
+        ("KNRI11", False, D(10)), ("HGLG11", True, D(0))]  # fmt: skip
+    assert p.com_relatorio and not p.pelo_mercado and p.sem_custo == ()
+
+
+def test_trocar_o_titular_no_meio_do_calculo_nao_mistura_cpfs(tmp_path: Path) -> None:
+    """O titular 2 tem o relatório de 31/01/2024 e o 1 não: trocar para o 2 durante o cálculo do 1
+    deixava, guardado, o painel do 1 com o mercado do 2."""
+    banco = criar(tmp_path / "demo")
+    outro = adicionar_titular(banco, cpf_de_teste("111444777"), "Outro")
+    dia = date(2024, 1, 31)
+    linhas = [[t, "XP", "1", t, "-", "-", "Cotas", "X", q, 100, q * 100]
+              for t, q in (("BCFF11", 10), ("BRCR11", 3), ("HGBS11", 4))]  # fmt: skip
+    arquivo = planilha(tmp_path / "relatorio-consolidado-mensal-2024-janeiro.xlsx",
+                       {"Posição - Fundos": [CAB_FUNDOS, *linhas]})  # fmt: skip
+    importar_planilhas(banco, [arquivo], outro, AGORA)
+    estado = Estado(banco)
+    estado.preparar(AGORA)
+    estado.titular = 1
+    apuracao = estado.apuracao
+
+    def troca_no_meio(ate: date) -> Apuracao:
+        estado.titular = outro
+        return apuracao(ate)
+
+    estado.apuracao = troca_no_meio  # type: ignore[method-assign]
+    p = estado.painel_fiis(dia)
+    assert estado.titular == outro and p is not None
+    assert len(p.linhas) == 3 and not p.com_relatorio and p.valor is None

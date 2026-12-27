@@ -152,6 +152,8 @@ def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
                 _reembolsos(estado, reembolsos, recarregar)
             fundos = sorted({p.codigo for p in todos if p.tipo in FII})
             if fundos:
+                ui.button("Ver quanto cada FII rendeu sobre o custo", icon="apartment",
+                          on_click=ver_fiis).props("flat dense").mark("ver-fiis")  # fmt: skip
                 _fundos_nao_isentos(estado, fundos, marcados or [], recarregar)
             if erro_bdr:
                 ui.label(erro_bdr).classes("coir-negativo")
@@ -160,6 +162,10 @@ def montar(estado: Estado, ao_mudar: Callable[[], object]) -> None:
                 carne_leao.secao(estado, estado.ano, bdr,
                                  [m for m in meses if m.ano == estado.ano], informados, outros,
                                  recarregar)  # fmt: skip
+
+    def ver_fiis() -> None:
+        estado.aba_carteira = "fiis"
+        ui.navigate.to("/carteira")
 
     async def recarregar() -> None:
         ao_mudar()

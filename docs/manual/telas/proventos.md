@@ -30,4 +30,6 @@ A aba **Por ativo** mostra quem mais pagou, do maior para o menor, com uma colun
 
 O valor é o líquido; o dividendo pago em ações de outra empresa entra pelo valor do evento lançado. O JCP conta no ano do crédito, como na declaração. A restituição de capital e a amortização que reduz o custo ficam de fora, porque não são rendimento. A empresa que trocou de código aparece com o atual.
 
+Para ver quanto cada FII ou Fiagro rendeu sobre o que você investiu, clique em **Ver quanto cada FII rendeu sobre o custo**, na aba **Do ano**: ele abre a aba FIIs da [Carteira](carteira.md).
+
 [Voltar ao índice do manual](../README.md)

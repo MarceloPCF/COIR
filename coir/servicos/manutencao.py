@@ -156,6 +156,7 @@ NOMES_TELA = {
     "simulacao": "Simulação", "carne_leao": "Proventos (carnê-leão)",
     "importar_recusas": "Importar (notas não lidas)", "resultados": "Resultados",
     "resumo_mes": "Resultados (resumo do mês)", "proventos_por_ativo": "Proventos (por ativo)",
+    "carteira_mercado": "Carteira (valor de mercado)", "carteira_fiis": "Carteira (FIIs)",
 }  # fmt: skip
 
 

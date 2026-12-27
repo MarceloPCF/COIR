@@ -29,7 +29,7 @@ from coir.domain.b3 import LinhaPosicao
 from coir.domain.fiscal import ZERO, PosicaoAtivo, TipoAtivo
 from coir.domain.parametros import ReferenciasFiscais, TiposAtivo
 from coir.domain.referencias import RE_SERIE_OPCAO, Referencias
-from coir.servicos.carteira import TIPOS
+from coir.servicos.carteira import TIPOS, Distribuicao, repartir
 from coir.servicos.conciliacao import RE_CODIGO, negocios_a_liquidar
 
 
@@ -90,6 +90,23 @@ class CarteiraMercado:
         return sum((x.valor for x in self.linhas if x.valor and x.valor > 0), ZERO)
 
     @property
+    def tem_valor(self) -> bool:
+        """O total comprado é conhecido: há comprada com preço, ou só há posições vendidas. Com
+        compradas e nenhum preço, o total não é zero, é desconhecido."""
+        compradas = [x for x in self.linhas if (x.quantidade or x.quantidade_b3) > 0]
+        return bool(self.linhas) and (not compradas or any(x.valor is not None for x in compradas))
+
+    @property
+    def custo_comprado(self) -> Decimal:
+        """O custo das compradas com preço, inclusive as que valem zero (opção que virou pó): o
+        custo de uma sem preço pareceria perda."""
+        return sum((x.custo for x in self.linhas if x.valor is not None and x.quantidade > 0), ZERO)
+
+    @property
+    def valor_fora(self) -> Decimal:
+        return sum((v for _, v in self.fora if v is not None), ZERO)
+
+    @property
     def vendido(self) -> Decimal:
         """O que custaria recomprar as posições vendidas (negativo)."""
         return sum((x.valor for x in self.linhas if x.valor and x.valor < 0), ZERO)
@@ -102,6 +119,18 @@ class CarteiraMercado:
     def resultado(self) -> Decimal:
         """Só dos ativos comparáveis: a tela diz quantos ficaram de fora."""
         return sum((x.resultado for x in self.comparaveis if x.resultado is not None), ZERO)
+
+    @property
+    def variacao(self) -> Decimal | None:
+        """O resultado sobre o custo dos mesmos ativos; None se nenhum tem com que comparar."""
+        custo = sum((abs(x.custo) for x in self.comparaveis), ZERO)
+        return self.resultado / custo if custo else None
+
+    @property
+    def distribuicao(self) -> Distribuicao:
+        """As posições compradas, cada uma pela parte dela no valor da data."""
+        compradas = {x.ticker: x.valor for x in self.linhas if x.valor and x.valor > 0}
+        return Distribuicao(repartir(compradas), self.comprado)
 
     def participacao(self, linha: LinhaMercado) -> Decimal | None:
         """Parte do valor comprado (0,25 = 25%); posição vendida e ativo sem preço não têm."""
