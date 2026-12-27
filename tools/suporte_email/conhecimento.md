@@ -2,8 +2,9 @@
 
 Uso: consulta do agente de suporte por e-mail. Cada item termina com a fonte `[fonte: arquivo#seção]`.
 Só vale o que está aqui; o que não estiver, ou estiver marcado **critério do COIR — encaminhar ao
-mantenedor**, não se responde com certeza: encaminhar ao mantenedor. Versão atual publicada: 3.1.8
-(21/12/2026). O que está em "Não publicado" no `CHANGELOG.md` ainda não chegou aos usuários: não
+mantenedor**, não se responde com certeza: encaminhar ao mantenedor. Versão atual publicada: a primeira
+com data no `CHANGELOG.md` (3.2.2, de 25/12/2026, na última revisão desta base). O que está em "Não
+lançado" no `CHANGELOG.md` ainda não chegou aos usuários: não
 dizer que já existe. Nunca citar nomes de outros programas ou serviços de IR (dizer "planilha externa" ou
 "outro programa"). Sempre lembrar, quando couber: o COIR ajuda a calcular e a conferir; não substitui
 a orientação de um contador. [fonte: docs/manual/README.md; site/index.html#duvidas]

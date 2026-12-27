@@ -52,9 +52,9 @@ Studio: https://studio.youtube.com/channel/UCFwpuw-Z3TScWe6HwZmSCEA
 - Telas só do banco fictício de demonstração.
 - Não anuncie versão que ainda não saiu nem prometa funções ou datas. Confira a versão pública em
   `CHANGELOG.md` e `site/`.
-- Privacidade: "seus dados não saem do seu PC" só vale enquanto o programa não enviar nada. Quando
-  sair a versão em que os códigos dos ativos vão à B3 com autorização da pessoa, use "nada sai sem
-  a sua autorização" e aponte os títulos e textos que precisam de revisão.
+- Privacidade: desde a 3.2.0, com a autorização da pessoa, códigos e nomes de ativos vão à B3. Use
+  "CPF, notas, quantidades e valores não saem do computador"; nunca "seus dados não saem do seu PC"
+  nem "nenhum dado sai". Aponte os títulos e textos antigos que ainda dizem isso.
 
 ## Fontes de trabalho
 

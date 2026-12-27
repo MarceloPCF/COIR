@@ -10,15 +10,17 @@ Esta skill roda o programa (passos 1 a 6) e depois chama os agentes `validador-g
 
 ## 1. Isolar os dados (antes de qualquer comando do COIR)
 
-`COIR_DADOS` vale mais que a pasta escolhida no programa. Cada chamada do shell perde as variáveis,
-então repita estas duas linhas no início de todo comando:
+`COIR_DADOS` vale mais que a pasta escolhida no programa. Escolha um nome para esta verificação, com data
+e hora (ex.: `2026-12-27-1130`), e use uma pasta nova a cada vez: apagar a anterior com `rm -rf` é
+bloqueado neste projeto. Cada chamada do shell perde as variáveis, então repita estas duas linhas, com
+o mesmo nome, no início de todo comando:
 
 ```bash
-export COIR_DADOS="$PWD/.cache/verificar-coir"
+export COIR_DADOS="$PWD/.cache/verificar-coir/2026-12-27-1130"
 export COIR_CONFIG="$COIR_DADOS/config.json"
 ```
 
-Rode `uv run coir config`. Se a pasta mostrada não terminar em `.cache/verificar-coir`, **pare**.
+Rode `uv run coir config`. Se a pasta mostrada não estiver dentro de `.cache/verificar-coir`, **pare**.
 
 - Nos passos 1 a 6, só dados fictícios. Nunca leia, copie nem aponte para a pasta de dados reais.
 - Nesses passos, não rode os testes `golden` (eles são do passo 7).
@@ -30,7 +32,6 @@ Na raiz do repositório:
 
 ```bash
 uv sync
-rm -rf .cache/verificar-coir
 uv run python -m tools.banco_demo "$COIR_DADOS"
 ```
 
