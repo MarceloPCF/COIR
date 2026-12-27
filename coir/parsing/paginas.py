@@ -47,7 +47,7 @@ TESOURO_DIRETO = (
 RE_CNPJ = re.compile(r"\b\d{2}\.\d{3}\.\d{3}/\d{4}-\d{2}\b")
 # layouts pela ordem do texto; depois deles, a corretora sem perfil é lida pela posição ("posicao")
 GRAMATICAS_PADRAO: tuple[Gramatica, ...] = ("xp", "btg", "agora")  # layouts de nota que o COIR lê
-PREFIXO_GENERICO = "CORRETORA "  # nome da corretora sem perfil (``nome_generico``)
+PREFIXO_GENERICO = "CORRETORA "  # nome da corretora sem perfil (``nome_da_chave``)
 OUTRA = "OUTRA"  # escolha do usuário: a corretora não é nenhuma das que o COIR conhece
 
 
@@ -182,9 +182,10 @@ def classificar(
 
 
 def chave_corretora(textos: Iterable[str]) -> str | None:
-    """A chave com que a escolha da corretora fica guardada, pelo mesmo critério de
-    ``nome_generico``: o código da B3 (``codigo:308``) ou, sem um código único, o CNPJ
-    (``cnpj:<14 dígitos>``). Sem um único dos dois, None: não há como guardar a escolha."""
+    """O que identifica a corretora sem perfil nestas páginas, e com que a escolha do usuário fica
+    guardada: o código da B3 (``codigo:308``) ou, sem um código único, o CNPJ (``cnpj:<14
+    dígitos>``). Sem um único dos dois, None: corretoras diferentes não podem virar a mesma
+    conta."""
     paginas = list(textos)
     achados = {c for t in paginas for c in codigos(t)}
     if len(achados) == 1:
@@ -210,20 +211,13 @@ def escolhido(
     return None
 
 
-def nome_generico(textos: Iterable[str]) -> str | None:
-    """Nome da corretora sem perfil nestas páginas: pelo código da B3 ou, sem ele, pelo CNPJ. Sem
-    um único código nem um único CNPJ, None: corretoras diferentes não podem virar a mesma conta.
+def nome_da_chave(chave: str) -> str:
+    """O nome com que as notas da corretora sem perfil são gravadas: "CORRETORA 308" pelo código
+    da B3, "CORRETORA CNPJ <dígitos>" pelo CNPJ (sempre com ``PREFIXO_GENERICO``).
 
     Quando a corretora ganha perfil, as notas gravadas com este nome continuam com ele; a mesma
     nota lida de novo pelo perfil não entra em dobro: ``coir.servicos.repetidas`` a compara com
     as gravadas com nome que começa por ``PREFIXO_GENERICO``."""
-    chave = chave_corretora(textos)
-    return nome_da_chave(chave) if chave is not None else None
-
-
-def nome_da_chave(chave: str) -> str:
-    """O nome com que as notas da corretora sem perfil são gravadas: "CORRETORA 308" pelo código
-    da B3, "CORRETORA CNPJ <dígitos>" pelo CNPJ (sempre com ``PREFIXO_GENERICO``)."""
     tipo, _, valor = chave.partition(":")
     return f"{PREFIXO_GENERICO}{valor}" if tipo == "codigo" else f"{PREFIXO_GENERICO}CNPJ {valor}"
 

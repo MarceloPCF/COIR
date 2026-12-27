@@ -211,9 +211,9 @@ def test_email_leva_so_a_versao_e_o_nome_do_arquivo(tmp_path: Path) -> None:
     assert str(tmp_path) not in texto
 
 
-def test_recusa_sem_diagnostico_fica_a_parte() -> None:
+def test_recusa_sem_diagnostico_nao_entra_nos_grupos() -> None:
     r = Rejeitada("a.pdf", (1,), "ativo sem cadastro")
-    assert diagnostico.sem_diagnostico([r]) == [r] and diagnostico.grupos([r]) == []
+    assert diagnostico.grupos([r]) == []
 
 
 # -------------------------------------------------------------------- escolha da corretora

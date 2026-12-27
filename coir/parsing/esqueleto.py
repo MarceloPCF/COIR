@@ -15,7 +15,6 @@ nada é procurado.
 
 import re
 import unicodedata
-from collections.abc import Iterable
 from functools import cache
 from importlib import resources
 
@@ -124,10 +123,6 @@ def _trecho_sem_espaco(linha: str, m: re.Match[str]) -> str:
     inicio = linha.rfind(" ", 0, m.start()) + 1
     fim = linha.find(" ", m.end())
     return linha[inicio : fim if fim >= 0 else len(linha)]
-
-
-def mascarar_linhas(linhas: Iterable[str]) -> list[str]:
-    return [mascarar(x) for x in linhas]
 
 
 def palavras_mantidas(texto: str) -> set[str]:

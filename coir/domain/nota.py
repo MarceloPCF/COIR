@@ -174,12 +174,6 @@ class NotaExtraida(Modelo):
         total = sum((c.valor for c in resumo.custos), Decimal(0))
         return total + (self.resumo_bmf.impostos if self.resumo_bmf else Decimal(0))
 
-    @property
-    def irrf_total(self) -> Decimal:
-        resumo = self.resumo_bovespa or self.resumo_bmf
-        assert resumo is not None
-        return resumo.irrf + resumo.irrf_day_trade
-
 
 class Cliente(Modelo):
     """Cliente impresso no cabeçalho da nota. Dado pessoal: fica fora de NotaExtraida (que vai

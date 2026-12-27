@@ -47,11 +47,6 @@ def grupos(rejeitadas: Iterable[Rejeitada]) -> list[GrupoRecusa]:
     return agrupar((r, r.diagnostico) for r in rejeitadas if r.diagnostico is not None)
 
 
-def sem_diagnostico(rejeitadas: Iterable[Rejeitada]) -> list[Rejeitada]:
-    """As recusas que não são de leitura (ativo sem cadastro, PDF ilegível, repetida...)."""
-    return [r for r in rejeitadas if r.diagnostico is None]
-
-
 def corretora_publica(d: Diagnostico) -> str:
     """Como o esqueleto identifica a corretora: o nome do perfil ou o código da B3 (dados
     públicos da corretora). O CNPJ fica de fora: o de um cliente pessoa jurídica sai no mesmo

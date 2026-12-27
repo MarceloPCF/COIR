@@ -97,10 +97,18 @@ def test_mapa_ilegivel(tmp_path: Path, conteudo: bytes) -> None:
         suporte.carregar_mapa(tmp_path / "mapa.json")
 
 
-def test_preparar_envio_grava_texto_e_imagens_com_nome_neutro(
-    tmp_path: Path, pdf_ficticio: Path
-) -> None:
-    envio = suporte.preparar_envio(
+def _preparar(
+    dados: Path, banco: Path, recebidos: list[tuple[str, bytes]], agora: datetime
+) -> suporte.Envio:
+    """Como a tela Suporte faz: abre o envio e prepara uma nota por vez."""
+    envio = suporte.novo_envio(dados, banco, agora)
+    for nome, conteudo in recebidos:
+        suporte.preparar_nota(envio, dados, nome, conteudo)
+    return envio
+
+
+def test_envio_grava_texto_e_imagens_com_nome_neutro(tmp_path: Path, pdf_ficticio: Path) -> None:
+    envio = _preparar(
         tmp_path, tmp_path / "coir.db", [("Nota de Fulano.pdf", pdf_ficticio.read_bytes())], AGORA
     )
     assert envio.pasta == tmp_path / "suporte" / "20261028-120000"
@@ -122,13 +130,11 @@ def test_preparar_envio_grava_texto_e_imagens_com_nome_neutro(
     assert url.startswith("mailto:suporte.coir@gmail.com?subject=COIR%203.0.2")
     assert zip_.name in unquote(url) and str(tmp_path) not in unquote(url)
     with pytest.raises(AnonimizacaoError, match="não é PDF"):
-        suporte.preparar_envio(tmp_path, tmp_path / "coir.db", [("n.txt", b"x")], AGORA_2)
+        _preparar(tmp_path, tmp_path / "coir.db", [("n.txt", b"x")], AGORA_2)
 
 
 def test_envio_sem_nenhuma_nota_aceita_nao_gera_zip(tmp_path: Path) -> None:
-    envio = suporte.preparar_envio(
-        tmp_path, tmp_path / "coir.db", [("ruim.pdf", b"%PDF-quebrado")], AGORA
-    )
+    envio = _preparar(tmp_path, tmp_path / "coir.db", [("ruim.pdf", b"%PDF-quebrado")], AGORA)
     assert envio.aceitas == [] and envio.notas[0].recusas
     with pytest.raises(AnonimizacaoError, match="nenhuma nota"):
         suporte.gerar_zip(envio)
@@ -151,13 +157,13 @@ def _pdf_desconhecida(pasta: Path) -> Path:
 def test_envio_de_corretora_desconhecida_usa_os_dados_informados(tmp_path: Path) -> None:
     pdf = _pdf_desconhecida(tmp_path / "pdf")
     recebidos = [("nota.pdf", pdf.read_bytes())]
-    [recusada] = suporte.preparar_envio(tmp_path, tmp_path / "coir.db", recebidos, AGORA).notas
+    [recusada] = _preparar(tmp_path, tmp_path / "coir.db", recebidos, AGORA).notas
     assert recusada.destino is None and "não tem dados para ocultar" in recusada.recusas[0]
     suporte.salvar_titular(tmp_path, DadosPessoais(
         cpf=CPF_JOANA, nome="Joana Pereira dos Santos", contas=["7319421"],
         endereco="Rua das Acácias, 98765", bairro="Setor Bueno",
     ))  # fmt: skip
-    envio = suporte.preparar_envio(tmp_path, tmp_path / "coir.db", recebidos, AGORA_2)
+    envio = _preparar(tmp_path, tmp_path / "coir.db", recebidos, AGORA_2)
     [nota] = envio.notas
     assert nota.recusas == () and nota.destino is not None and len(nota.imagens) == 1
     assert envio.titular(nota) == "Joana Pereira dos Santos"

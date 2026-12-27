@@ -75,11 +75,6 @@ class LinhaDarf:
         return self.situacao is Situacao.PAGA and self.principal == 0
 
     @property
-    def pago_em_atraso(self) -> bool:
-        p, v = self.pagamento, self.vencimento
-        return p is not None and v is not None and p.data > v
-
-    @property
     def diferenca(self) -> Decimal | None:
         """Pago menos devido (principal + multa + juros): negativo = falta pagar; positivo = a
         maior."""

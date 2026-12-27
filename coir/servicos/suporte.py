@@ -288,19 +288,6 @@ def preparar_nota(
     return nota
 
 
-def preparar_envio(
-    dados: Path, banco: Path, recebidos: Sequence[tuple[str, bytes]], agora: datetime
-) -> Envio:
-    """Todas as notas de uma vez (``novo_envio`` e ``preparar_nota``). O .zip só sai depois que o
-    usuário confere as imagens (``gerar_zip``)."""
-    if fora := [n for n, _ in recebidos if Path(n).suffix.lower() != ".pdf"]:
-        raise AnonimizacaoError(f"não é PDF: {Path(fora[0]).name}")
-    envio = novo_envio(dados, banco, agora)
-    for nome, conteudo in recebidos:
-        preparar_nota(envio, dados, nome, conteudo)
-    return envio
-
-
 def gerar_zip(envio: Envio) -> Path:
     """O .zip com o texto e as imagens das notas aceitas, na própria pasta do envio."""
     if not envio.aceitas:

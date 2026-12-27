@@ -261,11 +261,6 @@ def _marca_nova(antes: Pregao, depois: Pregao, letra: str) -> bool:
     return letra in depois.marca[1:] and letra not in antes.marca[1:]
 
 
-def marca_do_tipo(tipo: str) -> str:
-    """Letra da marca da B3 que o evento deixa no papel: G no grupamento, B nos demais."""
-    return "G" if tipo == "GRUPAMENTO" else "B"
-
-
 def nome_de_pregao(nome: str, especificacao: str, sufixos: Collection[str]) -> str:
     """Nome + especificação como a nota imprime, sem os sufixos do fim que mudam com o tempo ("ON
     ED NM" -> "ON"); a leitura da nota tira os mesmos. Os de BDR (DR1, DRN...) ficam: separam dois

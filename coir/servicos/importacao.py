@@ -862,18 +862,6 @@ def copiar_para_pasta(
     return [destino for destino, _ in destinos]
 
 
-def copiar_arquivos(origens: Sequence[Path], pasta: Path) -> list[Path]:
-    """Como `copiar_para_pasta`, para arquivos já no disco (pasta escolhida fora da de notas)."""
-    copias: list[Path] = []
-    for o in origens:
-        if o.parent.resolve() == pasta.resolve():
-            copias.append(o)
-        else:
-            copias += [c for c in copiar_para_pasta([(o.name, o.read_bytes())], pasta)
-                       if c not in copias]  # fmt: skip
-    return copias
-
-
 def sha256_do_arquivo(caminho: Path) -> str:
     """A identidade do arquivo no banco (o nome pode mudar)."""
     try:

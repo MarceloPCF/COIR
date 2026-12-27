@@ -318,7 +318,7 @@ GENERICA = "CORRETORA 999"
 
 
 def _generica(nota: NotaExtraida) -> NotaExtraida:
-    """A nota como o layout padrão a gravava antes de a corretora ter perfil (``nome_generico``)."""
+    """A nota como o layout padrão a gravava antes de a corretora ter perfil (``nome_da_chave``)."""
     return nota.model_copy(update={"corretora": GENERICA})
 
 

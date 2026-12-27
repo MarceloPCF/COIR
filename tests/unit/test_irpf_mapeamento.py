@@ -29,9 +29,10 @@ def _troca(pasta: Path, exercicio: int, mudar: object) -> None:
 def test_exercicios_publicados() -> None:
     m = referencias.carregar_irpf(2025)
     assert (m.exercicio, m.ano_calendario, m.provisorio) == (2026, 2025, False)
-    assert m.linha_do_grupo(Grupo.A_VISTA) == "Mercado à Vista - Ações"
-    assert m.linha_do_grupo(Grupo.OPCOES_OUTROS) == "Mercado de Opções - Outros"
-    assert m.linha_do_grupo(Grupo.TERMO) == "Mercado a Termo - Ações/Ouro"
+    linhas = {grupo: x.rotulo for x in m.renda_variavel.linhas for grupo in x.grupos}
+    assert linhas[Grupo.A_VISTA] == "Mercado à Vista - Ações"
+    assert linhas[Grupo.OPCOES_OUTROS] == "Mercado de Opções - Outros"
+    assert linhas[Grupo.TERMO] == "Mercado a Termo - Ações/Ouro"
     assert [x.rotulo for x in m.renda_variavel.linhas][:2] == [
         "Mercado à Vista - Ações", "Mercado à Vista - Ouro"]  # fmt: skip
     assert (m.bens.item("ACAO").grupo, m.bens.item("ACAO").codigo) == ("03", "01")

@@ -144,9 +144,6 @@ class MapeamentoIrpf(Modelo):
             raise ValueError("ano-calendário deve ser o exercício menos 1")
         return self
 
-    def linha_do_grupo(self, grupo: Grupo) -> str:
-        return next(x.rotulo for x in self.renda_variavel.linhas if grupo in x.grupos)
-
 
 # ------------------------------------------------------------------------- fichas geradas
 class BemIrpf(Modelo):
