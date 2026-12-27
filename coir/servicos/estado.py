@@ -86,6 +86,7 @@ from coir.servicos import (
     resultados,
     resumo_mes,
     saidas,
+    termo_informado,
     valor_mercado,
 )
 from coir.servicos import carne_leao as servico_carne_leao
@@ -870,7 +871,9 @@ class Estado:
             marcaveis = self._guardado(
                 ("marcaveis", titular), lambda: etiquetas.operacoes_marcaveis(self.banco, titular)
             )
-            nas_etiquetas = etiquetas_resultado.atribuir(apuracao.movimentos, titular, marcaveis)
+            nas_etiquetas = etiquetas_resultado.atribuir(
+                apuracao.movimentos, titular, marcaveis, self.entradas()[1]
+            )
             return resultados.periodo(apuracao, titular, ano, nomes, nas_etiquetas)
 
         return self._guardado(("resultados", titular, ate, ano), calcular)
@@ -935,7 +938,8 @@ class Estado:
         """DARFs do titular e ano escolhidos, com situação e multa até hoje."""
         if not self.existe or self.titular is None or self.ano is None:
             return []
-        hoje, titular, ano, ate = self.agora().date(), self.titular, self.ano, self.fim_do_ano()
+        hoje, titular, ano = self.agora().date(), self.titular, self.ano
+        ate = min(date(ano, 12, 31), hoje)
 
         def calcular() -> list[darf.LinhaDarf]:
             meses = [m for m in self.apuracao(ate).meses
@@ -1000,17 +1004,19 @@ class Estado:
 
     def conferir_dirpf(self) -> declaracao.Conferencia | None:
         """Comparação com a DIRPF entregue do ano (PDF em <dados>/_dirpf), se houver."""
+        escolhido = self.titular  # pode mudar enquanto as fichas são calculadas
         f, mapa = self.fichas_irpf()
         if f is None or mapa is None:
             return None
-        return declaracao.conferir(self.dados, f, mapa, codigo_atual(self.refs), self.cpf())
+        cpf = self._cpf(escolhido)
+        return declaracao.conferir(self.dados, f, mapa, codigo_atual(self.refs), cpf)
 
-    def cpf(self) -> str:
-        """CPF do titular escolhido (só para casar a DIRPF certa; sem recalcular relatórios)."""
-        if self.titular is None:
+    def _cpf(self, escolhido: int | None) -> str:
+        """CPF do titular (só para casar a DIRPF certa; sem recalcular relatórios)."""
+        if escolhido is None:
             raise ExportacaoError("escolha o titular")
         with conectar(self.banco) as fabrica, fabrica() as s:
-            titular = s.get(Titular, self.titular)
+            titular = s.get(Titular, escolhido)
             if titular is None:
                 raise ExportacaoError("titular não encontrado")
             return titular.cpf
@@ -1018,12 +1024,13 @@ class Estado:
     def propor_creditos_dirpf(self) -> tuple[list[declaracao.PropostaCredito], list[str]]:
         """JCP cujo crédito, pelas DIRPF entregues em <dados>/_dirpf (99.07), foi no ano anterior
         ao pagamento; o usuário confirma na tela de Proventos."""
+        escolhido = self.titular  # pode mudar enquanto a consulta anda
         lista, _ = self.proventos()
         if not lista:
             return [], []
         info = info_ativos({p.codigo for p in lista}, self.refs, self.fiscais, self.pasta_refs)
         cnpjs = {t: i.cnpj for t, i in info.items() if i.cnpj}
-        lidas, avisos = declaracao.declaracoes_lidas(self.dados, self.cpf())
+        lidas, avisos = declaracao.declaracoes_lidas(self.dados, self._cpf(escolhido))
         return declaracao.propor_creditos(lista, cnpjs, lidas), avisos
 
     def confirmar_creditos(self, propostas: list[declaracao.PropostaCredito]) -> None:
@@ -1068,6 +1075,9 @@ class Estado:
             _pendencia(len(nota_manual.sobrepostas(self.banco, titular)),
                        "nota manual com nota do PDF no mesmo dia",
                        "notas manuais com nota do PDF no mesmo dia", "/notas"),
+            _pendencia(termo_informado.sem_contrato(self.banco, titular),
+                       "data de termo sem a nota do contrato", "datas de termo sem a nota do "
+                       "contrato", "/cadastros"),
             _pendencia(len({i.ativo for i in apuracao.isolados if i.titular == titular}),
                        "ativo fora do cálculo (falta evento)",
                        "ativos fora do cálculo (falta evento)", "/eventos"),

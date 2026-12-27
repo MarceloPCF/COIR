@@ -20,7 +20,7 @@ from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
 
-from coir.domain.fiscal import ZERO, Categoria, Movimento, TipoAtivo
+from coir.domain.fiscal import ZERO, Categoria, Evento, Movimento, TipoAtivo
 from coir.servicos.etiquetas import A_DEFINIR, SEM_ETIQUETA, OperacaoMarcavel
 
 RE_OPERACOES = re.compile(r"^(?:op|termo|direito):([\d,]+)$")
@@ -45,14 +45,17 @@ class _Posicao:
 
 
 def atribuir(movimentos: Sequence[Movimento], titular: int,
-             operacoes: Iterable[OperacaoMarcavel]) -> list[str]:  # fmt: skip
-    """Uma etiqueta por movimento, na mesma ordem (os de outro titular, "Sem etiqueta")."""
+             operacoes: Iterable[OperacaoMarcavel],
+             eventos: Iterable[Evento] = ()) -> list[str]:  # fmt: skip
+    """Uma etiqueta por movimento, na mesma ordem (os de outro titular, "Sem etiqueta"). Dos
+    eventos, só interessa a custódia inicial de futuro, que não aparece nos movimentos."""
     ops = list(operacoes)
     if not any(o.etiqueta for o in ops):
         return [SEM_ETIQUETA] * len(movimentos)
     por_id = {o.id: o.etiqueta for o in ops}
     comuns = _so_na_comum(movimentos, titular, ops)
-    futuros = _Futuros(movimentos, titular, ops)
+    custodias = [x for x in eventos if x.titular == titular and x.custodia_de_futuro]
+    futuros = _Futuros(movimentos, titular, ops, custodias)
     posicoes: dict[int, _Posicao] = defaultdict(_Posicao)
     levadas: dict[str, Etiquetas] = {}  # evento -> etiquetas da posição que ele tirou de um ativo
     saida: list[str] = []
@@ -129,11 +132,12 @@ def _abrir_por_evento(pos: _Posicao, m: Movimento, levadas: Mapping[str, Etiquet
 class _Futuros:
     """O movimento de futuro só existe no encerramento e diz a nota, não a operação: a abertura sai
     das operações do contrato. O que a nota negociou e não encerrou, abriu; o que ela abriu e
-    encerrou não fica na posição."""
+    encerrou não fica na posição. A custódia inicial é a posição do fim do dia dela, sem etiqueta,
+    e, como no motor, substitui a que as notas davam."""
 
-    def __init__(
-        self, movimentos: Iterable[Movimento], titular: int, operacoes: Iterable[OperacaoMarcavel]
-    ) -> None:
+    def __init__(self, movimentos: Iterable[Movimento], titular: int,
+                 operacoes: Iterable[OperacaoMarcavel],
+                 custodias: Iterable[Evento]) -> None:  # fmt: skip
         # (nota, contrato, day trade) -> etiquetas das operações
         self._proprias: dict[tuple[int, str, bool], Etiquetas] = defaultdict(set)
         # (nota, contrato) -> etiquetas da posição aberta antes dela
@@ -152,13 +156,21 @@ class _Futuros:
             if not o.day_trade:
                 ordem = (o.data, o.numero.zfill(20), o.nota)  # a do motor
                 notas[o.ativo][ordem] = notas[o.ativo].get(ordem, ZERO) + abs(o.quantidade)
+        iniciais: dict[str, dict[date, Decimal]] = defaultdict(dict)
+        for e in custodias:
+            do_contrato = iniciais[e.ticker]
+            do_contrato[e.data] = do_contrato.get(e.data, ZERO) + (e.quantidade or ZERO)
         for contrato, em_ordem in notas.items():
-            self._percorrer(contrato, em_ordem, fechou)
+            self._percorrer(contrato, em_ordem, fechou, iniciais.get(contrato, {}))
 
     def _percorrer(self, contrato: str, notas: Mapping[tuple[date, str, int], Decimal],
-                   fechou: Mapping[tuple[int, str], Decimal]) -> None:  # fmt: skip
+                   fechou: Mapping[tuple[int, str], Decimal],
+                   iniciais: Mapping[date, Decimal]) -> None:  # fmt: skip
         saldo, abertura = ZERO, set[str]()
+        por_vir = sorted(iniciais, reverse=True)
         for ordem in sorted(notas):
+            while por_vir and por_vir[-1] < ordem[0]:
+                saldo, abertura = iniciais[por_vir.pop()], {""}
             nota = ordem[2]
             fecha = fechou.get((nota, contrato), ZERO)
             # o que fechou além da posição anterior foi aberto na própria nota
@@ -171,7 +183,7 @@ class _Futuros:
                     abertura = set[str]()
                 abertura |= self._proprias[nota, contrato, False]
                 saldo += abre
-        self._no_fim[contrato] = abertura
+        self._no_fim[contrato] = {""} if por_vir else abertura
 
     def etiqueta(self, m: Movimento) -> str:
         nota = _nota(m)

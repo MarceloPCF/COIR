@@ -96,6 +96,14 @@ def _digitadas(s: Session, titular: int) -> dict[ChaveTermo, list[LiquidacaoInfo
     return saida
 
 
+def sem_contrato(banco: Path, titular: int) -> int:
+    """Quantos contratos têm data informada e não estão mais no livro, porque a nota saiu ou foi
+    corrigida: o COIR não usa essa data, e o termo volta à da B3 ou ao vencimento."""
+    with conectar(banco) as fabrica, fabrica() as s:
+        digitadas = _digitadas(s, titular).keys()
+        return len(digitadas - {x[0] for x in _operacoes(s, titular).values()}) if digitadas else 0
+
+
 def contratos(
     banco: Path, titular: int, base: Entradas, calendario: Calendario
 ) -> list[ContratoTermo]:

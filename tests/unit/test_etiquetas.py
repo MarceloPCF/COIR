@@ -16,11 +16,13 @@ from coir.db.modelos import Conta, NotaCorretagem, Operacao, OperacaoEtiquetada
 from coir.db.sessao import conectar, migrar
 from coir.domain.fiscal import (
     Categoria,
+    Evento,
     Grupo,
     Movimento,
     NotaMotor,
     OperacaoMotor,
     TipoAtivo,
+    TipoEvento,
 )
 from coir.engine.movimentos import movimentar
 from coir.erros import ImportacaoError
@@ -195,6 +197,21 @@ def test_futuro_aberto_e_encerrado_na_mesma_nota_nao_fica_na_posicao() -> None:
     movimentos = [_fecha(1, "5", "5"), _fecha(3, "5", "6")]
     ops = [_fut(1, "antiga", "10"), _fut(2, "nova", "5"), _fut(3, "", "5")]
     assert _finais(movimentos, ops) == ["antiga", "nova"]
+
+
+def test_custodia_inicial_de_futuro_e_a_posicao_sem_etiqueta() -> None:
+    """2 contratos na custódia de 31/12/2025 e 4 no sentido contrário na nota 1: ela encerra os 2
+    e abre 2, que o vencimento encerra com a etiqueta dela. Sem etiqueta na nota que só encerra,
+    o resultado fica sem etiqueta, e não com a de quem abriu depois."""
+    custodia = Evento(id=1, data=date(2025, 12, 31), titular=1, conta=1, corretora="XP", ativo=0,
+                      ticker="WINZ26", tipo=TipoEvento.CUSTODIA_INICIAL,
+                      tipo_ativo=TipoAtivo.FUTURO, cv="V", quantidade=D(2))  # fmt: skip
+    fim = _mov("vencimento", "0", "8", ativo=None, tipo=TipoAtivo.FUTURO, ticker="WINZ26", dia=9)
+    movimentos = [_fecha(1, "2", "5"), fim]
+    assert atribuir(movimentos, 1, [_fut(1, "hedge", "4")], [custodia]) == ["hedge", "hedge"]
+    movimentos = [_fecha(1, "2", "5"), _fecha(3, "4", "6")]
+    ops = [_fut(1, "", "2"), _fut(2, "nova", "4"), _fut(3, "", "4")]
+    assert atribuir(movimentos, 1, ops, [custodia]) == [SEM, "nova"]
 
 
 # --------------------------------------------------------------------------------- com o motor real

@@ -22,6 +22,7 @@ from coir.engine.rateio import ratear
 from coir.erros import ImportacaoError
 from coir.servicos import termo_informado as servico
 from coir.servicos.apuracao import apurar_banco, carteira_banco, ler_entradas
+from coir.servicos.estado import Estado
 from coir.servicos.importacao import aplicar_tabelas
 from coir.servicos.termo import Contrato, LinhaLiquidacao, Liquidacao, liquidacoes
 from coir.servicos.termo_informado import ChaveTermo, ParteInformada
@@ -355,6 +356,10 @@ def test_banco_data_de_contrato_que_saiu_do_livro_so_pode_ser_apagada(termo: Pat
     con.close()
     [solta] = _listar(termo)
     assert (solta.chave, solta.quantidade, solta.usadas) == (chave, D(0), ())
+    estado = Estado(termo)
+    estado.agora = lambda: AGORA
+    estado.escolher_padrao(AGORA.date())
+    assert [p.rota for p in estado.pendencias() if "data de termo" in p.texto] == ["/cadastros"]
     assert not [a for a in apurar_banco(termo, REFS, FISCAIS, date(2008, 12, 31)).avisos
                 if a.startswith("Termo:")]  # fmt: skip
     _gravar(termo, chave=chave)
