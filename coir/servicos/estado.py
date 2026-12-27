@@ -73,6 +73,7 @@ from coir.servicos import (
     derivativos,
     em_dia,
     eventos,
+    fiis,
     historico_b3,
     manutencao,
     nota_manual,
@@ -80,6 +81,7 @@ from coir.servicos import (
     operacoes,
     resultados,
     saidas,
+    valor_mercado,
 )
 from coir.servicos import carne_leao as servico_carne_leao
 from coir.servicos.apuracao import (
@@ -1128,6 +1130,42 @@ class Estado:
             return saida
 
         return self._guardado(("conciliacoes", titular), calcular)
+
+    def datas_valor_mercado(self) -> list[date]:
+        """As datas com relatório de posição da B3, da mais antiga à mais recente."""
+        if not self.existe or self.titular is None:
+            return []
+        titular = self.titular
+        return self._guardado(("datas-b3", titular),
+                              lambda: conciliacao.datas_b3(self.banco, titular))  # fmt: skip
+
+    def carteira_mercado(self, dia: date) -> valor_mercado.CarteiraMercado | None:
+        """A carteira pelo preço do relatório da B3 de `dia`; None se não há relatório da data."""
+        if self.titular is None or dia not in self.datas_valor_mercado():
+            return None
+        titular = self.titular
+        return self._guardado(
+            ("valor-mercado", titular, dia),
+            lambda: valor_mercado.do_banco(self.banco, self.refs, self.fiscais, titular, dia,
+                                           self.carteira(dia, Visao.TITULAR)[0]),
+        )  # fmt: skip
+
+    def painel_fiis(self, ate: date) -> fiis.PainelFii | None:
+        """FIIs e Fiagros em `ate`: peso, recebido em 12 meses e rendimento sobre o custo."""
+        if not self.existe or self.titular is None:
+            return None
+        titular = self.titular
+
+        def calcular() -> fiis.PainelFii:
+            carteiras = carteiras_banco(self.banco, self.refs, self.fiscais, fiis.datas(ate),
+                                        Visao.TITULAR, base=self.entradas())  # fmt: skip
+            do_titular = {d: [p for p in ps if p.titular == titular] for d, ps in carteiras.items()}
+            isolados = {i.ticker for i in self.apuracao(ate).isolados if i.titular == titular}
+            return fiis.painel(ate, do_titular, self.proventos_de(titular)[0], self.fiscais.tipos,
+                               codigo_atual(self.refs), self.carteira_mercado(ate),
+                               isolados)  # fmt: skip
+
+        return self._guardado(("fiis", titular, ate), calcular)
 
     def opcoes(self) -> list[derivativos.CicloOpcao]:
         """Ciclos das séries de opção do titular até o fim do ano escolhido (ou hoje)."""

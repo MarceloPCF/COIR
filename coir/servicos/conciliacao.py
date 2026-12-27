@@ -137,7 +137,7 @@ def conciliar(
             .order_by(MovimentacaoB3.data)
         )
     )
-    a_liquidar = _a_liquidar(sessao, titular, dia, fiscais)
+    a_liquidar = negocios_a_liquidar(sessao, titular, dia, fiscais)
     if posicoes is None:
         posicoes, _ = carteira_banco(banco, refs, fiscais, dia, Visao.CORRETORA)
     coir: dict[tuple[str, str], Decimal] = defaultdict(Decimal)
@@ -190,7 +190,7 @@ def _liquidacao(pregao: date, mercado: str, fiscais: ReferenciasFiscais) -> date
     return dia
 
 
-def _a_liquidar(
+def negocios_a_liquidar(
     s: Session, titular: int, dia: date, fiscais: ReferenciasFiscais
 ) -> dict[tuple[str, str], Decimal]:
     """Quantidade (comprada +, vendida -) negociada até `dia` e liquidada depois dele."""

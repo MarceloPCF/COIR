@@ -377,3 +377,121 @@ def test_reimportar_nao_troca_a_posicao_de_um_arquivo_mais_recente(
     assert r.detalhe == "já importado"
     with conectar(estado.banco) as fabrica, fabrica() as s:
         assert list(s.scalars(select(PosicaoB3.quantidade))) == [D(1600)]
+
+
+# --------------------------------------------------------------- preço e valor da posição
+PRECO = ["Preço de Fechamento", "Valor Atualizado"]
+CAB_FUNDOS = ["Produto", "Instituição", "Conta", "Código de Negociação", "CNPJ do Fundo",
+              "Código ISIN / Distribuição", "Tipo", "Administrador", "Quantidade",
+              *PRECO]  # fmt: skip
+
+
+def consolidado_com_precos(pasta: Path, ano: int = 2025) -> Path:
+    """ITSA4 1.500 (e 500 emprestadas) a 10,25; KNRI11 e BOVA11 em abas próprias; ITSAL110 lançada
+    (1.000, valor 350,00 sem sinal, como a B3 imprime); um futuro, com valor negativo."""
+    return planilha(pasta / f"relatorio-consolidado-anual-{ano}.xlsx", {
+        "Posição - Ações": [[*CAB_ACOES, *PRECO],
+                            ["ITSA4 - ITAUSA", XP, "123", "ITSA4", "-", "BRITSAACNPR7", "PN",
+                             "ITAU", 1500, 10.25, 15375],
+                            [None] * 11, [*[None] * 9, "Total", 15375]],
+        "Posição - ETF": [CAB_FUNDOS, ["BOVA11 - ISHARES", XP, "123", "BOVA11", "-", "BRBOVACTF003",
+                                       "Cotas", "X", 10, "R$ 120,50", "R$ 1.205,00"]],
+        "Posição - Fundos": [CAB_FUNDOS, ["KNRI11 - KINEA", XP, "123", "KNRI11", "-",
+                                          "BRKNRICTF007", "Cotas", "X", 20, "-", None]],
+        "Posição - Empréstimos": [[*CAB_EMPRESTIMOS, *PRECO],
+                                  ["ITSA4 - ITAUSA", XP, "Doador", "1", 500, 10.25, 5125],
+                                  ["VALE3 - VALE", XP, "Tomador", "2", 100, 60, 6000]],
+        "Posição - Opções": [[*CAB_OPCOES, "Valor Atualizado"],
+                             ["Opção", XP, "Compra", "Opção", "ITSAL110", "L110", "LANÇADOR", 1000,
+                              350]],
+        "Posição - Futuro": [["Produto", "Instituição", "Condição", "Quantidade",
+                              "Preço de ajuste", "Valor Atualizado"],
+                             ["Futuro - WINZ25", XP, "Comprado", 2, 130000, -45]],
+    })  # fmt: skip
+
+
+def test_posicao_traz_o_preco_e_o_valor_da_b3(tmp_path: Path) -> None:
+    """O valor leva o sinal da quantidade; sem preço é None, nunca zero; futuro não tem valor."""
+    caminho = consolidado_com_precos(tmp_path)
+    assert b3.abas_desconhecidas(caminho) == []
+    assert [(p.origem, p.codigo, p.quantidade, p.preco, p.valor) for p in b3.posicao(caminho)] == [
+        ("acao", "ITSA4", D(1500), D("10.25"), D(15375)),
+        ("acao", "BOVA11", D(10), D("120.50"), D("1205.00")),
+        ("acao", "KNRI11", D(20), None, None),
+        ("emprestimo", "ITSA4", D(500), D("10.25"), D(5125)),
+        ("emprestimo", "VALE3", D(-100), D(60), D(-6000)),
+        ("opcao", "ITSAL110", D(-1000), None, D(-350)),
+        ("futuro", "WINZ25", D(2), None, None),
+    ]
+
+
+def test_preco_ilegivel_recusa_a_planilha(tmp_path: Path) -> None:
+    caminho = planilha(tmp_path / "relatorio-consolidado-anual-2025.xlsx", {
+        "Posição - Fundos": [CAB_FUNDOS, ["KNRI11 - KINEA", XP, "1", "KNRI11", "-", "-", "Cotas",
+                                          "X", 20, "abc", 1]],
+    })  # fmt: skip
+    with pytest.raises(ImportacaoError, match="fundos, linha 2, Preço de Fechamento: número ileg"):
+        b3.posicao(caminho)
+
+
+def test_aba_de_fundos_sem_as_colunas_acessorias(tmp_path: Path) -> None:
+    caminho = planilha(tmp_path / "relatorio-consolidado-anual-2025.xlsx", {
+        "Posição - Fundos": [["Produto", "Instituição", "Código de Negociação", "Quantidade"],
+                             ["KNRI11 - KINEA", XP, "KNRI11", 20]],
+    })  # fmt: skip
+    [p] = b3.posicao(caminho)
+    assert (p.codigo, p.conta, p.isin, p.valor) == ("KNRI11", "", "", None)
+
+
+def test_reimportar_completa_os_precos_de_uma_posicao_antiga(tmp_path: Path) -> None:
+    """Posição gravada antes da revisão 0016 (sem preço nem valor): o mesmo arquivo completa, com
+    backup, e na terceira vez não faz nada."""
+    from sqlalchemy import update
+
+    estado = Estado(tmp_path / "coir.db")
+    estado.preparar(AGORA)
+    titular = adicionar_titular(estado.banco, cpf_de_teste(), "Titular")
+    caminho = consolidado_com_precos(tmp_path)
+    assert importar_planilhas(estado.banco, [caminho], titular, AGORA).novas == 7
+    with conectar(estado.banco) as fabrica, fabrica.begin() as s:
+        s.execute(update(PosicaoB3).values(preco=None, valor=None))
+    assert conferir_planilhas(estado.banco, [caminho]).novos == 1
+    rel = importar_planilhas(estado.banco, [caminho], titular, AGORA)
+    assert (rel.novas, rel.mudou) == (0, True) and rel.backup is not None
+    assert "(preços)" in rel.arquivos[0].detalhe and rel.arquivos[0].completada
+    with conectar(estado.banco) as fabrica, fabrica() as s:
+        consulta = select(PosicaoB3.valor).where(PosicaoB3.codigo == "ITSA4")
+        assert sorted(v for v in s.scalars(consulta) if v is not None) == [D(5125), D(15375)]
+    assert conferir_planilhas(estado.banco, [caminho]).novos == 0
+    rel = importar_planilhas(estado.banco, [caminho], titular, AGORA)
+    assert not rel.mudou and rel.backup is None
+
+
+@pytest.mark.parametrize("vazio", [False, True], ids=["com linhas", "tudo vendido"])
+def test_preco_que_falta_nao_traz_de_volta_a_posicao_ja_trocada(
+    tmp_path: Path, vazio: bool
+) -> None:
+    """O anual foi importado antes da revisão 0016 e depois trocado por outro da mesma data, que
+    pode não ter posição nenhuma: reimportar o anual não grava nada, nem para outro titular."""
+    from sqlalchemy import update
+
+    estado = Estado(tmp_path / "coir.db")
+    estado.preparar(AGORA)
+    titular = adicionar_titular(estado.banco, cpf_de_teste(), "Titular")
+    outro = adicionar_titular(estado.banco, cpf_de_teste("111444777"), "Outro")
+    antigo = consolidado_com_precos(tmp_path)
+    importar_planilhas(estado.banco, [antigo], titular, AGORA)
+    with conectar(estado.banco) as fabrica, fabrica.begin() as s:
+        s.execute(update(PosicaoB3).values(preco=None, valor=None))
+    assert conferir_planilhas(estado.banco, [antigo], titular).novos == 1
+    assert conferir_planilhas(estado.banco, [antigo], outro).novos == 0
+    assert importar_planilhas(estado.banco, [antigo], outro, AGORA).backup is None
+    linha = ["ITSA4 - ITAUSA", XP, "123", "ITSA4", "-", "-", "PN", "ITAU", 7, 10, 70]
+    novo = planilha(tmp_path / "relatorio-consolidado-mensal-2025-dezembro.xlsx",
+                    {"Posição - Ações": [[*CAB_ACOES, *PRECO],
+                                         *([] if vazio else [linha])]})  # fmt: skip
+    importar_planilhas(estado.banco, [novo], titular, AGORA)
+    rel = importar_planilhas(estado.banco, [antigo], titular, AGORA)
+    assert not rel.mudou and rel.backup is None
+    with conectar(estado.banco) as fabrica, fabrica() as s:
+        assert list(s.scalars(select(PosicaoB3.quantidade))) == ([] if vazio else [D(7)])
