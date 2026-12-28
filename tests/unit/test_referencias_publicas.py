@@ -496,6 +496,15 @@ def test_coleta_semanal_data_o_pacote_depois_de_coletar() -> None:
     assert passos.index("tools.referencias datar") < passos.index("gh pr create")
 
 
+def test_pr_da_coleta_sai_com_o_token_que_dispara_o_ci() -> None:
+    """PR aberto pelo GITHUB_TOKEN deixa o CI esperando aprovação, e o merge trava sem os checks
+    obrigatórios (PR 197, 28/12/2026). O token do bot fica só de reserva."""
+    texto = (Path(__file__).parents[2] / ".github/workflows/referencias.yml").read_text("utf-8")
+    assert "TOKEN_PR: ${{ secrets.COLETA_PR_TOKEN }}" in texto
+    com_token = texto.index('GH_TOKEN="$TOKEN_PR" abrir_pr')
+    assert com_token < texto.index("::warning::COLETA_PR_TOKEN") < texto.rindex("abrir_pr")
+
+
 def test_validade_avisa_antes_de_acabar(tmp_path: Path) -> None:
     (tmp_path / "irpf").mkdir()
     (tmp_path / "irpf" / "2027.yaml").touch()

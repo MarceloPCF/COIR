@@ -5,8 +5,12 @@ name: Referências públicas (coleta semanal)
 # contra a main com o resumo. Nada é pedido à B3, e a execução falha se uma tabela dela mudar.
 # O mantenedor revisa. O PR leva a data nova em pacote.json: ao juntá-lo, publicar-referencias.yml
 # cria o pacote do dia, e os programas instalados o baixam (sem a data nova, o pacote não sai).
-# Pré-requisito: Settings > Actions > General > "Allow GitHub Actions to create and approve pull
-# requests".
+# Pré-requisitos:
+# - Settings > Actions > General > "Allow GitHub Actions to create and approve pull requests";
+# - segredo COLETA_PR_TOKEN: token fine-grained do mantenedor, só neste repositório, com Contents
+#   (leitura) e Pull requests (leitura e escrita). Com ele o CI do PR roda sozinho. Sem ele, ou
+#   vencido, o PR sai pelo GITHUB_TOKEN, e o GitHub segura o CI até alguém aprovar a execução.
+#   Disparar o ci.yml por workflow_dispatch não resolve: esses checks não valem como obrigatórios.
 #
 # Roda em todo dia útil, mas coleta uma vez por semana: o primeiro dia com pregão da semana faz a
 # coleta, e os seguintes só agem se ela ainda não deu certo. Falhou: abre uma issue (o GitHub avisa
@@ -115,7 +119,7 @@ jobs:
             exit 1
           fi
 
-      # PR aberto pelo GITHUB_TOKEN não dispara o CI: os testes rodam aqui, antes do PR
+      # os testes rodam também aqui: tabela que quebra o COIR nem chega a virar PR
       - name: Instalar dependências
         run: uv sync --locked
 
@@ -136,6 +140,7 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
+          TOKEN_PR: ${{ secrets.COLETA_PR_TOKEN }}
         run: |
           if git diff --quiet -- data; then
             echo "Nenhuma mudança nas tabelas."
@@ -149,9 +154,16 @@ jobs:
           git add data
           git commit -m "chore(referencias): coleta de $dia"
           git push -u origin "$ramo"
-          gh pr create --base main --head "$ramo" \
-            --title "Referências públicas (CVM e Banco Central): coleta de $dia" \
-            --body-file "$RUNNER_TEMP/resumo.md"
+          abrir_pr() {
+            gh pr create --base main --head "$ramo" \
+              --title "Referências públicas (CVM e Banco Central): coleta de $dia" \
+              --body-file "$RUNNER_TEMP/resumo.md"
+          }
+          if [ -n "$TOKEN_PR" ] && GH_TOKEN="$TOKEN_PR" abrir_pr; then
+            exit 0
+          fi
+          echo "::warning::COLETA_PR_TOKEN ausente, vencido ou recusado: o CI do PR espera aprovação na página dele."
+          abrir_pr
 
       # calendário de pregões e fichas do IRPF: ninguém coleta sozinho, e sem eles o COIR para
       - name: Avisar das tabelas perto de vencer
