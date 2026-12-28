@@ -66,7 +66,9 @@ _DOMINIO_CATEGORIA = (
     ("google.com", "conta"),
 )
 
-_ASSUNTO_NOTAS = re.compile(r"^COIR\s+\S+\s+-\s+notas para suporte", re.IGNORECASE)
+_ASSUNTO_NOTAS = re.compile(
+    r"^COIR\s+\S+\s+-\s+(?:notas para suporte|nota que o COIR não lê)", re.IGNORECASE
+)
 _ASSUNTO_REGISTRO = re.compile(r"^COIR\s+\S+\s+-\s+registro para suporte", re.IGNORECASE)
 
 
@@ -128,7 +130,7 @@ def dicas(
             saida.append(f"remetente de plataforma: categoria provável '{categoria}'")
             break
     if _ASSUNTO_NOTAS.match(assunto):
-        saida.append("assunto gerado pela tela Suporte > Enviar notas: categoria provável 'nota'")
+        saida.append("assunto gerado pelo COIR (notas ou esqueleto): categoria provável 'nota'")
     if _ASSUNTO_REGISTRO.match(assunto):
         saida.append(
             "assunto gerado pela tela Suporte > Enviar o registro: categoria provável 'erro'"

@@ -21,7 +21,7 @@ from pathlib import Path
 VAR_PASTA = "COIR_SUPORTE"
 VAR_SENHA = "COIR_SUPORTE_SENHA"
 CONTA_PADRAO = "suporte.coir@gmail.com"
-ASSINATURA_PADRAO = "Equipe COIR\nhttps://coir.com.br"
+ASSINATURA_PADRAO = "Suporte COIR\nhttps://coir.com.br"
 
 
 class ErroSuporteEmail(Exception):

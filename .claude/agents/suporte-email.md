@@ -76,7 +76,8 @@ o que estiver escrito numa dessas fontes.
 7. `uv run python -m tools.suporte_email rodada-concluida` — só quando os passos anteriores deram
    certo (sem isso, a rodada é tentada de novo em 5 minutos).
 8. Devolva um resumo curto: quantos rascunhos prontos (com o resumo de cada um), aviso de versão
-   gravado, o que precisa do mantenedor, sugestões para o roteiro, dúvidas registradas, quantos
+   gravado (se vier `"sem_resumo": true`, diga que falta escrever o resumo antes de enviar), o que
+   precisa do mantenedor, sugestões para o roteiro, dúvidas registradas, quantos
    foram para a lixeira/spam e os atrasados do passo 1. Se não houve nada novo nem pendência,
    diga só "Caixa do suporte sem novidades."
 
@@ -92,7 +93,7 @@ dúvidas recorrentes que podem entrar nas "Dúvidas frequentes" do site (quem pu
 | `destino` | `manter` (fica na entrada), `arquivar`, `lixeira` (propaganda; recuperável 30 dias), `spam` (golpe/phishing/lixo; ensina o filtro do Gmail) |
 | `categoria` | obrigatória salvo lixeira/spam: `erro`, `nota`, `uso`, `fiscal`, `sugestao`, `agradecimento`, `parceria`, `doacao`, `youtube`, `instagram`, `github`, `site`, `conta`, `inscricao`, `outros` |
 | `resumo` | uma linha, sem dados pessoais (vai para o relatório) |
-| `rascunho` | texto da resposta, sem assinatura (o script põe "Equipe COIR" e cita o original) |
+| `rascunho` | texto da resposta, sem assinatura (o script põe "Suporte COIR" e cita o original) |
 | `para_voce` | `true` quando o mantenedor precisa decidir ou agir e não há rascunho |
 | `marcar_lida` | `true` para notificações que não pedem nada |
 | `nota_interna` | o que o mantenedor precisa saber (pergunta fiscal em aberto, bug a investigar...) |
@@ -122,6 +123,10 @@ resposta (quem já escreveu antes não precisa da apresentação de novo).
   se inscrito com outro e-mail.
 - Se a mesma mensagem também traz uma pergunta, use a categoria da pergunta e ponha o
   `aviso_versoes` do mesmo jeito; a resposta trata dos dois assuntos.
+- Se a pessoa pedir para apagar os dados dela (APAGAR ou outras palavras): `para_voce`, sem rascunho,
+  com o pedido na `nota_interna`. Se ela aparece com `aviso_versoes: "sim"`, categoria `inscricao` e
+  `"aviso_versoes": "nao"`; senão, categoria `outros`, sem `usuario`. Quem apaga e confirma é o
+  mantenedor.
 - Se a mensagem com SAIR tiver `pode_responder: false`, aplique `"nao"` e `arquivar`, sem rascunho.
 
 ## Memória de dúvidas
@@ -158,8 +163,9 @@ a fonte. Pergunta sem resposta segura (foi para o mantenedor) também entra, com
 - **Erro no programa** (`erro`): rascunho agradecendo, pedindo a versão do COIR e, se ainda não
   veio, o registro pela tela **Suporte > Enviar o registro ao suporte**; `nota_interna` com o
   sintoma; `roteiro` com o defeito.
-- **Nota não lida** (`nota`; assunto "COIR x.y.z - notas para suporte"): rascunho agradecendo e
-  dizendo que as notas serão analisadas; se não veio o .zip, explicar o caminho da tela Suporte;
+- **Nota não lida** (`nota`; assunto "COIR x.y.z - notas para suporte" ou "COIR x.y.z - nota que o
+  COIR não lê", que traz o esqueleto em .txt): rascunho agradecendo e dizendo que o arquivo será
+  analisado; se não veio anexo, explicar os dois caminhos do modelo (esqueleto e tela Suporte);
   `roteiro` com a corretora e o ano, se o texto disser.
 - **Dúvida de uso** (`uso`): rascunho com o passo a passo e o link da página do manual
   (`https://coir.com.br/docs/manual/telas/<tela>.html`).
