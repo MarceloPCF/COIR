@@ -40,7 +40,14 @@ from coir.db.modelos import (
     NotaCorretagem,
     Titular,
 )
-from coir.db.sessao import conectar, fazer_backup, marca_do_banco, migrar
+from coir.db.sessao import (
+    conectar,
+    fazer_backup,
+    marca_do_banco,
+    migrar,
+    reservar_gravacao,
+    vigiar,
+)
 from coir.domain.cpf import cpf_valido
 from coir.domain.formato import quantos
 from coir.domain.nota import Cliente, NegocioBovespa, NotaExtraida, OperacaoExtraida
@@ -151,6 +158,7 @@ def importar_arquivos(
     lidos: Lidos | None = None,
     fora: Collection[Chave] = frozenset(),
     repetidas: Collection[Chave] = frozenset(),
+    ao_reservar: Callable[[], None] | None = None,
 ) -> RelatorioImportacao:
     """Importa os arquivos numa transação da sessão (que não pode ter uma transação aberta).
     PDF protegido: tenta as ``senhas`` informadas e depois as do CPF dos titulares cadastrados.
@@ -163,9 +171,13 @@ def importar_arquivos(
     dela cancela o lote. ``fora``: notas que o usuário deixou de fora (titular que não quis criar);
     o arquivo delas fica incompleto e volta a ser lido na próxima importação. ``repetidas``: notas
     que já estão em outra conta e que o usuário não quis gravar de novo; o arquivo fica completo,
-    como o da nota idêntica a uma já gravada, e só volta a ser lido reprocessando."""
+    como o da nota idêntica a uma já gravada, e só volta a ser lido reprocessando.
+    ``ao_reservar``: chamada quando a vez chega, antes de gravar."""
     rel = RelatorioImportacao()
     with sessao.begin():
+        reservar_gravacao(sessao)  # antes de conferir o que já entrou
+        if ao_reservar is not None:
+            ao_reservar()
         tentar = [*senhas, *senhas_do_cpf(t.cpf for t in repo.titulares(sessao))]
         contas = repo.Contas(sessao, _titular(sessao, titular), explicito=titular is not None)
         ativos = repo.Ativos(sessao)
@@ -743,7 +755,13 @@ def importar_lista(
     reimportar sem mudança não gira os backups. O backup feito vai no relatório, para a tela poder
     desfazer esta importação. ``lidos``, ``fora`` e ``repetidas``: ver ``importar_arquivos``."""
     migrar(banco, agora)
-    with conectar(banco) as fabrica:
+    outra = False  # outra importação gravou entre o backup e a nossa vez?
+
+    def ao_reservar() -> None:
+        nonlocal outra
+        outra = gravaram()
+
+    with conectar(banco) as fabrica, vigiar(fabrica) as gravaram:
         with fabrica() as sessao:
             novo = False
             for caminho in arquivos:
@@ -761,8 +779,13 @@ def importar_lista(
         copia = fazer_backup(banco, agora) if pendente else None
         with fabrica() as sessao:
             rel = importar_arquivos(sessao, arquivos, refs, agora, titular, extrator, progresso,
-                                    senhas, reprocessar, lidos, fora, repetidas)  # fmt: skip
-    rel.backup = copia
+                                    senhas, reprocessar, lidos, fora, repetidas,
+                                    ao_reservar)  # fmt: skip
+    # voltar a esse backup apagaria também o que a outra gravou; sem ele, a tela não oferece isso
+    rel.backup = None if outra else copia
+    if outra and rel.mudou:
+        rel.avisos.append("outra janela ou a linha de comando gravou no banco enquanto esta "
+                          "importação esperava: não dá para desfazer só esta")  # fmt: skip
     return rel
 
 

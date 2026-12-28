@@ -10,10 +10,11 @@ from openpyxl import Workbook
 from sqlalchemy import select
 
 from coir.db.modelos import PosicaoB3
-from coir.db.sessao import conectar
+from coir.db.sessao import conectar, fazer_backup, migrar
 from coir.domain.b3 import TipoPlanilha
 from coir.erros import ImportacaoError
 from coir.importers import b3
+from coir.servicos import b3 as servico_b3
 from coir.servicos.b3 import conferir_planilhas, importar_planilhas
 from coir.servicos.cadastros import adicionar_titular
 from coir.servicos.estado import Estado
@@ -495,3 +496,24 @@ def test_preco_que_falta_nao_traz_de_volta_a_posicao_ja_trocada(
     assert not rel.mudou and rel.backup is None
     with conectar(estado.banco) as fabrica, fabrica() as s:
         assert list(s.scalars(select(PosicaoB3.quantidade))) == ([] if vazio else [D(7)])
+
+
+def test_outra_importacao_de_planilhas_no_meio(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Janela e linha de comando juntas: a segunda vê o que a primeira gravou depois do backup dela,
+    não repete as linhas e não oferece um Desfazer que apagaria as duas."""
+    banco = tmp_path / "coir.db"
+    migrar(banco, AGORA)
+    titular = adicionar_titular(banco, cpf_de_teste(), "Titular de Teste")
+    arquivo = movimentacao(tmp_path)
+
+    def backup_e_outra(destino: Path, agora: datetime) -> Path | None:
+        copia = fazer_backup(destino, agora)
+        monkeypatch.setattr(servico_b3, "fazer_backup", fazer_backup)
+        assert importar_planilhas(destino, [arquivo], titular, agora).backup is not None
+        return copia
+
+    monkeypatch.setattr(servico_b3, "fazer_backup", backup_e_outra)
+    rel = importar_planilhas(banco, [arquivo], titular, AGORA)
+    assert rel.novas == 0 and rel.backup is None

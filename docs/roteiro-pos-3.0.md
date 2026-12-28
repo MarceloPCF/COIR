@@ -54,7 +54,6 @@ PME isentas); sobraram estas diferenças, que não são erros do cálculo:
   reembolso de proventos como rendimento isento.
 - Renda fixa e Tesouro Direto.
 - Carteira: alocação, balanceamento, rentabilidade e manejo de risco (fase futura, F10).
-- Senha para abrir o programa.
 
 ## Anonimizador de notas (fidelidade comprovada)
 

@@ -13,7 +13,7 @@ O que se quer impedir: a leitura do banco por quem tem o arquivo (computador per
 pasta sincronizada, backup copiado) e por quem senta diante do COIR aberto e abandonado.
 
 ## Decisão
-- **SQLCipher Community (4.20), pelo pacote `sqlcipher3`**, é o único driver do banco. Cada página
+- **SQLCipher Community (4.22), pelo pacote `sqlcipher3`**, é o único driver do banco. Cada página
   vai cifrada (AES-256) e autenticada (HMAC-SHA512). Sem chave, ele abre os bancos comuns; por isso
   não há dois caminhos no código. SQLAlchemy e Alembic seguem iguais.
 - **O banco não é cifrado com a senha, e sim com um segredo sorteado** de 128 bits, que passa por

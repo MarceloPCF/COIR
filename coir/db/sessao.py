@@ -10,7 +10,7 @@ import os
 import re
 import shutil
 import threading
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import closing, contextmanager, suppress
 from dataclasses import dataclass
 from datetime import datetime
@@ -35,6 +35,7 @@ PASTA_MIGRACOES = Path(__file__).with_name("migracoes")
 NOME_BANCO = "coir.db"
 MANTER_BACKUPS = 10
 ESPERA = 5.0  # segundos por um banco preso por outro programa, antes de desistir
+ESPERA_VEZ = 120.0  # segundos que uma importação espera outra (janela e linha de comando) terminar
 # páginas já lidas que a conexão guarda: com os 2 MB de fábrica, a mesma tabela era lida (e, com
 # senha, decifrada) de novo a cada consulta
 MEMORIA_KIB = 32 * 1024
@@ -245,6 +246,31 @@ def conectar(banco: Path) -> Iterator[sessionmaker[Session]]:
                                    "Configurações") from erro  # fmt: skip
     finally:
         engine.dispose()
+
+
+def reservar_gravacao(sessao: Session) -> None:
+    """Começa a transação da sessão já com a gravação reservada, esperando até ``ESPERA_VEZ`` a
+    outra importação terminar. O sqlite3 do Python só pediria a gravação no primeiro INSERT, e outro
+    processo poderia gravar o mesmo entre a conferência e a gravação."""
+    conexao = sessao.connection()
+    conexao.exec_driver_sql(f"PRAGMA busy_timeout={round(ESPERA_VEZ * 1000)}")
+    try:
+        conexao.exec_driver_sql("BEGIN IMMEDIATE")
+    finally:
+        conexao.exec_driver_sql(f"PRAGMA busy_timeout={round(ESPERA * 1000)}")
+
+
+@contextmanager
+def vigiar(fabrica: sessionmaker[Session]) -> Iterator[Callable[[], bool]]:
+    """Responde se outra conexão gravou no banco desde a entrada (``PRAGMA data_version``)."""
+    with fabrica() as sessao:
+        conexao = sessao.connection()
+
+        def versao() -> int:
+            return int(conexao.exec_driver_sql("PRAGMA data_version").scalar_one())
+
+        antes = versao()
+        yield lambda: versao() != antes
 
 
 def _reservar(con: Any, modo: str) -> None:

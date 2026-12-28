@@ -9,7 +9,17 @@ from coir.config import dados_dir
 
 if TYPE_CHECKING:
     pass
-from coir.cli.comum import OpcaoBanco, _agora, _banco, _fiscais, _mes, _pasta_refs, _refs, app
+from coir.cli.comum import (
+    OpcaoBanco,
+    _agora,
+    _banco,
+    _dia_e_visao,
+    _fiscais,
+    _mes,
+    _pasta_refs,
+    _refs,
+    app,
+)
 
 
 @app.command("apurar")
@@ -52,17 +62,11 @@ def carteira(
     banco: Path | None = OpcaoBanco,
 ) -> None:
     """Posições abertas e PM no fim do dia, na visão pedida."""
-    from datetime import date
-
-    from coir.domain.fiscal import Visao
     from coir.servicos.apuracao import carteira_banco
     from coir.servicos.relatorio_apuracao import carteira_texto
 
-    try:
-        alvo = date.fromisoformat(data) if data else _agora().date()
-        vista = Visao(visao)
-    except ValueError as erro:
-        raise typer.BadParameter(str(erro)) from erro
+    dia, vista = _dia_e_visao(data, visao)
+    alvo = dia or _agora().date()
     posicoes, contas = carteira_banco(_banco(banco), _refs(), _fiscais(), alvo, vista)
     print(carteira_texto(posicoes, contas, alvo, vista))
 
@@ -85,19 +89,13 @@ def exportar(
     ),
 ) -> None:
     """Exporta os relatórios fiscais do ano em xlsx, csv e pdf (sem precisar do Excel)."""
-    from datetime import date
     from decimal import Decimal
 
     from coir.domain import limites
-    from coir.domain.fiscal import Visao
     from coir.servicos.relatorios import dados_banco, validar
     from coir.servicos.relatorios import exportar as gravar
 
-    try:
-        dia = date.fromisoformat(data) if data else None
-        vista = Visao(visao)
-    except ValueError as erro:
-        raise typer.BadParameter(str(erro)) from erro
+    dia, vista = _dia_e_visao(data, visao)
     limites.ano(ano, "--ano")
     pasta = destino or dados_dir(exigir=True) / "relatorios" / str(ano)
     formatos = tuple(f.strip().lower() for f in formato.split(",") if f.strip())

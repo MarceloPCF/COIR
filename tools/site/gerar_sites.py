@@ -83,6 +83,7 @@ MERCADOS = [
 
 RECURSOS = [
     "Seus dados ficam com você: tudo roda no seu computador, e a consulta à B3, só com os códigos dos ativos, depende da sua autorização.",
+    "Senha opcional para abrir o programa: com ela, o banco e os backups ficam criptografados.",
     "Preço médio por titular, somando todas as corretoras, com eventos corporativos "
     "(desdobramento, bonificação, incorporação, cisão).",
     "Comum, day trade e FII apurados à parte, com isenção de R$ 20 mil, prejuízo a compensar, "
@@ -98,6 +99,8 @@ RECURSOS = [
     "anterior guardada; corretora ainda sem perfil é lida pelos layouts padrão, com aviso.",
     "Todo valor mostra as operações e a regra aplicada, com a norma da Receita, e o botão "
     "<strong>Como faço?</strong> abre o manual ao lado de cada tela.",
+    "Resultado de cada ativo por mês e por ano, ganhos e perdas, resumo do mês e etiquetas para "
+    "separar as suas estratégias.",
     "Relatórios em Excel, CSV e PDF sem precisar do Excel instalado.",
 ]
 
@@ -140,6 +143,7 @@ TELAS = [
 IMAGENS = [
     ("tela-painel.jpg", "Painel do ano com o banco de demonstração", "Painel"),
     ("tela-apuracao.jpg", "Apuração mensal por categoria", "Apuração mensal"),
+    ("tela-resultados.jpg", "Resultado de cada ativo, mês a mês", "Resultados"),
     ("tela-darf.jpg", "DARFs do ano, pagas e em aberto", "DARF"),
     ("tela-carteira.jpg", "Carteira e preço médio", "Carteira e preço médio"),
     ("tela-declaracao.jpg", "Fichas da declaração anual", "Declaração anual"),
@@ -158,7 +162,8 @@ DUVIDAS = [
         "Notas, planilhas e o banco ficam numa pasta sua. CPF, conta, quantidades e valores não "
         "saem do computador. O COIR usa a internet para verificar tabelas e versão nova do "
         "programa, quando você pede ou liga essa opção, e para consultar eventos e proventos na "
-        "B3, só com a sua autorização: vão os códigos das empresas e dos fundos das suas notas.",
+        "B3, só com a sua autorização: vão os códigos das empresas e dos fundos das suas notas. Se "
+        "quiser, crie uma senha para abrir o COIR: o banco e os backups ficam criptografados.",
     ),
     (
         "Como atualizo para uma versão nova?",

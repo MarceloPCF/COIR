@@ -8,7 +8,7 @@ Este projeto segue o [Versionamento Semântico](https://semver.org/lang/pt-BR/) 
 
 O formato deste arquivo segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/).
 
-## [Não lançado]
+## [3.3.0] - 2026-12-28
 
 ### Adicionado
 - **Tela Resultados**, logo abaixo do Painel. **Ativo por mês** mostra quanto cada ativo (ou empresa) deu em cada mês do ano, ou em cada ano desde o início, com o ganho em azul e a perda em laranja, e diz se o total confere com a Apuração mensal. **Ganhos e perdas** separa por tipo de ativo, mercado e dia da semana, conta as operações com lucro e lista os ativos que mais renderam e os que mais perderam. **Futuros por mercadoria** soma os contratos de cada uma (mini-índice, milho, bitcoin...). Os filtros de corretora, categoria e mercado valem para essas três abas, e clicar num valor abre as operações que o formam. Nenhum imposto muda: a tela soma o que a apuração já calculou.
@@ -54,9 +54,10 @@ O formato deste arquivo segue o [Keep a Changelog](https://keepachangelog.com/pt
 - **Botão "Procurar..."**: pastas com acento no nome voltavam trocadas quando o COIR abre no navegador.
 - **Crédito do JCP pela declaração**: com muitos pagamentos no ano, a busca podia travar por horas.
 - **PDF chamado "nota manual..."**: era tratado como nota digitada à mão.
+- **Importar pela janela e pela linha de comando ao mesmo tempo**: a segunda importação parava com um erro técnico. Agora ela espera a primeira terminar, por até dois minutos, e pula o que já entrou. Vale para as notas e para as planilhas da B3. O banco não era afetado.
 - **Planilha da B3 importada em outro titular**: o COIR respondia só "já importado"; agora diz que foi em outro titular.
 - **Eventos em CSV**: linha com mais colunas que o cabeçalho é recusada com o número da linha, em vez de erro técnico.
-- **Linha de comando**: ano impossível e lista vazia em `--formato` ou `--relatorio` dizem o que está errado, e o nome do titular tem o mesmo limite da tela.
+- **Linha de comando**: ano ou data impossível, visão que não existe e lista vazia em `--formato` ou `--relatorio` dizem o que está errado, e o nome do titular tem o mesmo limite da tela.
 - **Textos e datas cortados**: a data, o tipo e a conta em Eventos aparecem inteiros; a linha da ordem na Simulação não empurra mais a página para o lado; um aviso com endereço comprido não sai da caixa.
 - **Relatório de IRRF**: o ano saía como "2.025", na tela e nos arquivos exportados.
 - **Futuros: negócio que o COIR não reconhece**: a linha com ajuste zero e o nome da mercadoria fora do padrão podia ficar de fora sem aviso, porque não muda nenhum total. Agora a nota é recusada, com o motivo.
@@ -609,6 +610,7 @@ Até 2.0.4 o repositório usava tags fora do padrão e sem Releases. Elas foram 
 
 Entre abril de 2025 e junho de 2026 houve atualizações sem tag (`xp_rico_clear.py`, `acoes.csv`, `opcoes.csv` e a planilha-modelo); elas estão incorporadas à 2.1.0.
 
+[3.3.0]: https://github.com/MarceloPCF/COIR/releases/tag/v3.3.0
 [3.2.2]: https://github.com/MarceloPCF/COIR/releases/tag/v3.2.2
 [3.2.1]: https://github.com/MarceloPCF/COIR/releases/tag/v3.2.1
 [3.2.0]: https://github.com/MarceloPCF/COIR/releases/tag/v3.2.0

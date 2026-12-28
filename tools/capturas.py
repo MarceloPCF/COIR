@@ -42,7 +42,7 @@ JCP = "BBAS,ON,JRS CAP PROPRIO,0.3426,2025-03-11,2025-03-14\n"
 SITE_TELAS = {"painel": "tela-painel.jpg", "apuracao": "tela-apuracao.jpg",
               "carteira": "tela-carteira.jpg", "darf": "tela-darf.jpg",
               "declaracao": "tela-declaracao.jpg", "notas": "tela-notas.jpg",
-              "suporte": "tela-suporte.jpg"}  # fmt: skip
+              "resultados": "tela-resultados.jpg", "suporte": "tela-suporte.jpg"}  # fmt: skip
 
 
 # telas com painel de detalhe: a linha da tabela que a captura abre (texto da linha)

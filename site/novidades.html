@@ -57,7 +57,7 @@ footer{max-width:980px;margin:0 auto;padding:0 20px 40px;font-size:14px;color:#6
 
 <p>O formato deste arquivo segue o <a href="https://keepachangelog.com/pt-BR/">Keep a Changelog</a>.</p>
 
-<h2 id="nao-lancado">[Não lançado]</h2>
+<h2 id="330-2026-12-28"><span id="v3.3.0"></span>[3.3.0] - 2026-12-28</h2>
 
 <h3 id="adicionado">Adicionado</h3>
 
@@ -111,9 +111,10 @@ footer{max-width:980px;margin:0 auto;padding:0 20px 40px;font-size:14px;color:#6
 <li><strong>Botão "Procurar..."</strong>: pastas com acento no nome voltavam trocadas quando o COIR abre no navegador.</li>
 <li><strong>Crédito do JCP pela declaração</strong>: com muitos pagamentos no ano, a busca podia travar por horas.</li>
 <li><strong>PDF chamado "nota manual..."</strong>: era tratado como nota digitada à mão.</li>
+<li><strong>Importar pela janela e pela linha de comando ao mesmo tempo</strong>: a segunda importação parava com um erro técnico. Agora ela espera a primeira terminar, por até dois minutos, e pula o que já entrou. Vale para as notas e para as planilhas da B3. O banco não era afetado.</li>
 <li><strong>Planilha da B3 importada em outro titular</strong>: o COIR respondia só "já importado"; agora diz que foi em outro titular.</li>
 <li><strong>Eventos em CSV</strong>: linha com mais colunas que o cabeçalho é recusada com o número da linha, em vez de erro técnico.</li>
-<li><strong>Linha de comando</strong>: ano impossível e lista vazia em <code>--formato</code> ou <code>--relatorio</code> dizem o que está errado, e o nome do titular tem o mesmo limite da tela.</li>
+<li><strong>Linha de comando</strong>: ano ou data impossível, visão que não existe e lista vazia em <code>--formato</code> ou <code>--relatorio</code> dizem o que está errado, e o nome do titular tem o mesmo limite da tela.</li>
 <li><strong>Textos e datas cortados</strong>: a data, o tipo e a conta em Eventos aparecem inteiros; a linha da ordem na Simulação não empurra mais a página para o lado; um aviso com endereço comprido não sai da caixa.</li>
 <li><strong>Relatório de IRRF</strong>: o ano saía como "2.025", na tela e nos arquivos exportados.</li>
 <li><strong>Futuros: negócio que o COIR não reconhece</strong>: a linha com ajuste zero e o nome da mercadoria fora do padrão podia ficar de fora sem aviso, porque não muda nenhum total. Agora a nota é recusada, com o motivo.</li>

@@ -77,7 +77,10 @@ def test_banco_titular_e_importar_pasta_vazia(
     assert r.exit_code == 0 and "PM fiscal por titular" in r.output, r.output
     r = runner.invoke(app, ["carteira", "2024-05-31", "--visao", "corretora"])
     assert r.exit_code == 0 and "não é o PM do imposto" in r.output, r.output
-    assert runner.invoke(app, ["carteira", "--visao", "banco"]).exit_code != 0
+    ruim = runner.invoke(app, ["carteira", "--visao", "banco"])
+    assert ruim.exit_code != 0 and "visão desconhecida: banco" in ruim.output
+    ruim = runner.invoke(app, ["carteira", "2026-02-30"])
+    assert ruim.exit_code != 0 and "data inválida: 2026-02-30" in ruim.output
 
 
 @pytest.mark.parametrize(
