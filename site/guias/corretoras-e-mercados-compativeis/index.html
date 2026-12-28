@@ -66,9 +66,10 @@
     <p>Notas de corretoras e contas diferentes do mesmo titular podem ser importadas juntas: o preço médio que vale para o IR é um só por ativo, somando todas elas. Um mesmo PDF pode reunir várias notas, de várias folhas.</p>
 
     <h2>Minha corretora não está na lista</h2>
-    <p>Corretoras que imprimem a nota no mesmo layout de uma já conhecida costumam ser lidas. Se a nota da sua não for lida, a tela Importar mostra o motivo. Nesse caso, use o <a href="../../#corretora">pedido de corretora</a> no site, informando a corretora, o segmento e o ano das notas e a mensagem que o COIR mostrou. Quem programa encontra o passo a passo em <a href="https://github.com/MarceloPCF/COIR/blob/main/docs/como-adicionar-corretora.md">como adicionar uma corretora</a>.</p>
+    <p>Pode importar mesmo assim. O COIR tenta ler a nota pelos layouts que já conhece. Se os totais fecharem, ela entra com um aviso para você conferir as operações; se não, é recusada, com o motivo, e nada é gravado.</p>
+    <p>Se a nota não for lida, use a tela <strong>Suporte</strong> do COIR: ela prepara uma cópia com os seus dados trocados por fictícios e tarja nas imagens. Você confere e envia por e-mail (<a href="../../docs/manual/telas/suporte.html">veja como</a>). Se preferir só avisar, use o <a href="../../#corretora">pedido de corretora</a>.</p>
     <div class="aviso">
-      <p><strong>Não envie suas notas.</strong> Elas contêm dados pessoais, como nome, CPF, operações e contas. Se for preciso ver o layout, a resposta ao pedido explica como mandar um texto da nota sem esses dados.</p>
+      <p><strong>Não envie a nota original.</strong> Ela traz o seu nome, CPF, conta e endereço. Mande só a cópia preparada pela tela Suporte. As operações (ativos, datas e valores) continuam visíveis nela, porque é delas que a leitura depende.</p>
     </div>
 
     <h2>Mercados calculados</h2>
@@ -78,7 +79,7 @@
       <tbody>
         <tr><th scope="row">Ações, ETF, BDR e units</th><td>Operações comuns e day trade</td></tr>
         <tr><th scope="row">Opções</th><td>Compra, lançamento, exercício e vencimento</td></tr>
-        <tr><th scope="row">Futuros e termo</th><td>Minicontratos, índice, dólar e commodities (inclusive em US$) e compra a termo</td></tr>
+        <tr><th scope="row">Futuros e termo</th><td>Índice, dólar e commodities (inclusive em US$), minicontratos e compra e venda de ações a termo</td></tr>
         <tr><th scope="row">FII e Fiagro</th><td>Ganho na venda e rendimentos</td></tr>
       </tbody>
     </table>
@@ -86,7 +87,7 @@
 
     <h2>O que ainda não é calculado</h2>
     <ul>
-      <li>Venda a termo e opção flexível: o COIR reconhece a nota e avisa, mas não calcula o resultado.</li>
+      <li>Opção flexível: o COIR reconhece a nota e avisa, mas não calcula o resultado.</li>
       <li>Ativos no exterior, renda fixa e Tesouro Direto.</li>
       <li>Aluguel de ações (BTC) como operação: os custos entram como outros custos e o reembolso de proventos como rendimento.</li>
     </ul>

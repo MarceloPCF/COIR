@@ -1,8 +1,8 @@
 # Se o COIR não abrir
 
 O COIR não tem assinatura digital. Por isso o Windows e alguns antivírus desconfiam de um programa
-novo. Os casos abaixo cobrem quase
-tudo. Os seus dados não correm risco em nenhum deles.
+novo. Os casos 1 a 4 tratam disso e não mexem nos seus dados. O caso 5 trata do banco de dados e mostra
+como voltar a um backup.
 
 ## 1. Aviso azul "O Windows protegeu o computador"
 
@@ -65,7 +65,7 @@ COIR não abre.
 ## Ainda não abriu?
 
 Abra o **Prompt de Comando** na pasta do COIR e rode `coir-cli.exe ui`. A janela preta mostra o
-erro. Copie a mensagem (sem CPF, contas ou valores) e envie pelo
-[pedido de ajuda](https://github.com/MarceloPCF/COIR/issues).
+erro. Copie a mensagem, tire dela CPF, conta e valores, e envie para **suporte.coir@gmail.com**,
+dizendo a versão do COIR e a do Windows.
 
 [Voltar ao índice do manual](README.md)
