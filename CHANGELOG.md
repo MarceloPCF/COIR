@@ -8,7 +8,7 @@ Este projeto segue o [Versionamento Semântico](https://semver.org/lang/pt-BR/) 
 
 O formato deste arquivo segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/).
 
-## [3.3.0] - 2026-12-27
+## [3.3.0] - 2026-12-28
 
 ### Adicionado
 - **Tela Resultados**, logo abaixo do Painel. **Ativo por mês** mostra quanto cada ativo (ou empresa) deu em cada mês do ano, ou em cada ano desde o início, com o ganho em azul e a perda em laranja, e diz se o total confere com a Apuração mensal. **Ganhos e perdas** separa por tipo de ativo, mercado e dia da semana, conta as operações com lucro e lista os ativos que mais renderam e os que mais perderam. **Futuros por mercadoria** soma os contratos de cada uma (mini-índice, milho, bitcoin...). Os filtros de corretora, categoria e mercado valem para essas três abas, e clicar num valor abre as operações que o formam. Nenhum imposto muda: a tela soma o que a apuração já calculou.
