@@ -1,0 +1,22 @@
+name: Site após a release
+
+# Release publicada: refaz o site, para o manual e as Novidades passarem a ser os da versão nova. Só
+# chama o site.yml na main, em vez de publicar daqui: o ambiente github-pages aceita a main, e o evento
+# de release roda na tag.
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  actions: write
+
+jobs:
+  chamar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Publicar o site
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run site.yml --ref main --repo "$GITHUB_REPOSITORY"

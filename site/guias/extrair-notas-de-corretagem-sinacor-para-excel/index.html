@@ -34,7 +34,7 @@
 	"step":[
 		{"@type":"HowToStep","name":"Baixe e abra","text":"Baixe o .zip da última versão do COIR, extraia numa pasta e dê dois cliques em COIR.exe."},
 		{"@type":"HowToStep","name":"Escolha a pasta de dados e o titular","text":"Na primeira vez, o assistente pergunta onde guardar os dados e o CPF e o nome do titular."},
-		{"@type":"HowToStep","name":"Importe as notas","text":"Em Importar, aba Notas de corretagem (PDF), escolha os PDFs ou a pasta das notas. Cada nota é conferida ao centavo antes de ser gravada."},
+		{"@type":"HowToStep","name":"Importe as notas","text":"Em Importar, aba Notas de corretagem (PDF), escolha os PDFs ou a pasta das notas. Cada nota é comparada com o próprio resumo antes de ser gravada."},
 		{"@type":"HowToStep","name":"Confira as notas e as operações","text":"Na tela Notas, veja cada nota ao lado do PDF original; na tela Operações, o livro de operações com filtros."},
 		{"@type":"HowToStep","name":"Exporte para o Excel","text":"Na tela Relatórios, exporte o livro de notas, as operações finalizadas e os demais relatórios do ano em Excel, CSV ou PDF."}
 	]
@@ -52,7 +52,7 @@
       <a href="../../docs/manual/">Manual</a>
     </nav>
     <h1>Como extrair notas de corretagem SINACOR para Excel</h1>
-    <p class="sub">Do PDF da corretora a uma planilha do Excel, com cada nota conferida ao centavo e sem instalar nada além do COIR.</p>
+    <p class="sub">Do PDF da corretora a uma planilha, com cada nota conferida e sem instalar nada.</p>
   </div>
 </header>
 
@@ -84,7 +84,7 @@
 
     <h3>3. Importe as notas</h3>
     <p>No menu à esquerda, abra <strong>Lançamentos › Importar</strong> e, na aba <strong>Notas de corretagem (PDF)</strong>, escolha os PDFs (ou arraste) ou importe a pasta das notas inteira. Um PDF pode ter várias notas e várias folhas, e notas de corretoras diferentes do mesmo titular podem ser importadas juntas.</p>
-    <p>Cada nota é conferida ao centavo (negócios, custos e valor líquido) antes de ser gravada. A que não fecha não entra, e o motivo aparece na lista. Importar o mesmo arquivo de novo não duplica nada.</p>
+    <p>Antes de gravar, o COIR compara a soma dos negócios, os custos e o valor líquido com o resumo impresso na nota. Diferença de centavos aparece como ajuste de arredondamento. A nota que não fecha não entra, e o motivo aparece na lista. Importar o mesmo arquivo de novo não duplica nada.</p>
     <figure>
       <span class="moldura"><img src="../../docs/manual/imagens/importar.png" width="1440" height="900" loading="lazy" alt="Tela Importar do COIR com notas de corretagem em PDF"></span>
       <figcaption>Tela Importar.</figcaption>

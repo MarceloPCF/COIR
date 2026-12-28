@@ -48,7 +48,7 @@ def main() -> None:
     corpo = fonte("segoeui.ttf", 26)
     texto = (
         "Importa as notas de corretagem e as planilhas da B3 e calcula o preço médio, "
-        "o IR de cada mês, o DARF e a declaração anual."
+        "o IR de cada mês, a DARF e a declaração anual."
     )
     for linha in quebrar(d, texto, corpo, largura_texto):
         d.text((MARGEM, y), linha, font=corpo, fill=CLARO)

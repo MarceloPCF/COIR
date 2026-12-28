@@ -39,7 +39,7 @@ VIDEO_CAPA = "video-primeiros-passos.jpg"
 RESUMO = (
     "O imposto de renda da bolsa calculado no seu computador: importa as notas de "
     "corretagem e as planilhas da B3, calcula o preço médio, apura o IR de cada mês, prepara "
-    "o DARF e as fichas da declaração anual. Gratuito, e seu CPF e seus valores não saem do computador."
+    "a DARF e as fichas da declaração anual. Gratuito, e seu CPF e seus valores não saem do computador."
 )
 
 PASSOS = [
@@ -196,7 +196,7 @@ DUVIDAS = [
     (
         "O COIR substitui um contador?",
         "Não. Ele faz as contas e mostra de onde vem cada valor, mas "
-        "confira sempre antes de pagar um DARF ou entregar a declaração. As "
+        "confira sempre antes de pagar uma DARF ou entregar a declaração. As "
         '<a href="{R}fontes.html">fontes fiscais</a> usadas estão listadas.',
     ),
 ]
@@ -444,7 +444,7 @@ SIMBOLO = (
 HEAD_META = """<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>COIR — imposto de renda da bolsa calculado no seu computador</title>
-<meta name="description" content="Programa gratuito para Windows que importa notas de corretagem SINACOR e planilhas da B3, calcula o preço médio, apura o IR mensal de renda variável, gera o DARF e prepara a declaração anual. CPF, conta, quantidades e valores não saem do computador.">
+<meta name="description" content="Programa gratuito para Windows que importa notas de corretagem SINACOR e planilhas da B3, calcula o preço médio, apura o IR mensal de renda variável e prepara a DARF e a declaração anual. CPF, conta, quantidades e valores não saem do computador.">
 <meta name="google-site-verification" content="vDjlNKkJJRVfJJTE-ybAxmtGzT-z72kWETuAConlxOg">
 <link rel="canonical" href="https://coir.com.br/">{ROBOTS}
 <meta http-equiv="Content-Security-Policy" content="{CSP}">
