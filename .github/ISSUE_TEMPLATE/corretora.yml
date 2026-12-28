@@ -46,7 +46,7 @@ body:
     id: versao
     attributes:
       label: Versão do COIR
-      placeholder: "3.1.5"
+      placeholder: "3.3.0"
     validations:
       required: true
   - type: textarea

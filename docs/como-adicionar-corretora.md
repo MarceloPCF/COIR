@@ -40,8 +40,8 @@ gramaticas: {bovespa: xp, bmf: xp}
   ignora acentos, espaços e maiúsculas. O primeiro perfil (pela `prioridade`, menor primeiro) com
   alguma âncora na página vence: corretoras do mesmo grupo que imprimem o nome da controladora
   precisam de prioridade menor.
-- `gramaticas`: a variante usada em cada segmento. Bovespa: `agora`, `xp` ou `btg`; BM&F: `xp` ou
-  `btg` (as diferenças estão no início de `coir/parsing/bovespa.py` e `coir/parsing/bmf.py`).
+- `gramaticas`: a variante usada em cada segmento. Bovespa: `agora`, `xp`, `btg`, `bb` ou
+  `inter`; BM&F: `xp` ou `btg` (as diferenças estão no início de `coir/parsing/bovespa.py` e `coir/parsing/bmf.py`).
   Segmento sem gramática, ou nota que a gramática não consegue ler, é tentado pela posição na
   página, com aviso. Isso não vale para a nota que foi lida e não fechou na conciliação, nem para a
   recusa de propósito (`NotaNaoConferidaError`), usada quando falta uma nota real para conferir um
@@ -72,7 +72,7 @@ gramaticas: {bovespa: xp, bmf: xp}
 use-o para um layout que só a posição lê (`tests/unit/parsing/test_posicao.py`).
 
 `tests/unit/parsing/test_fixtures.py` extrai, concilia e compara cada fixture com o esperado
-(atualize a contagem em `test_ha_dez_fixtures`). Rode:
+(atualize a contagem no teste `test_ha_..._fixtures`). Rode:
 
 ```bash
 uv run pytest tests/unit/parsing -q

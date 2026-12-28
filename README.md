@@ -1,12 +1,15 @@
 # COIR — Controle de Operações e Imposto de Renda da bolsa
 
-Programa gratuito para Windows que lê as suas **notas de corretagem** e as **planilhas da Área do
-Investidor da B3**, calcula o **preço médio**, apura o **imposto de renda mensal** de renda variável,
-mostra a **DARF** a pagar e prepara as **fichas da declaração anual** (IRPF).
+**[Site](https://coir.com.br)** · **[Baixar para Windows](https://github.com/MarceloPCF/COIR/releases/latest/download/COIR-windows.zip)** · **[Manual](https://coir.com.br/docs/manual/index.html)** · **[Vídeos](https://www.youtube.com/@coirapp)**
 
-**Seus dados ficam com você.** O COIR roda só no seu computador. Notas, planilhas e o banco ficam
-numa pasta sua. Só com a sua autorização, o COIR consulta a B3 pelos códigos das empresas e dos
-fundos das suas notas; CPF, conta, quantidades e valores nunca são enviados.
+Programa gratuito e de código aberto para Windows, para a pessoa física que investe na bolsa. Ele lê
+as suas **notas de corretagem** e as **planilhas da Área do Investidor da B3**, calcula o **preço
+médio**, apura o **imposto de cada mês**, calcula a **DARF** e prepara as **fichas da declaração
+anual** (IRPF).
+
+**Seus dados ficam com você.** CPF, conta, quantidades e valores não saem do computador: notas,
+planilhas e o banco ficam numa pasta sua. Só com a sua autorização, o COIR consulta a B3 pelos
+códigos e nomes dos ativos das suas notas.
 
 ![Painel do COIR com o banco de demonstração](docs/manual/imagens/painel.png)
 
@@ -27,28 +30,26 @@ arquivo é o publicado, compare o SHA-256 do `.zip` com o `.sha256` da página d
 
 ## O que o COIR faz
 
-- Lê notas SINACOR (Bovespa e BM&F) da Ágora, BTG/Necton, BB (Bovespa), Clear, Inter (Bovespa), Rico e XP e confere
-  cada nota ao centavo antes de aceitá-la.
+- Lê notas SINACOR da BTG/Necton, Clear, Rico e XP (Bovespa e BM&F) e da Ágora, BB e Inter (Bovespa),
+  e confere cada nota com o resumo dela antes de aceitá-la.
 - Ações, FII, opções (com exercício e opção que vira pó), termo, futuros, day trade, isenção de
   R$ 20 mil, compensação de prejuízo, IRRF, proventos e eventos corporativos.
-- DARF com código, vencimento, multa e juros de mora; registro do pagamento e do comprovante.
+- Cálculo da DARF, com código, vencimento, multa e juros de mora, e registro do pagamento e do
+  comprovante. O documento oficial é emitido no Sicalc, da Receita.
 - Declaração anual desde o exercício 2018: Bens e Direitos, rendimentos isentos e exclusivos, renda variável mês a mês.
 - Resultado por ativo, mês e ano, ganhos e perdas, resumo do mês e etiquetas de estratégia.
 - Senha opcional para abrir o programa, com o banco e os backups criptografados.
 - Relatórios em Excel, CSV e PDF, sem precisar do Excel instalado.
 
+**Ainda não calcula:** ativos no exterior, renda fixa, Tesouro Direto e opção flexível.
+
 Manual com o primeiro uso e uma página por tela: [`docs/manual/`](docs/manual/README.md). O que muda ao trocar de
-versão: [`docs/manual/atualizacao.md`](docs/manual/atualizacao.md). O que ficou para depois da 3.0:
+versão: [`docs/manual/atualizacao.md`](docs/manual/atualizacao.md). O que ainda falta:
 [`docs/roteiro-pos-3.0.md`](docs/roteiro-pos-3.0.md).
 
 A sua corretora não foi lida? Veja [como pedir ou adicionar uma corretora](docs/como-adicionar-corretora.md).
 
 > O COIR ajuda a calcular e a conferir; ele não substitui a orientação de um contador.
-
-## Versão anterior
-
-A v2 (baseada em Excel) está na tag [`v2.2.0`](../../tree/v2.2.0) e em [`legacy/`](legacy/). As
-diferenças de cálculo entre a v2 e a v3 estão no [CHANGELOG](CHANGELOG.md).
 
 ## Desenvolvimento
 
@@ -86,6 +87,11 @@ uv run coir exportar --ano 2025                   # relatórios em xlsx, csv e p
 ```
 
 No pacote para Windows, os mesmos comandos estão em `coir-cli.exe`.
+
+## Versão anterior
+
+A v2 (baseada em Excel) está na tag [`v2.2.0`](../../tree/v2.2.0) e em [`legacy/`](legacy/). As
+diferenças de cálculo entre a v2 e a v3 estão no [CHANGELOG](CHANGELOG.md).
 
 ## Licença
 

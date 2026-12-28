@@ -1,7 +1,7 @@
 [project]
 name = "coir"
 version = "3.3.0"
-description = "Controle de Operações e Imposto de Renda (B3) — local e offline"
+description = "Controle de Operações e Imposto de Renda (B3), no seu computador"
 readme = "README.md"
 license = "AGPL-3.0-or-later"
 license-files = ["LICENSE"]
