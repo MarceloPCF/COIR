@@ -205,9 +205,41 @@ def test_formulario_de_mensagens() -> None:
     assert nomes == ["assunto", "mensagem", "nome", "email", "autoriza_publicar", "_subject",
                      "_gotcha"]  # fmt: skip
     assert 'value="COIR: mensagem do site"' in form
-    assert "Não mande dados pessoais" in form and "CPF" in form
+    assert "Não escreva na mensagem" in form and "CPF" in form
     assert '<a href="#mensagem">' in pagina
     assert "ligar('form-mensagem'" in scripts_da_pagina(pagina)[0]
+
+
+def test_formularios_dizem_quem_recebe_e_como_sair() -> None:
+    """LGPD, arts. 6º, VI, 8º e 9º: quem recebe, para quê, como sair e como apagar."""
+    pagina = gerar_sites.pagina_inicial()
+
+    def secao(nome: str) -> str:
+        inicio = pagina.index(f'<section id="{nome}">')
+        return pagina[inicio : pagina.index("</section>", inicio)]
+
+    for nome in ("mensagem", "corretora"):
+        assert gerar_sites.MENSAGEM_LGPD in secao(nome), nome
+    for texto in (gerar_sites.MENSAGEM_LGPD, gerar_sites.LGPD):
+        assert "Formspree" in texto and "apagar" in texto and gerar_sites.EMAIL_SUPORTE in texto
+    assert "inteligência artificial" in secao("mensagem")
+    assert "responda SAIR" in secao("contato")
+    # As mensagens depois do envio (no script) usam o mesmo endereço do resto da página.
+    script = scripts_da_pagina(pagina)[0]
+    assert set(re.findall(r"[\w.]+@[\w.]+\w", script)) == {gerar_sites.EMAIL_SUPORTE}
+
+
+def test_caminhos_do_suporte_usam_os_nomes_das_telas() -> None:
+    """Botão ou quadro que mudar de nome no programa derruba o texto do site junto."""
+    telas = "".join(
+        p.read_text(encoding="utf-8")
+        for p in (montar_site.RAIZ / "coir/ui/telas").glob("*.py")
+        if p.name.startswith(("importar", "suporte"))
+    )
+    nomes = re.findall(r"use <strong>([^<]+)</strong>", " ".join(c for _, c in
+                       gerar_sites.SUPORTE_CAMINHOS))  # fmt: skip
+    assert len(nomes) == 3
+    assert [n for n in nomes if n not in telas] == []
 
 
 def _depoimentos(tmp_path: Path, lista: list[dict[str, object]]) -> Path:
