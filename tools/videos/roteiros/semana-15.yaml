@@ -2,7 +2,8 @@
 # Sem afirmação fiscal. Números da demonstração (2025): resultado do ano comum 3.656,42 + day trade
 # 1.126,76 + FII 690,49 + isento 1.077,66 = acumulado 6.551,33. Carteira pelo custo: 23.620,76
 # (MXRF11 11.503,46 = 48,70%; PETR4 6.401,92 = 27,10%; ITSA4 5.715,38 = 24,20%).
-# "Pelo custo de aquisição", nunca valor de mercado: o COIR não usa cotação.
+# Os gráficos são pelo custo de aquisição. O COIR não baixa cotação: desde a 3.3.0, a aba Valor de
+# mercado usa os preços do relatório consolidado da B3 que o usuário importa.
 titulo: Painel e gráficos
 
 capturas:
@@ -47,8 +48,8 @@ tutorial:
   - tipo: tela
     captura: painel
     legenda: "As *pendências* que pedem a sua atenção"
-    foco: ["=Pendências", "DARF(s) em atraso"]
-    cursor: "DARF(s) em atraso"
+    foco: ["=Pendências", "DARF em atraso ("]
+    cursor: "DARF em atraso ("
   - tipo: tela
     captura: painel
     legenda: "O resumo do ano: resultado, imposto e DARFs pagas"
@@ -86,7 +87,8 @@ tutorial:
     titulo: "Como ler os gráficos"
     itens:
       - "A carteira aparece pelo *custo de aquisição*"
-      - "O COIR não usa cotação de mercado"
+      - "O COIR *não baixa cotação*"
+      - "O *valor de mercado* vem do relatório da B3 que você importa"
       - "O resultado é o das vendas já feitas"
       - "Não é recomendação de compra ou venda"
   - tipo: final
@@ -107,18 +109,18 @@ post:
     Baixe pelo link na bio.
     Telas com dados fictícios. Não é recomendação de investimento nem consultoria tributária.
   hashtags: ["#bolsadevalores", "#investimentos", "#acoes", "#fii", "#impostoderenda"]
-  shorts: "Seu ano na bolsa numa tela só: resultado acumulado e carteira por setor #shorts"
+  shorts: "Seu ano na bolsa numa tela só"
   youtube:
-    titulo: "Painel e gráficos do COIR: resultado acumulado e distribuição da carteira por setor"
+    titulo: "Resultado do ano na bolsa e carteira por setor no COIR"
     descricao: |
       O Painel do COIR: a DARF da vez, as pendências, o resumo do ano, o resultado de cada mês por
       categoria e o acumulado. Na Carteira, a distribuição por ativo, tipo, setor e corretora, pelo
-      custo de aquisição (o COIR não usa cotação de mercado).
+      custo de aquisição. O COIR não baixa cotação: o valor de mercado vem do relatório da B3 que você
+      importa.
 
-      O COIR é gratuito, de código aberto (AGPL) e roda no seu computador: seu CPF, suas notas,
-      quantidades e valores não saem dele.
-
-      Baixe: https://coir.com.br
+      O COIR é um programa gratuito para Windows, de código aberto: https://coir.com.br
+      CPF, conta, quantidades e valores não saem do computador.
+      Manual: https://coir.com.br/docs/manual/telas/painel.html
       Suporte: suporte.coir@gmail.com
 
-      As telas usam dados fictícios. Este vídeo não é recomendação de investimento nem consultoria tributária.
+      Dados fictícios. Conteúdo informativo: não é recomendação de investimento nem consultoria tributária.
