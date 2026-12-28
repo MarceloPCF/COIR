@@ -396,7 +396,9 @@ def test_guarda_leitura() -> None:
 # ------------------------------------------------------------------ usuários, dúvidas e anúncio
 
 
-def test_cadastro_duvidas_e_anuncio(ambiente: FakeImap, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_cadastro_duvidas_e_anuncio(
+    ambiente: FakeImap, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     from tools.suporte_email.anuncio import Versao
 
     _rodar("novos")
@@ -456,7 +458,15 @@ def test_cadastro_duvidas_e_anuncio(ambiente: FakeImap, monkeypatch: pytest.Monk
     rascunhos_antes = len(ambiente.rascunhos)
     codigo, saida, erro = _rodar("anunciar-versao")
     assert codigo == 0, erro
-    assert json.loads(saida) == {"versao": "v3.1.2", "nova": True, "inscritos": 1, "rascunhos": 1}
+    assert json.loads(saida) == {
+        "versao": "v3.1.2",
+        "nova": True,
+        "inscritos": 1,
+        "rascunhos": 1,
+        "sem_resumo": True,
+    }
+    (relatorio,) = (tmp_path / "relatorios").glob("????-??-??.md")
+    assert 'não têm um bloco "Em resumo"' in relatorio.read_text(encoding="utf-8")
     anuncio = ambiente.rascunhos[rascunhos_antes].decode()
     assert "Bcc: maria.silva@exemplo.com" in anuncio
     assert f"To: {CONTA}" in anuncio

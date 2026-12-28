@@ -23,10 +23,17 @@ from tools.suporte_email.config import ErroSuporteEmail
 from tools.suporte_email.mensagens import Assinatura, paragrafos_html
 
 API_ULTIMA = "https://api.github.com/repos/MarceloPCF/COIR/releases/latest"
-SITE = "https://coir.com.br/"
+SITE = "https://coir.com.br"
 NOVIDADES = "https://coir.com.br/novidades.html"
+COMO_ATUALIZAR = "https://coir.com.br/docs/manual/atualizacao.html"
 POR_RASCUNHO = 90  # destinatários por rascunho (folga no limite diário do Gmail)
-LIMITE_NOTAS = 3500
+LIMITE_RESUMO = 1200  # caracteres; os três itens do "Em resumo" cabem com folga
+#: "**Em resumo**" (com ou sem dois-pontos) ou um título "Em resumo", até o próximo título.
+_EM_RESUMO = re.compile(
+    r"^(?:#{1,6}[ \t]*Em resumo|\*\*Em resumo:?\*\*)[ \t]*:?[ \t]*"
+    r"(?P<bloco>.*?)(?=^#{1,6}[ \t]|\Z)",
+    re.IGNORECASE | re.MULTILINE | re.DOTALL,
+)
 
 
 class Versao(BaseModel):
@@ -86,29 +93,41 @@ def ultima_versao(url: str = API_ULTIMA) -> Versao:
     )
 
 
-def _notas_em_texto(markdown: str) -> str:
+def _em_texto(markdown: str) -> str:
     texto = re.sub(r"<!--.*?-->", "", markdown, flags=re.DOTALL)
     texto = re.sub(r"!\[[^\]]*\]\([^)]*\)", "", texto)  # imagens
     texto = re.sub(r"\[([^\]]+)\]\(([^)]+)\)", r"\1 (\2)", texto)  # links
-    texto = re.sub(r"^#{1,6}\s*", "", texto, flags=re.MULTILINE)
     texto = texto.replace("**", "").replace("`", "")
-    texto = re.sub(r"\n{3,}", "\n\n", texto).strip()
-    if len(texto) > LIMITE_NOTAS:
-        texto = texto[:LIMITE_NOTAS].rsplit("\n", 1)[0] + f"\n\n(continua em {NOVIDADES})"
-    return texto
+    return re.sub(r"\n{3,}", "\n\n", texto).strip()
+
+
+def resumo_das_notas(markdown: str) -> str:
+    """O bloco "Em resumo" das notas da versão (até o próximo título), em texto simples.
+
+    Vazio se as notas não têm o bloco ou se ele é longo demais para ser um resumo: melhor o
+    mantenedor escrever do que mandar um texto cortado.
+    """
+    achado = _EM_RESUMO.search(markdown.replace("\r\n", "\n"))
+    if achado is None:
+        return ""
+    texto = _em_texto(achado["bloco"])
+    return texto if len(texto) <= LIMITE_RESUMO else ""
 
 
 def corpo_anuncio(versao: Versao) -> str:
     numero = versao.tag.lstrip("vV")
+    resumo = resumo_das_notas(versao.notas)
     return (
         "Olá!\n\n"
-        f"Saiu a versão {numero} do COIR. Para atualizar, baixe o .zip em {SITE} e siga o passo "
-        "a passo do manual (Atualizar para uma versão nova): os seus dados ficam na pasta de "
-        "dados e não se perdem.\n\n"
-        f"O que mudou:\n\n{_notas_em_texto(versao.notas) or NOVIDADES}\n\n"
-        f"Todas as novidades: {NOVIDADES}\n\n"
-        "Você recebe este aviso porque pediu. Para não receber mais, responda este e-mail com a "
-        "palavra SAIR."
+        f"Saiu a versão {numero} do COIR.\n\n"
+        + (f"{resumo}\n\n" if resumo else "")
+        + "Para atualizar:\n"
+        f"1. feche o COIR e baixe o .zip em {SITE}\n"
+        f"2. siga o passo a passo: {COMO_ATUALIZAR}\n\n"
+        "Troque só a pasta do programa. Não apague a pasta de dados, que é onde ficam o seu banco "
+        "e os backups.\n\n"
+        f"Tudo o que mudou: {NOVIDADES}\n\n"
+        "Você recebe este aviso porque pediu. Para não receber mais, responda com a palavra SAIR."
     )
 
 

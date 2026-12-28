@@ -11,7 +11,13 @@ from pathlib import Path
 import typer
 
 from tools.suporte_email import config as cfg
-from tools.suporte_email.anuncio import Anuncios, RegistroAnuncio, montar_rascunhos, ultima_versao
+from tools.suporte_email.anuncio import (
+    Anuncios,
+    RegistroAnuncio,
+    montar_rascunhos,
+    resumo_das_notas,
+    ultima_versao,
+)
 from tools.suporte_email.config import ErroSuporteEmail
 from tools.suporte_email.duvidas import Memoria, perguntas_do_site, sugestoes_para_o_site
 from tools.suporte_email.gmail import LIMITE_CORPO, Gmail, Metadados
@@ -710,6 +716,12 @@ def duvidas_site(minimo: int = typer.Option(2, help="Ocorrências mínimas do te
     _json({"arquivo": str(destino), "perguntas_ja_no_site": len(publicadas)})
 
 
+AVISO_SEM_RESUMO = (
+    '- As notas da versão não têm um bloco "Em resumo" que caiba no e-mail: escreva até três '
+    "frases no rascunho, depois da primeira linha, antes de enviar."
+)
+
+
 @app.command("anunciar-versao")
 def anunciar_versao() -> None:
     """Se saiu versão nova no GitHub, grava rascunho(s) do aviso aos inscritos (cópia oculta)."""
@@ -741,6 +753,7 @@ def anunciar_versao() -> None:
             rascunhos=len(rascunhos),
         )
         anuncios.salvar(pasta)
+        sem_resumo = bool(rascunhos) and not resumo_das_notas(versao.notas)
         if rascunhos:
             _relatorio(
                 pasta,
@@ -749,6 +762,7 @@ def anunciar_versao() -> None:
                     f"### Aviso da versão {versao.tag} ({len(rascunhos)} rascunho(s))",
                     "",
                     f"- {len(inscritos)} inscrito(s) em cópia oculta; revise e envie no Gmail.",
+                    *([AVISO_SEM_RESUMO] if sem_resumo else []),
                     "",
                 ],
             )
@@ -758,6 +772,7 @@ def anunciar_versao() -> None:
             "nova": True,
             "inscritos": len(inscritos),
             "rascunhos": len(rascunhos),
+            "sem_resumo": sem_resumo,
         }
     )
 
