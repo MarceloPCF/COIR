@@ -25,6 +25,7 @@ from tools.suporte_email.mascara import mascarar, primeiro_nome
 from tools.suporte_email.mensagens import (
     Assinatura,
     Mensagem,
+    do_visitante,
     ler,
     montar_aviso_interno,
     montar_rascunho,
@@ -48,6 +49,7 @@ from tools.suporte_email.regras import (
     ROTULO_RESPONDIDO,
     ROTULOS_ESTADO,
     dicas,
+    eh_formulario_site,
     eh_inscricao_site,
     extrair_inscrito,
     protegido,
@@ -99,6 +101,17 @@ def _ler_seguro(gmail: Gmail, meta: Metadados) -> tuple[Mensagem | None, bool]:
         return ler(gmail.conteudo(meta.uid, so_cabecalho=grande)), grande
     except ERROS_DE_MENSAGEM:
         return None, grande
+
+
+def _separar_formulario(
+    msg: Mensagem, meta: Metadados, config: cfg.Config
+) -> tuple[Mensagem, bool]:
+    """(mensagem, é do site); a do site volta com quem escreveu no lugar do remetente."""
+    if not eh_formulario_site(
+        msg.real_remetente, msg.real_assunto, meta.rotulos, conta=config.conta
+    ):
+        return msg, False
+    return do_visitante(msg), True
 
 
 @app.command()
@@ -189,7 +202,11 @@ def novos(
                         grande=True,
                     )
                     continue
-                eh_protegido = protegido(msg.real_remetente, config.remetentes_protegidos)
+                msg, formulario = _separar_formulario(msg, meta, config)
+                # O envio do site saiu da nossa conta: nunca vai para a lixeira nem para o spam.
+                eh_protegido = formulario or protegido(
+                    msg.real_remetente, config.remetentes_protegidos
+                )
                 automatica = msg.resposta_automatica or msg.envio_em_massa or msg.descadastrar
                 visao = visao_mascarada(msg, conta=config.conta)
                 visao.update(
@@ -213,14 +230,26 @@ def novos(
                 )
                 if grande:
                     visao["texto"] = "[mensagem grande: só o cabeçalho foi lido]"
-                inscricao = eh_inscricao_site(msg.real_remetente, msg.real_assunto)
+                if formulario:
+                    visao["formulario_site"] = True
+                    visao["dicas"] = [  # type: ignore[index]
+                        "envio do site com e-mail: a resposta vai para quem escreveu"
+                        if msg.real_remetente
+                        else "envio do site sem e-mail: não há a quem responder"
+                    ]
+                inscricao = eh_inscricao_site(
+                    msg.real_remetente, msg.real_assunto, formulario=formulario
+                )
                 if inscricao:
                     visao["inscricao_site"] = True
                     visao["dicas"] = [  # type: ignore[index]
                         "inscrição no aviso de versões pelo formulário do site: categoria "
                         "'inscricao', arquivar, marcar_lida (o script cadastra o inscrito)"
                     ]
-                if not eh_protegido and not automatica:
+                if formulario:
+                    if conhecido := cadastro.buscar(msg.real_remetente):
+                        visao["usuario"] = conhecido.visao()
+                elif not eh_protegido and not automatica:
                     conhecido = cadastro.buscar(msg.real_remetente)
                     visao["usuario"] = conhecido.visao() if conhecido else {"novo": True}
                 saida.append(visao)
@@ -231,6 +260,7 @@ def novos(
                     automatica=automatica,
                     grande=grande,
                     inscricao_site=inscricao,
+                    formulario_site=formulario,
                     promocao=aba_de.get(meta.uid) == "promotions",
                 )
         estado.ultimo_lote = lote
@@ -255,9 +285,11 @@ def fio(msgid: str) -> None:
             if msg is None:
                 saida.append({"id": m.msgid, "erro": "mensagem malformada"})
                 continue
+            msg, formulario = _separar_formulario(msg, m, config)
             visao = visao_mascarada(msg, conta=config.conta, limite=2500)
             visao["id"] = m.msgid
             visao["enviada_pelo_suporte"] = msg.real_remetente == config.conta.lower()
+            visao["formulario_site"] = formulario
             visao["rascunho"] = "\\Draft" in m.rotulos
             saida.append(visao)
     _json({"fio": saida})
@@ -327,7 +359,7 @@ def aplicar(
         with _conectar(config) as gmail:
             gmail.selecionar("\\All")
             # 1) Confere tudo antes de mexer em qualquer mensagem.
-            alvos: dict[str, tuple[str, Mensagem]] = {}
+            alvos: dict[str, tuple[str, Mensagem, bool]] = {}
             promocoes: set[str] | None = None  # uids da aba Promoções, buscados só se preciso
             for acao in plano.acoes:
                 uid = gmail.uid_do_msgid(acao.id)
@@ -335,11 +367,16 @@ def aplicar(
                     raise ErroSuporteEmail(f"Mensagem {acao.id} sumiu da caixa; rode 'novos'.")
                 meta = gmail.metadados([uid])[0]
                 msg, grande = _ler_seguro(gmail, meta)
+                formulario = False
+                if msg is not None:
+                    msg, formulario = _separar_formulario(msg, meta, config)
                 descartar = acao.destino in ("lixeira", "spam")
                 if msg is None:
                     if descartar or acao.rascunho:
                         raise ErroSuporteEmail(f"Mensagem {acao.id} ilegível: só rotular/manter.")
-                elif descartar and protegido(msg.real_remetente, config.remetentes_protegidos):
+                elif descartar and (
+                    formulario or protegido(msg.real_remetente, config.remetentes_protegidos)
+                ):
                     # Segunda trava: o remetente real e a aba Promoções são conferidos de novo,
                     # não só o que ficou no lote. Propaganda de plataforma pode ir à lixeira.
                     if acao.destino == "lixeira" and promocoes is None:
@@ -348,11 +385,13 @@ def aplicar(
                         raise ErroSuporteEmail(f"Mensagem {acao.id}: remetente protegido.")
                 if acao.rascunho and grande:
                     raise ErroSuporteEmail(f"Mensagem {acao.id}: só o cabeçalho foi lido.")
-                alvos[acao.id] = (uid, msg or _vazia())
+                if acao.rascunho and msg is not None and not msg.real_remetente:
+                    raise ErroSuporteEmail(f"Mensagem {acao.id}: não há a quem responder.")
+                alvos[acao.id] = (uid, msg or _vazia(), formulario)
 
             # 2) Executa.
             for acao in plano.acoes:
-                uid, original = alvos[acao.id]
+                uid, original, formulario = alvos[acao.id]
                 if acao.destino == "lixeira":
                     gmail.mover(uid, "\\Trash")
                 elif acao.destino == "spam":
@@ -373,7 +412,7 @@ def aplicar(
                 remetente = original.real_remetente
                 pedido = pedido_de_aviso(acao)
                 if (
-                    (acao.categoria in CATEGORIAS_DE_USUARIO or pedido)
+                    ((acao.categoria in CATEGORIAS_DE_USUARIO and not formulario) or pedido)
                     and acao.destino not in ("lixeira", "spam")
                     and remetente
                     and remetente != config.conta.lower()
@@ -504,6 +543,7 @@ def _vazia() -> Mensagem:
     return Mensagem(
         real_remetente="",
         responder_para_difere=False,
+        real_responder_para="",
         real_nome="",
         real_assunto="",
         real_texto="",

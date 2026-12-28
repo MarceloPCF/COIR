@@ -277,23 +277,60 @@ def test_formulario_de_mensagens() -> None:
     assert "ligar('form-mensagem'" in scripts_da_pagina(pagina)[0]
 
 
-def test_formularios_dizem_quem_recebe_e_como_sair() -> None:
+GOOGLE = gerar_sites.google("https://script.google.com/macros/s/AKfy-exemplo_1/exec")
+SERVICOS = {"Formspree": gerar_sites.FORMSPREE, "Google": GOOGLE}
+
+
+@pytest.mark.parametrize("nome_servico", SERVICOS)
+def test_formularios_dizem_quem_recebe_e_como_sair(nome_servico: str) -> None:
     """LGPD, arts. 6º, VI, 8º e 9º: quem recebe, para quê, como sair e como apagar."""
-    pagina = gerar_sites.pagina_inicial()
+    servico = SERVICOS[nome_servico]
+    pagina = gerar_sites.pagina_inicial(servico)
+    lgpd = gerar_sites.LGPD.replace("{ENVIO}", servico.envio)
+    mensagem_lgpd = gerar_sites.MENSAGEM_LGPD.replace("{RECEBE}", servico.recebe)
 
     def secao(nome: str) -> str:
         inicio = pagina.index(f'<section id="{nome}">')
         return pagina[inicio : pagina.index("</section>", inicio)]
 
     for nome in ("mensagem", "corretora"):
-        assert gerar_sites.MENSAGEM_LGPD in secao(nome), nome
-    for texto in (gerar_sites.MENSAGEM_LGPD, gerar_sites.LGPD):
-        assert "Formspree" in texto and "apagar" in texto and gerar_sites.EMAIL_SUPORTE in texto
+        assert mensagem_lgpd in secao(nome), nome
+    assert lgpd in secao("contato")
+    for texto in (mensagem_lgpd, lgpd):
+        assert nome_servico in texto and "apagar" in texto and gerar_sites.EMAIL_SUPORTE in texto
     assert "inteligência artificial" in secao("mensagem")
     assert "responda SAIR" in secao("contato")
     # As mensagens depois do envio (no script) usam o mesmo endereço do resto da página.
     script = scripts_da_pagina(pagina)[0]
     assert set(re.findall(r"[\w.]+@[\w.]+\w", script)) == {gerar_sites.EMAIL_SUPORTE}
+
+
+def test_troca_do_servico_dos_formularios() -> None:
+    """Um serviço de cada vez: a página não fala nem libera conexão com o que não está em uso."""
+    formspree, google = (gerar_sites.pagina_inicial(s) for s in SERVICOS.values())
+    assert "script.google" not in formspree and gerar_sites.FORMSPREE.endereco not in google
+    for pagina in (formspree, google):
+        assert not re.search(r"@@|\{[A-Z]+\}", pagina)
+    csp = re.findall(r'Content-Security-Policy" content="([^"]+)"', google)[0]
+    # A resposta do Apps Script vem de um segundo domínio (redirecionamento).
+    origens = "https://script.google.com https://script.googleusercontent.com;"
+    assert "formspree" not in csp
+    assert f"connect-src https://api.github.com {origens}" in csp
+    assert f"form-action 'self' {origens}" in csp
+
+
+@pytest.mark.parametrize(
+    "endereco",
+    [
+        "http://script.google.com/macros/s/abc/exec",
+        "https://script.google.com/macros/s/abc/dev",  # só abre para o dono
+        "https://exemplo.com/macros/s/abc/exec",
+        "https://script.google.com/macros/s/abc/exec'; alert(1)//",
+    ],
+)
+def test_endereco_do_google_fora_do_formato_para_a_geracao(endereco: str) -> None:
+    with pytest.raises(SystemExit, match="fora do formato"):
+        gerar_sites.google(endereco)
 
 
 def test_caminhos_do_suporte_usam_os_nomes_das_telas() -> None:

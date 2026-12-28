@@ -146,17 +146,24 @@ a fonte. Pergunta sem resposta segura (foi para o mantenedor) também entra, com
   protegidos (Formspree, Google, GitHub...) quando `aba_promocoes: true`. Aviso de conta,
   segurança, senha, cobrança ou notificação de uso dessas plataformas não é propaganda.
 - **Golpe, phishing, cobrança falsa, lixo**: `spam`. `responder_para_difere: true` (pede resposta
-  para outro endereço) é sinal de golpe; a resposta do COIR vai sempre ao remetente original.
+  para outro endereço) é sinal de golpe; a resposta do COIR vai sempre ao remetente original. Nos
+  envios do site (`formulario_site: true`) o script já põe quem escreveu como remetente.
 - **Mensagem com `erro`** (malformada, não lida): categoria `outros`, `manter`, `para_voce`.
 - **Inscrição pelo formulário do site** (`inscricao_site: true`): categoria `inscricao`,
   `arquivar`, `marcar_lida`, sem rascunho e sem `usuario`. O script tira o e-mail do corpo e cadastra o
   inscrito.
-- **Outros formulários do site** (remetente do serviço de formulários; não responder: a resposta
-  iria para o serviço, não para a pessoa): "COIR: pedido de corretora" é `nota` ou `erro`, com
-  `para_voce` e `roteiro`; "COIR: mensagem do site" (seção Fale com o COIR) leva a categoria do
-  assunto escolhido (`uso`, `fiscal`, `sugestao`, `agradecimento` ou `erro`), com `para_voce`. Na
-  `nota_interna`, diga se a pessoa autorizou publicar a mensagem e se deixou e-mail para resposta,
-  sem copiar o e-mail.
+- **Outros formulários do site**: "COIR: pedido de corretora" é `nota` ou `erro`, com `roteiro`;
+  "COIR: mensagem do site" (seção Fale com o COIR) leva a categoria do assunto escolhido (`uso`,
+  `fiscal`, `sugestao`, `agradecimento` ou `erro`). Na `nota_interna`, diga se a pessoa autorizou
+  publicar a mensagem e se deixou e-mail para resposta, sem copiar o e-mail.
+  - `formulario_site: true` e `pode_responder: true`: responda com `rascunho`, pelos mesmos critérios
+    de quem escreve por e-mail; a resposta vai para a pessoa. Na saudação, use o nome da linha
+    "Nome:", se houver. Não ofereça o aviso de versões nem preencha `usuario`, salvo se a própria
+    pessoa pedir para entrar ou sair: a página diz que o e-mail serve só para a resposta.
+  - `formulario_site: true` e `pode_responder: false` (não deixou e-mail): sem rascunho; `para_voce`
+    só se houver algo a decidir ou corrigir.
+  - Sem `formulario_site` (remetente do Formspree, o serviço antigo): não responda, porque a resposta
+    iria para o serviço; use `para_voce`.
 - **Notificações das plataformas** (YouTube, Instagram, GitHub, domínio, conta Google): categoria
   da plataforma, `arquivar`, `marcar_lida`. Se for alerta de segurança, comentário que pede
   resposta, verificação pendente ou cobrança/renovação: `manter` + `para_voce` + `nota_interna`.
