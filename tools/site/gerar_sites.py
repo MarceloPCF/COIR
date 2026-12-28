@@ -201,48 +201,72 @@ DUVIDAS = [
     ),
 ]
 
+EMAIL_SUPORTE = "suporte.coir@gmail.com"
 CONTATO_TEXTO = (
-    "Quer saber quando sair uma versão nova? Deixe o seu e-mail. É opcional: o "
-    "download não depende disso, e o próprio programa também avisa quando há versão "
-    "nova."
+    "Quer saber quando sair uma versão nova? Deixe o seu e-mail. É opcional: o download não depende "
+    "disso. O programa também pode avisar, se você ligar essa opção na tela Atualizações."
 )
 LGPD = (
-    "Ao enviar, você aceita receber e-mails só sobre versões novas do COIR. O e-mail nunca é "
-    "repassado, e você pode pedir a remoção a qualquer momento (LGPD). O formulário é de um "
-    "serviço externo e só recebe o que foi digitado."
+    f"Ao enviar, você aceita receber, de {EMAIL_SUPORTE}, e-mails só sobre versões novas do COIR. "
+    "Para sair, responda SAIR a qualquer aviso. Para apagar o seu endereço do cadastro, peça por "
+    "esse mesmo e-mail. O seu endereço não é vendido, publicado nem usado para outra coisa. O envio "
+    "passa pelo Formspree, serviço externo com estrutura nos Estados Unidos."
 )
-EMAIL_SUPORTE = "suporte.coir@gmail.com"
 PERFIL = "@coirapp"  # o mesmo nome no Instagram e no YouTube
 INSTAGRAM = "https://www.instagram.com/coirapp/"
 YOUTUBE = "https://www.youtube.com/@coirapp"
+# (caso de quem visita, caminho no programa)
+SUPORTE_CAMINHOS = (
+    (
+        "O COIR não leu a nota:",
+        "na tela <strong>Importar</strong>, abra o detalhe das notas não lidas e use <strong>Preparar "
+        "esqueleto para o suporte</strong>. Vão só os rótulos da nota: os números viram 9 e as outras "
+        "palavras viram x.",
+    ),
+    (
+        "Leu errado:",
+        "na tela <strong>Suporte</strong>, use <strong>Enviar notas para suporte</strong>. O COIR "
+        "troca os seus dados por fictícios e cobre-os com tarja nas imagens. As operações continuam à "
+        "mostra.",
+    ),
+    (
+        "Erro numa tela:",
+        "na tela <strong>Suporte</strong>, use <strong>Enviar o registro ao suporte</strong>. Ele não "
+        "tem CPF, nome, conta nem valores exatos.",
+    ),
+)
 SUPORTE_TEXTO = (
-    "Uma nota não foi lida, ou foi lida errado? Use a tela <strong>Suporte</strong> do COIR: ela "
-    "troca os seus dados por fictícios, cobre-os com tarja nas imagens e prepara o e-mail para "
-    f'<a href="mailto:{EMAIL_SUPORTE}">{EMAIL_SUPORTE}</a>. Para um erro numa tela, ela também '
-    "envia o registro de atividades, sem CPF, nome, conta nem valores "
+    "Em todos os casos, você confere, anexa e envia para "
+    f'<a href="mailto:{EMAIL_SUPORTE}">{EMAIL_SUPORTE}</a>: nada sai sozinho '
     '(<a href="docs/manual/telas/suporte.html">veja como no manual</a>).'
 )
 PEDIDO_TEXTO = (
-    "Prefere só avisar? Conte qual é a corretora e o que o COIR mostrou. Aqui não mande a nota nem "
-    "dados pessoais (nome, CPF, conta)."
+    "Prefere só avisar? Conte aqui qual é a corretora e o que o COIR mostrou, sem a nota e sem nome, "
+    "CPF ou conta."
 )
 MENSAGEM_TEXTO = (
-    "Dúvida, sugestão, elogio ou crítica: a mensagem chega ao e-mail do suporte e é lida por uma "
-    "pessoa. Se quiser resposta, deixe o seu e-mail."
+    "Dúvida, sugestão, elogio ou crítica: escreva aqui. Uma ferramenta de inteligência artificial "
+    "ajuda a organizar as mensagens, mas quem lê e responde é uma pessoa. Se quiser resposta, deixe "
+    "o seu e-mail."
 )
 MENSAGEM_PRIVACIDADE = (
-    "<strong>Não mande dados pessoais:</strong> nada de CPF, número de conta, notas de corretagem "
-    "nem valores da sua carteira. Para mandar uma nota que o COIR não leu, use a tela Suporte do "
-    'programa (<a href="#corretora">veja como</a>).'
+    "<strong>Não escreva na mensagem</strong> nome completo, CPF, número de conta, senha nem valores "
+    "da sua carteira, e não cole trechos de notas. Para mandar uma nota que o COIR não leu, "
+    '<a href="#corretora">veja o caminho no programa</a>.'
 )
 MENSAGEM_LGPD = (
-    "O formulário é de um serviço externo e só recebe o que foi digitado. O e-mail serve só para a "
-    "resposta: nunca é publicado nem repassado (LGPD)."
+    "O envio passa pelo Formspree, um serviço externo com estrutura nos Estados Unidos, que recebe o "
+    "que você digitar e, como qualquer site, vê o seu endereço de internet. Antes de a ferramenta de "
+    "inteligência artificial ler a mensagem, um filtro automático esconde CPF, telefone, e-mail e "
+    "conta com dígito, mas ele pode falhar: não escreva esses dados na mensagem. O seu e-mail serve "
+    "só para a resposta e não é publicado. Para saber o que guardamos ou pedir para apagar, escreva "
+    f'para <a href="mailto:{EMAIL_SUPORTE}">{EMAIL_SUPORTE}</a>.'
 )
 ASSUNTOS = ("Dúvida", "Sugestão", "Elogio ou depoimento", "Problema no programa", "Outro")
 AUTORIZA = (
-    "Autorizo publicar esta mensagem no site do COIR com o nome que escrevi acima (nunca o "
-    "e-mail). Posso pedir a retirada quando quiser."
+    "Autorizo publicar esta mensagem no site do COIR com o nome que escrevi acima (sem nome, sai como "
+    '"usuário do COIR"). O e-mail nunca é publicado. Posso pedir a retirada quando quiser, escrevendo '
+    f"para {EMAIL_SUPORTE}."
 )
 
 # ------------------------------------------------------------------ depoimentos
@@ -324,7 +348,7 @@ SCRIPT_FORMS = """
   // O mesmo endereço recebe os avisos e os pedidos de corretora (o assunto separa os dois).
   var FORM_AVISOS = 'https://formspree.io/f/mdeeenqe';
   var PRAZO_MS = 20000;  // sem resposta nesse tempo, o envio é dado como perdido
-  var FALHOU = 'Não foi possível enviar agora. Tente mais tarde.';
+  var FALHOU = 'Não foi possível enviar agora. Tente mais tarde ou escreva para suporte.coir@gmail.com.';
   // A resposta de erro do Formspree (JSON): { errors: [{ code, field, message }] }; 429 = muitos
   // envios seguidos (o limite é de 20 por minuto).
   function mensagemDeErro(status, corpo) {
@@ -383,7 +407,7 @@ SCRIPT_FORMS = """
         })
         .catch(function (erro) {
           situacao.textContent = erro && erro.name === 'AbortError'
-            ? 'O envio demorou demais. Confira a conexão e tente de novo.' : FALHOU;
+            ? 'O envio demorou demais e talvez não tenha chegado. Confira a conexão e tente de novo.' : FALHOU;
         })
         .then(function () {
           if (relogio) clearTimeout(relogio);
@@ -392,9 +416,12 @@ SCRIPT_FORMS = """
         });
     });
   }
-  ligar('form-avisos', 'avisos-situacao', 'Pronto: você vai receber um aviso quando sair versão nova.');
-  ligar('form-pedido', 'pedido-situacao', 'Pedido recebido. Obrigado!');
-  ligar('form-mensagem', 'mensagem-situacao', 'Mensagem enviada. Obrigado!');
+  ligar('form-avisos', 'avisos-situacao',
+    'Pronto! Os avisos virão de suporte.coir@gmail.com. Para sair, responda SAIR a qualquer um deles.');
+  ligar('form-pedido', 'pedido-situacao',
+    'Pedido enviado. Obrigado! Se deixou o e-mail e faltar alguma informação, o contato virá de suporte.coir@gmail.com.');
+  ligar('form-mensagem', 'mensagem-situacao',
+    'Mensagem enviada. Obrigado! Se houver resposta, ela virá de suporte.coir@gmail.com. Veja também a caixa de spam.');
   // Vídeo: a capa é do site; o quadro do YouTube (sem cookies) só é criado no clique. Sem script,
   // o link abre o vídeo no YouTube.
   var capa = document.getElementById('video-capa');
@@ -543,8 +570,13 @@ def inicial(raiz: str, exemplo: bool) -> str:
             ".avisos .autoriza input{margin-top:6px;flex:none}\n"
             ".alerta-dados{margin:0 0 6px;font-size:15px;background:#fff5e0;border-left:4px solid "
             "var(--foco);padding:10px 14px;border-radius:0 6px 6px 0}\n"
+            ".caminhos{margin:0 0 16px;padding-left:22px}\n"
+            ".caminhos li{margin:0 0 8px}\n"
             "</style>"
         ),
+    )
+    caminhos = "\n".join(
+        f"      <li><strong>{caso}</strong> {caminho}</li>" for caso, caminho in SUPORTE_CAMINHOS
     )
     passos = "\n".join(
         f"      <li>\n        <h3>{t}</h3>\n        <p>{p}</p>\n"
@@ -736,14 +768,17 @@ def inicial(raiz: str, exemplo: bool) -> str:
 <section id="corretora">
   <div class="wrap">
     <h2>Suporte e pedido de corretora</h2>
-    <p class="intro">{SUPORTE_TEXTO}</p>
+    <ul class="caminhos">
+{caminhos}
+    </ul>
+    <p>{SUPORTE_TEXTO}</p>
     <p>{PEDIDO_TEXTO}</p>
     <form id="form-pedido" class="avisos" method="post">
       <label for="pedido-corretora">Corretora</label>
       <input id="pedido-corretora" type="text" name="corretora" required maxlength="80" placeholder="Ex.: Nova Corretora">
       <label for="pedido-segmento">Segmento e ano das notas</label>
       <input id="pedido-segmento" type="text" name="segmento" maxlength="120" placeholder="Ex.: Bovespa, 2024 e 2025">
-      <label for="pedido-mensagem">O que o COIR mostrou (a mensagem da importação)</label>
+      <label for="pedido-mensagem">O que o COIR mostrou na importação (apague os nomes de arquivos)</label>
       <textarea id="pedido-mensagem" name="mensagem" rows="4" maxlength="2000"></textarea>
       <label for="pedido-email">Seu e-mail, se quiser resposta (opcional)</label>
       <div class="linha-form">
@@ -754,6 +789,7 @@ def inicial(raiz: str, exemplo: bool) -> str:
       <input type="text" name="_gotcha" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
       <p id="pedido-situacao" class="pequeno" role="status"></p>
     </form>
+    <p class="pequeno">{MENSAGEM_LGPD}</p>
   </div>
 </section>
 
