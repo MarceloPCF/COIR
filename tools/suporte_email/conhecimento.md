@@ -3,7 +3,7 @@
 Uso: consulta do agente de suporte por e-mail. Cada item termina com a fonte `[fonte: arquivo#seção]`.
 Só vale o que está aqui; o que não estiver, ou estiver marcado **critério do COIR — encaminhar ao
 mantenedor**, não se responde com certeza: encaminhar ao mantenedor. Versão atual publicada: a primeira
-com data no `CHANGELOG.md` (3.2.2, de 25/12/2026, na última revisão desta base). O que está em "Não
+com data no `CHANGELOG.md` (3.3.0, de 27/12/2026, na última revisão desta base). O que está em "Não
 lançado" no `CHANGELOG.md` ainda não chegou aos usuários: não
 dizer que já existe. Nunca citar nomes de outros programas ou serviços de IR (dizer "planilha externa" ou
 "outro programa"). Sempre lembrar, quando couber: o COIR ajuda a calcular e a conferir; não substitui
@@ -112,9 +112,19 @@ Depois de conferir, a pasta do programa antigo pode ser apagada. [fonte: docs/ma
 - Para voltar só a última importação: **Desfazer esta importação**, na tela Importar, enquanto o botão
   aparecer (ver 2.2). [fonte: docs/manual/atualizacao.md#Voltar um backup]
 
+### 1.7a Senha (opcional, desde a 3.3.0)
+- Na primeira abertura, o COIR pergunta se a pessoa quer criar uma senha ou usar sem ela. Com senha, o banco e
+  os backups ficam criptografados; PDFs, planilhas da B3 e relatórios exportados, não.
+  [fonte: docs/manual/telas/configuracoes.md#Senha e proteção]
+- **Esqueceu a senha:** só a **chave de recuperação** (28 letras e números, mostrada ao criar a senha) abre o
+  banco, em **Esqueci a senha**. Sem as duas, ninguém abre, nem o suporte. Nunca pedir a senha nem a chave por
+  e-mail; se a pessoa mandar, dizer para trocar a senha. [fonte: docs/manual/se-nao-abrir.md]
+- Criar, trocar ou tirar: Configurações > Senha e proteção. Versões até a 3.2.2 não abrem o banco com senha e
+  dizem que ele está danificado. [fonte: docs/manual/atualizacao.md]
+
 ### 1.8 O que acessa a internet
-- Só duas consultas: tabelas públicas (B3 e Receita) e versão nova do programa, quando o usuário pede
-  ou ao abrir, se ligar a opção. [fonte: site/index.html#duvidas "Meus dados saem do computador?"]
+- Tabelas públicas e versão nova do programa, quando o usuário pede ou ao abrir, se ligar a opção; e, só com
+  a autorização dele, eventos e proventos na B3, pelos códigos das empresas e dos fundos das notas. [fonte: site/index.html#duvidas "Meus dados saem do computador?"]
 - Opção na tela Atualizações: até a 3.2.1, "Verificar ao abrir" (só consulta); desde a 3.2.2,
   "Programa, CVM e Banco Central ao abrir": não consultar (padrão), só avisar ou atualizar as tabelas
   sozinho (o programa nunca é trocado sozinho). As consultas vão à área de downloads (páginas de versões do GitHub) do COIR; só baixam
@@ -154,13 +164,13 @@ Futuros, Conciliação com a B3 | Sistema: Cadastros, Configurações, Suporte.
   por categoria, imposto devido, DARFs pagas, prejuízo a compensar em dezembro); gráfico mês a mês
   por categoria (comum, day trade, FII), com o ganho isento à parte e a linha do acumulado (**Ano
   escolhido** ou **Desde o início**). [fonte: docs/manual/telas/painel.md; coir/ui/telas/painel.py]
-- Só depois da 3.2.2: clicar num mês do gráfico abre a memória de cálculo dele na Apuração mensal.
+- Desde a 3.3.0: clicar num mês do gráfico abre a memória de cálculo dele na Apuração mensal.
   [fonte: docs/manual/telas/painel.md]
 - Aviso de versão nova aparece aqui se a opção estiver ligada em Configurações. [fonte: docs/manual/telas/painel.md]
 - Sino e Painel mostram os avisos da apuração só do titular escolhido; arquivos com nota rejeitada
   contam para todos. [fonte: CHANGELOG.md#3.1.1 Corrigido]
 
-### 2.1a Resultados (só depois da 3.2.2) — https://coir.com.br/docs/manual/telas/resultados.html
+### 2.1a Resultados (desde a 3.3.0) — https://coir.com.br/docs/manual/telas/resultados.html
 - Resultado realizado por ativo (ou empresa) e mês, ou por ano desde o início; ganhos e perdas por tipo,
   mercado e dia da semana; futuros por mercadoria. Filtros de corretora, categoria e mercado; clicar num
   valor abre as operações. Só soma o que a apuração calculou e diz se confere com ela; não muda imposto.
@@ -168,6 +178,8 @@ Futuros, Conciliação com a B3 | Sistema: Cadastros, Configurações, Suporte.
 - Aba **Resumo do mês**: compras, vendas, custos por taxa, IRRF, proventos e o que entrou ou saiu em cada
   mês (ou ano); não é o extrato da corretora (termo à parte, vale a data do pregão). Os filtros não valem
   nela. [fonte: docs/manual/telas/resultados.md]
+- Aba **Por etiqueta**: quanto cada estratégia rendeu. A etiqueta se põe em Operações, acompanha a posição
+  até zerar e não muda imposto nem preço médio. [fonte: docs/manual/telas/resultados.md; docs/manual/telas/operacoes.md]
 - Não mostra: posições abertas, cotação de mercado. [fonte: docs/manual/telas/resultados.md]
 
 ### 2.2 Importar — https://coir.com.br/docs/manual/telas/importar.html
@@ -223,7 +235,7 @@ Abas "Notas de corretagem (PDF)" e "Planilhas da B3 (xlsx)". [fonte: coir/ui/tel
 - Lista das notas do ano, com filtros por mês, corretora e número. Ao escolher: resumo impresso ao lado
   do calculado (marca de conciliada), custos, operações lidas e o PDF original (com zoom).
   [fonte: docs/manual/telas/notas.md]
-- Só depois da 3.2.2: filtro **Ativo**, com o código ou parte dele. [fonte: docs/manual/telas/notas.md]
+- Desde a 3.3.0: filtro **Ativo**, com o código ou parte dele. [fonte: docs/manual/telas/notas.md]
 - Nota alterada por reprocessamento: linha com data e o que mudou; botão **Ver versão anterior**.
   [fonte: docs/manual/telas/notas.md]
 - Mostra também a página de PDF protegido por senha. [fonte: CHANGELOG.md#3.1.0 Adicionado]
@@ -277,7 +289,7 @@ Abas "Notas de corretagem (PDF)" e "Planilhas da B3 (xlsx)". [fonte: coir/ui/tel
 - Dividendos, JCP, rendimentos de FII, reembolsos de BTC e atualizações pela Selic, lidos da
   movimentação da B3 (Importar > Planilhas da B3), separados como no IRPF (isentos código 09;
   tributação exclusiva código 10). [fonte: docs/manual/telas/proventos.md]
-- Só depois da 3.2.2: aba **Por ativo**, com quem mais pagou, ano a ano, e a parte de cada um no total;
+- Desde a 3.3.0: aba **Por ativo**, com quem mais pagou, ano a ano, e a parte de cada um no total;
   clicar num ativo mostra os pagamentos. [fonte: docs/manual/telas/proventos.md]
 - JCP creditado num ano e pago no seguinte entra no ano do crédito (data com da B3 ou data informada
   no campo "Creditado em"). Reembolso de BTC sem origem identificada pode ser marcado como dividendo
@@ -345,6 +357,10 @@ Abas "Notas de corretagem (PDF)" e "Planilhas da B3 (xlsx)". [fonte: coir/ui/tel
   lá. [fonte: docs/manual/telas/carteira.md]
 - Compra a termo não liquidada: linha própria abaixo do ativo, com a data da liquidação; não entra
   na posição, no PM nem no total até liquidar ("Abrir a nota da compra"). [fonte: docs/manual/telas/carteira.md]
+- Desde a 3.3.0, aba **Valor de mercado**: quanto a carteira valia na data de um relatório consolidado da B3
+  importado, pelo preço impresso nele; o COIR não baixa cotação. Relatório importado antes da 3.3.0: importar
+  o mesmo arquivo de novo completa os preços. Aba **FIIs**: peso e rendimento de cada fundo em 12 meses.
+  [fonte: docs/manual/telas/carteira.md]
 
 ### 2.12 Eventos — https://coir.com.br/docs/manual/telas/eventos.html
 O que muda a posição sem nota. Cada evento é conferido com as operações antes de gravar; se não fechar,
@@ -404,6 +420,9 @@ Ofertas (IPO). [fonte: docs/manual/telas/eventos.md]
   ticker), **Parâmetros fiscais** (cada um com a fonte legal; os que admitem escolha podem ser
   mudados) e **Saldos iniciais** (custódia em 31/12 e prejuízos a compensar por categoria; botões
   "Gravar a custódia" e "Salvar"). [fonte: docs/manual/telas/cadastros.md; coir/ui/telas/cadastros.py]
+- Desde a 3.3.0: a custódia aceita opções, futuros e posição vendida, e a aba **Termo** recebe a data em que
+  um termo foi liquidado antes do vencimento, para quem não tem a movimentação da B3.
+  [fonte: docs/manual/telas/cadastros.md]
 - Saldo inicial aceita também imposto acumulado abaixo do mínimo da DARF em 31/12.
   [fonte: docs/regras-fiscais.md#Perguntas 6 a 20 item 18]
 - Custódia inicial com código antigo segue a tabela de trocas desde a 3.1.1; quem lançou antes (ex.:
@@ -465,7 +484,7 @@ janela; mostra erros na janela preta). [fonte: README.md#Linha de comando; docs/
 ### 3.1 Suportado
 - Ações, ETF, BDR e units (comum e day trade); FII e Fiagro (ganho e rendimentos); opções (compra,
   lançamento, exercício, pó); termo (compra e, desde a 3.1.2, venda); futuros (minicontratos, índice, dólar, commodities,
-  inclusive em US$; S&P 500 (WSP, ISP) e criptoativos (BIT, BTC, ETR, SOL) só depois da 3.2.2); proventos; eventos corporativos. [fonte: site/index.html#O que o COIR controla; README.md#O que o COIR faz]
+  inclusive em US$; S&P 500 (WSP, ISP) e criptoativos (BIT, BTC, ETR, SOL) desde a 3.3.0); proventos; eventos corporativos. [fonte: site/index.html#O que o COIR controla; README.md#O que o COIR faz]
 - Direito, recibo e bônus de subscrição (desde 3.1.1); FI-Infra e FIP-IE (alíquota zero, fora da
   apuração mensal); ETF de renda fixa (posição registrada, fora da apuração e do DARF; o COIR não
   calcula esse imposto). [fonte: CHANGELOG.md#3.1.1 Corrigido; docs/regras-fiscais.md#Decisões da F2]
@@ -476,7 +495,7 @@ janela; mostra erros na janela preta). [fonte: README.md#Linha de comando; docs/
 ### 3.2 Fora do escopo da versão 3
 - IR de ativos no exterior; opção flexível (o leitor reconhece a nota e avisa, não calcula); BTC como
   operação (só custos em Outros custos e reembolso de proventos); renda fixa e Tesouro Direto;
-  alocação/rentabilidade/risco; senha para abrir o programa. [fonte: docs/roteiro-pos-3.0.md#Fora do escopo]
+  alocação/rentabilidade/risco. [fonte: docs/roteiro-pos-3.0.md#Fora do escopo]
 - Rendimento de ETF de ações de antes de 2024: só listado, com aviso (o de ETF de renda fixa, e o de ETF
   de ações desde 2024, vai para a tributação exclusiva, código 06). [fonte: docs/manual/telas/proventos.md#Rendimentos de ETF]
 - Futuros: entrega física, exercício, opção sobre futuro e contrato sem cadastro falham alto.
@@ -501,6 +520,8 @@ janela; mostra erros na janela preta). [fonte: README.md#Linha de comando; docs/
 - Rótulos em outras grafias ("Data do pregão", "Dt pregão", "Nº da nota", "Tx. liquidação"...) aceitos
   desde 3.1.1. [fonte: CHANGELOG.md#3.1.1 Adicionado]
 - Marcas da coluna Obs. em qualquer ordem (`D@`, `D#@`, `@D`). [fonte: CHANGELOG.md#3.1.1 Corrigido]
+- Desde a 3.3.0, quando a ordem do texto no PDF não deixa ler, o COIR remonta a página pela posição dos campos
+  (corretora sem cadastro ou layout novo); a nota entra com aviso para conferir. [fonte: CHANGELOG.md#3.3.0 Adicionado]
 - **Corretora nova:** o COIR tenta os layouts padrão (entra com aviso se os totais fecharem; senão é
   recusada). Se não ler ou ler errado: tela **Suporte > Enviar notas para suporte** (nota anonimizada),
   ou o esqueleto, no detalhe das notas não lidas da tela Importar (3.1.8), ou, para só avisar, o formulário do site (corretora, segmento e ano, mensagem da importação; sem
@@ -806,7 +827,7 @@ tabelas da B3; exercício na linha do ativo-objeto sem isenção; IRRF até R$ 1
 | Custódia diferente da B3 | telas/conciliacao.md |
 | Relatórios Excel/CSV/PDF | telas/relatorios.md |
 | Quanto pagaria de imposto se vendesse? | telas/simulacao.md |
-| Quanto ganhei ou perdi por ativo, mês ou ano | telas/resultados.md (só depois da 3.2.2) |
+| Quanto ganhei ou perdi por ativo, mês ou ano | telas/resultados.md (desde a 3.3.0) |
 | Perdi a nota / corretora sem PDF | telas/notas.md (Nova nota manual) |
 | Dividendo de BDR, carnê-leão, DARF 0190 | telas/proventos.md; telas/darf.md |
 | Importei a pasta ou o titular errado | telas/importar.md (Desfazer esta importação) |

@@ -1,6 +1,6 @@
 [project]
 name = "coir"
-version = "3.2.2"
+version = "3.3.0"
 description = "Controle de Operações e Imposto de Renda (B3) — local e offline"
 readme = "README.md"
 license = "AGPL-3.0-or-later"
@@ -21,7 +21,7 @@ dependencies = [
     "rapidfuzz>=3.14.6",
     "reportlab>=5.0.1",
     "sqlalchemy>=2.1.4",
-    "sqlcipher3>=0.6.5",
+    "sqlcipher3>=0.7.0",
     "typer>=0.15",
     "xlsxwriter>=3.2.9",
 ]

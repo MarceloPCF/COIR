@@ -520,11 +520,11 @@ baixado só para o ano de uma nota com nome de pregão desconhecido.</p>
 </tbody>
 </table>
 
-<p>Regras da combinação (<code>tools/referencias/gerar.py</code>, <code>historico.py</code>):</p>
+<p>Regras da combinação (<code>coir/coleta/gerar.py</code>, <code>historico.py</code>):</p>
 
 <ul>
 <li>nada é apagado sem registro: a linha que uma fonte deixou de mostrar continua no pacote. O que
-sai vai para <code>tools/referencias/eventos_excluidos.csv</code>, com as colunas da chave do evento
+sai vai para <code>data/eventos_excluidos.csv</code>, com as colunas da chave do evento
 (<code>isin</code>, <code>tipo</code>, <code>data_com</code>, <code>isin_emitido</code>, <code>fator</code>), o <code>motivo</code> e a <code>fonte</code>; a junção não
 reinsere o que está na lista, mesmo que a B3 o devolva de novo, e exclusão sem motivo ou sem
 fonte faz a geração falhar. Hoje: o par de ITUB 2011 (abaixo) e GSHP 26/03/2019, que a B3 lista
