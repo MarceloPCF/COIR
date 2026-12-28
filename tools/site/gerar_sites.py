@@ -67,9 +67,10 @@ PASSOS = [
         '<a href="#corretora">Suporte</a> manda a nota sem os seus dados pessoais.',
     ),
     (
-        "Confira e pague",
-        "Veja a apuração mês a mês com a memória de cálculo, o DARF com vencimento, "
-        "multa e juros, e as fichas da declaração anual prontas para copiar no programa da Receita.",
+        "Confira, pague e declare",
+        "Veja o imposto de cada mês com a memória de cálculo. O COIR mostra código, vencimento, valor, "
+        "multa e juros da DARF; com esses dados, você emite o documento no Sicalc, da Receita, e paga. "
+        "Na época da declaração, as fichas estão prontas para copiar.",
         "",
     ),
 ]

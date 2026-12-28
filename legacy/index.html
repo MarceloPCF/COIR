@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>COIR | Programa para extração de Notas de Corretagem no Padrão SINACOR</title>
+<title>COIR versão 2 (planilha do Excel), substituída pela versão 3</title>
 <meta name="google-site-verification" content="vDjlNKkJJRVfJJTE-ybAxmtGzT-z72kWETuAConlxOg"/>
-<meta name="description" content="Programa para extração de Notas de Corretagem no Padrão SINACOR">
-<meta property="og:title" content="COIR">
+<meta name="description" content="Página da versão 2 do COIR, em planilha do Excel, mantida como registro. A versão atual é um programa próprio e não precisa do Excel.">
+<meta property="og:title" content="COIR versão 2 (planilha do Excel), substituída pela versão 3">
 <meta property="og:locale" content="pt_BR">
-<meta property="og:description" content="Programa para extração de Notas de Corretagem no Padrão SINACOR">
+<meta property="og:description" content="Página da versão 2 do COIR, em planilha do Excel, mantida como registro. A versão atual é um programa próprio e não precisa do Excel.">
 <link rel="canonical" href="https://coir.com.br/legacy/">
 <meta property="og:url" content="https://coir.com.br/legacy/">
 <meta property="og:site_name" content="COIR">
@@ -19,8 +19,8 @@
 <meta property="og:image:height" content="640">
 <meta property="og:image:alt" content="COIR - Controle de Operações e Imposto de Renda">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="COIR | Controle de Operações e Imposto de Renda">
-<meta name="twitter:description" content="Programa para extração de Notas de Corretagem no Padrão SINACOR">
+<meta name="twitter:title" content="COIR versão 2 (planilha do Excel), substituída pela versão 3">
+<meta name="twitter:description" content="Página da versão 2 do COIR, em planilha do Excel, mantida como registro. A versão atual é um programa próprio e não precisa do Excel.">
 <meta name="twitter:image" content="https://coir.com.br/docs/social-preview.png">
 <meta name="theme-color" content="#102a43">
 <link rel="icon" type="image/svg+xml" href="../favicon.svg">
@@ -35,7 +35,6 @@
 	"softwareVersion":"2.1.1",
 	"inLanguage":"pt-BR",
 	"url":"https://coir.com.br/legacy/",
-	"downloadUrl":"https://github.com/MarceloPCF/COIR/releases/latest",
 	"license":"https://opensource.org/licenses/MIT",
 	"offers":{"@type":"Offer","price":"0","priceCurrency":"BRL"}
 }
@@ -82,6 +81,9 @@ img{max-width:100%;height:auto;display:block}
 .botao.secundario{color:#fff;border-color:#6b8cad}
 .botao.secundario:hover{border-color:#fff}
 .versao{margin:10px 0 0;font-size:15px;color:#b6c8da;min-height:1.6em}
+.registro{background:#fff4d6;color:var(--texto);border-bottom:3px solid var(--foco);padding:14px 0}
+.registro p{margin:0}
+.registro a{font-weight:700}
 .moldura{background:#fff;padding:7px;border-radius:3px;box-shadow:0 0 0 1px #0003}
 .moldura img{border-radius:1px}
 
@@ -174,6 +176,12 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:10px 40px;justify-content:space-bet
 </head>
 <body>
 
+<div class="registro" role="note">
+  <div class="wrap">
+    <p><strong>Esta é a página da versão 2, mantida como registro.</strong> A versão atual do COIR é um programa próprio, que não precisa do Excel. <a href="https://coir.com.br/">Ir para a versão atual</a></p>
+  </div>
+</div>
+
 <header class="topo">
   <div class="wrap">
     <nav aria-label="Atalhos">
@@ -189,10 +197,10 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:10px 40px;justify-content:space-bet
         <p class="nome">Controle de Operações e Imposto de Renda</p>
         <p class="resumo">Extrai as notas de corretagem no padrão SINACOR (B3) para planilhas do Excel e prepara a apuração da DARF mensal, o IRRF e a declaração anual do IRPF.</p>
         <div class="acoes">
-          <a class="botao principal" id="baixar" href="https://github.com/MarceloPCF/COIR/releases/latest">Baixar o COIR</a>
+          <a class="botao principal" href="https://coir.com.br/">Conhecer a versão atual</a>
           <a class="botao secundario" href="https://github.com/MarceloPCF/COIR">Ver no GitHub</a>
         </div>
-        <p class="versao" id="versao">Gratuito, código aberto (licença MIT).</p>
+        <p class="versao">Versão 2: planilha do Excel, licença MIT. Não recebe mais novidades.</p>
       </div>
     </div>
   </div>
@@ -207,12 +215,12 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:10px 40px;justify-content:space-bet
     <ol class="passos">
       <li>
         <h3>Baixe e descompacte</h3>
-        <p>Use o botão <strong>Baixar o COIR</strong> e extraia todo o conteúdo do zip para uma pasta de sua escolha. Não execute de dentro do zip.</p>
+        <p>Extraia todo o conteúdo do zip da versão 2 para uma pasta de sua escolha. Não execute de dentro do zip.</p>
       </li>
       <li>
         <h3>Coloque as notas na pasta Entrada</h3>
         <p>Baixe suas notas de corretagem no padrão SINACOR direto do portal da corretora e copie para a pasta <code>Entrada</code>.</p>
-        <p class="nota">O COIR foi testado com as corretoras XP, Clear, Rico, Necton e BTG. Se você opera em outra corretora, entre em contato pela <a href="https://coir.com.br/#contato">página de contato</a> ou abra uma <a href="https://github.com/MarceloPCF/COIR/issues">issue</a>, para que ela seja adicionada ao sistema.</p>
+        <p class="nota">O COIR foi testado com as corretoras XP, Clear, Rico, Necton e BTG. Se você opera em outra corretora, entre em contato pela <a href="https://coir.com.br/#mensagem">página de contato</a> ou abra uma <a href="https://github.com/MarceloPCF/COIR/issues">issue</a>, para que ela seja adicionada ao sistema.</p>
       </li>
       <li>
         <h3>Dê dois cliques em COIR.bat</h3>
@@ -324,7 +332,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:10px 40px;justify-content:space-bet
       <h3>O COIR substitui um contador?</h3>
       <p>Não. Ele organiza e calcula as informações das suas operações, mas não substitui a análise nem a responsabilidade de um profissional contábil.</p>
       <h3>Encontrei um erro. O que faço?</h3>
-      <p>Abra uma <a href="https://github.com/MarceloPCF/COIR/issues">issue</a> no GitHub ou use a <a href="https://coir.com.br/#contato">página de contato</a>.</p>
+      <p>Abra uma <a href="https://github.com/MarceloPCF/COIR/issues">issue</a> no GitHub ou use a <a href="https://coir.com.br/#mensagem">página de contato</a>.</p>
     </div>
   </div>
 </section>
@@ -333,7 +341,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:10px 40px;justify-content:space-bet
 
 <footer>
   <div class="wrap">
-    <span>Contato: <a href="https://coir.com.br/#contato">página de contato</a></span>
+    <span>Contato: <a href="https://coir.com.br/#mensagem">página de contato</a></span>
     <span>COIR é gratuito, com licença MIT. <a href="https://github.com/MarceloPCF/COIR">Código-fonte no GitHub</a></span>
   </div>
 </footer>
@@ -346,23 +354,6 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:10px 40px;justify-content:space-bet
 
 <script>
 (function () {
-  // Botão "Baixar": aponta direto para o zip da última Release; sem JavaScript, abre a página da Release.
-  var botao = document.getElementById('baixar');
-  var versao = document.getElementById('versao');
-  if (window.fetch) {
-    fetch('https://api.github.com/repos/MarceloPCF/COIR/releases/latest', { headers: { 'Accept': 'application/vnd.github+json' } })
-      .then(function (r) { return r.ok ? r.json() : Promise.reject(); })
-      .then(function (rel) {
-        var zip = (rel.assets || []).filter(function (a) { return /\.zip$/i.test(a.name); })[0];
-        if (!zip) { return; }
-        botao.href = zip.browser_download_url;
-        var mb = (zip.size / 1048576).toFixed(1).replace('.', ',');
-        var num = (rel.tag_name || '').replace(/^v/i, '');
-        versao.textContent = 'Versão ' + num + ', arquivo zip de ' + mb + ' MB. Gratuito, código aberto (licença MIT).';
-      })
-      .catch(function () {});
-  }
-
   // Carrossel de telas.
   var gal = document.getElementById('galeria');
   var ant = document.querySelector('.seta.ant');
