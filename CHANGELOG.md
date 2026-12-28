@@ -8,6 +8,11 @@ Este projeto segue o [Versionamento Semântico](https://semver.org/lang/pt-BR/) 
 
 O formato deste arquivo segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/).
 
+## [Não lançado]
+
+### Alterado
+- **Ativos que saíram da bolsa**: o aviso de ativo parado agora diz o que houve com AXIA7 (convertida em AXIA3 ou resgatada em dinheiro), com os ETFs BXPO11, BDOM11 e SCVB11 (viraram BNKS11) e com os FIIs OUJP11 e VCJR11 (em liquidação). Vale para quem tem um deles na carteira; o COIR não lança nada sozinho.
+
 ## [3.3.0] - 2026-12-28
 
 ### Adicionado

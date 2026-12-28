@@ -28,8 +28,10 @@ AUTM3,2014-10-13,OPA_CANCELAMENTO,,,,media,,"conhecimento geral, sem documento a
 AVIL3,2011-02-04,INCORPORACAO,GGBR4,0.0416666667,,alta,https://www.sec.gov/Archives/edgar/data/0001073404/000104746911003641/a2203451z424b2.htm,1 ação Gerdau por lote de 24 AVIL3 (424B2); crédito 10/02/2011; classe PN pela imprensa (Exame); relação é 1/24
 AXIA5,2026-06-01,MIGRACAO_CLASSE,AXIA3,1.1,,alta,https://www.sec.gov/Archives/edgar/data/0001439124/000129281426003137/axia20260520_6k1.htm,"Conversão 1,1 ON por PNA1; último dia 05/06/2026; ON resultante negocia desde 08/06/2026; crédito 10/06/2026; frações em leilão"
 AXIA6,2026-06-05,MIGRACAO_CLASSE,AXIA3,1.1,,alta,https://www.sec.gov/Archives/edgar/data/0001439124/000129281426003137/axia20260520_6k1.htm,"Conversão 1,1 ON por PNB1; último dia 05/06/2026; ON resultante negocia desde 08/06/2026; crédito 10/06/2026; frações em leilão"
+AXIA7,2026-12-28,MIGRACAO_CLASSE,"AXIA3 (1 por ação, só para quem pediu a conversão de 04 a 06/01/2027) ou, para os demais, R$ 49,97 por ação em dinheiro (resgate)",,,alta,https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1604549&numSequencia=1129255&numVersao=2,"OPÇÕES: conversão 1:1 em AXIA3 (manifestação de 04 a 06/01/2027, entrega em 08/01/2027); quem não se manifesta é resgatado a R$ 49,97 por ação, pago em 14/01/2027"
 AZUL4,2025-05-28,TROCA_CODIGO,AZUL54,1,,media,https://investidor10.com.br/conteudo/acoes-da-azul-azul3-entenda-a-mudanca-da-azul4-e-como-investir-121322/,"AZUL4 -> AZUL54 (23/12/2025, lote de 10 mil PN) -> AZUL53 (13/01/2026, conversão 75 ON por PN, cesta de 1 milhão) -> AZUL3 (20/04/2026, grupamento 150.000:1). Lote padrão parou em 28/05/2025 (Chapter 11). 75 e 150.000 vieram de OC 004/2026 e notícias indexadas; não abri o ofício da B3 (PDF)"
 BAHI4,2009-07-02,MIGRACAO_CLASSE,BAHI3,,,media,,"conhecimento geral, sem documento aberto"
+BDOM11,2026-12-17,INCORPORACAO,BNKS11,2.95932285,,alta,https://fnet.bmfbovespa.com.br/fnet/publico/exibirDocumento?id=1415303,Fato relevante de 17/12/2026: relação pelas cotas patrimoniais; frações vão a leilão na B3
 BEMA3,2015-10-27,INCORPORACAO,TOTS3,0.043421048,9.35,media,https://www.gazetadopovo.com.br/economia/totvs-anuncia-acordo-para-incorporar-bematech-5q81jmg5hgcuurkpqm7fzjtwm/,"Comunicado conjunto: 0,043421048 TOTS3 + R$ 9,35 (ex dividendo de R$ 0,1585); via PN resgatável da Makira II; valor final na data não lido; trecho na busca, sem documento aberto"
 BHGR3,2015-06-08,OPA_CANCELAMENTO,,,,media,,"conhecimento geral, sem documento aberto; GTIS"
 BICB3,2015-09-24,OPA_CANCELAMENTO,,,,media,,"conhecimento geral, sem documento aberto; CCB"
@@ -66,6 +68,7 @@ BRTP3,2009-11-16,INCORPORACAO,BRTO3,1.2190981,,alta,https://www.sec.gov/Archives
 BRTP4,2009-11-16,INCORPORACAO,BRTO4,0.9096173,,alta,https://www.sec.gov/Archives/edgar/data/0001160846/000119312509212246/d6k.htm,DOIS DESTINOS: 0.9096173 BRTO4 E TAMBÉM 0.1720066 BRTO3 por BRTP4; 6-K seção 5.1(b)
 BSCT5,2009-02-10,INCORPORACAO,BBAS3,,,media,,"conhecimento geral, sem documento aberto; BESC/BB"
 BSCT6,2009-02-10,INCORPORACAO,BBAS3,,,media,,"conhecimento geral, sem documento aberto; BESC/BB"
+BXPO11,2026-12-17,INCORPORACAO,BNKS11,3.53550805,,alta,https://fnet.bmfbovespa.com.br/fnet/publico/exibirDocumento?id=1415303,Fato relevante de 17/12/2026: relação pelas cotas patrimoniais; frações vão a leilão na B3
 CALI4,2020-12-22,MIGRACAO_CLASSE,CALI3,,,baixa,,"conhecimento geral, sem documento aberto; fora do lote padrão até 31/05/2022"
 CAMB4,2019-12-20,MIGRACAO_CLASSE,CAMB3,,,media,,"conhecimento geral, sem documento aberto"
 CCIM3,2012-10-18,OPA_CANCELAMENTO,,,,media,,"conhecimento geral, sem documento aberto"
@@ -195,6 +198,7 @@ NTCO3,2025-07-01,INCORPORACAO,NATU3,1,,media,https://www.infomoney.com.br/?p=291
 OIBR3,2023-03-02,FALENCIA_LIQUIDACAO,,,,media,https://www.moneytimes.com.br/adeus-oi-oibr3-acao-deixa-de-ser-negociada-pela-b3-lils/,"Imprensa: falência da Oi; RJ desde 03/2023 tirou do lote padrão; negócios até 24/08/2026; B3 cancelou a listagem (Ofício 337/2026-DRL, 16/09/2026, trecho na busca); holder fica sem cotação"
 OIBR4,2023-03-02,FALENCIA_LIQUIDACAO,,,,media,https://www.moneytimes.com.br/adeus-oi-oibr3-acao-deixa-de-ser-negociada-pela-b3-lils/,"Imprensa: falência da Oi; RJ desde 03/2023 tirou do lote padrão; negócios até 24/08/2026; B3 cancelou a listagem (Ofício 337/2026-DRL, 16/09/2026, trecho na busca); holder fica sem cotação"
 OMGE3,2021-12-23,INCORPORACAO,MEGA3,,,media,https://www.suno.com.br/noticias/omega-geracao-omge3-aprovam-fusao-goldman-compra,"Relação negociada 2,263126202 MEGA3 por OMGE3, depois aditada; final não lido, relação vazia; MEGA3 desde 27/12/2021; trechos na busca, sem documento aberto"
+OUJP11,2026-12-11,FUNDO_ENCERRADO,cotas de RBIC11 e FTRR11 e dinheiro,,,media,https://fiis.com.br/noticias/fundo-imobiliario-oujp11-encerra-negociacoes-liquidacao/,"Liquidação com cotas de RBIC11 e FTRR11 e dinheiro; fator em 04/02/2027, data-base 05/02/2027"
 PARD3,2023-04-28,INCORPORACAO,FLRY3,1.213542977,2.154102722,media,https://bpmoney.com.br/mercado/fleury-flry3-concluira-compra-em-28-de-abril,"1,213542977 FLRY3 + R$ 2,154102722 (termos de 2022; confirmar ajuste final); posição 28/04/2023 (trecho na busca, sem documento aberto)"
 PCAR4,2020-02-28,MIGRACAO_CLASSE,PCAR3,1,,media,https://trademap.com.br/agencia/mercados/gpa-aprova-migracao-para-novo-mercado-da-b3,"1 ON por PN (fase de proposta; 20-F confirma a conversão em 28/02-02/03/2020); trechos na busca, sem documento aberto"
 PEFX3,2008-10-28,OPA_CANCELAMENTO,,,,media,,"conhecimento geral, sem documento aberto; Lanxess"
@@ -221,6 +225,7 @@ RIPI3,2008-01-16,INCORPORACAO,UGPA4,0.7985,,media,https://www.sec.gov/Archives/e
 RIPI4,2008-01-22,INCORPORACAO,UGPA4,0.7985,,media,https://www.sec.gov/Archives/edgar/data/1094972/000095010307002714/dp07506_6k.htm,"0,79850 PN Ultrapar por ação RPI ON ou PN; deixa de negociar 23/01/2008; 6-K/F-4 em trecho na busca, sem documento aberto; apresentação Braskem troca rótulos, provável erro"
 RLOG3,2021-03-05,INCORPORACAO,CSAN3,0.2536068,,media,https://trademap.com.br/noticias/news-2054461,"1 CSAN3 para cada 3,943112 RLOG3 (inverso é conta minha); deixa de negociar em 08/03/2021; OC 016/2021 B3 confirma o fator; trechos na busca, sem documento aberto"
 RNEW11,2025-09-24,MIGRACAO_CLASSE,RNEW3,1,,media,https://cenarioenergia.com.br/2025/09/10/renova-energia-aprova-cancelamento-de-units-para-aumentar-liquidez-das-acoes/,DOIS DESTINOS: 1 RNEW3 E TAMBÉM 2 RNEW4 por unit (composição em trecho do fato relevante na busca; artigo aberto confirma a conversão nos papéis que a compõem e as datas); última negociação 24/09/2025; crédito 29/09/2025
+SCVB11,2026-12-17,INCORPORACAO,BNKS11,1.85149837,,alta,https://fnet.bmfbovespa.com.br/fnet/publico/exibirDocumento?id=1415303,Fato relevante de 17/12/2026: relação pelas cotas patrimoniais; frações vão a leilão na B3
 SDIA3,2009-09-21,INCORPORACAO,PRGA3,0.132998,,media,https://lawinsider.com/contracts/liO1K7657C0,"Acordo de associação 19/05/2009: 0,132998 ON BRF por ação Sadia ON ou PN; PRGA3 vira BRFS3 em 10/12/2009; trecho do documento na busca, sem documento aberto"
 SDIA4,2009-09-21,INCORPORACAO,PRGA3,0.132998,,media,https://lawinsider.com/contracts/liO1K7657C0,"Acordo de associação 19/05/2009: 0,132998 ON BRF por ação Sadia ON ou PN; PRGA3 vira BRFS3 em 10/12/2009; trecho do documento na busca, sem documento aberto"
 SEBB11,2011-03-18,OPA_CANCELAMENTO,,,,media,,"conhecimento geral, sem documento aberto; Pearson"
@@ -279,6 +284,7 @@ UOLL4,2012-01-18,OPA_CANCELAMENTO,,,,media,,"conhecimento geral, sem documento a
 VAGV3,2009-11-19,FALENCIA_LIQUIDACAO,,,,baixa,,"conhecimento geral, sem documento aberto; grupo Varig"
 VAGV4,2010-01-04,FALENCIA_LIQUIDACAO,,,,baixa,,"conhecimento geral, sem documento aberto; grupo Varig"
 VALE5,2017-11-24,MIGRACAO_CLASSE,VALE3,0.9342,,media,https://capedge.com/filing/917851/0001104659-17-062801/VALE-6K,"Conversão voluntária (ago/2017) e obrigatória do restante: 0,9342 ON por PNA; 6-K Vale, trecho na busca, sem documento aberto"
+VCJR11,2026-11-05,FUNDO_ENCERRADO,PCIP11,,,media,https://fiis.com.br/noticias/fundo-imobiliario-vcjr11-liquidacao-prazo/,Ativos vendidos ao PCIP11; entrega de cotas e dinheiro em dezembro/2026; relação de troca não encontrada
 VCPA4,2009-08-11,MIGRACAO_CLASSE,VCPA3,,,media,,"conhecimento geral, sem documento aberto"
 VIGR3,2016-08-08,OPA_CANCELAMENTO,,,,baixa,,"conhecimento geral, sem documento aberto"
 VINE3,2013-11-04,OPA_CANCELAMENTO,,,,media,,"conhecimento geral, sem documento aberto"
