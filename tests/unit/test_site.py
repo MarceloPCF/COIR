@@ -5,9 +5,10 @@ import base64
 import hashlib
 import json
 import re
+import subprocess
 from html.parser import HTMLParser
 from pathlib import Path
-from urllib.parse import unquote, urlparse
+from urllib.parse import urlparse
 
 import pytest
 
@@ -16,26 +17,6 @@ from tools.site import gerar_sites, montar_site
 NA_RAIZ = ("index.html", "novidades.html", "fontes.html", "sitemap.xml", "robots.txt", "CNAME",
            "favicon.svg", ".nojekyll", "404.html")  # fmt: skip
 SITE = "https://coir.com.br/"
-
-
-def _links(pagina: Path, raiz: Path) -> list[str]:
-    texto = pagina.read_text(encoding="utf-8", errors="replace")
-    saida: list[str] = []
-    for ref in re.findall(r'(?:href|src)="([^"]+)"', texto) + re.findall(r"url\(([^)]+)\)", texto):
-        u = urlparse(ref.strip("'\""))
-        if u.scheme in ("http", "https") and u.netloc.endswith("coir.com.br"):
-            alvo = raiz / unquote(u.path.lstrip("/"))
-        elif u.scheme or not u.path or ref.startswith(("#", "{")):
-            continue
-        elif u.path.startswith("/"):
-            alvo = raiz / unquote(u.path.lstrip("/"))
-        else:
-            alvo = pagina.parent / unquote(u.path)
-        alvo = alvo.resolve()
-        if alvo.is_dir() or u.path.endswith("/"):
-            alvo = alvo / "index.html"
-        saida.append(alvo.relative_to(raiz.resolve()).as_posix())
-    return saida
 
 
 def test_site_montado_com_os_enderecos_de_sempre_e_sem_link_quebrado(tmp_path: Path) -> None:
@@ -50,13 +31,99 @@ def test_site_montado_com_os_enderecos_de_sempre_e_sem_link_quebrado(tmp_path: P
     assert (destino / "docs/manual/index.html").is_file()
     assert (destino / "docs/manual/se-nao-abrir.html").is_file()  # link do zip e do programa
     assert (destino / "legacy/index.html").is_file()
-    quebrados = {
-        alvo
-        for pagina in destino.rglob("*.html")
-        for alvo in _links(pagina, destino)
-        if not (destino / alvo).is_file()
-    }
-    assert quebrados == set()
+    assert montar_site.links_quebrados(destino) == []
+
+
+PAGINA = '<link rel="canonical" href="https://coir.com.br/{0}"><p>{1}</p>'
+
+
+@pytest.fixture
+def repositorio(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """Repositório mínimo com a v9.0.0 lançada e a main já adiante dela."""
+    raiz = tmp_path / "repo"
+
+    def gravar(texto: str, *caminhos: str) -> None:
+        for c in caminhos:
+            alvo = raiz / c
+            alvo.parent.mkdir(parents=True, exist_ok=True)
+            publicado = c.removeprefix("site/").removesuffix("index.html")
+            alvo.write_text(PAGINA.format(publicado, texto), encoding="utf-8")
+
+    def git(*args: str) -> None:
+        subprocess.run(
+            ["git", "-c", "user.name=t", "-c", "user.email=t@exemplo.invalid",
+             "-c", "commit.gpgsign=false", "-c", "tag.gpgsign=false",
+             "-c", "core.hooksPath=nenhum", *args],
+            cwd=raiz, check=True, capture_output=True,
+        )  # fmt: skip
+
+    paginas = ("site/index.html", "site/novidades.html", "docs/manual/index.html",
+               "docs/manual/telas/darf.html")  # fmt: skip
+    gravar("lançado", *paginas)
+    git("init", "-q")
+    git("add", ".")
+    git("commit", "-q", "-m", "a")
+    git("tag", "v9.0.0")
+    gravar("em preparação", *paginas, "docs/manual/telas/nova.html")
+    monkeypatch.setattr(montar_site, "RAIZ", raiz)
+    monkeypatch.setattr(montar_site, "CORRECOES", {})
+    return raiz
+
+
+def test_manual_e_novidades_saem_da_versao_lancada(repositorio: Path, tmp_path: Path) -> None:
+    """O visitante baixa a versão lançada: o manual e as Novidades são os dela, e a página de uma
+    tela que ainda não saiu não é publicada. A página inicial continua saindo da main."""
+    destino = tmp_path / "_site"
+    montar_site.montar(destino, "v9.0.0")
+    paginas = _paginas(destino)
+    assert "em preparação" in paginas["index.html"]
+    for c in ("novidades.html", "docs/manual/index.html", "docs/manual/telas/darf.html"):
+        assert "lançado" in paginas[c], c
+    assert "docs/manual/telas/nova.html" not in paginas
+    assert "nova.html" not in (destino / "sitemap.xml").read_text(encoding="utf-8")
+
+
+def test_correcao_do_manual_vale_so_para_a_versao_dela(
+    repositorio: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    darf = "docs/manual/telas/darf.html"
+    destino = tmp_path / "_site"
+    monkeypatch.setattr(montar_site, "CORRECOES", {"v9.0.0": (darf,)})
+    montar_site.montar(destino, "v9.0.0")
+    paginas = _paginas(destino)
+    assert "em preparação" in paginas[darf] and "lançado" in paginas["docs/manual/index.html"]
+    monkeypatch.setattr(montar_site, "CORRECOES", {"v8.0.0": (darf,)})
+    montar_site.montar(destino, "v9.0.0")
+    assert "lançado" in _paginas(destino)[darf]
+
+
+def test_montagem_falha_alto(repositorio: Path, tmp_path: Path) -> None:
+    destino = tmp_path / "_site"
+    for errada in ("v1.2.3", "main", "--output=x"):  # sem a tag; fora do formato
+        with pytest.raises(SystemExit, match="versão"):
+            montar_site.montar(destino, errada)
+    inicial = repositorio / "site/index.html"
+    inicial.write_text(
+        PAGINA.format("", '<a href="docs/manual/telas/nova.html">nova</a>'), encoding="utf-8"
+    )
+    with pytest.raises(SystemExit, match=r"nova\.html"):  # a página só existe na main
+        montar_site.montar(destino, "v9.0.0")
+
+
+def test_correcoes_apontam_para_paginas_que_existem() -> None:
+    publicadas = montar_site.arquivos()
+    for versao, paginas in montar_site.CORRECOES.items():
+        assert montar_site.RE_VERSAO.fullmatch(versao)
+        assert [p for p in paginas if p not in publicadas] == []
+
+
+def test_site_publicado_usa_a_ultima_release() -> None:
+    pasta = Path(__file__).parents[2] / ".github/workflows"
+    site = (pasta / "site.yml").read_text("utf-8")
+    assert "releases/latest" in site and 'montar_site.py _site "$versao"' in site
+    assert "gh workflow run site.yml --ref main" in (pasta / "site-apos-release.yml").read_text(
+        "utf-8"
+    )
 
 
 def _paginas(destino: Path) -> dict[str, str]:
@@ -173,7 +240,7 @@ def test_links_do_aviso_de_versao_existem_no_site(tmp_path: Path) -> None:
 
 def test_gerador_da_exatamente_a_pagina_inicial_publicada() -> None:
     """site/index.html é saída de tools/site/gerar_sites.py: mudança feita só no HTML se perde."""
-    publicada = (montar_site.PAGINAS / "index.html").read_text(encoding="utf-8")
+    publicada = (montar_site.RAIZ / "site/index.html").read_text(encoding="utf-8")
     assert gerar_sites.pagina_inicial() == publicada
 
 

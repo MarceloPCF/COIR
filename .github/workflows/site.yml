@@ -2,7 +2,9 @@ name: Site
 
 # Publica coir.com.br pelo GitHub Pages: as páginas de site/ e o que o site usa do repositório
 # (manual, imagens das telas, imagem social, página da v2), montados por tools/site/montar_site.py
-# com os mesmos endereços de sempre. Requer Settings > Pages > Source = "GitHub Actions".
+# com os mesmos endereços de sempre. O manual e as Novidades saem da última versão publicada, não da
+# main (o visitante baixa essa versão); site-apos-release.yml chama este workflow quando sai outra.
+# Requer Settings > Pages > Source = "GitHub Actions".
 
 on:
   push:
@@ -40,7 +42,12 @@ jobs:
           fetch-depth: 0  # histórico completo: a data de cada página no sitemap.xml
 
       - name: Montar o site
-        run: python3 tools/site/montar_site.py _site
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          versao="$(gh api "repos/${GITHUB_REPOSITORY}/releases/latest" --jq .tag_name)"
+          echo "Última versão publicada: ${versao:?sem versão publicada}"
+          python3 tools/site/montar_site.py _site "$versao"
 
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d  # v6.0.0
 
