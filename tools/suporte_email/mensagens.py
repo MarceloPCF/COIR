@@ -219,8 +219,14 @@ def paragrafos_html(texto: str) -> str:
     """Texto simples -> HTML: parágrafos por linha em branco, <br> nas quebras, links clicáveis."""
 
     def _linha(linha: str) -> str:
-        escapada = html.escape(linha)
-        return re.sub(r"(https?://[^\s<]+)", r'<a href="\1">\1</a>', escapada)
+        # O endereço não leva a pontuação do fim: "(https://x.html)." abriria outra página.
+        partes = re.split(r"(https?://[^\s<>\"]*[^\s<>\".,;:!?)\]])", linha)
+        return "".join(
+            f'<a href="{html.escape(parte)}">{html.escape(parte)}</a>'
+            if i % 2
+            else html.escape(parte)
+            for i, parte in enumerate(partes)
+        )
 
     blocos = [b for b in re.split(r"\n\s*\n", texto.strip()) if b.strip()]
     return "".join(

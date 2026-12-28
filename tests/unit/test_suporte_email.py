@@ -8,10 +8,19 @@ from __future__ import annotations
 import re
 from email import message_from_bytes, policy
 from email.message import EmailMessage
+from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
 
-from tools.suporte_email.config import ErroSuporteEmail
+from coir.servicos import diagnostico
+from tools.suporte_email.anuncio import (
+    LIMITE_RESUMO,
+    Versao,
+    corpo_anuncio,
+    resumo_das_notas,
+)
+from tools.suporte_email.config import Config, ErroSuporteEmail
 from tools.suporte_email.gmail import (
     analisar_lista,
     analisar_metadados,
@@ -20,7 +29,13 @@ from tools.suporte_email.gmail import (
     decodificar_mutf7,
 )
 from tools.suporte_email.mascara import contem_marca, mascarar, mascarar_endereco, primeiro_nome
-from tools.suporte_email.mensagens import Assinatura, ler, montar_rascunho, visao_mascarada
+from tools.suporte_email.mensagens import (
+    Assinatura,
+    ler,
+    montar_rascunho,
+    paragrafos_html,
+    visao_mascarada,
+)
 from tools.suporte_email.plano import Estado, ItemLote, ler_plano, registrar, validar
 from tools.suporte_email.regras import CATEGORIAS, dicas, protegido
 
@@ -143,6 +158,14 @@ def test_remetentes_protegidos() -> None:
     assert not protegido("outra@exemplo.com", ("pessoa@exemplo.com",))
     # "google.com" no fim de outro domínio não protege
     assert not protegido("x@naogoogle.com")
+
+
+def test_dicas_reconhece_o_assunto_do_esqueleto() -> None:
+    """O assunto vem do próprio programa: se ele mudar lá, este teste acusa."""
+    endereco = diagnostico.endereco_email(Path("esqueleto-nota.txt"), "3.3.0")
+    assunto = parse_qs(urlsplit(endereco).query)["subject"][0]
+    d = dicas("a@b.com", assunto, descadastrar=False, envio_em_massa=False, categoria_gmail=None)
+    assert any("'nota'" in x for x in d)
 
 
 def test_dicas_reconhece_assuntos_da_tela_suporte() -> None:
@@ -465,3 +488,81 @@ def test_protegido_aceita_arroba_dominio() -> None:
 
 def test_categorias_tem_rotulos_unicos() -> None:
     assert len(set(CATEGORIAS.values())) == len(CATEGORIAS)
+
+
+# ------------------------------------------------------------------ aviso de versão nova
+NOTAS_COM_RESUMO = """Baixe COIR-3.4.0-windows.zip, extraia numa pasta e abra o COIR.exe.
+
+**Em resumo**
+
+- **Novidade:** a tela [Resultados](https://coir.com.br/docs/manual/telas/resultados.html).
+- **Seus números:** nenhum resultado muda.
+- **Ao atualizar:** nada além de trocar a pasta do programa.
+
+## Adicionado
+
+- Detalhe comprido que fica só nas novidades.
+"""
+
+
+def _versao(notas: str) -> Versao:
+    return Versao(tag="v3.4.0", nome="3.4.0", publicada_em="", url="", notas=notas)
+
+
+@pytest.mark.parametrize("fim_de_linha", ["\n", "\r\n"])  # a API do GitHub devolve CRLF
+def test_aviso_leva_so_o_resumo_das_notas(fim_de_linha: str) -> None:
+    corpo = corpo_anuncio(_versao(NOTAS_COM_RESUMO.replace("\n", fim_de_linha)))
+    assert corpo.startswith("Olá!\n\nSaiu a versão 3.4.0 do COIR.\n\n- Novidade: a tela Resultados")
+    assert "- Seus números: nenhum resultado muda." in corpo
+    assert "Detalhe comprido" not in corpo and "Baixe COIR-" not in corpo
+    assert "**" not in corpo and "\r" not in corpo
+    assert "https://coir.com.br/docs/manual/atualizacao.html" in corpo
+    assert "Não apague a pasta de dados" in corpo and corpo.endswith("a palavra SAIR.")
+
+
+@pytest.mark.parametrize(
+    ("notas", "esperado"),
+    [
+        ("### Em resumo\n\nUma frase.\n\n### Corrigido\n- x", "Uma frase."),
+        ("**Em resumo:** uma frase.\n\n## Adicionado\n- x", "uma frase."),
+        ("**Em resumo**: uma frase.", "uma frase."),
+        ("## Adicionado\n- em resumo, nada", ""),
+        ("", ""),
+        ("**Em resumo**\n\n" + "a" * (LIMITE_RESUMO + 1), ""),
+    ],
+)
+def test_resumo_das_notas(notas: str, esperado: str) -> None:
+    assert resumo_das_notas(notas) == esperado
+
+
+def test_aviso_sem_resumo_nao_despeja_as_notas() -> None:
+    corpo = corpo_anuncio(_versao("## Adicionado\n\n- Item das notas"))
+    assert "Item das notas" not in corpo
+    assert "Saiu a versão 3.4.0 do COIR.\n\nPara atualizar:" in corpo
+
+
+def test_assinatura_padrao() -> None:
+    assert Config().assinatura == "Suporte COIR\nhttps://coir.com.br"
+
+
+@pytest.mark.parametrize(
+    ("texto", "esperado"),
+    [
+        (
+            "a tela (https://coir.com.br/x.html).",
+            '<p>a tela (<a href="https://coir.com.br/x.html">https://coir.com.br/x.html</a>).</p>',
+        ),
+        (
+            "<https://coir.com.br/?a=1&b=2>",
+            '<p>&lt;<a href="https://coir.com.br/?a=1&amp;b=2">'
+            "https://coir.com.br/?a=1&amp;b=2</a>&gt;</p>",
+        ),
+        (
+            "em https://coir.com.br",
+            '<p>em <a href="https://coir.com.br">https://coir.com.br</a></p>',
+        ),
+        ("<b>sem link</b>", "<p>&lt;b&gt;sem link&lt;/b&gt;</p>"),
+    ],
+)
+def test_link_nao_leva_a_pontuacao_do_fim(texto: str, esperado: str) -> None:
+    assert paragrafos_html(texto) == esperado

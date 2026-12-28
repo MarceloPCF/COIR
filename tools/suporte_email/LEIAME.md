@@ -66,7 +66,7 @@ datas, contagens, versão do COIR, corretoras citadas e a situação do aviso.
 ```toml
 # Remetentes que nunca vão para o spam (lixeira só da aba Promoções) (endereço ou domínio).
 remetentes_protegidos = ["seu.email.pessoal@gmail.com", "suacorretora.com.br"]
-assinatura = "Equipe COIR\nhttps://coir.com.br"
+assinatura = "Suporte COIR\nhttps://coir.com.br"
 dias_atraso = 3
 horarios_rodada = [8, 18]   # se mudar, ajuste também o horário da tarefa agendada
 ```
@@ -85,7 +85,9 @@ horarios_rodada = [8, 18]   # se mudar, ajuste também o horário da tarefa agen
 - A cada rodada, `anunciar-versao` consulta a última versão publicada no GitHub. Na primeira vez
   só grava a versão atual como referência; depois, cada versão nova vira rascunho(s) "COIR x.y.z
   disponível" para você revisar e enviar, com até 90 inscritos por rascunho em **cópia oculta**.
-  Confira o campo Cco no primeiro envio.
+  Confira o campo Cco no primeiro envio. O texto leva só o bloco **Em resumo** das notas da versão,
+  não as notas inteiras. Se elas não tiverem esse bloco, o aviso sai sem resumo e o relatório pede
+  que você escreva um antes de enviar.
 - O formulário "Avisos de versão nova" do site manda cada inscrição por e-mail ao dono da
   conta do serviço de formulários. Se essas notificações chegarem a `suporte.coir@gmail.com`,
   o agente cadastra o inscrito sozinho (rótulo `Contatos/Aviso de versões`). Se chegam a outro
@@ -93,6 +95,18 @@ horarios_rodada = [8, 18]   # se mudar, ajuste também o horário da tarefa agen
   exporte a lista em CSV (coluna `email`) e rode
   `uv run python -m tools.suporte_email importar-inscritos <arquivo.csv>` (quem pediu SAIR não
   volta). Depois apague o CSV.
+
+### Quando alguém pede para apagar os dados
+
+O agente marca o pedido como "Para você". Não há comando: você apaga à mão e só depois confirma com o
+modelo "Exclusão dos dados":
+
+1. em `usuarios.json`, com nenhuma rodada em andamento, apague o bloco inteiro do endereço;
+2. no Gmail, apague as mensagens da pessoa e o rascunho, se houver;
+3. no serviço de formulários do site, apague os envios dela;
+4. se um aviso de versão ainda não foi enviado, tire o endereço do Cco.
+
+Mensagens apagadas no Gmail ficam 30 dias na lixeira; apague também de lá.
 
 ## Memória de dúvidas
 

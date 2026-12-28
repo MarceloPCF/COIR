@@ -166,7 +166,8 @@ Futuros, Conciliação com a B3 | Sistema: Cadastros, Configurações, Suporte.
   escolhido** ou **Desde o início**). [fonte: docs/manual/telas/painel.md; coir/ui/telas/painel.py]
 - Desde a 3.3.0: clicar num mês do gráfico abre a memória de cálculo dele na Apuração mensal.
   [fonte: docs/manual/telas/painel.md]
-- Aviso de versão nova aparece aqui se a opção estiver ligada em Configurações. [fonte: docs/manual/telas/painel.md]
+- Aviso de versão nova aparece aqui se a opção estiver ligada na tela Atualizações (vem
+  desligada). [fonte: docs/manual/telas/atualizacoes.md]
 - Sino e Painel mostram os avisos da apuração só do titular escolhido; arquivos com nota rejeitada
   contam para todos. [fonte: CHANGELOG.md#3.1.1 Corrigido]
 
