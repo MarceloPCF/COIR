@@ -1393,6 +1393,9 @@ async def test_cadastros_grava_o_prejuizo_inicial(tmp_path: Path) -> None:
     async with user_simulation(lambda: montar(estado)) as user:
         await user.open("/cadastros")
         user.find(marker="aba-saldos").click()
+        await user.should_see(
+            'Prejuízo de FII e Fiagro vai em "FII e Fiagro", também no day trade', retries=ESPERA
+        )
         user.find(marker="saldo-comum").type("1.234,56")
         user.find(marker="saldo-fii").type("10")
         user.find(marker="salvar-saldos").click()

@@ -50,8 +50,8 @@ def _saldos(estado: Estado, ao_mudar: Callable[[], object]) -> None:
     ui.label(
         "Se você não tem todas as notas desde o começo, informe a situação em 31/12 de um ano: o "
         "prejuízo a compensar (ficha de renda variável de dezembro da última declaração: "
-        "operações comuns, day trade e FII, cada um separado) e, abaixo, a custódia de cada ativo "
-        "ou derivativo em aberto. Importe as notas a partir de janeiro "
+        "operações comuns, day trade, e FII e Fiagro, cada um separado) e, abaixo, a custódia de "
+        "cada ativo ou derivativo em aberto. Importe as notas a partir de janeiro "
         "seguinte."
     ).classes("coir-subtitulo text-sm")
     if not estado.existe or estado.titular is None:
@@ -64,6 +64,11 @@ def _saldos(estado: Estado, ao_mudar: Callable[[], object]) -> None:
         ano = ui.select(list(range(hoje.year - 1, 2000, -1)), label="Situação em 31/12 de",
                         value=atual.ano if atual else hoje.year - 1)  # fmt: skip
         ano.props("outlined dense").classes("w-[200px]").mark("saldo-ano")
+        ui.label(
+            'Prejuízo de FII e Fiagro vai em "FII e Fiagro", também no day trade. Se o saldo vem '
+            "de outro programa ou da declaração, veja se essa parte não está somada às operações "
+            "comuns ou ao day trade e separe o que ainda não foi compensado."
+        ).classes("coir-subtitulo text-xs").mark("saldo-ajuda-fii")
         campos = {}
         for chave, rotulo in (("comum", "Prejuízo a compensar: operações comuns"),
                               ("day_trade", "Prejuízo a compensar: day trade"),
