@@ -11,6 +11,7 @@ O formato deste arquivo segue o [Keep a Changelog](https://keepachangelog.com/pt
 ## [Não lançado]
 
 ### Alterado
+- **Saldos iniciais: prejuízo de FII**: a tela e o manual agora explicam que o prejuízo de FII e Fiagro, inclusive em day trade, vai em "FII e Fiagro". Vale para quem traz os saldos de outro programa ou da versão 2 do COIR, que podem somar esse prejuízo às operações comuns ou ao day trade. O cálculo não mudou.
 - **Ativos que saíram da bolsa**: o aviso de ativo parado agora diz o que houve com AXIA7 (convertida em AXIA3 ou resgatada em dinheiro), com os ETFs BXPO11, BDOM11 e SCVB11 (viraram BNKS11) e com os FIIs OUJP11 e VCJR11 (em liquidação). Vale para quem tem um deles na carteira; o COIR não lança nada sozinho.
 
 ## [3.3.0] - 2026-12-28
