@@ -19,10 +19,12 @@ from alembic.runtime.migration import MigrationContext
 from hypothesis import given
 from hypothesis import strategies as st
 from sqlalchemy import Column, Integer, MetaData, Table, create_engine, insert, select
+from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session, sessionmaker
 
 from coir import referencias
 from coir.db import repositorio as repo
+from coir.db import sessao as modulo_sessao
 from coir.db.modelos import (
     Ativo,
     Base,
@@ -38,7 +40,7 @@ from coir.domain.referencias import TrocaTicker
 from coir.erros import BancoError, ImportacaoError, ReferenciaError
 from coir.parsing.extrair import ResultadoExtracao, extrair_textos
 from coir.parsing.normalizar import classes_das_series, operacoes
-from coir.servicos import lote
+from coir.servicos import importacao, lote
 from coir.servicos.importacao import (
     RelatorioImportacao,
     aplicar_tabelas,
@@ -415,6 +417,44 @@ def test_duas_importacoes_ao_mesmo_tempo_gravam_uma_vez_so(
         feitas = primeira.result(), segunda.result()
     assert feitas[0].notas_gravadas >= 1
     assert not feitas[1].mudou and len(feitas[1].arquivos_ignorados) == 1
+
+
+def test_espera_pela_outra_importacao_tem_limite(
+    fabrica: sessionmaker[Session], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Quem manda é ``ESPERA_VEZ``, não os 5 segundos de fábrica do sqlite3: com o banco preso além
+    dela, a importação para sem gravar nada, e a conexão volta à espera comum."""
+    arquivos = _copiar(tmp_path / "notas", "rico_2015_11_bovespa")
+    monkeypatch.setattr(modulo_sessao, "ESPERA_VEZ", 0.2)
+    with fabrica() as presa, fabrica() as s:
+        modulo_sessao.reservar_gravacao(presa)
+        inicio = time.monotonic()
+        with pytest.raises(OperationalError, match="locked"):
+            importar_arquivos(s, arquivos, REFS, AGORA, extrator=extrator_txt)
+        assert time.monotonic() - inicio < 3
+        assert s.connection().exec_driver_sql("PRAGMA busy_timeout").scalar_one() == 5000
+    assert _contagens(fabrica)["nota_corretagem"] == 0
+
+
+def test_outra_importacao_no_meio_nao_deixa_desfazer_as_duas(
+    banco: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """O backup da segunda é de antes de a primeira gravar: voltar a ele apagaria as duas."""
+    a, b = _copiar(tmp_path / "notas", *sorted(p.stem for p in FIXTURES.glob("*.txt"))[:2])
+
+    def backup_e_outra(destino: Path, agora: datetime) -> Path | None:
+        copia = fazer_backup(destino, agora)
+        with abrir(destino)() as s:
+            assert importar_arquivos(s, [a], REFS, AGORA, extrator=extrator_txt).mudou
+        return copia
+
+    sozinha = importar_lista(banco, [], REFS, AGORA, reprocessar=True, extrator=extrator_txt)
+    assert sozinha.backup is not None
+    monkeypatch.setattr(importacao, "fazer_backup", backup_e_outra)
+    rel = importar_lista(banco, [a, b], REFS, AGORA, extrator=extrator_txt)
+    assert rel.arquivos_ignorados == [a.name] and rel.arquivos_lidos == [b.name]
+    assert rel.backup is None
+    assert any("não dá para desfazer só esta" in x for x in rel.avisos)
 
 
 def test_ida_e_volta_nota_e_operacoes_iguais_as_extraidas(

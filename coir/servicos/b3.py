@@ -21,7 +21,7 @@ from sqlalchemy.orm import Session
 
 from coir import auditoria
 from coir.db.modelos import ArquivoB3, MovimentacaoB3, NegociacaoB3, PosicaoB3, Titular
-from coir.db.sessao import conectar, fazer_backup, migrar
+from coir.db.sessao import conectar, fazer_backup, migrar, reservar_gravacao, vigiar
 from coir.domain.b3 import LinhaPosicao, TipoPlanilha
 from coir.erros import ImportacaoError
 from coir.importers import b3
@@ -85,12 +85,14 @@ def importar_planilhas(
         if s.get(Titular, titular) is None:
             raise ImportacaoError(f"titular {titular} não cadastrado")
     rel = RelatorioB3()
-    if conferir_planilhas(banco, arquivos, titular).novos:
-        rel.backup = fazer_backup(banco, agora)
-    with conectar(banco) as fabrica, fabrica.begin() as s:
+    with conectar(banco) as fabrica, vigiar(fabrica) as gravaram, fabrica() as s, s.begin():
+        if conferir_planilhas(banco, arquivos, titular).novos:
+            rel.backup = fazer_backup(banco, agora)
         # o sqlite3 do Python não abre a transação antes de um SAVEPOINT, e soltar o primeiro
         # gravaria a planilha dele de vez, mesmo que o resto do lote falhasse (regra 8)
-        s.connection().exec_driver_sql("BEGIN")
+        reservar_gravacao(s)
+        if gravaram():  # voltar ao backup apagaria também o que a outra importação gravou
+            rel.backup = None
         for feitos, caminho in enumerate(arquivos):
             if progresso is not None:
                 progresso(feitos, len(arquivos), caminho.name)
