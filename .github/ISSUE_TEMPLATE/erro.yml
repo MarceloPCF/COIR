@@ -19,7 +19,7 @@ body:
     attributes:
       label: Versão do COIR
       description: Aparece na tela Configurações, em "Instalada".
-      placeholder: "3.1.5"
+      placeholder: "3.3.0"
     validations:
       required: true
   - type: dropdown
