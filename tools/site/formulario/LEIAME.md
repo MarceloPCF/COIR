@@ -53,8 +53,11 @@ Em http://127.0.0.1:8000, com um e-mail seu que **não** seja o do suporte, conf
       mostrar, o Gmail não pôs o rótulo de enviados nessas mensagens: **não troque** e avise.
 
 Só depois publique a página. O Formspree pode ficar ativo umas semanas, para quem estiver com a página
-antiga aberta; antes de encerrar a conta, exporte as inscrições (`importar-inscritos`, no
-`tools/suporte_email/LEIAME.md`).
+antiga aberta. Antes de encerrar a conta:
+
+- [ ] abra os envios que o Formspree marcou como spam: pode haver alguém esperando resposta;
+- [ ] exporte as inscrições nos avisos e traga-as com `importar-inscritos`
+      (`tools/suporte_email/LEIAME.md`).
 
 **Para voltar atrás:** esvazie `FORMULARIO_GOOGLE`, gere e publique de novo.
 
