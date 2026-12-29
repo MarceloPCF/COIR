@@ -1,6 +1,7 @@
-"""Imagem de prévia do link do site (og:image, 1280x640): texto da v3 e a tela do Painel do banco
-de demonstração. O nome do arquivo leva a versão porque os aplicativos de mensagem guardam a prévia
-pelo endereço da imagem. Uso: uv run --with pillow python tools/site/gerar_imagem_social.py
+"""Imagem de prévia do link do site (og:image, 1280x640): a promessa da página inicial e a tela
+do Painel do banco de demonstração. O nome do arquivo leva a versão porque os aplicativos de
+mensagem guardam a prévia pelo endereço da imagem.
+Uso: uv run --with pillow python tools/site/gerar_imagem_social.py
 """
 
 from pathlib import Path
@@ -37,26 +38,22 @@ def main() -> None:
     d = ImageDraw.Draw(img)
     d.rectangle((0, 0, 15, ALTURA), fill=VERDE)
 
-    largura_texto = 520
     y = 56
     d.text((MARGEM, y), "COIR", font=fonte("segoeuib.ttf", 112), fill="white")
-    y += 150
-    for linha in ("Controle de Operações", "e Imposto de Renda"):
-        d.text((MARGEM, y), linha, font=fonte("segoeuib.ttf", 36), fill=AZUL_CLARO)
-        y += 46
-    y += 22
-    corpo = fonte("segoeui.ttf", 26)
-    texto = (
-        "Importa as notas de corretagem e as planilhas da B3 e calcula o preço médio, "
-        "o IR de cada mês, a DARF e a declaração anual."
-    )
-    for linha in quebrar(d, texto, corpo, largura_texto):
+    y += 158
+    titulo = fonte("segoeuib.ttf", 40)
+    for linha in quebrar(d, "Imposto de renda da bolsa, grátis no seu computador", titulo, 540):
+        d.text((MARGEM, y), linha, font=titulo, fill=AZUL_CLARO)
+        y += 50
+    y += 20
+    corpo = fonte("segoeui.ttf", 29)
+    for linha in ("Das notas de corretagem", "à DARF e à declaração"):
         d.text((MARGEM, y), linha, font=corpo, fill=CLARO)
-        y += 36
+        y += 40
     rodape = fonte("segoeuib.ttf", 22)
-    d.text((MARGEM, ALTURA - 112), "Versão 3 · Windows · Gratuito · AGPL-3.0", font=rodape,
+    d.text((MARGEM, ALTURA - 112), "Windows · Gratuito · Código aberto", font=rodape,
            fill=VERDE)  # fmt: skip
-    d.text((MARGEM, ALTURA - 76), "CPF e valores não saem do computador", font=rodape, fill=CLARO)
+    d.text((MARGEM, ALTURA - 76), "coir.com.br", font=rodape, fill=CLARO)
 
     tela = Image.open(TELA).convert("RGB")
     larg = LARGURA - 640 - MARGEM + 24

@@ -38,18 +38,20 @@ VIDEO_CAPA = "video-primeiros-passos.jpg"
 
 # ------------------------------------------------------------------ conteúdo comum (v3)
 RESUMO = (
-    "O imposto de renda da bolsa calculado no seu computador: importa as notas de "
-    "corretagem e as planilhas da B3, calcula o preço médio, apura o IR de cada mês, prepara "
-    "a DARF e as fichas da declaração anual. Gratuito, e seu CPF e seus valores não saem do computador."
+    "O COIR lê as notas de corretagem em PDF e as planilhas da B3, calcula o preço médio e o imposto "
+    "de cada mês e prepara a DARF e a declaração anual. CPF, conta, quantidades e valores não saem do "
+    "computador."
 )
+BAIXAR = f"{GH}/releases/latest/download/COIR-windows.zip"
 
 PASSOS = [
     (
-        "Baixe e extraia",
-        "Use o botão <strong>Baixar para Windows</strong>, extraia o .zip numa pasta e "
-        "dê dois cliques em <code>COIR.exe</code>. Não é preciso instalar Python, Excel nem outro programa.",
+        "Baixe e abra",
+        "Clique em <strong>Baixar para Windows</strong>, extraia o .zip numa pasta e "
+        "dê dois cliques em <code>COIR.exe</code>. Não é preciso instalar Excel, Python nem Java.",
         "Se o Windows avisar que o programa não é reconhecido, clique em “Mais informações” e "
-        "“Executar assim mesmo”: o aviso aparece porque o programa ainda não tem assinatura digital paga.",
+        "“Executar assim mesmo”. O aviso aparece porque o COIR ainda não tem assinatura digital. "
+        '<a href="{R}docs/manual/se-nao-abrir.html">Veja como conferir o arquivo</a>.',
     ),
     (
         "Escolha a pasta dos seus dados",
@@ -61,11 +63,13 @@ PASSOS = [
     (
         "Importe as notas e as planilhas da B3",
         "Arraste os PDFs das notas de corretagem (padrão "
-        "SINACOR) e as planilhas da Área do Investidor da B3. Cada nota é conferida com o resumo dela; "
-        "divergência é avisada, nunca ignorada.",
-        "Testado com XP, Clear, Rico, BTG, Necton e Ágora (BB e Inter, por enquanto, na Bovespa), inclusive as notas em PDF com senha que "
-        "chegam por e-mail. Se a sua corretora não for lida, a tela "
-        '<a href="#corretora">Suporte</a> manda a nota sem os seus dados pessoais.',
+        "SINACOR) e as planilhas da Área do Investidor da B3, de preferência desde a sua primeira "
+        "compra: é disso que sai o preço médio. Cada nota é conferida com o resumo dela; divergência é "
+        "avisada, nunca ignorada.",
+        "Testado com XP, Clear, Rico, BTG e Necton e, só na Bovespa, com Ágora, BB e Inter. Lê também "
+        "PDF com senha. Se a sua nota não for lida, o COIR prepara uma versão dela sem os seus dados "
+        'pessoais para você <a href="#corretora">enviar ao suporte</a>. '
+        '<a href="{R}guias/corretoras-e-mercados-compativeis/">Corretoras e mercados</a>.',
     ),
     (
         "Confira, pague e declare",
@@ -79,85 +83,182 @@ PASSOS = [
 MERCADOS = [
     ("Ações, ETF, BDR e units", "Operações comuns e day trade"),
     ("Opções", "Compra, lançamento, exercício e vencimento"),
-    ("Futuros e termo", "Minicontratos, commodities e termo"),
+    ("Futuros e termo", "Índice, dólar, commodities e ações a termo"),
     ("FII e Fiagro", "Ganho na venda e rendimentos"),
 ]
 
+# (o que a pessoa ganha, como)
 RECURSOS = [
-    "Seus dados ficam com você: tudo roda no seu computador, e a consulta à B3, só com os códigos dos ativos, depende da sua autorização.",
-    "Senha opcional para abrir o programa: com ela, o banco e os backups ficam criptografados.",
-    "Preço médio por titular, somando todas as corretoras, com eventos corporativos "
-    "(desdobramento, bonificação, incorporação, cisão).",
-    "Comum, day trade e FII apurados à parte, com isenção de R$ 20 mil, prejuízo a compensar, "
-    "IRRF e DARF com mínimo de R$ 10.",
-    "Proventos (dividendos, JCP, reembolsos de aluguel e o carnê-leão do dividendo de BDR) e a declaração anual na ordem do programa, desde o exercício 2018.",
-    "Um evento corporativo que falta tira só aquele ativo do cálculo, com DARF provisória nos meses "
-    "afetados; o restante da apuração continua.",
-    "Um sino no topo da janela junta as pendências de todos os anos: DARF em atraso, nota "
-    "rejeitada, evento para conferir e avisos da apuração.",
-    "Desdobramentos, grupamentos e bonificações com custo publicado entram sozinhos; o que "
-    "depende de você (subscrição, oferta, incorporação) fica numa lista para conferir.",
-    "Reprocessa notas já importadas quando a corretora corrige uma nota, com backup e a versão "
-    "anterior guardada; corretora ainda sem perfil é lida pelos layouts padrão, com aviso.",
-    "Todo valor mostra as operações e a regra aplicada, com a norma da Receita, e o botão "
-    "<strong>Como faço?</strong> abre o manual ao lado de cada tela.",
-    "Resultado de cada ativo por mês e por ano, ganhos e perdas, resumo do mês e etiquetas para "
-    "separar as suas estratégias.",
-    "Relatórios em Excel, CSV e PDF sem precisar do Excel instalado.",
+    (
+        "Cada número explicado.",
+        "O COIR mostra as operações e a regra que formaram cada valor, com a norma citada.",
+    ),
+    (
+        "Preço médio.",
+        "Um só por ativo, somando todas as suas corretoras, já com desdobramentos, grupamentos, "
+        "bonificações, incorporações e cisões.",
+    ),
+    (
+        "Imposto do mês.",
+        "Operações comuns, day trade e FII em separado, com a isenção de R$ 20 mil em ações, a "
+        "compensação de prejuízos e o imposto retido na fonte.",
+    ),
+    (
+        "DARF.",
+        "Código, vencimento, valor, multa e juros. O que fica abaixo de R$ 10 é somado aos meses "
+        "seguintes.",
+    ),
+    (
+        "Resultado por ativo.",
+        "Ganhos e perdas de cada ativo, por mês e por ano, com etiquetas para separar as suas "
+        "estratégias.",
+    ),
+    (
+        "Proventos.",
+        "Dividendos, JCP, rendimentos de FII e o carnê-leão do dividendo de BDR.",
+    ),
+    (
+        "Declaração anual.",
+        "As fichas na ordem do programa da Receita, desde o exercício 2018, prontas para copiar.",
+    ),
+    (
+        "Aviso quando falta algo.",
+        "Se faltar um evento, só aquele ativo sai do cálculo, e a DARF dos meses afetados aparece "
+        "como provisória.",
+    ),
 ]
 
-HISTORIA = [
-    ("2017", "Primeira versão, em planilhas Excel, com operações do mercado à vista."),
-    ("2021", "Extração automática das notas de corretagem com Python."),
-    ("2022", "Controles de futuros, commodities e opções."),
-    ("2026", "Versão 3: programa próprio, sem Excel, com apuração, DARF e declaração anual."),
+LIMITES = [
+    "Não calcula ativos no exterior, renda fixa nem Tesouro Direto.",
+    "Não calcula opção flexível. Quando reconhece uma nota dessas, avisa.",
+    "Não trata o aluguel de ações como operação: os custos dedutíveis são lançados à mão, e os "
+    "reembolsos de proventos entram como rendimento.",
+    "Não emite a DARF nem envia a declaração: você usa os números no Sicalc e no programa da Receita.",
+    "Não substitui um contador.",
 ]
 
-TELAS = [
-    ("Painel", "A DARF da vez, as pendências de todos os anos e o resultado mês a mês."),
+QUEM_FAZ = (
+    "O COIR é feito por Marcelo Silva, desenvolvedor de software que investe na bolsa desde 2008. "
+    "Começou em 2017, como planilha; em 2021 passou a ler as notas sozinho; em 2022 ganhou futuros, "
+    "commodities e opções; em 2026 virou um programa próprio, sem Excel.",
+    f'O código é aberto: qualquer pessoa pode ver <a href="{GH}">como cada valor é calculado</a> e '
+    '<a href="{R}fontes.html">em que norma ele se apoia</a>. O COIR não tem vínculo com a B3, com a '
+    "Receita Federal nem com corretoras.",
+)
+
+# (pasta em site/guias/, texto do link)
+GUIAS = [
+    ("como-calcular-preco-medio-de-acoes", "Como calcular o preço médio de ações"),
+    ("isencao-20-mil-acoes", "Isenção de R$ 20 mil em ações: como funciona no mês"),
+    ("darf-em-atraso-multa-e-juros", "DARF de ações em atraso: multa e juros"),
     (
-        "Importar",
-        "Notas em PDF (também com senha) e planilhas da B3, com conferência de cada nota.",
+        "extrair-notas-de-corretagem-sinacor-para-excel",
+        "Como passar as notas de corretagem para o Excel",
     ),
-    ("Notas e operações", "A nota ao lado do original e o livro de operações com filtros."),
-    ("Simulação", "O efeito no imposto de vendas e compras antes de operar, sem gravar nada."),
-    ("Apuração mensal", "Resultado por categoria e por ativo, com a memória de cálculo do mês."),
-    ("DARF", "Vencimento em dia útil, multa e juros por atraso e o registro do pagamento."),
-    ("Proventos", "Dividendos, JCP e reembolsos, com a data do crédito do JCP."),
-    ("Declaração anual", "Fichas de renda variável, bens e direitos e rendimentos para copiar."),
-    ("Carteira e preço médio", "A posição em qualquer data e a evolução do preço médio."),
-    (
-        "Eventos corporativos",
-        "Os eventos da B3 que atingem a sua posição, em abas: a conferir, "
-        "lançados, subscrições, transferências, conversões e ofertas.",
-    ),
-    ("Opções e futuros", "O ciclo de cada série e os ajustes de cada contrato."),
-    ("Conciliação com a B3", "A posição calculada comparada com a da B3."),
-    ("Relatórios", "Exportação em Excel, CSV e PDF."),
-    (
-        "Suporte",
-        "Manda uma nota que o COIR não lê, com os seus dados trocados e tarjados, ou o registro "
-        "de um erro, sem dados pessoais.",
-    ),
+    ("planilhas-darf-irrf-irpf", "Onde ver a DARF, o IRRF e as fichas da declaração"),
+    ("corretoras-e-mercados-compativeis", "Corretoras compatíveis e mercados calculados"),
 ]
 
 # capturas do banco de demonstração (tools/capturas.py), tema claro
+# (arquivo, texto alternativo, nome da tela, o que ela mostra)
 IMAGENS = [
-    ("tela-painel.jpg", "Painel do ano com o banco de demonstração", "Painel"),
-    ("tela-apuracao.jpg", "Apuração mensal por categoria", "Apuração mensal"),
-    ("tela-resultados.jpg", "Resultado de cada ativo, mês a mês", "Resultados"),
-    ("tela-darf.jpg", "DARFs do ano, pagas e em aberto", "DARF"),
-    ("tela-carteira.jpg", "Carteira e preço médio", "Carteira e preço médio"),
-    ("tela-declaracao.jpg", "Fichas da declaração anual", "Declaração anual"),
-    ("tela-notas.jpg", "Notas de corretagem importadas", "Notas"),
-    ("tela-suporte.jpg", "Dados para ocultar antes de enviar uma nota", "Suporte"),
+    (
+        "tela-painel.jpg",
+        "Painel do ano com o banco de demonstração",
+        "Painel",
+        "a DARF da vez, as pendências e o resultado do ano.",
+    ),
+    (
+        "tela-apuracao.jpg",
+        "Apuração mensal por categoria",
+        "Apuração mensal",
+        "o imposto de cada mês, com a memória de cálculo.",
+    ),
+    (
+        "tela-resultados.jpg",
+        "Resultado de cada ativo, mês a mês",
+        "Resultados",
+        "o ganho ou a perda de cada ativo, por mês e por ano.",
+    ),
+    (
+        "tela-darf.jpg",
+        "DARFs do ano, pagas e em aberto",
+        "DARF",
+        "o que pagar, quando, e quanto de multa e juros se atrasar.",
+    ),
+    (
+        "tela-carteira.jpg",
+        "Carteira e preço médio",
+        "Carteira e preço médio",
+        "a sua posição em qualquer data.",
+    ),
+    (
+        "tela-declaracao.jpg",
+        "Fichas da declaração anual",
+        "Declaração anual",
+        "as fichas prontas para copiar.",
+    ),
+    (
+        "tela-notas.jpg",
+        "Notas de corretagem importadas",
+        "Notas",
+        "cada nota lida ao lado do PDF original.",
+    ),
+    (
+        "tela-suporte.jpg",
+        "Dados para ocultar antes de enviar uma nota",
+        "Suporte",
+        "a cópia da nota sem os seus dados pessoais.",
+    ),
 ]
 
 DUVIDAS = [
-    ("O COIR é gratuito?", "Sim. É software livre, com licença AGPL-3.0."),
+    (
+        "O COIR é gratuito?",
+        "Sim. Não há cobrança nem cadastro para baixar e usar. O código é aberto (licença AGPL-3.0).",
+    ),
+    (
+        "Funciona no celular ou no Mac?",
+        "Não. Há versão só para Windows 10 e 11, de 64 bits.",
+    ),
     (
         "O que preciso ter instalado?",
         "Nada: só o Windows 10 ou 11. Basta extrair o .zip e abrir o <code>COIR.exe</code>.",
+    ),
+    (
+        "Por que o Windows mostra um aviso ao abrir?",
+        "Porque o COIR ainda não tem assinatura digital. Baixe sempre por coir.com.br. Se quiser, "
+        "confira o código SHA-256 do arquivo; "
+        '<a href="{R}docs/manual/se-nao-abrir.html">o manual mostra como</a>.',
+    ),
+    (
+        "Quais corretoras o COIR lê?",
+        "Foi testado com XP, Clear, Rico, BTG e Necton e, só na Bovespa, com Ágora, BB e Inter. "
+        "Outras podem funcionar: se os totais da nota fecharem, ela entra com um aviso para você "
+        'conferir. <a href="{R}guias/corretoras-e-mercados-compativeis/">Veja a lista e os '
+        "mercados</a>.",
+    ),
+    (
+        "As notas chegam por e-mail com senha. O COIR lê?",
+        "Lê. O COIR tenta sozinho o começo do CPF dos titulares cadastrados, que é a senha "
+        "comum dessas notas. Se for outra, digite-a no campo <strong>Senha dos PDFs</strong> da tela "
+        "Importar: ela vale para o lote e não é gravada.",
+    ),
+    (
+        "Preciso ter todas as notas?",
+        "O ideal é importar desde a primeira compra, porque o preço médio depende dela. Se faltarem "
+        "as mais antigas, informe em <strong>Cadastros &rsaquo; Saldos iniciais</strong> o que você tinha em "
+        "31 de dezembro, antes da primeira nota importada, e o prejuízo a compensar.",
+    ),
+    (
+        "A minha corretora não foi lida. Como mando a nota sem expor os meus dados?",
+        "Na tela <strong>Importar</strong>, o COIR prepara um esqueleto da nota: vão só os rótulos, "
+        "os números viram 9 e as outras palavras viram x. Se o suporte precisar da nota, a tela "
+        "<strong>Suporte</strong> grava uma cópia: você informa o que aparece nas suas notas (nome, "
+        "CPF, conta, endereço, telefone), e o COIR troca esses dados por fictícios e põe tarja preta "
+        "nas imagens. Se nome, CPF, conta ou e-mail ainda aparecer, ele recusa a nota. Você confere as "
+        "imagens, anexa o .zip ao e-mail que o COIR abre e envia. As operações (ativos, datas e "
+        "valores) continuam visíveis, porque é delas que a leitura depende.",
     ),
     (
         "Meus dados saem do computador?",
@@ -166,6 +267,17 @@ DUVIDAS = [
         "programa, quando você pede ou liga essa opção, e para consultar eventos e proventos na "
         "B3, só com a sua autorização: vão os códigos das empresas e dos fundos das suas notas. Se "
         "quiser, crie uma senha para abrir o COIR: o banco e os backups ficam criptografados.",
+    ),
+    (
+        "O COIR emite a DARF?",
+        "Ele calcula código, vencimento, valor, multa e juros. O documento para pagar é emitido no "
+        "Sicalc, da Receita Federal, com esses dados.",
+    ),
+    (
+        "O COIR substitui um contador?",
+        "Não. Ele faz as contas e mostra de onde vem cada valor, mas "
+        "confira sempre antes de pagar uma DARF ou entregar a declaração. As "
+        '<a href="{R}fontes.html">fontes fiscais</a> usadas estão listadas.',
     ),
     (
         "Como atualizo para uma versão nova?",
@@ -178,27 +290,6 @@ DUVIDAS = [
         "versão 2: isenção pela soma das vendas, saldo de IRRF transportado entre os meses, DARF com "
         "mínimo de R$ 10 e vencimento em dia útil, FII separado e eventos corporativos no preço médio. "
         'As <a href="{R}novidades.html">notas da versão</a> explicam cada caso.',
-    ),
-    (
-        "As notas chegam por e-mail com senha. O COIR lê?",
-        "Lê. O COIR tenta sozinho o começo do CPF dos titulares cadastrados, que é a senha "
-        "comum dessas notas. Se for outra, digite-a no campo <strong>Senha dos PDFs</strong> da tela "
-        "Importar: ela vale para o lote e não é gravada.",
-    ),
-    (
-        "A minha corretora não foi lida. Como mando a nota sem expor os meus dados?",
-        "Pela tela <strong>Suporte</strong> do COIR. Você informa o que aparece nas suas notas "
-        "(nome, CPF, conta, endereço, telefone) e o COIR grava uma cópia com esses dados trocados "
-        "por fictícios, e as imagens das páginas com tarja preta por cima. A cópia só sai se nada "
-        "pessoal sobrar. Você confere as imagens, e o botão abre o seu e-mail com a mensagem "
-        "pronta; você anexa o .zip e envia. As operações (ativos, datas e valores) continuam "
-        "visíveis, porque é delas que a leitura depende.",
-    ),
-    (
-        "O COIR substitui um contador?",
-        "Não. Ele faz as contas e mostra de onde vem cada valor, mas "
-        "confira sempre antes de pagar uma DARF ou entregar a declaração. As "
-        '<a href="{R}fontes.html">fontes fiscais</a> usadas estão listadas.',
     ),
 ]
 
@@ -543,29 +634,34 @@ SIMBOLO = (
 
 HEAD_META = """<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>COIR — imposto de renda da bolsa calculado no seu computador</title>
-<meta name="description" content="Programa gratuito para Windows que importa notas de corretagem SINACOR e planilhas da B3, calcula o preço médio, apura o IR mensal de renda variável e prepara a DARF e a declaração anual. CPF, conta, quantidades e valores não saem do computador.">
+<title>COIR: programa grátis para calcular o IR da bolsa e a DARF</title>
+<meta name="description" content="Programa gratuito para Windows que lê suas notas de corretagem e calcula o preço médio, o IR do mês e a DARF da bolsa. Prepara também a declaração anual.">
 <meta name="google-site-verification" content="vDjlNKkJJRVfJJTE-ybAxmtGzT-z72kWETuAConlxOg">
 <link rel="canonical" href="https://coir.com.br/">{ROBOTS}
 <meta http-equiv="Content-Security-Policy" content="{CSP}">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <link rel="icon" href="{R}favicon.svg" type="image/svg+xml">
 <meta name="theme-color" content="{TEMA}">
-<meta property="og:title" content="COIR — IR da bolsa no seu computador">
-<meta property="og:description" content="Notas de corretagem → preço médio → IR mensal → DARF → declaração anual. Gratuito, no seu computador.">
+<meta property="og:title" content="COIR: imposto de renda da bolsa, grátis no seu computador">
+<meta property="og:description" content="Das notas de corretagem à DARF e à declaração anual. Programa gratuito para Windows; CPF, conta, quantidades e valores não saem do computador.">
 <meta property="og:url" content="https://coir.com.br/">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="pt_BR">
 <meta property="og:image" content="https://coir.com.br/docs/social-preview-v3.png">
 <meta property="og:image:width" content="1280">
 <meta property="og:image:height" content="640">
-<meta property="og:image:alt" content="COIR versão 3: o Painel do programa com a DARF da vez e o resultado mês a mês">
+<meta property="og:image:alt" content="COIR: imposto de renda da bolsa, grátis no seu computador, com a imagem do Painel do programa">
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"SoftwareApplication","name":"COIR","applicationCategory":"FinanceApplication",
- "operatingSystem":"Windows 10, Windows 11","offers":{"@type":"Offer","price":"0","priceCurrency":"BRL"},
- "url":"https://coir.com.br/","license":"https://www.gnu.org/licenses/agpl-3.0.html",
- "description":"Controle de operações e imposto de renda de renda variável para pessoa física na B3."}
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"COIR",
+ "alternateName":"Controle de Operações e Imposto de Renda",
+ "applicationCategory":"FinanceApplication","operatingSystem":"Windows 10, Windows 11","inLanguage":"pt-BR",
+ "offers":{"@type":"Offer","price":"0","priceCurrency":"BRL"},
+ "url":"https://coir.com.br/",
+ "downloadUrl":"https://github.com/MarceloPCF/COIR/releases/latest/download/COIR-windows.zip",
+ "license":"https://www.gnu.org/licenses/agpl-3.0.html",
+ "sameAs":["https://www.instagram.com/coirapp/","https://www.youtube.com/@coirapp","https://github.com/MarceloPCF/COIR"],
+ "description":"Programa gratuito para Windows que calcula o preço médio, o imposto mensal e a DARF da bolsa para pessoa física e prepara a declaração anual."}
 </script>"""
 
 
@@ -590,10 +686,8 @@ def inicial(raiz: str, exemplo: bool, servico: Servico = SERVICO) -> str:
             "font-weight:800;font-size:22px;letter-spacing:.02em}\n"
             ".simbolo{width:34px;height:34px;flex:none}\n"
             ".apresentacao{margin-top:0;max-width:52em}\n"
-            ".apresentacao h1 .sigla{position:absolute;width:1px;height:1px;overflow:hidden;"
-            "clip:rect(0 0 0 0)}\n"  # a marca da barra já diz COIR; o h1 continua com o nome
-            ".apresentacao h1 .nome{margin:0;font-size:clamp(24px,3.2vw,34px);color:#fff;"
-            "line-height:1.15;font-weight:800}\n"
+            ".apresentacao .sobretitulo{margin:0 0 8px;font-size:15px;color:var(--azul-claro)}\n"
+            ".apresentacao h1{font-size:clamp(26px,3.4vw,36px);line-height:1.15}\n"
             ".apresentacao .resumo{font-size:17px;margin-top:10px}\n"
             ".acoes{margin-top:16px}\n"
             ".privacidade{margin-top:34px;padding:16px 20px;background:#e8f5ec;border-left:5px solid "
@@ -645,6 +739,17 @@ def inicial(raiz: str, exemplo: bool, servico: Servico = SERVICO) -> str:
             "var(--foco);padding:10px 14px;border-radius:0 6px 6px 0}\n"
             ".caminhos{margin:0 0 16px;padding-left:22px}\n"
             ".caminhos li{margin:0 0 8px}\n"
+            # o COIR não roda no celular: a linha só aparece em tela estreita
+            ".so-celular{display:none}\n"
+            "@media (max-width:560px){.so-celular{display:block;margin:12px 0 0;font-size:16px;"
+            "color:#dbe7f3}.so-celular a{color:var(--azul-claro)}}\n"
+            # âncoras antigas de seções juntadas
+            ".ancora{display:block;height:0}\n"
+            ".recursos li{margin:0 0 10px}\n"
+            ".galeria figcaption .o-que{font-weight:400;color:var(--suave)}\n"
+            ".guias{margin:0;padding-left:1.2em}\n"
+            ".guias li{margin:0 0 8px}\n"
+            "h3.subtitulo{margin:36px 0 10px;font-size:22px;color:var(--marinho)}\n"
             "</style>"
         ),
     )
@@ -655,22 +760,25 @@ def inicial(raiz: str, exemplo: bool, servico: Servico = SERVICO) -> str:
     )
     passos = "\n".join(
         f"      <li>\n        <h3>{t}</h3>\n        <p>{p}</p>\n"
-        + (f'        <p class="nota">{n}</p>\n' if n else "")
+        + (f'        <p class="nota">{n.replace("{R}", raiz)}</p>\n' if n else "")
         + "      </li>"
         for t, p, n in PASSOS
     )
     mercados = "\n".join(
         f"      <li><strong>{t}</strong><span>{s}</span></li>" for t, s in MERCADOS
     )
-    recursos = "\n".join(f"        <li>{r}</li>" for r in RECURSOS)
-    historia = "\n".join(
-        f"      <li><strong>{a}</strong><span>{t}</span></li>" for a, t in HISTORIA
+    recursos = "\n".join(f"        <li><strong>{t}</strong> {d}</li>" for t, d in RECURSOS)
+    limites = "\n".join(f"        <li>{t}</li>" for t in LIMITES)
+    quem_faz = "\n".join(f"      <p>{t.replace('{R}', raiz)}</p>" for t in QUEM_FAZ)
+    guias = "\n".join(
+        f'      <li><a href="{raiz}guias/{pasta}/">{t}</a></li>' for pasta, t in GUIAS
     )
-    telas = "\n".join(f"      <div><dt>{t}</dt><dd>{d}</dd></div>" for t, d in TELAS)
+    guias_rodape = " · ".join(f'<a href="{raiz}guias/{pasta}/">{t}</a>' for pasta, t in GUIAS)
     figuras = "\n".join(
         f'      <figure><button type="button"><span class="moldura"><img src="{raiz}docs/site/imagens/{a}" '
-        f'loading="lazy" alt="{alt}"></span><figcaption>{leg}</figcaption></button></figure>'
-        for a, alt, leg in IMAGENS
+        f'loading="lazy" alt="{alt}"></span><figcaption>{nome}: <span class="o-que">{mostra}</span>'
+        "</figcaption></button></figure>"
+        for a, alt, nome, mostra in IMAGENS
     )
     duvidas = "\n".join(
         f"      <h3>{q}</h3>\n      <p>{r.replace('{R}', raiz)}</p>" for q, r in DUVIDAS
@@ -704,24 +812,25 @@ def inicial(raiz: str, exemplo: bool, servico: Servico = SERVICO) -> str:
     <div class="barra">
       <a class="marca" href="#" aria-label="COIR, início">{SIMBOLO}<span>COIR</span></a>
       <nav aria-label="Atalhos">
+        <a href="#controle">O que calcula</a>
+        <a href="#telas">Telas</a>
         <a href="#como-usar">Como usar</a>
-        <a href="#controle">O que faz</a>
-        <a href="#telas-lista">Telas</a>
         <a href="#duvidas">Dúvidas</a>{menu_depoimentos}
-        <a href="#mensagem">Fale conosco</a>
-        <a href="#contato">Avisos</a>
+        <a href="{raiz}docs/manual/">Manual</a>
         <a href="#corretora">Suporte</a>
       </nav>
     </div>
     <div class="apresentacao heroi">
       <div class="texto">
-        <h1><span class="sigla">COIR</span> <span class="nome">Controle de Operações e Imposto de Renda da bolsa</span></h1>
+        <p class="sobretitulo">COIR · Controle de Operações e Imposto de Renda</p>
+        <h1>Calcule o imposto de renda da bolsa no seu computador, de graça</h1>
         <p class="resumo">{RESUMO}</p>
         <div class="acoes">
-          <a class="botao principal" id="baixar" href="{GH}/releases/latest/download/COIR-windows.zip">Baixar para Windows</a>
+          <a class="botao principal" id="baixar" href="{BAIXAR}">Baixar para Windows</a>
           <a class="botao secundario" href="{raiz}docs/manual/">Ler o manual</a>
         </div>
         <p class="versao" id="versao">Gratuito, para Windows 10 ou 11. Não precisa instalar nada.</p>
+        <p class="so-celular"><strong>Está no celular?</strong> O COIR roda no Windows. Abra <strong>coir.com.br</strong> no computador para baixar. Enquanto isso, veja <a href="#video-capa">o vídeo de 2 minutos e meio</a>.</p>
       </div>
 {video}
     </div>
@@ -730,10 +839,50 @@ def inicial(raiz: str, exemplo: bool, servico: Servico = SERVICO) -> str:
 
 <main>
 
+<section id="controle">
+  <div class="wrap">
+    <h2>O que o COIR calcula</h2>
+    <p class="intro">A partir das suas notas de corretagem da B3, nestes mercados:</p>
+    <ul class="mercados">
+{mercados}
+    </ul>
+    <div class="historia coluna-leitura">
+      <ul class="recursos">
+{recursos}
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="limites">
+  <div class="wrap">
+    <h2>O que ele não faz</h2>
+    <ul class="recursos">
+{limites}
+    </ul>
+  </div>
+</section>
+
+<section id="telas">
+  <span class="ancora" id="telas-lista"></span>
+  <div class="wrap">
+    <h2>Veja o programa por dentro</h2>
+    <p class="intro">Imagens de um banco de demonstração, sem dados reais. Clique para ampliar.</p>
+    <div class="carrossel" role="region" aria-roledescription="carrossel" aria-label="Telas do programa">
+    <button type="button" class="seta ant" aria-label="Telas anteriores" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4 7 12l8 8"/></svg></button>
+    <button type="button" class="seta prox" aria-label="Próximas telas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 4 8 8-8 8"/></svg></button>
+    <div class="galeria" id="galeria">
+{figuras}
+    </div>
+    </div>
+    <p class="coluna-leitura" style="margin-top:28px">O COIR tem também Simulação (o imposto de uma venda antes de vender), Proventos, Eventos, Opções, Futuros, Conciliação com a B3 e Relatórios em Excel, CSV e PDF. <a href="{raiz}docs/manual/">Veja todas as telas no manual</a>.</p>
+  </div>
+</section>
+
 <section id="como-usar">
   <div class="wrap">
     <h2>Como usar</h2>
-    <p class="intro">Não precisa de Excel, Python nem Java: o programa vem pronto. Em quatro passos, as notas viram apuração, DARF e declaração.</p>
+    <p class="intro">Em quatro passos, das notas de corretagem ao imposto do mês e à declaração.</p>
     <ol class="passos">
 {passos}
     </ol>
@@ -743,46 +892,11 @@ def inicial(raiz: str, exemplo: bool, servico: Servico = SERVICO) -> str:
   </div>
 </section>
 
-<section id="controle">
+<section id="quem-faz">
   <div class="wrap">
-    <h2>O que o COIR controla</h2>
-    <p class="intro">Notas de corretagem da B3 (Brasil, Bolsa e Balcão) nos mercados:</p>
-    <ul class="mercados">
-{mercados}
-    </ul>
-    <div class="historia coluna-leitura">
-      <ul class="recursos">
-{recursos}
-      </ul>
-    </div>
-    <h2 style="margin-top:56px">História</h2>
-    <ol class="linha-tempo">
-{historia}
-    </ol>
-    <p class="coluna-leitura" style="margin-top:28px">Desde o início, o objetivo foi a simplicidade e a correção dos dados extraídos e contabilizados.</p>
-  </div>
-</section>
-
-<section id="telas-lista">
-  <div class="wrap">
-    <h2>As telas do COIR</h2>
-    <p class="intro">O que cada tela do programa faz. O <a href="{raiz}docs/manual/">manual</a> tem o passo a passo de cada uma.</p>
-    <dl class="planilhas">
-{telas}
-    </dl>
-  </div>
-</section>
-
-<section id="telas">
-  <div class="wrap">
-    <h2>Telas do sistema</h2>
-    <p class="intro">Use as setas ou deslize para ver as telas. Clique em uma imagem para ampliar.</p>
-    <div class="carrossel" role="region" aria-roledescription="carrossel" aria-label="Telas do sistema">
-    <button type="button" class="seta ant" aria-label="Telas anteriores" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4 7 12l8 8"/></svg></button>
-    <button type="button" class="seta prox" aria-label="Próximas telas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 4 8 8-8 8"/></svg></button>
-    <div class="galeria" id="galeria">
-{figuras}
-    </div>
+    <h2>Quem faz</h2>
+    <div class="coluna-leitura">
+{quem_faz}
     </div>
   </div>
 </section>
@@ -796,6 +910,49 @@ def inicial(raiz: str, exemplo: bool, servico: Servico = SERVICO) -> str:
   </div>
 </section>
 {secao_depoimentos(lista)}
+<section id="comecar">
+  <div class="wrap">
+    <h2>Comece pelas suas notas</h2>
+    <p class="intro" style="margin-bottom:0">Baixe, importe os PDFs e veja o preço médio e o imposto de cada mês, com a explicação de cada valor.</p>
+    <div class="acoes">
+      <a class="botao principal" href="{BAIXAR}">Baixar para Windows</a>
+      <a class="botao secundario claro" href="{raiz}docs/manual/">Ler o manual</a>
+    </div>
+    <h3 class="subtitulo">Guias</h3>
+    <ul class="guias">
+{guias}
+    </ul>
+  </div>
+</section>
+
+<section id="corretora">
+  <div class="wrap">
+    <h2>Suporte e pedido de corretora</h2>
+    <ul class="caminhos">
+{caminhos}
+    </ul>
+    <p>{SUPORTE_TEXTO}</p>
+    <p>{PEDIDO_TEXTO}</p>
+    <form id="form-pedido" class="avisos" method="post">
+      <label for="pedido-corretora">Corretora</label>
+      <input id="pedido-corretora" type="text" name="corretora" required maxlength="80" placeholder="Ex.: Nova Corretora">
+      <label for="pedido-segmento">Segmento e ano das notas</label>
+      <input id="pedido-segmento" type="text" name="segmento" maxlength="120" placeholder="Ex.: Bovespa, 2024 e 2025">
+      <label for="pedido-mensagem">O que o COIR mostrou na importação (apague os nomes de arquivos)</label>
+      <textarea id="pedido-mensagem" name="mensagem" rows="4" maxlength="2000"></textarea>
+      <label for="pedido-email">Seu e-mail, se quiser resposta (opcional)</label>
+      <div class="linha-form">
+        <input id="pedido-email" type="email" name="email" autocomplete="email" pattern="[^@ ]+@[^@ ]+[.][^@ ]+" title="E-mail completo, como voce@exemplo.com" maxlength="254" placeholder="voce@exemplo.com">
+        <button type="submit" class="botao principal">Enviar pedido</button>
+      </div>
+      <input type="hidden" name="_subject" value="COIR: pedido de corretora">
+      <input type="text" name="_gotcha" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
+      <p id="pedido-situacao" class="pequeno" role="status"></p>
+    </form>
+    <p class="pequeno">{mensagem_lgpd}</p>
+  </div>
+</section>
+
 <section id="mensagem">
   <div class="wrap">
     <h2>Fale com o COIR</h2>
@@ -840,41 +997,14 @@ def inicial(raiz: str, exemplo: bool, servico: Servico = SERVICO) -> str:
   </div>
 </section>
 
-<section id="corretora">
-  <div class="wrap">
-    <h2>Suporte e pedido de corretora</h2>
-    <ul class="caminhos">
-{caminhos}
-    </ul>
-    <p>{SUPORTE_TEXTO}</p>
-    <p>{PEDIDO_TEXTO}</p>
-    <form id="form-pedido" class="avisos" method="post">
-      <label for="pedido-corretora">Corretora</label>
-      <input id="pedido-corretora" type="text" name="corretora" required maxlength="80" placeholder="Ex.: Nova Corretora">
-      <label for="pedido-segmento">Segmento e ano das notas</label>
-      <input id="pedido-segmento" type="text" name="segmento" maxlength="120" placeholder="Ex.: Bovespa, 2024 e 2025">
-      <label for="pedido-mensagem">O que o COIR mostrou na importação (apague os nomes de arquivos)</label>
-      <textarea id="pedido-mensagem" name="mensagem" rows="4" maxlength="2000"></textarea>
-      <label for="pedido-email">Seu e-mail, se quiser resposta (opcional)</label>
-      <div class="linha-form">
-        <input id="pedido-email" type="email" name="email" autocomplete="email" pattern="[^@ ]+@[^@ ]+[.][^@ ]+" title="E-mail completo, como voce@exemplo.com" maxlength="254" placeholder="voce@exemplo.com">
-        <button type="submit" class="botao principal">Enviar pedido</button>
-      </div>
-      <input type="hidden" name="_subject" value="COIR: pedido de corretora">
-      <input type="text" name="_gotcha" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
-      <p id="pedido-situacao" class="pequeno" role="status"></p>
-    </form>
-    <p class="pequeno">{mensagem_lgpd}</p>
-  </div>
-</section>
-
 </main>
 
 <footer>
   <div class="wrap">
-    <span>COIR é gratuito e software livre (licença AGPL-3.0). <a href="{GH}">Código-fonte</a> · <a href="{raiz}legacy/">Versão 2 (planilha)</a> · <a href="{raiz}docs/manual/se-nao-abrir.html">Se não abrir</a></span>
+    <span>O COIR é gratuito e tem código aberto (licença AGPL-3.0). <a href="{GH}">Código-fonte</a> · <a href="{raiz}legacy/">Versão 2 (planilha)</a> · <a href="{raiz}docs/manual/se-nao-abrir.html">Se não abrir</a></span>
     <span>Suporte: <a href="mailto:{EMAIL_SUPORTE}">{EMAIL_SUPORTE}</a> · <a href="{INSTAGRAM}">Instagram</a> e <a href="{YOUTUBE}">YouTube</a>: {PERFIL} · Não substitui a orientação de um contador.</span>
-    <span>Guias: <a href="{raiz}guias/extrair-notas-de-corretagem-sinacor-para-excel/">Notas de corretagem SINACOR para Excel</a> · <a href="{raiz}guias/planilhas-darf-irrf-irpf/">DARF, IRRF e declaração do IRPF</a> · <a href="{raiz}guias/corretoras-e-mercados-compativeis/">Corretoras e mercados compatíveis</a></span>
+    <span><a href="#mensagem">Fale com o COIR</a> · <a href="#contato">Avisos de versão nova</a></span>
+    <span>Guias: {guias_rodape}</span>
   </div>
 </footer>
 
