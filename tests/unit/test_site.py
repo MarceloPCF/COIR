@@ -12,7 +12,7 @@ from urllib.parse import urlparse
 
 import pytest
 
-from tools.site import gerar_sites, montar_site
+from tools.site import gerar_paginas, gerar_sites, montar_site
 
 NA_RAIZ = ("index.html", "novidades.html", "fontes.html", "sitemap.xml", "robots.txt", "CNAME",
            "favicon.svg", ".nojekyll", "404.html")  # fmt: skip
@@ -235,6 +235,93 @@ def test_links_do_aviso_de_versao_existem_no_site(tmp_path: Path) -> None:
     assert [v for v in lancadas if f'id="{versao.ancora(v)}"' not in novidades] == []
 
 
+def test_dados_estruturados_validos_e_iguais_aos_da_pagina(tmp_path: Path) -> None:
+    destino = tmp_path / "_site"
+    montar_site.montar(destino)
+    achados = 0
+    for caminho, texto in _paginas(destino).items():
+        for bloco in re.findall(r'<script type="application/ld\+json">(.*?)</script>', texto, re.S):
+            dados = json.loads(bloco)
+            assert dados["@context"] == "https://schema.org" and dados["@type"], caminho
+            achados += 1
+            if caminho.startswith("guias/"):
+                canonica = SITE + caminho.removesuffix("index.html")
+                assert dados.get("mainEntityOfPage", canonica) == canonica, caminho
+    assert achados >= 1 + len(gerar_sites.GUIAS)
+    inicial = json.loads(
+        re.findall(r'ld\+json">(.*?)</script>', gerar_sites.pagina_inicial(), re.S)[0]
+    )
+    assert inicial["downloadUrl"] == gerar_sites.BAIXAR
+    assert "aggregateRating" not in inicial and "review" not in inicial  # nada inventado
+
+
+def test_cada_guia_esta_na_pagina_inicial_e_no_sitemap(tmp_path: Path) -> None:
+    destino = tmp_path / "_site"
+    montar_site.montar(destino)
+    pastas = {p.parent.name for p in (destino / "guias").glob("*/index.html")}
+    assert pastas == {pasta for pasta, _ in gerar_sites.GUIAS}
+    inicial = (destino / "index.html").read_text(encoding="utf-8")
+    mapa = (destino / "sitemap.xml").read_text(encoding="utf-8")
+    for pasta in pastas:
+        assert inicial.count(f'href="./guias/{pasta}/"') >= 2, pasta  # a lista e o rodapé
+        assert f"<loc>{SITE}guias/{pasta}/</loc>" in mapa
+
+
+def test_ancoras_dos_links_internos_existem(tmp_path: Path) -> None:
+    """Link com #seção: a seção existe na página de destino (com a versão nova ou a antiga)."""
+    destino = tmp_path / "_site"
+    montar_site.montar(destino)
+    paginas = _paginas(destino)
+    quebrados = []
+    for caminho, texto in paginas.items():
+        for ref in re.findall(r'href="([^"]+#[^"]+)"', texto):
+            u = urlparse(ref)
+            if u.scheme and not ref.startswith(SITE):
+                continue
+            base = destino if u.scheme else (destino / caminho).parent
+            alvo = (base / u.path.lstrip("/")) if u.path else destino / caminho
+            if alvo.is_dir():
+                alvo /= "index.html"
+            nome = alvo.resolve().relative_to(destino.resolve()).as_posix()
+            if f'id="{u.fragment}"' not in paginas[nome]:
+                quebrados.append(f"{caminho} -> {ref}")
+    assert quebrados == []
+
+
+def test_novidades_so_com_o_que_foi_lancado() -> None:
+    """A abertura do site no lugar da do CHANGELOG, e nada da seção "Não lançado"."""
+    exemplo = (
+        "# Histórico\n\nSemVer\n\n## [Não lançado]\n- segredo\n\n## [1.0.0] - 2026-01-01\n- a\n"
+    )
+    texto = gerar_paginas.novidades(exemplo)
+    assert texto.startswith("# O que mudou em cada versão\n")
+    assert "segredo" not in texto and "SemVer" not in texto and "## [1.0.0] - 2026-01-01" in texto
+    publicada = (montar_site.RAIZ / "site/novidades.html").read_text(encoding="utf-8")
+    assert "Não lançado" not in publicada and "Versionamento" not in publicada
+
+
+def test_fontes_e_o_resumo_e_a_lista_completa_fica_no_github() -> None:
+    pagina = (montar_site.RAIZ / "site/fontes.html").read_text(encoding="utf-8")
+    assert "https://github.com/MarceloPCF/COIR/blob/main/docs/fontes-fiscais.md" in pagina
+    assert "uv run" not in pagina and "tests/" not in pagina and len(pagina) < 10_000
+
+
+def test_moldura_do_manual_vale_para_a_pagina_da_tag() -> None:
+    """Página do manual gerada antes do título e do menu de hoje; a de hoje não muda."""
+    antiga = (
+        '<title>DARF · COIR</title><nav><a href="../../../">Início</a> · '
+        '<a href="../../../fontes.html">Fontes fiscais</a></nav>'
+    )
+    nova = montar_site.moldura(antiga)
+    assert "<title>DARF · Manual do COIR</title>" in nova
+    assert '<a href="../../../#baixar">Baixar</a></nav>' in nova
+    assert montar_site.moldura(nova) == nova
+    for pagina in (montar_site.RAIZ / "docs/manual").rglob("*.html"):
+        texto = pagina.read_text(encoding="utf-8")
+        assert montar_site.moldura(texto) == texto and '#baixar">Baixar</a></nav>' in texto, pagina
+        assert re.search(r"<title>[^<]*Manual do COIR[^<]*</title>", texto), pagina
+
+
 # ------------------------------------------------------------------ página inicial (gerar_sites.py)
 
 
@@ -242,6 +329,18 @@ def test_gerador_da_exatamente_a_pagina_inicial_publicada() -> None:
     """site/index.html é saída de tools/site/gerar_sites.py: mudança feita só no HTML se perde."""
     publicada = (montar_site.RAIZ / "site/index.html").read_text(encoding="utf-8")
     assert gerar_sites.pagina_inicial() == publicada
+
+
+# Endereços com #seção já divulgados: site, manual, guias, legacy/, issues e e-mails do suporte
+ANCORAS = ("baixar", "versao", "como-usar", "controle", "telas-lista", "telas", "duvidas",
+           "mensagem", "contato", "corretora")  # fmt: skip
+
+
+def test_ancoras_antigas_continuam_na_pagina_inicial() -> None:
+    pagina = gerar_sites.pagina_inicial()
+    ids = re.findall(r'\sid="([^"]+)"', pagina)
+    assert [a for a in ANCORAS if ids.count(a) != 1] == []
+    assert len(ids) == len(set(ids))
 
 
 def test_video_so_carrega_do_youtube_no_clique() -> None:

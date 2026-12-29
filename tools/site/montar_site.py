@@ -9,8 +9,8 @@ das telas (``docs/site/imagens``, geradas pelas capturas), a imagem social e a p
 Com a versão (``v3.3.0``), o manual e as Novidades saem dessa tag, e não da pasta de trabalho: quem
 visita o site baixa a versão lançada, e o manual não pode mostrar o que ela ainda não tem. O
 workflow passa sempre a última release publicada. Página do manual que precisa de correção antes da
-próxima versão entra em ``CORRECOES``. Sem a versão, sai tudo da pasta de trabalho
-(testes e prévia).
+próxima versão entra em ``CORRECOES``; o título e o menu das páginas dele são os de hoje
+(``moldura``). Sem a versão, sai tudo da pasta de trabalho (testes e prévia).
 
 O ``sitemap.xml`` é gerado aqui, com toda página publicada que não tem ``noindex``, pelo endereço
 da tag canônica dela (que tem de ser o próprio endereço da página, com a pasta no lugar de
@@ -49,7 +49,13 @@ DA_VERSAO = ("docs/manual", "site/novidades.html")
 # Versão -> páginas publicadas que saem da main mesmo assim: correção feita depois do lançamento,
 # que vale para a versão publicada (nada de função nova). Expira sozinha quando sai a seguinte.
 CORRECOES = {
-    "v3.3.0": ("docs/manual/se-nao-abrir.html", "docs/manual/telas/darf.html"),
+    "v3.3.0": (
+        "docs/manual/index.html",
+        "docs/manual/primeiro-uso.html",
+        "docs/manual/se-nao-abrir.html",
+        "docs/manual/telas/darf.html",
+        "novidades.html",  # sai sem a seção "Não lançado" (gerar_paginas.novidades)
+    ),
 }
 RE_VERSAO = re.compile(r"v\d+\.\d+\.\d+")
 # Fora do sitemap: o arquivo de verificação do Search Console (não é página do site)
@@ -119,6 +125,17 @@ def arquivos_com_versao(versao: str, pasta: Path) -> dict[str, Origem]:
 
 def _sai_da_versao(caminho: str) -> bool:
     return any(caminho == item or caminho.startswith(f"{item}/") for item in DA_VERSAO)
+
+
+def moldura(texto: str) -> str:
+    """Título e menu de hoje numa página do manual gerada antes deles (tag até a v3.3.0): o título
+    diz que é o manual, e o menu tem Baixar. Na página que já os tem, nada muda."""
+    texto = re.sub(r"<title>(.+?) · COIR</title>", r"<title>\1 · Manual do COIR</title>", texto)
+    return re.sub(
+        r'(<nav><a href="([^"]+)">Início</a>.*?>Fontes fiscais</a>)(</nav>)',
+        r'\1 · <a href="\2#baixar">Baixar</a>\3',
+        texto,
+    )
 
 
 def endereco(publicado: str) -> str:
@@ -214,6 +231,9 @@ def montar(destino: Path, versao: str = "") -> int:
             alvo = destino / publicado
             alvo.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(origem.arquivo, alvo)
+            if versao and publicado.startswith("docs/manual/") and alvo.suffix == ".html":
+                texto = alvo.read_text(encoding="utf-8")
+                alvo.write_text(moldura(texto), encoding="utf-8", newline="\n")
         (destino / "sitemap.xml").write_text(sitemap(publicados), encoding="utf-8", newline="\n")
     if quebrados := links_quebrados(destino):
         raise SystemExit("link interno sem página no site montado:\n" + "\n".join(quebrados))

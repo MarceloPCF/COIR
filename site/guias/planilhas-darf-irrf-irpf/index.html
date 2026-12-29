@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>DARF, IRRF e declaração do IRPF no COIR: telas e relatórios</title>
-<meta name="description" content="Onde o COIR mostra a apuração mensal, a DARF, o IRRF, os proventos e as fichas da declaração do IRPF, e quais relatórios em Excel, CSV e PDF ele exporta. Inclui a correspondência com as planilhas da versão 2.">
+<title>DARF de ações, IRRF e declaração anual: como ver no COIR</title>
+<meta name="description" content="Onde ver no COIR o imposto de cada mês, a DARF, o IRRF, os proventos e as fichas da declaração anual, e o que cada relatório em Excel, CSV e PDF traz.">
 <link rel="canonical" href="https://coir.com.br/guias/planilhas-darf-irrf-irpf/">
-<meta property="og:title" content="DARF, IRRF e declaração do IRPF no COIR">
-<meta property="og:description" content="Apuração mensal, DARF, IRRF, proventos e fichas da declaração do IRPF nas telas e relatórios do COIR.">
+<meta property="og:title" content="DARF de ações, IRRF e declaração anual: como ver no COIR">
+<meta property="og:description" content="Onde ver no COIR o imposto de cada mês, a DARF, o IRRF, os proventos e as fichas da declaração anual, e o que cada relatório em Excel, CSV e PDF traz.">
 <meta property="og:url" content="https://coir.com.br/guias/planilhas-darf-irrf-irpf/">
 <meta property="og:site_name" content="COIR">
 <meta property="og:locale" content="pt_BR">
@@ -15,7 +15,7 @@
 <meta property="og:image" content="https://coir.com.br/docs/social-preview-v3.png">
 <meta property="og:image:width" content="1280">
 <meta property="og:image:height" content="640">
-<meta property="og:image:alt" content="COIR versão 3: o Painel do programa com a DARF da vez e o resultado mês a mês">
+<meta property="og:image:alt" content="COIR: imposto de renda da bolsa, grátis no seu computador, com a imagem do Painel do programa">
 <meta name="twitter:card" content="summary_large_image">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
@@ -26,11 +26,11 @@
 {
 	"@context":"https://schema.org",
 	"@type":"TechArticle",
-	"headline":"DARF, IRRF e declaração do IRPF no COIR: telas e relatórios",
-	"description":"Apuração mensal, DARF, IRRF, proventos e fichas da declaração do IRPF nas telas e relatórios do COIR.",
+	"headline":"DARF de ações, IRRF e declaração anual: como ver no COIR",
+	"description":"Onde ver no COIR o imposto de cada mês, a DARF, o IRRF, os proventos e as fichas da declaração anual, e o que cada relatório em Excel, CSV e PDF traz.",
 	"inLanguage":"pt-BR",
 	"mainEntityOfPage":"https://coir.com.br/guias/planilhas-darf-irrf-irpf/",
-	"dateModified":"2026-10-26",
+	"dateModified":"2026-12-29",
 	"isPartOf":{"@type":"WebSite","name":"COIR","url":"https://coir.com.br/"}
 }
 </script>
@@ -74,7 +74,7 @@
     </figure>
 
     <h2>IRRF</h2>
-    <p>O imposto retido na fonte que aparece nas notas é deduzido na apuração do mês, e o saldo que sobra é transportado para os meses seguintes. O relatório <em>IRRF e exclusiva</em> reúne esses valores no ano, e a ficha de imposto pago aparece na declaração anual.</p>
+    <p>O imposto retido na fonte que aparece nas notas é deduzido na apuração do mês. O que sobra passa para os meses seguintes do mesmo ano. O saldo no fim de dezembro não passa para janeiro: o das operações comuns vai para a ficha de imposto pago da declaração anual, e o de day trade só pode ser pedido em restituição. O relatório <em>IRRF e exclusiva</em> mostra os valores do ano.</p>
 
     <h2>Proventos</h2>
     <p>A tela <strong>Imposto › Proventos</strong> traz dividendos, JCP, rendimentos de FII, reembolsos de aluguel de ações (BTC) e atualizações pela Selic, lidos da movimentação da B3 e separados como no IRPF: rendimentos isentos e tributação exclusiva. Para o dividendo de BDR, que não é isento, você digita o valor bruto e o imposto retido em US$ do informe do banco depositário, e o COIR calcula o carnê-leão do mês.</p>
@@ -92,7 +92,7 @@
       <div><dt>Resumo fiscal</dt><dd>O ano inteiro: resultado por categoria e o imposto, o IRRF e a DARF de cada mês.</dd></div>
       <div><dt>DARFs</dt><dd>As DARFs do ano e os meses operados.</dd></div>
       <div><dt>IRPF mês a mês</dt><dd>A ficha de renda variável, mês a mês.</dd></div>
-      <div><dt>IRRF e exclusiva</dt><dd>O IRRF das notas e os rendimentos de tributação exclusiva.</dd></div>
+      <div><dt>IRRF e exclusiva</dt><dd>O IRRF das notas e as vendas tributadas à parte, como as de ETF de renda fixa.</dd></div>
       <div><dt>Operações finalizadas</dt><dd>Cada venda (ou recompra) com o custo pelo preço médio e o resultado.</dd></div>
       <div><dt>Evolução e Prejuízos</dt><dd>O resultado ao longo do ano e o prejuízo a compensar por categoria.</dd></div>
       <div><dt>Conferência do PM e Carteira</dt><dd>A trilha do preço médio e a posição em 31/12.</dd></div>
@@ -111,7 +111,10 @@
         <tr><th scope="row">Isentos</th><td>Imposto › Proventos e Declaração anual</td></tr>
         <tr><th scope="row">Eventos B3</th><td>Carteira › Eventos (propostos a partir das tabelas públicas da B3)</td></tr>
         <tr><th scope="row">Custodia inicial</th><td>Sistema › Cadastros › Saldos iniciais</td></tr>
-        <tr><th scope="row">Alocação, Balanceamento, Patrimônio, Rendimento e Manejo</th><td>Fora da versão 3, previstos para uma fase futura</td></tr>
+        <tr><th scope="row">Alocação</th><td>Carteira › Carteira e preço médio (distribuição pelo custo de aquisição)</td></tr>
+        <tr><th scope="row">Patrimônio</th><td>Carteira › Carteira e preço médio, aba Valor de mercado (na data do relatório da B3 que você importou)</td></tr>
+        <tr><th scope="row">Rendimento</th><td>Em parte: o resultado realizado está no Painel e em Resultados, e o rendimento dos fundos, na aba FIIs da Carteira</td></tr>
+        <tr><th scope="row">Balanceamento e Manejo</th><td>Não existem na versão 3</td></tr>
       </tbody>
     </table>
     <p>A versão 3 não lê o arquivo da v2: ela refaz tudo a partir dos PDFs das notas. Alguns números podem mudar, porque a versão 3 corrige pontos da versão 2; as <a href="../../novidades.html">notas da versão</a> explicam cada caso. A <a href="../../legacy/">página da versão 2</a> foi mantida como registro.</p>

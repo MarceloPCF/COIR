@@ -1,9 +1,8 @@
 # Manual do COIR
 
 O COIR lê as suas notas de corretagem e as planilhas da B3 e calcula, no seu computador, o preço
-médio, o imposto de renda mensal, a DARF e as fichas da declaração anual. As imagens deste manual
-usam o **banco de demonstração**: um ano (2025) de um investidor fictício, gerado por
-`tools/notas_ficticias.py`. Nenhum dado real.
+médio, o imposto de renda mensal, a DARF e as fichas da declaração anual. As imagens usam
+dados de um investidor fictício (o ano de 2025). Nenhum dado é real.
 
 ## Comece por aqui
 - [Primeiro uso](primeiro-uso.md): baixar, abrir, escolher a pasta de dados, cadastrar o titular e
