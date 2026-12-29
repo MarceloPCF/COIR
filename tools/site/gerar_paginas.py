@@ -4,7 +4,7 @@
 - docs/manual/**/*.md -> o .html ao lado (README.md vira index.html), com os links .md trocados;
 - tools/site/fontes.md (o resumo para o público; a lista completa, docs/fontes-fiscais.md, fica no
   GitHub) -> site/fontes.html; CHANGELOG.md, com outra abertura e sem a seção "Não lançado",
-  -> site/novidades.html (publicadas na raiz do site: os links são calculados pelo endereço publicado, ver tools/site/montar_site.py), com
+  -> site/novidades.html; tools/site/privacidade.md -> site/privacidade.html (publicadas na raiz do site: os links são calculados pelo endereço publicado, ver tools/site/montar_site.py), com
   a âncora ``#v3.1.6`` em cada versão.
 
 O site é publicado como está (workflow site.yml, sem Jekyll), por isso o Markdown precisa virar HTML.
@@ -37,6 +37,7 @@ DESCRICOES = {
     "docs/manual/primeiro-uso.html": "Do download ao primeiro resultado: baixar e extrair o COIR, escolher a pasta dos dados, cadastrar o titular e importar as notas de corretagem e as planilhas da B3.",
     "docs/manual/telas/importar.html": "Como importar no COIR as notas de corretagem em PDF (inclusive com senha) e as planilhas da Área do Investidor da B3, com a conferência de cada nota.",
     "fontes.html": "As leis e a instrução da Receita Federal em que o COIR se apoia para calcular o imposto de renda da bolsa, e o que cada uma define no cálculo.",
+    "privacidade.html": "O que sai do seu computador quando você usa o COIR, o que acontece com o que você escreve no site e como ver, corrigir ou apagar os seus dados.",
     "novidades.html": "O que mudou em cada versão do COIR, programa gratuito que calcula o imposto de renda da bolsa: novidades, correções e mudanças nos números.",
 }
 # <title> do índice do manual (as outras páginas dele: "{tela} · Manual do COIR")
@@ -189,7 +190,8 @@ def titulo_da_aba(titulo: str, publicado: str) -> str:
     return f"{titulo} · {'Manual do COIR' if publicado.startswith('docs/manual/') else 'COIR'}"
 
 
-def pagina(origem: Path, destino: Path) -> Path:
+def texto_da_pagina(origem: Path, destino: Path) -> str:
+    """O HTML da página que vai para ``destino`` (o endereço e os links dependem dele)."""
     texto = origem.read_text(encoding="utf-8")
     if origem == RAIZ / "CHANGELOG.md":
         texto = novidades(texto)
@@ -202,13 +204,16 @@ def pagina(origem: Path, destino: Path) -> Path:
     publicado = _publicado(destino).relative_to(RAIZ).as_posix()
     raiz = _relativo(RAIZ, _publicado(destino).parent)
     raiz = "" if raiz == "." else raiz + "/"
-    texto_html = MODELO.format(
+    return MODELO.format(
         titulo=html.escape(titulo), raiz=raiz, inicio=raiz or "./", corpo=corpo,
         titulo_aba=html.escape(titulo_da_aba(titulo, publicado)),
         descricao=_descricao(corpo, titulo, publicado),
         endereco=_endereco(destino), csp=CSP, site=SITE,
     )  # fmt: skip
-    destino.write_text(texto_html, encoding="utf-8", newline="\n")
+
+
+def pagina(origem: Path, destino: Path) -> Path:
+    destino.write_text(texto_da_pagina(origem, destino), encoding="utf-8", newline="\n")
     return destino
 
 
@@ -217,6 +222,7 @@ def main() -> None:
     feitas = [pagina(md, md.with_name("index.html") if md.name == "README.md"
                      else md.with_suffix(".html")) for md in sorted(manual.rglob("*.md"))]  # fmt: skip
     feitas.append(pagina(RAIZ / "tools" / "site" / "fontes.md", PAGINAS / "fontes.html"))
+    feitas.append(pagina(RAIZ / "tools" / "site" / "privacidade.md", PAGINAS / "privacidade.html"))
     feitas.append(pagina(RAIZ / "CHANGELOG.md", PAGINAS / "novidades.html"))
     for f in feitas:
         print(f.relative_to(RAIZ).as_posix())

@@ -7,7 +7,7 @@ com data no `CHANGELOG.md` (3.3.0, de 28/12/2026, na última revisão desta base
 lançado" no `CHANGELOG.md` ainda não chegou aos usuários: não
 dizer que já existe. Nunca citar nomes de outros programas ou serviços de IR (dizer "planilha externa" ou
 "outro programa"). Sempre lembrar, quando couber: o COIR ajuda a calcular e a conferir; não substitui
-a orientação de um contador. [fonte: docs/manual/README.md; site/index.html#duvidas]
+a orientação de um contador. [fonte: docs/manual/README.md; site/index.html#limites]
 
 Manual público: https://coir.com.br/docs/manual/index.html — páginas gerais
 https://coir.com.br/docs/manual/primeiro-uso.html, https://coir.com.br/docs/manual/atualizacao.html,
@@ -23,16 +23,15 @@ https://coir.com.br/docs/manual/telas/<tela>.html. Histórico de versões: https
 - Software livre, licença AGPL-3.0-or-later; oferecido sem garantia. A v2 (planilha, `legacy/`)
   continua MIT. [fonte: README.md#Licença; docs/manual/telas/configuracoes.md]
 - Roda só no computador do usuário; notas, planilhas e banco ficam numa pasta dele; nada da carteira
-  é enviado. [fonte: README.md#COIR; site/index.html#duvidas "Meus dados saem do computador?"]
+  é enviado. [fonte: README.md#COIR; site/privacidade.html]
 - Multi-titular: vários CPFs no mesmo banco, com titular e ano escolhidos no topo (valem para todas
   as telas). [fonte: docs/manual/README.md#Telas]
 - Não substitui contador: faz as contas e mostra de onde vem cada valor; conferir antes de pagar
-  DARF ou entregar a declaração. [fonte: site/index.html#duvidas "O COIR substitui um contador?"]
+  DARF ou entregar a declaração. [fonte: site/index.html#limites]
 
 ### 1.2 Requisitos
 - Windows 10 ou 11 com o WebView2 (já vem no Windows 11 e no Edge; sem ele, o COIR abre no
   navegador). Não precisa instalar Python, Java nem Excel. [fonte: README.md#Baixar e abrir]
-- O site resume: "Nada: só o Windows 10 ou 11". [fonte: site/index.html#duvidas]
 - Relatórios em Excel/CSV/PDF não precisam do Excel instalado. [fonte: README.md#O que o COIR faz]
 
 ### 1.3 Download e instalação (não há instalador)
@@ -124,7 +123,7 @@ Depois de conferir, a pasta do programa antigo pode ser apagada. [fonte: docs/ma
 
 ### 1.8 O que acessa a internet
 - Tabelas públicas e versão nova do programa, quando o usuário pede ou ao abrir, se ligar a opção; e, só com
-  a autorização dele, eventos e proventos na B3, pelos códigos das empresas e dos fundos das notas. [fonte: site/index.html#duvidas "Meus dados saem do computador?"]
+  a autorização dele, eventos e proventos na B3, pelos códigos das empresas e dos fundos das notas. [fonte: site/privacidade.html]
 - Opção na tela Atualizações: até a 3.2.1, "Verificar ao abrir" (só consulta); desde a 3.2.2,
   "Programa, CVM e Banco Central ao abrir": não consultar (padrão), só avisar ou atualizar as tabelas
   sozinho (o programa nunca é trocado sozinho). As consultas vão à área de downloads (páginas de versões do GitHub) do COIR; só baixam
@@ -144,7 +143,7 @@ Depois de conferir, a pasta do programa antigo pode ser apagada. [fonte: docs/ma
   [fonte: CHANGELOG.md#3.1.7 Adicionado]
 - Site: formulário opcional de aviso de versão nova por e-mail (só avisos de versão; e-mail nunca
   repassado; remoção a pedido, LGPD) e formulário "Suporte e pedido de corretora" (sem nota e sem
-  dados pessoais). [fonte: site/index.html#duvidas e seções seguintes]
+  dados pessoais). [fonte: site/index.html#corretora e #contato; site/privacidade.html]
 
 ## 2. Telas (na ordem do menu)
 
@@ -526,7 +525,7 @@ janela; mostra erros na janela preta). [fonte: README.md#Linha de comando; docs/
 - **Corretora nova:** o COIR tenta os layouts padrão (entra com aviso se os totais fecharem; senão é
   recusada). Se não ler ou ler errado: tela **Suporte > Enviar notas para suporte** (nota anonimizada),
   ou o esqueleto, no detalhe das notas não lidas da tela Importar (3.1.8), ou, para só avisar, o formulário do site (corretora, segmento e ano, mensagem da importação; sem
-  nota e sem dados pessoais). [fonte: docs/manual/telas/importar.md; docs/manual/telas/suporte.md; site/index.html#duvidas]
+  nota e sem dados pessoais). [fonte: docs/manual/telas/importar.md; docs/manual/telas/suporte.md; site/index.html#corretora]
 
 ## 4. Regras fiscais que o COIR aplica (regra geral + fonte)
 
@@ -788,21 +787,21 @@ tabelas da B3; exercício na linha do ativo-objeto sem isenção; IRRF até R$ 1
   Excel; conferir a pasta. **Números diferentes da v2:** ver 4.14.
   [fonte: docs/manual/telas/proventos.md; CHANGELOG.md#3.1.1 Corrigido e #3.0.0]
 - **Pedir ajuda com segurança:** nunca pedir o PDF original, CPF, conta ou planilhas: orientar a tela
-  Suporte (registro ou nota anonimizada). [fonte: docs/manual/telas/suporte.md; site/index.html#duvidas]
+  Suporte (registro ou nota anonimizada). [fonte: docs/manual/telas/suporte.md; site/index.html#corretora]
 
 ## 6. Pergunta típica → onde está a resposta
 
 | Pergunta típica | Onde |
 |---|---|
 | É gratuito? Licença? | site/index.html#duvidas; README.md#Licença |
-| Preciso instalar algo? Requisitos? | README.md#Baixar e abrir; site/index.html#duvidas |
+| Preciso instalar algo? Requisitos? | README.md#Baixar e abrir; site/index.html#como-usar |
 | Onde baixo? Como instalo? | docs/manual/primeiro-uso.md#1; README.md#Baixar e abrir |
 | Aviso azul do Windows / antivírus / não abre | docs/manual/se-nao-abrir.md#1-4 |
 | Como confiro o arquivo (SHA-256)? | docs/manual/se-nao-abrir.md#3; README.md |
 | Como atualizo sem perder dados? | docs/manual/atualizacao.md#Passo a passo |
 | Onde ficam meus dados / banco / backups? | docs/manual/atualizacao.md#Onde fica cada coisa |
 | Como restauro um backup? | docs/manual/atualizacao.md#Voltar um backup; telas/configuracoes.md |
-| Meus dados saem do computador? | site/index.html#duvidas; README.md |
+| Meus dados saem do computador? | site/privacidade.html; README.md |
 | Como importo notas? Nota com senha? | docs/manual/telas/importar.md |
 | Nota recusada / não fecha / centavos | docs/manual/telas/importar.md; CHANGELOG.md#3.1.1 Alterado |
 | Minha corretora não é lida | telas/importar.md (corretora sem perfil); telas/suporte.md#Enviar notas |
@@ -836,6 +835,6 @@ tabelas da B3; exercício na linha do ativo-objeto sem isenção; IRRF até R$ 1
 | O COIR abriu com outra carteira / COIR_DADOS | telas/configuracoes.md (A variável COIR_DADOS) |
 | Exterior, renda fixa, Tesouro, opção flexível, cripto? | roteiro-pos-3.0.md#Fora do escopo (cripto não consta: encaminhar) |
 | Como mando um erro ao suporte? | telas/suporte.md#Enviar o registro |
-| O COIR substitui contador? | site/index.html#duvidas; docs/manual/README.md |
+| O COIR substitui contador? | site/index.html#limites; docs/manual/README.md |
 | Contatos, Instagram, YouTube | telas/suporte.md; CHANGELOG.md#3.1.1 |
 | O que mudou em cada versão | CHANGELOG.md; https://coir.com.br/novidades.html |

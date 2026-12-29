@@ -59,7 +59,8 @@ antiga aberta. Antes de encerrar a conta:
 - [ ] exporte as inscrições nos avisos e traga-as com `importar-inscritos`
       (`tools/suporte_email/LEIAME.md`).
 
-**Para voltar atrás:** esvazie `FORMULARIO_GOOGLE`, gere e publique de novo.
+**Para voltar atrás:** esvazie `FORMULARIO_GOOGLE`, troque o nome do serviço em
+`tools/site/privacidade.md`, gere a página inicial e a Privacidade e publique de novo.
 
 ## Mudar o script depois
 
