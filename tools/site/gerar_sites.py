@@ -247,7 +247,7 @@ def google(endereco: str) -> Servico:
 
 # Para trocar o Formspree pelo script do Google, ponha aqui o endereço .../exec da publicação e gere a
 # página de novo (passo a passo em tools/site/formulario/LEIAME.md). Vazio: continua no Formspree.
-FORMULARIO_GOOGLE = ""
+FORMULARIO_GOOGLE = "https://script.google.com/macros/s/AKfycbykONzON-oV89CsidglxGpV24X1wWQEtArH_u-3yENWfykYVHqpio2cqQWR2LzZXU4k_w/exec"
 SERVICO = google(FORMULARIO_GOOGLE) if FORMULARIO_GOOGLE else FORMSPREE
 
 CONTATO_TEXTO = (
