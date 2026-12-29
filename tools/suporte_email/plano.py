@@ -45,6 +45,8 @@ class ItemLote(BaseModel):
     grande: bool = False
     #: Inscrição no aviso de versões vinda do formulário do site.
     inscricao_site: bool = False
+    #: Envio do site pelo script do Google (a resposta vai para quem escreveu).
+    formulario_site: bool = False
     #: O Gmail pôs a mensagem na aba Promoções (libera a lixeira mesmo de remetente protegido).
     promocao: bool = False
 
@@ -160,6 +162,9 @@ def _problemas_de_usuario(acao: Acao, item: ItemLote) -> list[str]:
             return ["mensagem com dúvida leva a categoria da dúvida, não 'inscricao'"]
     elif (acao.usuario or acao.duvida) and acao.categoria not in CATEGORIAS_DE_USUARIO:
         return ["usuario/duvida só em mensagem de usuário"]
+    # A página diz que o e-mail serve só para a resposta: quem escreve por ela não é cadastrado.
+    if item.formulario_site and acao.usuario and pedido is None:
+        return ["mensagem do site só leva usuario com aviso_versoes 'sim' ou 'nao'"]
     if pedido == "sim" and item.automatica:  # sair pode sempre; entrar, só uma pessoa
         return ["mensagem automática não inscreve ninguém nos avisos"]
     return []

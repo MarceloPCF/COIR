@@ -600,6 +600,98 @@ def test_inscricao_pelo_formulario_do_site(ambiente: FakeImap, tmp_path: Path) -
     assert codigo != 0 and "formulário do site" in erro
 
 
+def _envio_do_site(
+    ambiente: FakeImap, uid: str, assunto: str, corpo: str, *rotulos: str, **cabecalhos: str
+) -> dict[str, Any]:
+    raw = _email(f"Site do COIR <{CONTA}>", assunto, corpo, **cabecalhos)
+    ambiente.adicionar(uid, f"30{uid}", raw, *rotulos)
+    codigo, saida, erro = _rodar("novos")
+    assert codigo == 0, erro
+    assert "ana.lima" not in saida
+    (item,) = [n for n in json.loads(saida)["novos"] if n["id"] == f"30{uid}"]
+    resultado: dict[str, Any] = item
+    return resultado
+
+
+ENVIO = (
+    "Assunto: Dúvida\nNome: Ana\nE-mail: ana.lima@exemplo.com\n\nMensagem:\nComo emito o DARF?\n"
+)
+
+
+def test_resposta_ao_envio_do_site_vai_para_quem_escreveu(
+    ambiente: FakeImap, tmp_path: Path
+) -> None:
+    from tools.suporte_email.usuarios import Cadastro
+
+    item = _envio_do_site(
+        ambiente, "31", "COIR: mensagem do site [ABCDEFGH]", ENVIO, "\\Sent",
+        Reply_To="ana.lima@exemplo.com", Auto_Submitted="auto-generated",
+    )  # fmt: skip
+    assert item["formulario_site"] is True and item["pode_responder"] is True
+    assert item["responder_para_difere"] is False and "usuario" not in item
+    acao = {"id": "3031", "destino": "manter", "categoria": "uso", "resumo": "DARF"}
+
+    for destino in ("lixeira", "spam"):  # é a nossa própria mensagem
+        plano = {"acoes": [{"id": "3031", "destino": destino, "resumo": "x"}]}
+        codigo, _, erro = _rodar("aplicar", "-", entrada=json.dumps(plano))
+        assert codigo != 0 and "protegido" in erro
+    plano = {"acoes": [{**acao, "usuario": {"aviso_versoes": "oferecido"}}]}
+    codigo, _, erro = _rodar("aplicar", "-", entrada=json.dumps(plano))
+    assert codigo != 0 and "mensagem do site" in erro
+
+    plano = {"acoes": [{**acao, "rascunho": "Olá, Ana!\n\nNa tela DARF, use Emitir."}]}
+    codigo, _, erro = _rodar("aplicar", "-", entrada=json.dumps(plano))
+    assert codigo == 0, erro
+    (rascunho,) = ambiente.rascunhos
+    assert b"To: ana.lima@exemplo.com" in rascunho
+    # A página promete usar o e-mail só para a resposta: não entra no cadastro.
+    assert Cadastro.carregar(tmp_path).buscar("ana.lima@exemplo.com") is None
+
+
+@pytest.mark.parametrize(
+    ("assunto", "rotulos"),
+    [
+        ("COIR: mensagem do site [ABCDEFGH]", ()),  # From forjado: não saiu da nossa conta
+        ("COIR: mensagem do site", ("\\Sent",)),
+        ("Re: COIR: mensagem do site [ABCDEFGH]", ("\\Sent",)),
+    ],
+)
+def test_reply_to_so_vale_no_envio_do_site(
+    ambiente: FakeImap, assunto: str, rotulos: tuple[str, ...]
+) -> None:
+    item = _envio_do_site(ambiente, "32", assunto, ENVIO, *rotulos, Reply_To="ana.lima@exemplo.com")
+    assert "formulario_site" not in item and item["responder_para_difere"] is True
+
+
+def test_envio_do_site_sem_email_nao_tem_resposta(ambiente: FakeImap) -> None:
+    item = _envio_do_site(
+        ambiente, "33", "COIR: pedido de corretora [ABCDEFGH]", "Corretora: Nova\n", "\\Sent"
+    )
+    assert item["formulario_site"] is True and item["pode_responder"] is False
+    acao = {"id": "3033", "destino": "manter", "categoria": "nota", "resumo": "Nova"}
+    plano = {"acoes": [{**acao, "rascunho": "Olá!"}]}
+    codigo, _, erro = _rodar("aplicar", "-", entrada=json.dumps(plano))
+    assert codigo != 0 and ambiente.rascunhos == []
+    codigo, _, erro = _rodar("aplicar", "-", entrada=json.dumps({"acoes": [acao]}))
+    assert codigo == 0, erro
+
+
+def test_inscricao_pelo_script_do_google(ambiente: FakeImap, tmp_path: Path) -> None:
+    from tools.suporte_email.usuarios import Cadastro
+
+    item = _envio_do_site(
+        ambiente, "34", "COIR: aviso de versão nova [ABCDEFGH]", "E-mail: ana.lima@exemplo.com\n",
+        "\\Sent", Reply_To="ana.lima@exemplo.com",
+    )  # fmt: skip
+    assert item["inscricao_site"] is True
+    acao = {"id": "3034", "destino": "arquivar", "categoria": "inscricao", "resumo": "Inscrição"}
+    codigo, saida, erro = _rodar("aplicar", "-", entrada=json.dumps({"acoes": [acao]}))
+    assert codigo == 0, erro
+    assert json.loads(saida)["inscritos"] == 1
+    inscrito = Cadastro.carregar(tmp_path).buscar("ana.lima@exemplo.com")
+    assert inscrito is not None and inscrito.aviso_versoes == "sim"
+
+
 def _pedir_aviso(
     ambiente: FakeImap, uid: str, de: str, aviso: str, categoria: str = "inscricao"
 ) -> dict[str, Any]:

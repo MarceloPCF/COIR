@@ -5,7 +5,7 @@ from __future__ import annotations
 import hashlib
 import html
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from email import message_from_bytes, policy
 from email.message import EmailMessage
 from email.utils import formatdate, getaddresses, make_msgid, parseaddr, parsedate_to_datetime
@@ -34,6 +34,8 @@ class Mensagem:
     real_remetente: str
     #: Reply-To diferente do From (golpe comum); a resposta vai sempre ao From.
     responder_para_difere: bool
+    #: Reply-To; só vale nos envios do site (ver ``do_visitante``).
+    real_responder_para: str
     real_nome: str
     real_assunto: str
     real_texto: str
@@ -136,6 +138,7 @@ def ler(bruto: bytes) -> Mensagem:
     return Mensagem(
         real_remetente=remetente,
         responder_para_difere=bool(responder_para) and responder_para != remetente,
+        real_responder_para=responder_para,
         real_nome=nome,
         real_assunto=_cabecalho(msg, "Subject"),
         real_texto=texto,
@@ -146,6 +149,24 @@ def ler(bruto: bytes) -> Mensagem:
         envio_em_massa=precedencia in ("bulk", "list", "junk"),
         resposta_automatica=automatica,
         anexos=tuple(anexos),
+    )
+
+
+def do_visitante(m: Mensagem) -> Mensagem:
+    """Envio do site como se a pessoa tivesse escrito direto: o remetente passa a ser ela.
+
+    Só para mensagem que ``regras.eh_formulario_site`` confirmou. Sem e-mail no formulário não há
+    a quem responder, e a mensagem fica como automática.
+    """
+    pessoa = m.real_responder_para
+    return replace(
+        m,
+        real_remetente=pessoa,
+        real_nome="",
+        responder_para_difere=False,
+        descadastrar=False,
+        envio_em_massa=False,
+        resposta_automatica=not pessoa,
     )
 
 

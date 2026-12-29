@@ -9,6 +9,7 @@ do ``plano.py``.
 from __future__ import annotations
 
 import re
+from collections.abc import Collection
 
 #: chave -> rótulo do Gmail ("/" cria a hierarquia de pastas).
 CATEGORIAS: dict[str, str] = {
@@ -95,11 +96,30 @@ def protegido(endereco: str, extras: tuple[str, ...] = ()) -> bool:
 
 
 _ASSUNTO_INSCRICAO = re.compile(r"aviso de vers", re.IGNORECASE)
+#: Assunto que o script do Google dá a cada envio (tools/site/formulario/Codigo.gs).
+_ASSUNTO_FORMULARIO = re.compile(
+    r"COIR: (?:mensagem do site|aviso de versão nova|pedido de corretora) \[[A-HJ-NP-R]{8}\]"
+)
 
 
-def eh_inscricao_site(endereco: str, assunto: str) -> bool:
+def eh_formulario_site(
+    endereco: str, assunto: str, rotulos: Collection[str], *, conta: str
+) -> bool:
+    """Envio do site pelo script do Google: sai da conta do suporte para ela mesma.
+
+    Só nesse caso o Reply-To é seguido, então a prova não pode ser o From, que qualquer um forja:
+    é o rótulo ``\\Sent``, que o Gmail só põe no que a própria conta enviou.
+    """
+    return (
+        endereco.lower() == conta.lower()
+        and "\\Sent" in rotulos
+        and _ASSUNTO_FORMULARIO.fullmatch(" ".join(assunto.split())) is not None
+    )
+
+
+def eh_inscricao_site(endereco: str, assunto: str, *, formulario: bool = False) -> bool:
     """E-mail do formulário "Avisos de versão nova" do site (o inscrito vem no corpo)."""
-    return _casa_dominio(dominio(endereco), "formspree.io") and bool(
+    return (formulario or _casa_dominio(dominio(endereco), "formspree.io")) and bool(
         _ASSUNTO_INSCRICAO.search(assunto)
     )
 
