@@ -81,7 +81,7 @@ body{{margin:0;font:17px/1.6 "Segoe UI",system-ui,sans-serif;color:var(--tinta);
 .topo div{{max-width:980px;margin:0 auto;padding:14px 20px;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}}
 .topo a{{color:var(--azul-claro);text-decoration:none}}
 .topo .marca{{color:#fff;font-weight:800;font-size:22px}}
-main{{max-width:980px;margin:0 auto;padding:24px 20px 64px}}
+main{{max-width:980px;margin:0 auto;padding:24px 20px 64px;overflow-wrap:break-word}}
 h1{{color:var(--marinho);line-height:1.2}}
 h2{{color:var(--marinho);margin-top:2em}}
 a{{color:#0b5cad}}
@@ -89,7 +89,7 @@ img{{max-width:100%;height:auto;border:1px solid var(--linha);border-radius:6px}
 table{{border-collapse:collapse;width:100%;margin:1em 0;background:#fff;font-size:15px;display:block;overflow-x:auto}}
 th,td{{border:1px solid var(--linha);padding:6px 10px;text-align:left;vertical-align:top}}
 th{{background:#e9eff5}}
-code{{background:#e9eff5;padding:1px 5px;border-radius:4px;font-size:.92em;overflow-wrap:anywhere}}
+code{{background:#e9eff5;padding:1px 5px;border-radius:4px;font-size:.92em}}
 pre{{background:#fff;border:1px solid var(--linha);padding:12px;overflow-x:auto;border-radius:6px}}
 pre code{{background:none;padding:0}}
 blockquote{{margin:1em 0;padding:8px 16px;border-left:5px solid var(--verde);background:#e8f5ec}}

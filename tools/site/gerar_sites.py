@@ -147,6 +147,9 @@ QUEM_FAZ = (
 
 # (pasta em site/guias/, texto do link)
 GUIAS = [
+    ("como-calcular-preco-medio-de-acoes", "Como calcular o preço médio de ações"),
+    ("isencao-20-mil-acoes", "Isenção de R$ 20 mil em ações: como funciona no mês"),
+    ("darf-em-atraso-multa-e-juros", "DARF de ações em atraso: multa e juros"),
     (
         "extrair-notas-de-corretagem-sinacor-para-excel",
         "Como passar as notas de corretagem para o Excel",
