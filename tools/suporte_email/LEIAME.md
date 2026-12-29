@@ -88,7 +88,10 @@ horarios_rodada = [8, 18]   # se mudar, ajuste também o horário da tarefa agen
   Confira o campo Cco no primeiro envio. O texto leva só o bloco **Em resumo** das notas da versão,
   não as notas inteiras. Se elas não tiverem esse bloco, o aviso sai sem resumo e o relatório pede
   que você escreva um antes de enviar.
-- O formulário "Avisos de versão nova" do site manda cada inscrição por e-mail ao dono da
+- Os formulários do site podem chegar por dois caminhos: pelo script do Google na própria conta
+  (`tools/site/formulario/LEIAME.md`), e então o agente prepara a resposta para quem escreveu; ou
+  pelo Formspree, o serviço antigo, que não deixa responder. O agente reconhece os dois.
+- No Formspree, o formulário "Avisos de versão nova" do site manda cada inscrição por e-mail ao dono da
   conta do serviço de formulários. Se essas notificações chegarem a `suporte.coir@gmail.com`,
   o agente cadastra o inscrito sozinho (rótulo `Contatos/Aviso de versões`). Se chegam a outro
   e-mail, mude o destino nas configurações do formulário. Para trazer quem já se inscreveu,
@@ -103,7 +106,8 @@ modelo "Exclusão dos dados":
 
 1. em `usuarios.json`, com nenhuma rodada em andamento, apague o bloco inteiro do endereço;
 2. no Gmail, apague as mensagens da pessoa e o rascunho, se houver;
-3. no serviço de formulários do site, apague os envios dela;
+3. na planilha dos formulários do site, na conta do suporte, apague as linhas dela (e os envios que
+   ainda estiverem no Formspree);
 4. se um aviso de versão ainda não foi enviado, tire o endereço do Cco.
 
 Mensagens apagadas no Gmail ficam 30 dias na lixeira; apague também de lá.

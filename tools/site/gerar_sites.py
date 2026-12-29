@@ -18,6 +18,7 @@ import html
 import json
 import re
 import sys
+from dataclasses import dataclass
 from datetime import date
 from html.parser import HTMLParser
 from pathlib import Path
@@ -293,15 +294,62 @@ DUVIDAS = [
 ]
 
 EMAIL_SUPORTE = "suporte.coir@gmail.com"
+
+
+# ------------------------------------------------------------------ serviço dos formulários
+@dataclass(frozen=True)
+class Servico:
+    """Quem recebe os formulários: o endereço, o que a CSP libera, os textos e o jeito de enviar."""
+
+    endereco: str
+    origens: str  # para connect-src e form-action
+    envio: str  # privacidade, no formulário de avisos: por onde passa
+    recebe: str  # privacidade, nos outros dois: por onde passa e o que recebe
+    resposta_do_google: bool = False
+
+
+FORMSPREE = Servico(
+    endereco="https://formspree.io/f/mdeeenqe",
+    origens="https://formspree.io",
+    envio="O envio passa pelo Formspree, serviço externo com estrutura nos Estados Unidos.",
+    recebe="O envio passa pelo Formspree, um serviço externo com estrutura nos Estados Unidos, que "
+    "recebe o que você digitar e, como qualquer site, vê o seu endereço de internet.",
+)
+
+
+def google(endereco: str) -> Servico:
+    """O script da conta do suporte (tools/site/formulario). O Google responde por um segundo
+    domínio (redirecionamento), que também precisa estar na CSP."""
+    if not re.fullmatch(r"https://script\.google\.com/macros/s/[\w-]+/exec", endereco):
+        raise SystemExit(
+            f"Endereço do formulário fora do formato .../macros/s/<código>/exec: {endereco}"
+        )
+    return Servico(
+        endereco=endereco,
+        origens="https://script.google.com https://script.googleusercontent.com",
+        envio="O envio passa pelo Google, o mesmo serviço do nosso e-mail, com estrutura fora do "
+        "Brasil, e fica guardado numa planilha da conta do suporte.",
+        recebe="O envio passa pelo Google, o mesmo serviço do nosso e-mail, com estrutura fora do "
+        "Brasil, que recebe o que você digitar e, como qualquer site, vê o seu endereço de internet. A "
+        "mensagem fica guardada na caixa de e-mail e numa planilha da conta do suporte.",
+        resposta_do_google=True,
+    )
+
+
+# Para trocar o Formspree pelo script do Google, ponha aqui o endereço .../exec da publicação e gere a
+# página de novo (passo a passo em tools/site/formulario/LEIAME.md). Vazio: continua no Formspree.
+FORMULARIO_GOOGLE = "https://script.google.com/macros/s/AKfycbykONzON-oV89CsidglxGpV24X1wWQEtArH_u-3yENWfykYVHqpio2cqQWR2LzZXU4k_w/exec"
+SERVICO = google(FORMULARIO_GOOGLE) if FORMULARIO_GOOGLE else FORMSPREE
+
 CONTATO_TEXTO = (
     "Quer saber quando sair uma versão nova? Deixe o seu e-mail. É opcional: o download não depende "
     "disso. O programa também pode avisar, se você ligar essa opção na tela Atualizações."
 )
-LGPD = (
+LGPD = (  # {ENVIO}: Servico.envio
     f"Ao enviar, você aceita receber, de {EMAIL_SUPORTE}, e-mails só sobre versões novas do COIR. "
     "Para sair, responda SAIR a qualquer aviso. Para apagar o seu endereço do cadastro, peça por "
-    "esse mesmo e-mail. O seu endereço não é vendido, publicado nem usado para outra coisa. O envio "
-    "passa pelo Formspree, serviço externo com estrutura nos Estados Unidos."
+    "esse mesmo e-mail. O seu endereço não é vendido, publicado nem usado para outra coisa. "
+    "{ENVIO}"
 )
 PERFIL = "@coirapp"  # o mesmo nome no Instagram e no YouTube
 INSTAGRAM = "https://www.instagram.com/coirapp/"
@@ -345,9 +393,8 @@ MENSAGEM_PRIVACIDADE = (
     "da sua carteira, e não cole trechos de notas. Para mandar uma nota que o COIR não leu, "
     '<a href="#corretora">veja o caminho no programa</a>.'
 )
-MENSAGEM_LGPD = (
-    "O envio passa pelo Formspree, um serviço externo com estrutura nos Estados Unidos, que recebe o "
-    "que você digitar e, como qualquer site, vê o seu endereço de internet. Antes de a ferramenta de "
+MENSAGEM_LGPD = (  # {RECEBE}: Servico.recebe
+    "{RECEBE} Antes de a ferramenta de "
     "inteligência artificial ler a mensagem, um filtro automático esconde CPF, telefone, e-mail e "
     "conta com dígito, mas ele pode falhar: não escreva esses dados na mensagem. O seu e-mail serve "
     "só para a resposta e não é publicado. Para saber o que guardamos ou pedir para apagar, escreva "
@@ -437,8 +484,8 @@ SCRIPT_FORMS = """
   // Endereço do formulário de avisos (serviço externo que aceita POST com resposta JSON,
   // como o Formspree: https://formspree.io/f/<código>). Vazio: o formulário fica "em breve".
   // O mesmo endereço recebe os avisos e os pedidos de corretora (o assunto separa os dois).
-  var FORM_AVISOS = 'https://formspree.io/f/mdeeenqe';
-  var PRAZO_MS = 20000;  // sem resposta nesse tempo, o envio é dado como perdido
+  var FORM_AVISOS = '@@ENDERECO@@';
+  var PRAZO_MS = @@PRAZO@@;  // sem resposta nesse tempo, o envio é dado como perdido
   var FALHOU = 'Não foi possível enviar agora. Tente mais tarde ou escreva para suporte.coir@gmail.com.';
   // A resposta de erro do Formspree (JSON): { errors: [{ code, field, message }] }; 429 = muitos
   // envios seguidos (o limite é de 20 por minuto).
@@ -451,7 +498,7 @@ SCRIPT_FORMS = """
     }
     return FALHOU;
   }
-  function ligar(idForm, idSituacao, pronto) {
+@@FUNCAO@@  function ligar(idForm, idSituacao, pronto) {
     var form = document.getElementById(idForm);
     var situacao = document.getElementById(idSituacao);
     if (!form) return;
@@ -483,9 +530,9 @@ SCRIPT_FORMS = """
       situacao.textContent = 'Enviando...';
       var controle = window.AbortController ? new AbortController() : null;
       var relogio = controle ? setTimeout(function () { controle.abort(); }, PRAZO_MS) : null;
-      fetch(FORM_AVISOS, { method: 'POST', body: new FormData(form),
+      fetch(FORM_AVISOS, { method: 'POST', body: @@CORPO@@,
                            headers: { 'Accept': 'application/json' },
-                           signal: controle ? controle.signal : undefined })
+                           signal: controle ? controle.signal : undefined })@@LER@@
         .then(function (r) {
           if (r.ok) {
             form.reset();
@@ -548,6 +595,32 @@ SCRIPT_FORMS = """
   }
 """
 
+# O Apps Script responde sempre com 200 (até na falha, às vezes com uma página HTML): quem diz se
+# deu certo é o "ok" do JSON. A resposta é convertida para o formato que o resto do script já lê.
+FUNCAO_GOOGLE = """  function lerDoGoogle(r) {
+    return r.json().catch(function () { return null; }).then(function (corpo) {
+      var codigo = corpo && corpo.errors && corpo.errors[0] && corpo.errors[0].code;
+      return { ok: !!(r.ok && corpo && corpo.ok === true), status: codigo === 'LIMITE' ? 429 : r.status,
+               json: function () { return Promise.resolve(corpo); } };
+    });
+  }
+"""
+
+
+def script_forms(servico: Servico) -> str:
+    """O script dos formulários para o serviço. No Google o corpo vai como formulário comum
+    (URLSearchParams), que o script lê em ``e.parameter`` e o navegador envia sem consulta prévia."""
+    g = servico.resposta_do_google
+    trocas = {
+        "ENDERECO": servico.endereco,
+        "PRAZO": "30000" if g else "20000",  # o script do Google espera até 15 s na fila
+        "FUNCAO": FUNCAO_GOOGLE if g else "",
+        "CORPO": "new URLSearchParams(new FormData(form))" if g else "new FormData(form)",
+        "LER": "\n        .then(lerDoGoogle)" if g else "",
+    }
+    return re.sub(r"@@(\w+)@@", lambda m: trocas[m[1]], SCRIPT_FORMS)
+
+
 SIMBOLO = (
     '<svg class="simbolo" viewBox="0 0 200 200" role="img" aria-label="Símbolo do COIR"><defs>'
     '<linearGradient id="g" x1="0" y1="0" x2="1" y2="0.35"><stop offset="0" stop-color="#050F2A"/>'
@@ -598,7 +671,7 @@ def head(raiz: str, tema: str, exemplo: bool) -> str:
 
 
 # ------------------------------------------------------------------ página
-def inicial(raiz: str, exemplo: bool) -> str:
+def inicial(raiz: str, exemplo: bool, servico: Servico = SERVICO) -> str:
     v2 = V2.read_text(encoding="utf-8")
     css = v2[v2.index("<style>") : v2.index("</style>") + len("</style>")]
     css = css.replace(
@@ -680,6 +753,8 @@ def inicial(raiz: str, exemplo: bool) -> str:
             "</style>"
         ),
     )
+    lgpd = LGPD.replace("{ENVIO}", servico.envio)
+    mensagem_lgpd = MENSAGEM_LGPD.replace("{RECEBE}", servico.recebe)
     caminhos = "\n".join(
         f"      <li><strong>{caso}</strong> {caminho}</li>" for caso, caminho in SUPORTE_CAMINHOS
     )
@@ -874,7 +949,7 @@ def inicial(raiz: str, exemplo: bool) -> str:
       <input type="text" name="_gotcha" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
       <p id="pedido-situacao" class="pequeno" role="status"></p>
     </form>
-    <p class="pequeno">{MENSAGEM_LGPD}</p>
+    <p class="pequeno">{mensagem_lgpd}</p>
   </div>
 </section>
 
@@ -900,7 +975,7 @@ def inicial(raiz: str, exemplo: bool) -> str:
       <input type="text" name="_gotcha" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
       <p id="mensagem-situacao" class="pequeno" role="status"></p>
     </form>
-    <p class="pequeno">{MENSAGEM_LGPD}</p>
+    <p class="pequeno">{mensagem_lgpd}</p>
   </div>
 </section>
 
@@ -918,7 +993,7 @@ def inicial(raiz: str, exemplo: bool) -> str:
       <input type="text" name="_gotcha" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
       <p id="avisos-situacao" class="pequeno" role="status"></p>
     </form>
-    <p class="pequeno">{LGPD}</p>
+    <p class="pequeno">{lgpd}</p>
   </div>
 </section>
 
@@ -941,7 +1016,7 @@ def inicial(raiz: str, exemplo: bool) -> str:
 
 <script>
 (function () {{
-{SCRIPT_FORMS}
+{script_forms(servico)}
 {script}}})();
 </script>
 </body>
@@ -951,8 +1026,8 @@ def inicial(raiz: str, exemplo: bool) -> str:
 
 CSP = (
     "default-src 'self'; script-src {HASHES}; style-src 'self' 'unsafe-inline'; img-src 'self' data:; "
-    "connect-src https://api.github.com https://formspree.io; frame-src https://www.youtube-nocookie.com; "
-    "form-action 'self' https://formspree.io; "
+    "connect-src https://api.github.com {FORMULARIO}; frame-src https://www.youtube-nocookie.com; "
+    "form-action 'self' {FORMULARIO}; "
     "object-src 'none'; base-uri 'none'"
 )
 
@@ -987,14 +1062,15 @@ def scripts_da_pagina(pagina: str) -> list[str]:
     return leitor.scripts
 
 
-def com_csp(pagina: str) -> str:
+def com_csp(pagina: str, servico: Servico = SERVICO) -> str:
     """Preenche a CSP com o hash de cada script da página (o JSON-LD é dado, não roda)."""
     scripts = scripts_da_pagina(pagina)
     hashes = " ".join(
         "'sha256-" + base64.b64encode(hashlib.sha256(s.encode("utf-8")).digest()).decode() + "'"
         for s in scripts
     )
-    return pagina.replace("{CSP}", CSP.replace("{HASHES}", hashes or "'none'"), 1)
+    csp = CSP.replace("{HASHES}", hashes or "'none'").replace("{FORMULARIO}", servico.origens)
+    return pagina.replace("{CSP}", csp, 1)
 
 
 def gravar(caminho: Path, texto: str) -> None:
@@ -1003,9 +1079,9 @@ def gravar(caminho: Path, texto: str) -> None:
     print(caminho.relative_to(REPO).as_posix(), len(texto.splitlines()), "linhas")
 
 
-def pagina_inicial() -> str:
+def pagina_inicial(servico: Servico = SERVICO) -> str:
     """O site/index.html publicado (na raiz do site)."""
-    return com_csp(inicial("./", exemplo=False))
+    return com_csp(inicial("./", exemplo=False, servico=servico), servico)
 
 
 if __name__ == "__main__":
