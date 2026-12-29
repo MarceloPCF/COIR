@@ -14,8 +14,8 @@ import pytest
 
 from tools.site import gerar_paginas, gerar_sites, montar_site
 
-NA_RAIZ = ("index.html", "novidades.html", "fontes.html", "sitemap.xml", "robots.txt", "CNAME",
-           "favicon.svg", ".nojekyll", "404.html")  # fmt: skip
+NA_RAIZ = ("index.html", "novidades.html", "fontes.html", "privacidade.html", "sitemap.xml",
+           "robots.txt", "CNAME", "favicon.svg", ".nojekyll", "404.html")  # fmt: skip
 SITE = "https://coir.com.br/"
 
 
@@ -263,7 +263,7 @@ def test_cada_guia_esta_na_pagina_inicial_e_no_sitemap(tmp_path: Path) -> None:
     inicial = (destino / "index.html").read_text(encoding="utf-8")
     mapa = (destino / "sitemap.xml").read_text(encoding="utf-8")
     for pasta in pastas:
-        assert inicial.count(f'href="./guias/{pasta}/"') >= 2, pasta  # a lista e o rodapé
+        assert f'<li><a href="./guias/{pasta}/">' in inicial, pasta
         assert f"<loc>{SITE}guias/{pasta}/</loc>" in mapa
 
 
@@ -380,28 +380,52 @@ GOOGLE = gerar_sites.google("https://script.google.com/macros/s/AKfy-exemplo_1/e
 SERVICOS = {"Formspree": gerar_sites.FORMSPREE, "Google": GOOGLE}
 
 
-@pytest.mark.parametrize("nome_servico", SERVICOS)
-def test_formularios_dizem_quem_recebe_e_como_sair(nome_servico: str) -> None:
-    """LGPD, arts. 6º, VI, 8º e 9º: quem recebe, para quê, como sair e como apagar."""
-    servico = SERVICOS[nome_servico]
-    pagina = gerar_sites.pagina_inicial(servico)
-    lgpd = gerar_sites.LGPD.replace("{ENVIO}", servico.envio)
-    mensagem_lgpd = gerar_sites.MENSAGEM_LGPD.replace("{RECEBE}", servico.recebe)
+def test_formularios_levam_a_pagina_privacidade() -> None:
+    """LGPD, arts. 6º, VI, 8º e 9º: ao lado do formulário, para que serve e como sair; quem recebe,
+    o que fica guardado, quem lê e como apagar, na página Privacidade, a um clique."""
+    pagina = gerar_sites.pagina_inicial()
 
     def secao(nome: str) -> str:
         inicio = pagina.index(f'<section id="{nome}">')
         return pagina[inicio : pagina.index("</section>", inicio)]
 
+    for nome in ("mensagem", "corretora", "contato"):
+        assert '<a href="./privacidade.html">Privacidade</a>' in secao(nome), nome
     for nome in ("mensagem", "corretora"):
-        assert mensagem_lgpd in secao(nome), nome
-    assert lgpd in secao("contato")
-    for texto in (mensagem_lgpd, lgpd):
-        assert nome_servico in texto and "apagar" in texto and gerar_sites.EMAIL_SUPORTE in texto
-    assert "inteligência artificial" in secao("mensagem")
-    assert "responda SAIR" in secao("contato")
+        assert "só para a resposta" in secao(nome), nome
+    assert "Só avisos de versão nova" in secao("contato") and "responda SAIR" in secao("contato")
+    assert '<a href="./privacidade.html">' in pagina[pagina.index("<footer>") :]
     # As mensagens depois do envio (no script) usam o mesmo endereço do resto da página.
     script = scripts_da_pagina(pagina)[0]
     assert set(re.findall(r"[\w.]+@[\w.]+\w", script)) == {gerar_sites.EMAIL_SUPORTE}
+
+
+def test_privacidade_diz_quem_recebe_quem_le_e_como_apagar() -> None:
+    """Trocou o serviço dos formulários (gerar_sites.SERVICO)? A página Privacidade muda junto."""
+    texto = (montar_site.RAIZ / "site/privacidade.html").read_text(encoding="utf-8")
+    assert [n for n in SERVICOS if n in texto] == [gerar_sites.SERVICO.nome]
+    for trecho in ("fora do Brasil", "inteligência artificial", "planilha do suporte", "cadastro",
+                   "até você pedir para apagar", "responda SAIR", "Marcelo Silva",
+                   f"mailto:{gerar_sites.EMAIL_SUPORTE}"):  # fmt: skip
+        assert trecho in texto, trecho
+    assert set(re.findall(r"[\w.]+@[\w.]+\w", texto)) == {gerar_sites.EMAIL_SUPORTE}
+
+
+def test_paginas_geradas_do_markdown_sao_as_publicadas() -> None:
+    """Mudança feita só no .html (ou só no .md) se perde: os dois andam juntos."""
+    for nome in ("privacidade", "fontes"):
+        publicada = montar_site.RAIZ / f"site/{nome}.html"
+        origem = montar_site.RAIZ / f"tools/site/{nome}.md"
+        esperado = gerar_paginas.texto_da_pagina(origem, publicada)
+        assert publicada.read_text(encoding="utf-8") == esperado, nome
+
+
+def test_duvidas_abrem_no_clique() -> None:
+    pagina = gerar_sites.pagina_inicial()
+    inicio = pagina.index('<section id="duvidas">')
+    secao = pagina[inicio : pagina.index("</section>", inicio)]
+    assert secao.count("<details>") == secao.count("<summary><h3>") == len(gerar_sites.DUVIDAS)
+    assert "<details open" not in secao
 
 
 def test_troca_do_servico_dos_formularios() -> None:
