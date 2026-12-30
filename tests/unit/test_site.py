@@ -15,7 +15,8 @@ import pytest
 from tools.site import gerar_paginas, gerar_sites, montar_site
 
 NA_RAIZ = ("index.html", "novidades.html", "fontes.html", "privacidade.html", "sitemap.xml",
-           "robots.txt", "CNAME", "favicon.svg", ".nojekyll", "404.html")  # fmt: skip
+           "robots.txt", "CNAME", "favicon.svg", "favicon.ico", ".nojekyll",
+           "404.html")  # fmt: skip
 SITE = "https://coir.com.br/"
 
 
@@ -329,6 +330,15 @@ def test_gerador_da_exatamente_a_pagina_inicial_publicada() -> None:
     """site/index.html é saída de tools/site/gerar_sites.py: mudança feita só no HTML se perde."""
     publicada = (montar_site.RAIZ / "site/index.html").read_text(encoding="utf-8")
     assert gerar_sites.pagina_inicial() == publicada
+
+
+def test_icone_no_formato_que_o_google_aceita() -> None:
+    """A busca não lista SVG: a inicial aponta também para um .ico quadrado, com mais de 48x48."""
+    assert '<link rel="icon" href="./favicon.ico" sizes="96x96">' in gerar_sites.pagina_inicial()
+    dados = (montar_site.RAIZ / "site/favicon.ico").read_bytes()
+    assert dados[:4] == b"\x00\x00\x01\x00"
+    lados = [(dados[6 + 16 * i], dados[7 + 16 * i]) for i in range(dados[4])]
+    assert sorted(lados) == [(16, 16), (32, 32), (48, 48), (96, 96)]
 
 
 # Endereços com #seção já divulgados: site, manual, guias, legacy/, issues e e-mails do suporte

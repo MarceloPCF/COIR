@@ -527,6 +527,7 @@ HEAD_META = """<meta charset="utf-8">
 <link rel="canonical" href="https://coir.com.br/">{ROBOTS}
 <meta http-equiv="Content-Security-Policy" content="{CSP}">
 <meta name="referrer" content="strict-origin-when-cross-origin">
+<link rel="icon" href="{R}favicon.ico" sizes="96x96">
 <link rel="icon" href="{R}favicon.svg" type="image/svg+xml">
 <meta name="theme-color" content="{TEMA}">
 <meta property="og:title" content="COIR: imposto de renda da bolsa, grátis no seu computador">
