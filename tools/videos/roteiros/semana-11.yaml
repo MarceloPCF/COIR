@@ -79,7 +79,7 @@ tutorial:
     captura: declaracao_isentos
     legenda: "Rendimentos isentos, com o código de cada um"
     sub: "Dividendos 09 · bonificação 18 · ganho até R$ 20 mil no mês 20 · FII 99"
-    foco: ["PETROLEO BRASILEIRO S.A. PETROBRAS", "PÁTRIA LOG"]
+    foco: ["PETROLEO BRASILEIRO S.A. PETROBRAS", "PÁTRIA LOG", "=1077,66"]
   - tipo: tela
     captura: declaracao_isentos
     legenda: "Copie o valor e marque o que já lançou"
@@ -93,17 +93,17 @@ tutorial:
     capitulo: Renda variável
     captura: declaracao_rv_mar
     legenda: "Renda variável: mês a mês, comum e day trade lado a lado"
-    foco: ["Mercado à Vista - Ações", "BASE DE CÁLCULO DO IMPOSTO"]
+    foco: ["Mercado à Vista - Ações", "=Operações comuns", "=Day trade", "BASE DE CÁLCULO DO IMPOSTO"]
   - tipo: tela
     captura: declaracao_rv_mar
     legenda: "Março: R$ 2.627,49 no mercado à vista"
-    foco: ["Mercado à Vista - Ações", "BASE DE CÁLCULO DO IMPOSTO"]
-    destaque: "=2627,49"
+    foco: ["Mercado à Vista - Ações", "=2627,49", "Mercado Futuro - Juros"]
+    destaque: ["Mercado à Vista - Ações", "=2627,49"]
   - tipo: tela
     captura: declaracao_rv_ago
     legenda: "Agosto: o prejuízo de maio em *Resultado negativo até o mês anterior*"
-    foco: ["RESULTADO LÍQUIDO DO MÊS", "IMPOSTO DEVIDO"]
-    destaque: "=Resultado negativo até o mês anterior"
+    foco: ["RESULTADO LÍQUIDO DO MÊS", "IMPOSTO DEVIDO", "=1557,69"]
+    destaque: ["=Resultado negativo até o mês anterior", "=1557,69"]
   - tipo: texto
     titulo: "E o prejuízo de dezembro?"
     itens:
@@ -113,7 +113,7 @@ tutorial:
   - tipo: tela
     captura: declaracao_fii_jul
     legenda: "FII e Fiagro: demonstrativo próprio, também mês a mês"
-    foco: ["RESULTADO LÍQUIDO DO MÊS", "=Imposto pago"]
+    foco: ["RESULTADO LÍQUIDO DO MÊS", "=690,49", "=Imposto pago"]
   - tipo: tela
     capitulo: Imposto pago e retido
     captura: declaracao_pago
@@ -152,15 +152,12 @@ post:
     Na declaração de 2026, foi obrigado quem vendeu mais de R$ 40 mil em bolsa em 2025, ou teve
     ganho sujeito ao imposto em algum mês. A regra de 2027 ainda será publicada pela Receita.
 
-    No COIR, as fichas saem na ordem do programa da Receita: Bens e
-    Direitos pelo custo de aquisição, rendimentos isentos e tributação exclusiva com o código de
-    cada um, e a renda variável mês a mês, com o prejuízo a compensar. É só copiar e marcar o que
-    já lançou.
+    No COIR, as fichas saem na ordem do programa da Receita: Bens e Direitos pelo custo de aquisição,
+    rendimentos isentos e tributação exclusiva com o código de cada um, e a renda variável mês a mês,
+    com o prejuízo a compensar. É só copiar e marcar o que já lançou.
 
-    ✅ Grátis e código aberto
-    ✅ Roda no seu computador
+    💻 Programa grátis para Windows. Salve este post e, no computador, acesse coir.com.br
 
-    Baixe pelo link na bio.
     Telas com dados fictícios. Não é recomendação de investimento nem consultoria tributária.
   hashtags: ["#irpf", "#declaracao", "#impostoderenda", "#bolsadevalores", "#acoes"]
   shorts: "Declaração do imposto de renda da bolsa: as fichas prontas para copiar #shorts"

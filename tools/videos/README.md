@@ -97,5 +97,6 @@ quadro (câmera, cursor, moldura, legendas) e o Playwright fotografa quadro a qu
 | 16 | Qual ativo deu mais lucro? | Tela Resultados: ganhos e perdas por ativo e resumo do mês |
 | 17 | Teve prejuízo na bolsa? | Compensar o prejuízo: comum, day trade e FII, na apuração e na declaração |
 | 18 | Faltou alguma nota de corretagem? | Conciliação com a B3: relatório consolidado, diferenças e valor de mercado |
+| 19 | Quem mais te pagou no ano? | Proventos por ativo e FIIs: quanto cada um pagou, mês a mês e sobre o custo |
 
 Os temas fiscais (semanas 4 a 11 e 17) passam pelo especialista fiscal antes da gravação.
