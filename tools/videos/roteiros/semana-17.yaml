@@ -1,0 +1,169 @@
+# Semana 17 — Prejuízo na bolsa: como compensar. Revisado pelo especialista fiscal em 30/12/2026.
+# Números da demonstração (2025), conferidos à mão, imposto truncado:
+#   mai: comum -1.557,69 = 1.157,57 (BBAS3, vendas do mês até 20 mil) + 400,12 (put VALEQ550 que venceu sem exercício)
+#   ago: 2.586,62 - 1.557,69 = 1.028,93 x 15% = 154,33; sem compensar, 387,99; diferença 233,66
+#   set: day trade -242,10; out: 486,64 - 242,10 = 244,54 x 20% = 48,90
+# Fontes: Lei 8.981/1995 art. 72 §4º; Lei 9.959/2000 art. 8º §§6º e 7º; IN RFB 1.585/2015 art. 37 §2º,
+#   art. 59 §1º, art. 60 §3º, art. 64 e art. 65 §§10 e 11; P&R IRPF 2026 pergunta 711.
+# Não dizer: "não vence" (a norma fala em meses e anos seguintes), "mês com prejuízo não tem DARF" (outra
+#   categoria pode ter), "condição legal" para declarar, "pagou" (falta o IRRF), nem citar Fiagro.
+# Reconferir em 15/03/2027: a IN da DIRPF 2027 e eventual lei nova.
+titulo: Prejuízo na bolsa
+
+capturas:
+  apuracao: {rota: /apuracao, altura: 1000, esperar: 3000}
+  apuracao_mai: {rota: /apuracao, altura: 1700, acoes: [{linha: Maio}], esperar: 1500}
+  apuracao_ago: {rota: /apuracao, altura: 1700, acoes: [{linha: Agosto}], esperar: 1500}
+  apuracao_out: {rota: /apuracao, altura: 1700, acoes: [{linha: Outubro}], esperar: 1500}
+  declaracao_ago: {rota: /declaracao, altura: 2000, acoes: [{esperar: 6000}, {clicar: "=Renda variável"}, {esperar: 1500}, {clicar: "=Ago"}, {esperar: 1000}]}
+  saldos: {rota: /cadastros, altura: 1100, acoes: [{esperar: 3000}, {clicar: "=Saldos iniciais"}], esperar: 2500}
+
+reel:
+  - tipo: abertura
+    titulo: "Teve prejuízo\n*na bolsa?*"
+    sub: "Ele pode reduzir o imposto dos próximos ganhos"
+  - tipo: tela
+    captura: apuracao_mai
+    legenda: "Maio: *prejuízo* de R$ 1.557,69"
+    foco: 'css:.coir-folha:has-text("2. Operações comuns")'
+  - tipo: tela
+    dur: 6
+    captura: apuracao_ago
+    legenda: "Agosto: o prejuízo *abate o ganho*"
+    sub: "R$ 2.586,62 − R$ 1.557,69 = R$ 1.028,93"
+    foco: 'css:.coir-folha:has-text("2. Operações comuns")'
+    destaque: ['css:.coir-folha:has-text("2. Operações comuns") >> text="Prejuízo de meses anteriores"', 'css:.coir-folha:has-text("2. Operações comuns") >> text="-1.557,69"']
+  - tipo: texto
+    dur: 4.6
+    titulo: "O imposto caiu\n*R$ 233,66*"
+    itens: ["De R$ 387,99", "Para R$ 154,33"]
+  - tipo: texto
+    dur: 5.6
+    titulo: "Cada um\n*com o seu*"
+    itens: ["Comum abate comum", "Day trade abate day trade", "FII abate FII"]
+    nota: "IN RFB 1.585/2015, arts. 37 §2º e 64."
+  - tipo: final
+    dur: 3.8
+    texto: "Baixe *grátis*"
+    aviso: "Telas com dados fictícios. Não é recomendação de investimento nem consultoria tributária."
+
+tutorial:
+  - tipo: abertura
+    capitulo: Abertura
+    titulo: "Prejuízo na bolsa:\n*como compensar*"
+    sub: "O que abate o quê, com um exemplo"
+  - tipo: texto
+    capitulo: A regra
+    titulo: "O que abate o quê"
+    itens:
+      - "Operações comuns abatem *operações comuns*"
+      - "Day trade só abate *day trade*"
+      - "FII só abate *FII*"
+      - "No próprio mês e nos seguintes, inclusive em outros anos"
+    nota: "Lei 8.981/1995 art. 72 §4º; Lei 9.959/2000 art. 8º §§6º e 7º; IN RFB 1.585/2015 arts. 37 §2º, 64 e 65."
+  - tipo: tela
+    capitulo: Exemplo com ações
+    captura: apuracao
+    legenda: "Maio fechou com *prejuízo* de R$ 1.557,69"
+    foco: ["=Mês", "=FII", "=Agosto"]
+    destaque: "=-1.557,69"
+  - tipo: tela
+    captura: apuracao_mai
+    legenda: "São duas perdas em operações comuns"
+    sub: "R$ 1.157,57 na venda de ações + R$ 400,12 da put que venceu sem exercício"
+    foco: 'css:.coir-folha:has-text("2. Operações comuns")'
+  - tipo: tela
+    captura: apuracao_ago
+    legenda: "Agosto teve ganho, e o prejuízo de maio *entra na conta*"
+    sub: "R$ 2.586,62 − R$ 1.557,69 = base de R$ 1.028,93"
+    foco: 'css:.coir-folha:has-text("2. Operações comuns")'
+    destaque: ['css:.coir-folha:has-text("2. Operações comuns") >> text="Prejuízo de meses anteriores"', 'css:.coir-folha:has-text("2. Operações comuns") >> text="-1.557,69"']
+  - tipo: texto
+    titulo: "Quanto muda no imposto"
+    itens:
+      - "Sem compensar: 15% de R$ 2.586,62 = R$ 387,99"
+      - "Compensando: 15% de R$ 1.028,93 = R$ 154,33"
+      - "Diferença: *R$ 233,66 a menos*"
+    nota: "Imposto antes de descontar o IRRF da nota. Centavos truncados."
+  - tipo: tela
+    capitulo: Exemplo com day trade
+    captura: apuracao_out
+    legenda: "O day trade tem *saldo próprio*"
+    sub: "Setembro: − R$ 242,10. Outubro: R$ 486,64 − R$ 242,10 = R$ 244,54, a 20%"
+    foco: 'css:.coir-folha:has-text("3. Day trade")'
+    destaque: ['css:.coir-folha:has-text("3. Day trade") >> text="Prejuízo de meses anteriores"', 'css:.coir-folha:has-text("3. Day trade") >> text="-242,10"']
+  - tipo: texto
+    capitulo: Mês de vendas até R$ 20 mil
+    titulo: "Prejuízo em mês de\n*vendas até R$ 20 mil*"
+    itens:
+      - "Também pode ser compensado, se informado na declaração"
+      - "Foi o caso das ações vendidas em maio, no exemplo"
+    nota: "IN RFB 1.585/2015 art. 59 §1º."
+  - tipo: tela
+    capitulo: Na declaração anual
+    captura: declaracao_ago
+    legenda: "Na declaração: *Resultado negativo até o mês anterior*"
+    sub: "A Receita orienta informar o prejuízo no mês em que ocorreu e nos seguintes"
+    foco: ["RESULTADO LÍQUIDO DO MÊS", "IMPOSTO DEVIDO", "=1557,69"]
+    destaque: ["=Resultado negativo até o mês anterior", "=1557,69"]
+  - tipo: tela
+    capitulo: Prejuízo de anos anteriores
+    captura: saldos
+    legenda: "Tem prejuízo de antes das suas notas? Informe em *Saldos iniciais*"
+    sub: "Está em dezembro da última declaração: comum, day trade e FII, separados"
+    foco: ["Prejuízo a compensar: operações comuns", "Prejuízo a compensar: FII e Fiagro"]
+  - tipo: texto
+    capitulo: Resumo
+    titulo: "Para não esquecer"
+    itens:
+      - "O imposto é sobre o ganho que sobra *depois de abater o prejuízo*"
+      - "Comum, day trade e FII não se misturam"
+      - "O saldo passa para os meses e os anos seguintes"
+      - "O prejuízo abate ganhos na bolsa, não o imposto do salário"
+    nota: "IN RFB 1.585/2015 arts. 56, 64 e 70; P&R IRPF 2026 pergunta 711."
+  - tipo: final
+    texto: "Baixe *grátis*"
+    aviso: "Telas com dados fictícios. Não é recomendação de investimento nem consultoria tributária."
+
+post:
+  instagram: |
+    Teve prejuízo na bolsa? Ele pode reduzir o imposto dos próximos ganhos. 📉➡️📈
+
+    No exemplo do vídeo, o prejuízo de maio abateu o ganho de agosto, e o imposto caiu de R$ 387,99
+    para R$ 154,33.
+
+    Cada um com o seu: comum abate comum, day trade abate day trade, FII abate FII. E o saldo passa
+    para os meses e os anos seguintes.
+
+    💻 O COIR faz essa conta sozinho, a partir das suas notas. É grátis, para Windows. Salve este post
+    e, no computador, acesse coir.com.br
+
+    Telas com dados fictícios. Não é recomendação de investimento nem consultoria tributária.
+  hashtags: ["#impostoderenda", "#bolsadevalores", "#acoes", "#daytrade", "#irpf"]
+  shorts: "Teve prejuízo na bolsa? Veja como abater do imposto"
+  shorts_descricao: |
+    O prejuízo na bolsa pode reduzir o imposto dos próximos ganhos. No exemplo, ele caiu de R$ 387,99
+    para R$ 154,33. Comum abate comum, day trade abate day trade, FII abate FII.
+
+    Fonte: IN RFB 1.585/2015, arts. 37 §2º e 64.
+
+    Programa gratuito para Windows. No computador, acesse coir.com.br
+
+    Dados fictícios. Conteúdo informativo: não é recomendação de investimento nem consultoria tributária.
+  youtube:
+    titulo: "Prejuízo na bolsa: como compensar no imposto de renda (ações, day trade e FII)"
+    descricao: |
+      O prejuízo na bolsa pode reduzir o imposto dos próximos ganhos. Veja o que abate o quê (operações
+      comuns, day trade e FII), um exemplo conferido à mão, o prejuízo em mês de vendas de ações até
+      R$ 20 mil, onde ele aparece na declaração anual e como trazer para o COIR o saldo de anos
+      anteriores.
+
+      Fontes: Lei 8.981/1995, art. 72, §4º; Lei 9.959/2000, art. 8º, §§6º e 7º; IN RFB 1.585/2015,
+      arts. 37, 59, 60, 64 e 65; Perguntas e Respostas IRPF 2026, pergunta 711.
+
+      O COIR é um programa gratuito para Windows, de código aberto: https://coir.com.br
+      CPF, conta, quantidades e valores não saem do computador.
+      Manual: https://coir.com.br/docs/manual/telas/apuracao.html
+      Suporte: suporte.coir@gmail.com
+
+      Dados fictícios. Conteúdo informativo: não é recomendação de investimento nem consultoria tributária.

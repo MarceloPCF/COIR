@@ -27,6 +27,7 @@ import subprocess
 import sys
 import time
 from contextlib import nullcontext
+from functools import partial
 from pathlib import Path
 from typing import Any
 
@@ -82,6 +83,19 @@ def alvos_por_captura(roteiro: dict[str, Any]) -> dict[str, set[str]]:
 # ---------------------------------------------------------------- captura
 
 
+def importar_consolidados(consolidados: dict[str, list[dict[str, Any]]], pasta: Path) -> None:
+    """Importa no banco de demonstração os relatórios consolidados fictícios do roteiro
+    (``consolidados``: nome do arquivo, como o da B3, -> posições)."""
+    from coir.servicos.b3 import importar_planilhas
+    from tools import banco_demo, notas_ficticias
+
+    destino = pasta / "planilhas-b3"
+    destino.mkdir(exist_ok=True)
+    arquivos = [notas_ficticias.consolidado(posicoes, destino / f"{nome}.xlsx")
+                for nome, posicoes in consolidados.items()]  # fmt: skip
+    importar_planilhas(pasta / "coir.db", arquivos, 1, banco_demo.AGORA)
+
+
 def capturar(roteiro: dict[str, Any], pasta: Path) -> None:
     """Fotografa cada captura do roteiro (1440 px de largura, escala 2) e grava caixas.json."""
     from playwright.sync_api import Browser, sync_playwright
@@ -90,7 +104,9 @@ def capturar(roteiro: dict[str, Any], pasta: Path) -> None:
     alvos = alvos_por_captura(roteiro)
     precisa_app = any("rota" in c for c in roteiro["capturas"].values())
     caixas: dict[str, dict[str, Any]] = {}
-    app = capturas.app_demonstracao() if precisa_app else nullcontext(0)
+    consolidados = roteiro.get("consolidados", {})
+    preparar = partial(importar_consolidados, consolidados) if consolidados else None
+    app = capturas.app_demonstracao(preparar) if precisa_app else nullcontext(0)
     with app as porta, sync_playwright() as p:
         navegador = capturas._navegador(p)  # o mesmo navegador das capturas do manual
         assert isinstance(navegador, Browser)
@@ -107,7 +123,8 @@ def _capturar_uma(navegador: Any, porta: int, nome: str, cfg: dict[str, Any], al
     from playwright.sync_api import TimeoutError as PlaywrightTimeout
 
     altura = int(cfg.get("altura", 900))
-    contexto = navegador.new_context(viewport={"width": LARGURA_APP, "height": altura},
+    largura = int(cfg.get("largura", LARGURA_APP))  # janela estreita: letras maiores no Reel
+    contexto = navegador.new_context(viewport={"width": largura, "height": altura},
                                      device_scale_factor=2, locale="pt-BR",
                                      color_scheme=cfg.get("tema", "light"))  # fmt: skip
     try:
@@ -131,7 +148,7 @@ def _capturar_uma(navegador: Any, porta: int, nome: str, cfg: dict[str, Any], al
     finally:
         contexto.close()
     print(f"  captura {nome}")
-    return {"largura": LARGURA_APP, "altura": altura, "caixas": caixas}
+    return {"largura": largura, "altura": altura, "caixas": caixas}
 
 
 def _executar(pagina: Any, acao: dict[str, Any]) -> None:
@@ -267,8 +284,12 @@ def renderizar(tempo: dict[str, Any], destino: Path, trilha: Path,
                 pagina.evaluate("t => quadro(t)", _instante_capa(tempo))
                 barra = "v => document.getElementById('progresso').style.visibility = v"
                 pagina.evaluate(barra, "hidden")  # a capa sai sem a barra de progresso
+                if altura > largura:  # a capa do Reel leva só o título: o subtítulo some na grade
+                    pagina.add_style_tag(content=".capa .sub-aber { visibility: hidden }")
+                pagina.evaluate("document.body.classList.add('capa')")
                 pagina.screenshot(path=capa, type="jpeg", quality=90)
                 pagina.evaluate(barra, "visible")
+                pagina.evaluate("document.body.classList.remove('capa')")
             cdp = pagina.context.new_cdp_session(pagina)  # captura direta: bem mais rápida
             foto = {"format": "jpeg", "quality": 94, "optimizeForSpeed": True}
             ffmpeg = subprocess.Popen(comando, stdin=subprocess.PIPE)
@@ -308,15 +329,27 @@ def capitulos(tempo: dict[str, Any]) -> list[str]:
     return linhas
 
 
+def _paragrafos(texto: str) -> str:
+    """Junta as linhas de cada parágrafo: as redes mostram a quebra do YAML como quebra de linha."""
+    return re.sub(r"(?<=\S)\n(?=\S)", " ", texto.strip())
+
+
 def escrever_post(roteiro: dict[str, Any], pasta: Path, caps: list[str] | None = None) -> None:
     post = roteiro.get("post", {})
     partes = [f"# {roteiro['titulo']}", ""]
     if "instagram" in post:
-        partes += ["## Instagram (Reels) — legenda", "", post["instagram"].strip(), "",
+        partes += ["## Instagram (Reels) — legenda", "", _paragrafos(post["instagram"]), "",
                    " ".join(post.get("hashtags", [])), ""]  # fmt: skip
     if "shorts" in post:
-        partes += ["## YouTube Shorts (mesmo vídeo vertical)", "", f"**Título:** {post['shorts']}",
-                   "", " ".join(post.get("hashtags", [])[:3]), ""]  # fmt: skip
+        partes += [
+            "## YouTube Shorts (mesmo vídeo vertical)",
+            "",
+            f"**Título:** {post['shorts']}",
+            "",
+        ]
+        if "shorts_descricao" in post:
+            partes += ["**Descrição:**", "", _paragrafos(post["shorts_descricao"]), ""]
+        partes += [" ".join(post.get("hashtags", [])[:3]), ""]  # fmt: skip
     if "youtube" in post:
         yt = post["youtube"]
         partes += ["## YouTube (tutorial horizontal)", "", f"**Título:** {yt['titulo']}", "",

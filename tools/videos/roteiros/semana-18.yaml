@@ -1,0 +1,176 @@
+# Semana 18 — Conciliação com a B3: faltou alguma nota?
+# Sem afirmação fiscal. Os relatórios consolidados são fictícios (chave consolidados), lidos pelo
+# leitor real. Posição da demonstração em 31/12/2025: PETR4 1.000 − 1.000 + 500 − 300 = 200;
+# ITSA4 500 + 10 da bonificação = 510; MXRF11 1.000 + 200 = 1.200. O relatório de 31/12 traz também
+# 100 WEGE3 sem nota no COIR: 3 de 4 conferem. Em 30/06/2025: ITSA4 2.000 e HGLG11 100, tudo confere.
+titulo: Conciliação com a B3
+
+consolidados:
+  relatorio-consolidado-mensal-2025-junho:
+    - {ativo: ITSA4, quantidade: 2000, preco: "10,60"}
+    - {ativo: HGLG11, quantidade: 100, preco: "158,00", fundo: true}
+  relatorio-consolidado-anual-2025:
+    - {ativo: PETR4, quantidade: 200, preco: "33,00"}
+    - {ativo: ITSA4, quantidade: 510, preco: "11,50"}
+    - {ativo: WEGE3, quantidade: 100, preco: "48,00"}
+    - {ativo: MXRF11, quantidade: 1200, preco: "9,70", fundo: true}
+
+capturas:
+  importar: {rota: /importar, altura: 1000, acoes: [{clicar: "Planilhas da B3 (xlsx)"}], esperar: 2000}
+  diferenca: {rota: /conciliacao, altura: 1000, esperar: 6000}
+  todas: {rota: /conciliacao, altura: 1000, acoes: [{esperar: 6000}, {clicar: "Só as diferenças"}], esperar: 2000}
+  junho: {rota: /conciliacao, altura: 1000, acoes: [{esperar: 6000}, {clicar: "30/06/2025"}], esperar: 2000}
+  diferenca_reel: {rota: /conciliacao, largura: 1040, altura: 1000, esperar: 6000}
+  todas_reel: {rota: /conciliacao, largura: 1040, altura: 1000, acoes: [{esperar: 6000}, {clicar: "Só as diferenças"}], esperar: 2000}
+  mercado: {rota: /carteira, altura: 1100, acoes: [{esperar: 3000}, {clicar: "=Valor de mercado"}], esperar: 6000}
+
+reel:
+  - tipo: abertura
+    titulo: "Faltou alguma nota\n*de corretagem?*"
+    sub: "A posição da B3 mostra"
+  - tipo: tela
+    captura: todas_reel
+    legenda: "Sua posição na B3 *x* a das suas notas"
+    sub: "Ativo por ativo, na mesma data"
+    foco: 'css:.ag-root-wrapper @ 0.12,0,0.42,1'
+    dur: 5
+  - tipo: tela
+    captura: todas_reel
+    legenda: "100 WEGE3 *só na B3*"
+    sub: "No exemplo, faltou importar a nota da compra"
+    foco: 'css:.ag-root-wrapper @ 0.12,0,0.42,1'
+    dur: 5
+    destaque: ["=WEGE3", "=-100"]
+  - tipo: texto
+    dur: 5.5
+    titulo: "O que pode\n*ter faltado*"
+    itens:
+      - "Uma nota de compra ou de venda"
+      - "Uma transferência de corretora"
+      - "Um evento, como a subscrição"
+  - tipo: tela
+    captura: diferenca_reel
+    legenda: "O COIR mostra *a data e a diferença*"
+    sub: "Confira antes de declarar"
+    dur: 4.5
+    foco: ["30/06/2025", "31/12/2025", "3 de 4 conferem"]
+  - tipo: final
+    dur: 3.8
+    texto: "Baixe *grátis*"
+    aviso: "Telas com dados fictícios. Não é recomendação de investimento nem consultoria tributária."
+
+tutorial:
+  - tipo: abertura
+    capitulo: Abertura
+    titulo: "Faltou alguma nota?\n*Confira com a B3*"
+    sub: "A tela Conciliação do COIR"
+  - tipo: texto
+    capitulo: O que você precisa
+    titulo: "O que você precisa"
+    itens:
+      - "As notas de corretagem já importadas no COIR"
+      - "O *relatório consolidado* da Área do Investidor da B3, em Excel"
+      - "O anual de cada ano e o mensal mais recente"
+  - tipo: tela
+    capitulo: Importar o relatório
+    captura: importar
+    legenda: "Em Importar, abra *Planilhas da B3 (xlsx)*"
+    sub: "Você baixa o arquivo na B3 e o COIR lê no seu computador"
+    foco: ["=Notas de corretagem (PDF)", "Planilhas da B3 (xlsx)", "Escolher planilhas", "Importar a pasta da B3"]
+    destaque: "Escolher planilhas"
+  - tipo: tela
+    capitulo: Ler a conciliação
+    captura: junho
+    legenda: "Uma data para cada relatório importado"
+    sub: "Em 30/06/2025, tudo confere"
+    foco: ["30/06/2025", "31/12/2025", "Tudo confere nesta data."]
+    zoom: 1.9
+    destaque: "Tudo confere nesta data."
+  - tipo: tela
+    captura: diferenca
+    legenda: "Em 31/12/2025, *3 de 4 conferem*"
+    sub: "A tela já abre só com as diferenças"
+    foco: ["31/12/2025", "3 de 4 conferem", 'css:.ag-root-wrapper @ 0,0,0.6,1']
+  - tipo: tela
+    captura: todas
+    legenda: "Desmarque *Só as diferenças* para ver todos os ativos"
+    sub: "Quantidade na B3, no COIR e a diferença"
+    de: "Só as diferenças"
+    foco: 'css:.ag-root-wrapper @ 0,0,0.6,1'
+  - tipo: tela
+    captura: diferenca
+    legenda: "100 WEGE3 estão *só na B3*"
+    sub: "A tela sugere a causa provável: compra sem nota importada, subscrição ou evento"
+    foco: 'css:.ag-root-wrapper @ 0,0,0.76,1'
+  - tipo: texto
+    capitulo: Como resolver
+    titulo: "Como resolver"
+    itens:
+      - "*Só na B3*: procure a nota de compra, a subscrição ou o evento"
+      - "*Só no COIR*: procure a nota de venda ou a transferência"
+      - "*Quantidades diferentes*: confira as notas e os eventos do período"
+      - "Importe ou lance o que faltava e abra a tela de novo"
+  - tipo: texto
+    titulo: "O que não é erro"
+    itens:
+      - "A compra leva 2 dias úteis para aparecer na B3"
+      - "O COIR já desconta esses negócios da comparação"
+      - "Ação emprestada continua contando na sua posição"
+  - tipo: tela
+    capitulo: Valor de mercado
+    captura: mercado
+    legenda: "O mesmo relatório mostra *quanto a carteira valia*"
+    sub: "Em Carteira, na aba Valor de mercado, com o preço impresso pela B3"
+    foco: ["=Valor de mercado", "Valor das posições compradas", "=Sobre o custo", "Quantidade diferente"]
+  - tipo: tela
+    captura: mercado
+    legenda: "O ativo com diferença fica *sem comparação*"
+    sub: "Até a nota que falta entrar"
+    foco: 'css:.ag-root-wrapper'
+    destaque: "=sem comparação"
+  - tipo: texto
+    capitulo: Resumo
+    titulo: "Para não esquecer"
+    itens:
+      - "Confira a posição de *31/12* antes de declarar"
+      - "Achou diferença: procure a nota, o evento ou a transferência"
+      - "Repita quando importar notas novas"
+  - tipo: final
+    texto: "Baixe *grátis*"
+    aviso: "Telas com dados fictícios. Não é recomendação de investimento nem consultoria tributária."
+
+post:
+  instagram: |
+    Faltou alguma nota de corretagem? A posição da B3 mostra. 🔎
+
+    O COIR compara a posição do relatório consolidado da B3 com a que ele calculou pelas suas notas,
+    ativo por ativo, e aponta a diferença. No exemplo do vídeo, 100 WEGE3 estavam só na B3: faltou
+    importar a nota da compra.
+
+    Vale conferir a posição de 31/12 antes de declarar.
+
+    💻 Programa grátis para Windows. Salve este post e, no computador, acesse coir.com.br
+
+    Telas com dados fictícios. Não é recomendação de investimento nem consultoria tributária.
+  hashtags: ["#impostoderenda", "#bolsadevalores", "#acoes", "#investimentos", "#irpf"]
+  shorts: "Faltou alguma nota de corretagem? Confira com a B3"
+  shorts_descricao: |
+    O COIR compara a posição do relatório consolidado da B3 com a que ele calculou pelas suas notas de
+    corretagem, ativo por ativo, e aponta a diferença.
+
+    Programa gratuito para Windows. No computador, acesse coir.com.br
+
+    Dados fictícios. Conteúdo informativo: não é recomendação de investimento nem consultoria tributária.
+  youtube:
+    titulo: "Faltou alguma nota de corretagem? Como conferir sua carteira com a B3"
+    descricao: |
+      Como comparar a sua posição na B3 com a calculada pelas notas de corretagem: o relatório
+      consolidado da Área do Investidor, a importação no COIR, a leitura das diferenças, o que
+      procurar em cada caso e o que não é erro. No fim, quanto a carteira valia na data do relatório.
+
+      O COIR é um programa gratuito para Windows, de código aberto: https://coir.com.br
+      CPF, conta, quantidades e valores não saem do computador.
+      Manual: https://coir.com.br/docs/manual/telas/conciliacao.html
+      Suporte: suporte.coir@gmail.com
+
+      Dados fictícios. Conteúdo informativo: não é recomendação de investimento nem consultoria tributária.

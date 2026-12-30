@@ -19,7 +19,7 @@ import socket
 import subprocess
 import sys
 import time
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from datetime import datetime
 from pathlib import Path
@@ -247,8 +247,10 @@ def main(pedidas: list[str]) -> None:
 
 
 @contextmanager
-def app_demonstracao() -> Iterator[int]:
+def app_demonstracao(preparar: Callable[[Path], None] | None = None) -> Iterator[int]:
     """Cria o banco de demonstração em PASTA, abre o COIR em modo navegador e devolve a porta.
+
+    ``preparar`` recebe a pasta com o banco pronto, antes de o COIR abrir (dados só de um vídeo).
 
     Ao sair, encerra o servidor e apaga a pasta (só a que ele mesmo criou). Usado também pelo
     estúdio de vídeos (tools/videos).
@@ -267,6 +269,8 @@ def app_demonstracao() -> Iterator[int]:
         dados = PASTA
         coleta_ficticia(dados)
         banco_demo.criar(dados, roteiro=notas_ficticias.ROTEIRO_DEMONSTRACAO)
+        if preparar is not None:
+            preparar(dados)
         porta = _porta_livre()
         ambiente = {**os.environ, "COIR_CONFIG": str(PASTA / "config.json")}
         ambiente.pop("COIR_DADOS", None)

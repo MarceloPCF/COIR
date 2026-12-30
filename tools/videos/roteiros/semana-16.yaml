@@ -1,0 +1,158 @@
+# Semana 16 — Tela Resultados (desde a 3.3.0): quanto cada ativo deu, ganhos e perdas, resumo do mês.
+# Sem afirmação fiscal. Números da demonstração (2025): ganhos 8.351,12 − perdas 1.799,79 = 6.551,33;
+# 8 de 11 operações com lucro. PETR4 2.627,49 + 444,11 = 3.071,60. Vale: VALE3 583,62 − VALEQ550 400,12 = 183,50.
+# Março: vendas 38.000,00 − custos 11,40 − IRRF 1,90 + proventos 705,61 = 38.692,31.
+# O resultado é o realizado: posição aberta fica fora, e os proventos só entram no Resumo do mês.
+titulo: Tela Resultados
+
+capturas:
+  ativos: {rota: /resultados, altura: 1000, acoes: [{esperar: 6000}], esperar: 2000}
+  operacoes: {rota: /resultados, altura: 1000, acoes: [{esperar: 6000}, {clicar: "=2.627,49"}], esperar: 2500}
+  empresa: {rota: /resultados, altura: 1000, acoes: [{esperar: 6000}, {clicar: "=Por empresa"}], esperar: 2500}
+  ganhos: {rota: /resultados, altura: 1150, acoes: [{esperar: 6000}, {clicar: "=Ganhos e perdas"}], esperar: 3500}
+  ganhos_reel: {rota: /resultados, largura: 1040, altura: 1300, acoes: [{esperar: 6000}, {clicar: "=Ganhos e perdas"}], esperar: 3500}
+  futuros: {rota: /resultados, altura: 1000, acoes: [{esperar: 6000}, {clicar: "=Futuros por mercadoria"}], esperar: 2500}
+  resumo: {rota: /resultados, altura: 1400, acoes: [{esperar: 6000}, {clicar: "=Resumo do mês"}, {esperar: 2000}, {linha: "Mar"}], esperar: 2500}
+
+reel:
+  - tipo: abertura
+    titulo: "Qual ativo\n*deu mais lucro?*"
+    sub: "E qual deu prejuízo?"
+  - tipo: tela
+    captura: ganhos_reel
+    legenda: "Os ativos que *mais renderam* no ano"
+    foco: 'css:.coir-folha:has-text("Ativos com maior ganho")'
+  - tipo: tela
+    captura: ganhos_reel
+    legenda: "E os que deram *prejuízo*"
+    de: 'css:.coir-folha:has-text("Ativos com maior ganho")'
+    foco: 'css:.coir-folha:has-text("Ativos com maior perda")'
+  - tipo: tela
+    captura: ganhos_reel
+    legenda: "Quantas operações deram *lucro*"
+    sub: "Neste exemplo, 8 de 11"
+    foco: ["=Resultado das operações", "8 de 11"]
+  - tipo: tela
+    captura: ativos
+    legenda: "E cada ativo, *mês a mês*"
+    foco: 'css:.coir-matriz @ 0,0,0.44,1'
+    zoom: 1.9
+  - tipo: final
+    dur: 3.8
+    texto: "Baixe *grátis*"
+    aviso: "Telas com dados fictícios. Não é recomendação de investimento nem consultoria tributária."
+
+tutorial:
+  - tipo: abertura
+    capitulo: Abertura
+    titulo: "Onde você ganha\n*e onde perde*"
+    sub: "A tela Resultados do COIR"
+  - tipo: tela
+    capitulo: Ativo por mês
+    captura: ativos
+    legenda: "Uma linha por ativo, uma coluna por mês"
+    sub: "Azul é ganho, laranja é perda"
+    foco: 'css:.coir-matriz'
+  - tipo: tela
+    captura: ativos
+    legenda: "O total *confere com a Apuração mensal*"
+    sub: "O COIR compara os dois e avisa se houver diferença"
+    foco: ["css:.coir-matriz @ 0,0.8,1,0.2", "Confere com a Apuração mensal"]
+    destaque: "Confere com a Apuração mensal"
+  - tipo: tela
+    captura: ativos
+    legenda: "Clique num valor para ver *de onde ele veio*"
+    foco: 'css:.coir-matriz @ 0,0,0.6,0.7'
+    cursor: "=2.627,49"
+  - tipo: tela
+    captura: operacoes
+    legenda: "As operações que formam o valor"
+    sub: "Clicar numa delas abre a nota de corretagem"
+    foco: 'css:.q-dialog .q-card'
+  - tipo: tela
+    captura: empresa
+    legenda: "*Por empresa*: ações e opções da mesma companhia, somadas"
+    sub: "VALE3 (R$ 583,62) e a opção VALEQ550 (− R$ 400,12) = R$ 183,50"
+    foco: 'css:.coir-matriz'
+    destaque: "=183,50"
+  - tipo: tela
+    capitulo: Ganhos e perdas
+    captura: ganhos
+    legenda: "Ganhos, perdas e quantas operações deram lucro"
+    sub: "R$ 8.351,12 − R$ 1.799,79 = R$ 6.551,33 · 8 de 11 com lucro"
+    foco: ["=Ganhos e perdas", "8 de 11"]
+  - tipo: tela
+    captura: ganhos
+    legenda: "Por *tipo de ativo*, *mercado* e *dia da semana*"
+    sub: "Clique numa barra para ver as operações dela"
+    foco: ['css:.coir-folha:has-text("Por tipo de ativo")', 'css:.coir-folha:has-text("Por dia da semana")']
+  - tipo: tela
+    captura: ganhos
+    legenda: "Os ativos com *maior ganho* e com *maior perda*"
+    foco: ['css:.coir-folha:has-text("Ativos com maior ganho")', 'css:.coir-folha:has-text("Ativos com maior perda")']
+  - tipo: tela
+    capitulo: Futuros por mercadoria
+    captura: futuros
+    legenda: "Os contratos somados por mercadoria"
+    sub: "Mini-índice: R$ 298,60 em junho e − R$ 242,10 em setembro = R$ 56,50"
+    foco: ["=Mercadoria", "=Resultado", "não aparecem à parte"]
+  - tipo: tela
+    capitulo: Resumo do mês
+    captura: resumo
+    legenda: "Compras, vendas, custos, IRRF e proventos de cada mês"
+    foco: 'css:.ag-root-wrapper'
+  - tipo: tela
+    captura: resumo
+    legenda: "Clique num mês para ver *a conta dele*"
+    sub: "Março: o que entrou, os custos por taxa e os proventos por tipo"
+    foco: ['css:.coir-folha:has-text("Conta de março")', 'css:.coir-folha:has-text("Proventos por tipo")']
+  - tipo: texto
+    capitulo: Como ler a tela
+    titulo: "Como ler a tela"
+    itens:
+      - "É o resultado *realizado*: posição aberta fica fora"
+      - "Os custos das notas já estão descontados"
+      - "O ganho isento entra na soma"
+      - "Os proventos só aparecem no *Resumo do mês*"
+      - "A tela não muda o imposto nem a DARF"
+  - tipo: final
+    texto: "Baixe *grátis*"
+    aviso: "Telas com dados fictícios. Não é recomendação de investimento nem consultoria tributária."
+
+post:
+  instagram: |
+    Qual ativo deu mais lucro no ano? E qual deu prejuízo? 📊
+
+    A tela Resultados do COIR mostra quanto cada ativo deu, mês a mês, os que mais renderam, os que
+    mais perderam e quantas operações fecharam com lucro. Tudo a partir das suas notas de corretagem.
+
+    💻 Programa grátis para Windows. Salve este post e, no computador, acesse coir.com.br
+
+    Telas com dados fictícios. Não é recomendação de investimento nem consultoria tributária.
+  hashtags: ["#bolsadevalores", "#investimentos", "#acoes", "#daytrade", "#impostoderenda"]
+  shorts: "Qual ativo deu mais lucro no ano?"
+  shorts_descricao: |
+    A tela Resultados do COIR mostra quanto cada ativo deu, mês a mês, os que mais renderam, os que
+    mais perderam e quantas operações fecharam com lucro.
+
+    O resultado conta só as operações encerradas: o que ainda está em carteira não entra.
+
+    Programa gratuito para Windows. No computador, acesse coir.com.br
+
+    Dados fictícios. Conteúdo informativo: não é recomendação de investimento nem consultoria tributária.
+  youtube:
+    titulo: "Quanto cada ação deu de lucro ou prejuízo: a tela Resultados do COIR"
+    descricao: |
+      Quanto cada ativo deu, mês a mês; onde você ganha e onde perde, por tipo de ativo, mercado e dia
+      da semana; os futuros somados por mercadoria; e o resumo de cada mês, com compras, vendas,
+      custos, IRRF e proventos.
+
+      O valor é o resultado realizado, com os custos das notas já descontados: posições ainda abertas
+      ficam fora. A tela não muda o imposto nem a DARF.
+
+      O COIR é um programa gratuito para Windows, de código aberto: https://coir.com.br
+      CPF, conta, quantidades e valores não saem do computador.
+      Manual: https://coir.com.br/docs/manual/telas/resultados.html
+      Suporte: suporte.coir@gmail.com
+
+      Dados fictícios. Conteúdo informativo: não é recomendação de investimento nem consultoria tributária.

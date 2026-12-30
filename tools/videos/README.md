@@ -9,7 +9,7 @@ Por semana saem dois vídeos:
 |---|---|---|
 | `reel.mp4` | vertical 1080×1920, 30–60 s | Instagram Reels e YouTube Shorts |
 | `tutorial.mp4` | horizontal 1920×1080, 3–5 min | YouTube (vídeo comum, com capítulos) |
-| `capa-reel.jpg`, `capa-tutorial.jpg` | capas | capa do Reel e miniatura do YouTube |
+| `capa-reel.jpg`, `capa-tutorial.jpg` | capas | capa do Reel (só o título, com margem lateral de 60 px ou mais) e miniatura do YouTube |
 | `post.md` | textos | legenda, hashtags, títulos, descrição e capítulos |
 
 Cada MP4 sai com **trilha sonora original**, composta pelo próprio estúdio (`trilha.py`, síntese em
@@ -50,7 +50,10 @@ quadro (câmera, cursor, moldura, legendas) e o Playwright fotografa quadro a qu
 ## Roteiro (`roteiros/semana-NN.yaml`)
 
 - `capturas`: nome → `rota` do app (ou `pagina` do site), `acoes` (`linha`, `clicar`, `preencher` + `valor`, `rolar`, `esperar`; `depois`: mais ações, para
-  reaproveitar uma lista com âncora do YAML), `altura`.
+  reaproveitar uma lista com âncora do YAML), `altura` e `largura` da janela (padrão 1440; mais estreita, as letras
+  saem maiores no Reel).
+- `consolidados` (opcional): relatórios consolidados fictícios da B3 (nome do arquivo → posições), importados na
+  demonstração só para aquele vídeo.
 - `reel` e `tutorial`: listas de cenas.
   - `abertura`: `titulo` (use `\n` para quebrar linha), `sub`.
   - `tela`: `captura`, `legenda`, `sub`, `foco` (onde a câmera chega), `de` (de onde parte),
@@ -61,6 +64,7 @@ quadro (câmera, cursor, moldura, legendas) e o Playwright fotografa quadro a qu
   (gráfico largo), acrescente ` @ x,y,largura,altura` em frações do alvo. Se o alvo não aparecer, a captura falha
   com a mensagem.
 - `*palavra*` fica em verde.
+- `post`: `instagram`, `hashtags`, `shorts` (título), `shorts_descricao` e `youtube` (`titulo`, `descricao`).
 
 ## Regras de conteúdo
 
@@ -90,5 +94,8 @@ quadro (câmera, cursor, moldura, legendas) e o Playwright fotografa quadro a qu
 | 13 | Seu COIR está em dia? (gravada com a 3.2.2) | Tela Atualizações, dados da B3 e cadastro de ativos |
 | 14 | Quanto de imposto antes de vender? | Simulação: comparar duas datas |
 | 15 | Seu ano na bolsa numa tela só | Painel, resultado acumulado e distribuição da carteira |
+| 16 | Qual ativo deu mais lucro? | Tela Resultados: ganhos e perdas por ativo e resumo do mês |
+| 17 | Teve prejuízo na bolsa? | Compensar o prejuízo: comum, day trade e FII, na apuração e na declaração |
+| 18 | Faltou alguma nota de corretagem? | Conciliação com a B3: relatório consolidado, diferenças e valor de mercado |
 
-Os temas fiscais (semanas 4 a 11) passam pelo especialista fiscal antes da gravação.
+Os temas fiscais (semanas 4 a 11 e 17) passam pelo especialista fiscal antes da gravação.
