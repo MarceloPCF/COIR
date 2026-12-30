@@ -51,7 +51,7 @@ HISTORICO = ("CHANGELOG.md", "docs/roteiro-pos-3.0.md", "docs/desenvolvimento/",
 DE_PACOTE = ("__init__.py", "__main__.py")  # o Python os executa pelo pacote
 # só existem na pasta principal do mantenedor, fora do Git
 LOCAIS = ("docs/PLANO", "docs/ROTINAS", "docs/divulgacao", "docs/referencias",
-          ".claude/agent-memory")  # fmt: skip
+          ".claude/agent-memory", ".claude/worktrees")  # fmt: skip
 
 Funcao = ast.FunctionDef | ast.AsyncFunctionDef
 

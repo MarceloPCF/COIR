@@ -63,7 +63,7 @@ def test_caminho_citado_que_nao_existe(tmp_path: Path) -> None:
     arquivos = _projeto(tmp_path, {
         "coir/a.py": "",
         "docs/b.md": "`coir/a.py:12`, `coir/a.funcao`, `coir/*.py`, `docs/referencias/x.md`\n"
-                     "`coir/sumiu.py`\n",
+                     "`coir/sumiu.py`, `.claude/worktrees/`\n",
         "docs/normas/n.md": "`coir/antigo.py`\n",
         "CHANGELOG.md": "`coir/antigo.py`\n",
     })  # fmt: skip
