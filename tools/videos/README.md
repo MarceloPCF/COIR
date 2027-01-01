@@ -54,6 +54,8 @@ quadro (câmera, cursor, moldura, legendas) e o Playwright fotografa quadro a qu
   saem maiores no Reel).
 - `consolidados` (opcional): relatórios consolidados fictícios da B3 (nome do arquivo → posições), importados na
   demonstração só para aquele vídeo.
+- `etiquetas` (opcional): etiquetas de estratégia da demonstração (nome → operações, como `C PETR4`,
+  `C VALE3 D` para day trade ou `V PETRC380`).
 - `reel` e `tutorial`: listas de cenas.
   - `abertura`: `titulo` (use `\n` para quebrar linha), `sub`.
   - `tela`: `captura`, `legenda`, `sub`, `foco` (onde a câmera chega), `de` (de onde parte),
@@ -98,5 +100,6 @@ quadro (câmera, cursor, moldura, legendas) e o Playwright fotografa quadro a qu
 | 17 | Teve prejuízo na bolsa? | Compensar o prejuízo: comum, day trade e FII, na apuração e na declaração |
 | 18 | Faltou alguma nota de corretagem? | Conciliação com a B3: relatório consolidado, diferenças e valor de mercado |
 | 19 | Quem mais te pagou no ano? | Proventos por ativo e FIIs: quanto cada um pagou, mês a mês e sobre o custo |
+| 20 | Longo prazo ou giro: o que rendeu mais? | Etiquetas de estratégia: marcar as operações e ver o resultado de cada uma |
 
 Os temas fiscais (semanas 4 a 11 e 17) passam pelo especialista fiscal antes da gravação.

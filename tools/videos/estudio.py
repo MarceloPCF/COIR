@@ -89,11 +89,37 @@ def importar_consolidados(consolidados: dict[str, list[dict[str, Any]]], pasta: 
     from coir.servicos.b3 import importar_planilhas
     from tools import banco_demo, notas_ficticias
 
+    if not consolidados:
+        return
     destino = pasta / "planilhas-b3"
     destino.mkdir(exist_ok=True)
     arquivos = [notas_ficticias.consolidado(posicoes, destino / f"{nome}.xlsx")
                 for nome, posicoes in consolidados.items()]  # fmt: skip
     importar_planilhas(pasta / "coir.db", arquivos, 1, banco_demo.AGORA)
+
+
+def etiquetar(etiquetas: dict[str, list[str]], pasta: Path) -> None:
+    """Cria no banco de demonstração as etiquetas do roteiro (``etiquetas``: nome -> operações) e as
+    põe nas operações: "C PETR4" (compra comum), "C VALE3 D" (day trade), "V PETRC380" (venda)."""
+    from coir.servicos import etiquetas as servico
+    from coir.servicos.operacoes import livro
+
+    banco = pasta / "coir.db"
+    operacoes = livro(banco, 1, None)
+    for nome, escolhas in etiquetas.items():
+        etiqueta = servico.criar(banco, 1, nome)
+        for escolha in escolhas:
+            ids = [o.id for o in operacoes
+                   if f"{o.cv} {o.ativo}{' D' if o.day_trade else ''}" == escolha]  # fmt: skip
+            if not ids:
+                raise ErroRoteiro(f"etiqueta '{nome}': nenhuma operação '{escolha}'")
+            servico.marcar(banco, 1, ids, etiqueta)
+
+
+def _preparar(roteiro: dict[str, Any], pasta: Path) -> None:
+    """Os dados só deste vídeo, no banco de demonstração recém-criado."""
+    importar_consolidados(roteiro.get("consolidados", {}), pasta)
+    etiquetar(roteiro.get("etiquetas", {}), pasta)
 
 
 def capturar(roteiro: dict[str, Any], pasta: Path) -> None:
@@ -104,9 +130,8 @@ def capturar(roteiro: dict[str, Any], pasta: Path) -> None:
     alvos = alvos_por_captura(roteiro)
     precisa_app = any("rota" in c for c in roteiro["capturas"].values())
     caixas: dict[str, dict[str, Any]] = {}
-    consolidados = roteiro.get("consolidados", {})
-    preparar = partial(importar_consolidados, consolidados) if consolidados else None
-    app = capturas.app_demonstracao(preparar) if precisa_app else nullcontext(0)
+    app = (capturas.app_demonstracao(partial(_preparar, roteiro)) if precisa_app
+           else nullcontext(0))  # fmt: skip
     with app as porta, sync_playwright() as p:
         navegador = capturas._navegador(p)  # o mesmo navegador das capturas do manual
         assert isinstance(navegador, Browser)
