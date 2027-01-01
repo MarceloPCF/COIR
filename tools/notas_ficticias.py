@@ -439,6 +439,34 @@ def movimentacao(roteiro: Roteiro, destino: Path) -> Path:
     return destino
 
 
+def consolidado(posicoes: Sequence[dict[str, Any]], destino: Path) -> Path:
+    """Relatório consolidado fictício (abas de ações e de fundos), no formato da Área do Investidor.
+
+    Cada posição: ``ativo``, ``quantidade``, ``preco`` (texto, "31,00") e ``fundo`` (padrão: não).
+    A data sai do nome do arquivo, como no da B3 (relatorio-consolidado-anual-2025.xlsx).
+    """
+    from openpyxl import Workbook
+
+    nomes = _nomes_de_pregao()
+    livro = Workbook()
+    acoes = livro.active
+    assert acoes is not None
+    acoes.title = "Posição - Ações"
+    fundos = livro.create_sheet("Posição - Fundos")
+    cabecalho = ["Produto", "Instituição", "Conta", "Código de Negociação",
+                 "Código ISIN / Distribuição", "Quantidade", "Preço de Fechamento",
+                 "Valor Atualizado"]  # fmt: skip
+    acoes.append(cabecalho)
+    fundos.append(cabecalho)
+    for p in posicoes:
+        ativo, quantidade, preco = str(p["ativo"]), int(p["quantidade"]), _decimal(p["preco"])
+        folha = fundos if p.get("fundo") else acoes
+        folha.append([f"{ativo} - {nomes.get(ativo, ativo)}", INSTITUICAO_B3, "", ativo, "",
+                      quantidade, float(preco), float(quantidade * preco)])  # fmt: skip
+    livro.save(destino)
+    return destino
+
+
 def gerar(roteiro: Roteiro, pasta: Path) -> tuple[list[Path], Path | None]:
     """Grava os PDFs das notas e a planilha de proventos (se houver) na pasta."""
     pasta.mkdir(parents=True, exist_ok=True)

@@ -1,0 +1,154 @@
+# Semana 19 — Proventos por ativo e FIIs (desde a 3.3.0): quem mais pagou no ano.
+# Sem afirmação fiscal (a tributação dos proventos está na semana 9). Números da demonstração (2025),
+# líquidos: PETR4 450,00 + 175,00 = 625,00 (44,00%); HGLG11 5 x 110,00 = 550,00 (38,72%); BBAS3 145,61
+# (10,25%); MXRF11 100,00 (7,04%); total 1.420,61. FIIs: 550,00 + 100,00 = 650,00.
+# "Sobre o custo médio" é um comparativo do COIR: dizer que não entra no imposto. Não sugerir que quem
+# paga mais é melhor investimento.
+titulo: Proventos por ativo
+
+capturas:
+  proventos: {rota: /proventos, altura: 1200, esperar: 6000}
+  por_ativo: {rota: /proventos, largura: 1100, altura: 1000, acoes: [{esperar: 6000}, {clicar: "=Por ativo"}], esperar: 3000}
+  pagamentos: {rota: /proventos, altura: 1000, acoes: [{esperar: 6000}, {clicar: "=Por ativo"}, {esperar: 2000}, {linha: PETR4}], esperar: 2500}
+  fiis: {rota: /carteira, largura: 1100, altura: 1200, acoes: [{esperar: 3000}, {clicar: "=FIIs"}], esperar: 5000}
+  por_ativo_reel: {rota: /proventos, largura: 1040, altura: 1000, acoes: [{esperar: 6000}, {clicar: "=Por ativo"}], esperar: 3000}
+  fiis_reel: {rota: /carteira, largura: 1040, altura: 1200, acoes: [{esperar: 3000}, {clicar: "=FIIs"}], esperar: 5000}
+
+reel:
+  - tipo: abertura
+    titulo: "Quem mais\n*te pagou no ano?*"
+    sub: "Dividendos, JCP e rendimentos de FII"
+  - tipo: tela
+    dur: 5
+    captura: por_ativo_reel
+    legenda: "Do que *mais pagou* ao que menos pagou"
+    sub: "O valor líquido que caiu na conta"
+    foco: 'css:.ag-root-wrapper @ 0,0,0.51,1'
+  - tipo: tela
+    dur: 5
+    captura: por_ativo_reel
+    legenda: "E *quanto cada um pesa* no total"
+    sub: "No exemplo, PETR4 pagou 44%"
+    de: 'css:.ag-root-wrapper @ 0,0,0.51,1'
+    foco: 'css:.ag-root-wrapper @ 0.58,0,0.42,1'
+  - tipo: texto
+    dur: 5
+    titulo: "Clique no ativo e veja\n*cada pagamento*"
+    itens:
+      - "PETR4 em 20/03: R$ 450,00"
+      - "PETR4 em 20/08: R$ 175,00"
+  - tipo: tela
+    dur: 5
+    captura: fiis_reel
+    legenda: "Seus FIIs, *mês a mês*"
+    foco: 'css:.coir-folha:has-text("Recebido por mês")'
+  - tipo: final
+    dur: 3.8
+    texto: "Baixe *grátis*"
+    aviso: "Telas com dados fictícios. Não é recomendação de investimento nem consultoria tributária."
+
+tutorial:
+  - tipo: abertura
+    capitulo: Abertura
+    titulo: "Quem mais te pagou\n*no ano?*"
+    sub: "Proventos por ativo e rendimentos dos FIIs"
+  - tipo: texto
+    capitulo: O que você precisa
+    titulo: "O que você precisa"
+    itens:
+      - "A planilha de *movimentação* da Área do Investidor da B3, em Excel"
+      - "Importe em Importar, na aba Planilhas da B3 (xlsx)"
+      - "As notas de corretagem, para o custo dos FIIs"
+  - tipo: tela
+    capitulo: Proventos do ano
+    captura: proventos
+    legenda: "Os proventos do ano, *por tipo*"
+    sub: "Dividendos R$ 625,00 · JCP R$ 145,61 · FII R$ 650,00"
+    foco: ["Dividendos · isentos", "Rendimentos de FII · isentos"]
+  - tipo: tela
+    captura: proventos
+    legenda: "Mês a mês, cada tipo com a sua cor"
+    sub: "Clique numa barra para ver só aquele mês"
+    foco: ["Dividendos · isentos", "Rendimentos de FII · isentos", "Todos os meses do ano"]
+  - tipo: tela
+    capitulo: Por ativo
+    captura: por_ativo
+    legenda: "*Por ativo*: do que mais pagou ao que menos pagou"
+    sub: "Uma coluna para cada ano, desde o início"
+    foco: ["=Por ativo", 'css:.ag-root-wrapper']
+  - tipo: tela
+    captura: por_ativo
+    legenda: "A parte de cada um no *total*"
+    sub: "PETR4: R$ 625,00 de R$ 1.420,61 = 44,00%"
+    foco: 'css:.ag-root-wrapper @ 0.4,0,0.6,1'
+    destaque: "=44,00%"
+  - tipo: tela
+    captura: pagamentos
+    legenda: "Clique num ativo para ver *os pagamentos dele*"
+    sub: "PETR4: R$ 450,00 em março + R$ 175,00 em agosto"
+    foco: 'css:.q-dialog .q-card'
+  - tipo: tela
+    capitulo: FIIs
+    captura: fiis
+    legenda: "Em Carteira, a aba *FIIs*"
+    sub: "O custo e quanto os fundos pagaram em 12 meses"
+    foco: ["=FIIs", "=Custo", "Parte da carteira"]
+  - tipo: tela
+    captura: fiis
+    legenda: "Quanto caiu na conta em *cada mês*"
+    foco: 'css:.coir-folha:has-text("Recebido por mês")'
+  - tipo: tela
+    captura: fiis
+    legenda: "Fundo a fundo, com *quanto pagou sobre o custo*"
+    sub: "O fundo que você vendeu, mas pagou no período, continua na lista"
+    foco: 'css:.ag-root-wrapper'
+  - tipo: texto
+    capitulo: Como ler
+    titulo: "Como ler os números"
+    itens:
+      - "O valor é o *líquido* que a B3 creditou"
+      - "Restituição de capital e amortização ficam de fora"
+      - "O percentual dos FIIs é do período, não uma projeção"
+      - "Ele serve para comparar e não entra no imposto"
+      - "Ter pago mais no passado não garante o futuro"
+  - tipo: final
+    texto: "Baixe *grátis*"
+    aviso: "Telas com dados fictícios. Não é recomendação de investimento nem consultoria tributária."
+
+post:
+  instagram: |
+    Quem mais te pagou no ano? 💰
+
+    O COIR soma os dividendos, o JCP e os rendimentos de FII de cada ativo, do que mais pagou ao que
+    menos pagou, e mostra quanto cada um pesa no total. Clique no ativo e veja cada pagamento.
+
+    Tudo a partir da planilha de movimentação da B3, no seu computador.
+
+    💻 Programa grátis para Windows. Salve este post e, no computador, acesse coir.com.br
+
+    Telas com dados fictícios. Não é recomendação de investimento nem consultoria tributária.
+  hashtags: ["#dividendos", "#fiis", "#investimentos", "#bolsadevalores", "#acoes"]
+  shorts: "Quem mais te pagou dividendos no ano?"
+  shorts_descricao: |
+    O COIR soma os dividendos, o JCP e os rendimentos de FII de cada ativo, do que mais pagou ao que
+    menos pagou, e mostra quanto cada um pesa no total.
+
+    Programa gratuito para Windows. No computador, acesse coir.com.br
+
+    Dados fictícios. Conteúdo informativo: não é recomendação de investimento nem consultoria tributária.
+  youtube:
+    titulo: "Quanto cada ação e FII te pagou: dividendos, JCP e rendimentos por ativo"
+    descricao: |
+      Quanto cada ação e cada FII pagou de dividendos, JCP e rendimentos, ano a ano: os proventos por
+      tipo e por mês, a lista por ativo, a parte de cada um no total, os pagamentos um a um e, nos
+      FIIs, quanto cada fundo pagou em 12 meses sobre o custo.
+
+      Os valores são os líquidos creditados pela B3, lidos da planilha de movimentação que você
+      importa.
+
+      O COIR é um programa gratuito para Windows, de código aberto: https://coir.com.br
+      CPF, conta, quantidades e valores não saem do computador.
+      Manual: https://coir.com.br/docs/manual/telas/proventos.html
+      Suporte: suporte.coir@gmail.com
+
+      Dados fictícios. Conteúdo informativo: não é recomendação de investimento nem consultoria tributária.

@@ -9,6 +9,7 @@ from types import SimpleNamespace
 import pytest
 
 from coir.domain.fiscal import Apuracao, Categoria, Visao
+from coir.importers import b3
 from coir.parsing.extrair import extrair_pdf
 from coir.servicos.darf import Situacao
 from coir.servicos.estado import Estado
@@ -122,3 +123,18 @@ def test_pendencias_do_painel_e_do_sino(estado: Estado, monkeypatch: pytest.Monk
     monkeypatch.setattr(estado, "propostas", lambda: propostas)
     [proposta] = [p for p in estado.pendencias() if "proposta" in p.texto]
     assert (proposta.quantidade, proposta.rota) == (2, "/eventos")
+
+
+def test_consolidado_ficticio_e_lido_pelo_importador(tmp_path: Path) -> None:
+    """O relatório dos vídeos (semana 18): 100 WEGE3 a 48,00 = 4.800,00; a data sai do nome."""
+    arquivo = notas_ficticias.consolidado(
+        [
+            {"ativo": "WEGE3", "quantidade": 100, "preco": "48,00"},
+            {"ativo": "MXRF11", "quantidade": 1200, "preco": "9,70", "fundo": True},
+        ],
+        tmp_path / "relatorio-consolidado-anual-2025.xlsx",
+    )
+    assert [(x.codigo, x.data, x.quantidade, x.valor) for x in b3.posicao(arquivo)] == [
+        ("WEGE3", date(2025, 12, 31), D(100), D(4800)),
+        ("MXRF11", date(2025, 12, 31), D(1200), D(11640)),
+    ]
