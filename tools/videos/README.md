@@ -102,5 +102,6 @@ quadro (câmera, cursor, moldura, legendas) e o Playwright fotografa quadro a qu
 | 19 | Quem mais te pagou no ano? | Proventos por ativo e FIIs: quanto cada um pagou, mês a mês e sobre o custo |
 | 20 | Longo prazo ou giro: o que rendeu mais? | Etiquetas de estratégia: marcar as operações e ver o resultado de cada uma |
 | 21 | Sem as notas antigas, dá para começar? | Saldos iniciais: custódia e prejuízo em 31/12, sem ter todas as notas |
+| 22 | Seu contador pediu os números da bolsa? | Relatórios do ano na tela e em PDF, Excel e CSV |
 
 Os temas fiscais (semanas 4 a 11 e 17) passam pelo especialista fiscal antes da gravação.
