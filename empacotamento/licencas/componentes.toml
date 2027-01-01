@@ -47,10 +47,10 @@ proibidos = [
 proxy-tools = "proxy-tools.txt"
 
 # Versões para as quais esta lista foi conferida arquivo por arquivo (30/11/2026; as duas últimas
-# em 25/12/2026; sqlcipher3 de novo em 27/12/2026).
+# em 25/12/2026; sqlcipher3 de novo em 27/12/2026; nicegui em 01/01/2027).
 [conferido]
 python = "3.13"
-nicegui = "4.1.0"
+nicegui = "4.2.0"
 pywebview = "6.2.1"
 cryptography = "51.0.1"
 sqlcipher3 = "0.7.0"
@@ -127,9 +127,9 @@ caminhos = ["_internal/nicegui/static/tailwindcss.min.js"]
 
 [[componente]]
 nome = "DOMPurify"
-versao = "3.4.17"
+versao = "3.5.1"
 licenca = "Apache-2.0 OR MPL-2.0 (usada aqui: Apache-2.0)"
-fonte = "https://unpkg.com/dompurify@3.4.17/LICENSE"
+fonte = "https://unpkg.com/dompurify@3.5.1/LICENSE"
 arquivos = ["dompurify.txt"]
 caminhos = ["_internal/nicegui/static/dompurify.mjs"]
 

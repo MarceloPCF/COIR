@@ -80,8 +80,9 @@ def test_texto_da_licenca_vem_dos_metadados() -> None:
     from importlib import metadata
 
     textos = dict(licencas.textos_do_pacote(metadata.distribution("pyxlsb")))
-    assert "GNU LESSER GENERAL PUBLIC LICENSE" in textos["COPYING.LESSER"]
-    assert "GNU GENERAL PUBLIC LICENSE" in textos["COPYING"]  # a LGPL pede as duas
+    # a LGPL pede as duas; desde a 1.0.11 vêm em licenses/
+    assert "GNU LESSER GENERAL PUBLIC LICENSE" in textos["licenses/COPYING.LESSER"]
+    assert "GNU GENERAL PUBLIC LICENSE" in textos["licenses/COPYING"]
     pdfium = dict(licencas.textos_do_pacote(metadata.distribution("pypdfium2")))
     # caminho, não só o nome: até a 5.14 em licenses/data/<plataforma>/BUILD_LICENSES/, desde a
     # 5.15 em licenses/BUILD_LICENSES/ (as de todas as plataformas juntas)
@@ -138,10 +139,12 @@ def test_filtro_do_spec(destino: str, fora: bool) -> None:
 
 def test_orjson_fica_fora_e_o_nicegui_usa_o_json_do_python() -> None:
     """O orjson (dependência do NiceGUI) tem falhas de segurança sem versão corrigida
-    (GHSA-x24x-6cph-g679 e outras três). Se voltar ao uv.lock, o alerta e o risco voltam junto."""
+    (GHSA-x24x-6cph-g679 e outras três). Se voltar ao uv.lock, o alerta e o risco voltam junto.
+    O meteorjson, que o substitui no NiceGUI 4.2.0, só tem manutenção até 31/05/2027."""
     travas = tomllib.loads((RAIZ / "uv.lock").read_text(encoding="utf-8"))
-    assert "orjson" not in {p["name"] for p in travas["package"]}
+    assert {"orjson", "meteorjson"}.isdisjoint(p["name"] for p in travas["package"])
     assert find_spec("orjson") is None
+    assert find_spec("meteorjson") is None
     assert nicegui.json.dumps.__module__ == "nicegui.json.builtin_wrapper"
     texto = nicegui.json.dumps({"nome": "ação", "data": date(2026, 12, 23), "valor": 1.5})
     assert texto == '{"nome":"ação","data":"2026-12-23","valor":1.5}'
@@ -209,7 +212,7 @@ def test_avisos_traz_o_texto_integral(tmp_path: Path) -> None:
     lista = licencas.Lista((), (), (), {}, frozenset(), {})
     texto = licencas.avisos(tmp_path, "9.9.9", lista, modulos=lambda _: {"pyxlsb"})
     assert texto.startswith("AVISOS DE TERCEIROS — COIR 9.9.9")
-    assert "pyxlsb 1.0.10 — LGPLv3+" in texto
+    assert "pyxlsb 1.0.11 — LGPLv3+" in texto
     assert "GNU LESSER GENERAL PUBLIC LICENSE" in texto
     assert "The FreeType Project" in texto
 
