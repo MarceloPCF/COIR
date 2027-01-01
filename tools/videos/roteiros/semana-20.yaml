@@ -1,0 +1,157 @@
+# Semana 20 — Etiquetas de estratégia (desde a 3.3.0): quanto rendeu cada jeito de operar.
+# Sem afirmação fiscal: a etiqueta não muda o livro, o preço médio nem o imposto. Não dizer que uma
+# estratégia é melhor que a outra: os números são de um ano fictício, só do resultado realizado.
+# Números da demonstração (2025): Giro 3.955,48 − 242,10 = 3.713,38 (5 operações, 80%); Longo prazo
+# 3.705,15 − 1.157,57 = 2.547,58 (4, 75%); FIIs 690,49 (1); Opções −400,12 (1); total 6.551,33, o mesmo
+# das outras abas de Resultados (semana 16). A compra de HGLG11 recebe a etiqueta na captura "marcado";
+# por isso a ordem das capturas importa.
+titulo: Etiquetas de estratégia
+
+etiquetas:
+  FIIs: []
+  Giro: [C ITSA4, C VALE3 D, C BBAS3 D, C WINM25 D, C WINV25 D]
+  Longo prazo: [C PETR4, C BBAS3, C WEGE3]
+  Opções: [C VALEQ550, V PETRC380]
+
+capturas:
+  livro: {rota: /operacoes, altura: 1000, esperar: 3000}
+  cadastro: {rota: /operacoes, altura: 900, acoes: [{esperar: 2000}, {clicar: "=Etiquetas..."}], esperar: 2000}
+  marcar: {rota: /operacoes, altura: 900, acoes: [{esperar: 2000}, {preencher: 'css:input[aria-label="Ativo"]', valor: HGLG11}, {esperar: 1500}, {clicar: 'css:.ag-row .ag-checkbox-input'}], esperar: 1500}
+  marcar_reel: {rota: /operacoes, largura: 1040, altura: 1000, acoes: [{esperar: 2000}, {preencher: 'css:input[aria-label="Ativo"]', valor: HGLG11}, {esperar: 1500}, {clicar: 'css:.ag-row .ag-checkbox-input'}], esperar: 1500}
+  marcado: {rota: /operacoes, altura: 900, acoes: [{esperar: 2000}, {preencher: 'css:input[aria-label="Ativo"]', valor: HGLG11}, {esperar: 1500}, {clicar: 'css:.ag-row .ag-checkbox-input'}, {clicar: "=Pôr etiqueta"}], esperar: 1500}
+  resultado: {rota: /resultados, largura: 1100, altura: 1200, acoes: [{esperar: 6000}, {clicar: "=Por etiqueta"}], esperar: 3500}
+  resultado_reel: {rota: /resultados, largura: 1040, altura: 1200, acoes: [{esperar: 6000}, {clicar: "=Por etiqueta"}], esperar: 3500}
+  detalhe: {rota: /resultados, largura: 1100, altura: 1000, acoes: [{esperar: 6000}, {clicar: "=Por etiqueta"}, {esperar: 2500}, {linha: Longo prazo}], esperar: 2500}
+
+reel:
+  - tipo: abertura
+    titulo: "Longo prazo ou giro:\n*o que rendeu mais?*"
+    sub: "Separe o resultado por estratégia"
+  - tipo: tela
+    dur: 5
+    captura: marcar_reel
+    legenda: "Marque a compra e *ponha uma etiqueta*"
+    sub: "O nome é você quem escolhe"
+    foco: 'css:.coir-folha:has-text("Pôr etiqueta") @ 0,0,0.75,1'
+  - tipo: tela
+    dur: 5
+    captura: resultado_reel
+    legenda: "Veja *ganhos e perdas* de cada estratégia"
+    foco: 'css:.coir-folha:has-text("Resultado por etiqueta") @ 0.22,0,0.78,1'
+  - tipo: tela
+    dur: 5
+    captura: resultado_reel
+    legenda: "E *quanto sobrou* em cada uma"
+    sub: "Já com os custos das notas"
+    foco: 'css:.ag-root-wrapper @ 0,0,0.68,1'
+  - tipo: texto
+    dur: 5
+    titulo: "A etiqueta\n*só organiza*"
+    itens:
+      - "Não muda o preço médio"
+      - "Não muda o imposto"
+  - tipo: final
+    dur: 3.8
+    texto: "Baixe *grátis*"
+    aviso: "Telas com dados fictícios. Não é recomendação de investimento nem consultoria tributária."
+
+tutorial:
+  - tipo: abertura
+    capitulo: Abertura
+    titulo: "Quanto rendeu\n*cada estratégia?*"
+    sub: "Etiquetas nas operações"
+  - tipo: texto
+    capitulo: Para que serve
+    titulo: "Para que serve a etiqueta"
+    itens:
+      - "Separar longo prazo, giro, opções, FIIs: *os nomes são seus*"
+      - "Ver quanto cada estratégia ganhou e perdeu"
+      - "Ela não muda as operações, o preço médio nem o imposto"
+  - tipo: tela
+    capitulo: Criar e marcar
+    captura: livro
+    legenda: "Em *Operações*, tudo o que veio das notas"
+    sub: "A última coluna mostra a etiqueta de cada operação"
+    foco: 'css:.ag-root-wrapper @ 0.33,0,0.67,0.6'
+  - tipo: tela
+    captura: cadastro
+    legenda: "Crie as suas em *Etiquetas...*"
+    sub: "Ali você também renomeia e apaga"
+    foco: 'css:.q-dialog .q-card'
+  - tipo: tela
+    captura: marcar
+    legenda: "Filtre o ativo e *marque a compra*"
+    sub: "Escolha a etiqueta e clique em Pôr etiqueta"
+    foco: ['css:.coir-folha:has-text("Pôr etiqueta") @ 0,0,0.62,1', 'css:.ag-row:has-text("HGLG11") @ 0,0,0.62,1']
+    cursor: "=Pôr etiqueta"
+  - tipo: tela
+    captura: marcado
+    legenda: "Pronto: a compra está em *FIIs*"
+    sub: "A venda não precisa de marca: a etiqueta acompanha a posição"
+    foco: ['css:.ag-header @ 0.33,0,0.67,1', 'css:.ag-row:has-text("HGLG11") @ 0.33,0,0.67,1']
+    destaque: 'css:.ag-row:has-text("10/01/2025")'
+  - tipo: tela
+    capitulo: Ver o resultado
+    captura: resultado
+    legenda: "Em *Resultados*, a aba *Por etiqueta*"
+    sub: "Azul é ganho, laranja é perda"
+    foco: ["=Por etiqueta", 'css:.coir-folha:has-text("Resultado por etiqueta")']
+  - tipo: tela
+    captura: resultado
+    legenda: "Ganhos, perdas, resultado e *quantas deram lucro*"
+    sub: "A soma é o total da tela: R$ 6.551,33"
+    foco: 'css:.ag-root-wrapper'
+  - tipo: tela
+    captura: detalhe
+    legenda: "Clique numa linha para ver *as operações dela*"
+    foco: 'css:.q-dialog .q-card'
+  - tipo: texto
+    capitulo: Como ler
+    titulo: "Como ler os números"
+    itens:
+      - "É o resultado *realizado*: o que você ainda tem fica fora"
+      - "Os proventos também ficam fora desta aba"
+      - "*A definir*: a posição juntou etiquetas diferentes"
+      - "Nesse caso, ponha a etiqueta na venda"
+      - "Um ano bom não garante o seguinte"
+  - tipo: final
+    texto: "Baixe *grátis*"
+    aviso: "Telas com dados fictícios. Não é recomendação de investimento nem consultoria tributária."
+
+post:
+  instagram: |
+    Longo prazo ou giro: o que rendeu mais? 🏷️
+
+    No COIR, você põe uma etiqueta nas operações, com o nome que quiser: longo prazo, giro, opções, FIIs.
+    Depois vê os ganhos, as perdas e o resultado de cada estratégia, já com os custos das notas.
+
+    Basta marcar a compra. A etiqueta só organiza: não muda o preço médio nem o imposto.
+
+    💻 Programa grátis para Windows. Salve este post e, no computador, acesse coir.com.br
+
+    Telas com dados fictícios. Não é recomendação de investimento nem consultoria tributária.
+  hashtags: ["#bolsadevalores", "#investimentos", "#acoes", "#swingtrade", "#rendavariavel"]
+  shorts: "Longo prazo ou giro: o que rendeu mais na sua carteira?"
+  shorts_descricao: |
+    No COIR, você põe uma etiqueta nas operações e vê os ganhos, as perdas e o resultado de cada
+    estratégia, já com os custos das notas. A etiqueta não muda o preço médio nem o imposto.
+
+    Programa gratuito para Windows. No computador, acesse coir.com.br
+
+    Dados fictícios. Conteúdo informativo: não é recomendação de investimento nem consultoria tributária.
+  youtube:
+    titulo: "Longo prazo, giro ou opções: quanto rendeu cada estratégia na bolsa"
+    descricao: |
+      Como separar o resultado da bolsa por estratégia: crie etiquetas com os nomes que você usa, marque
+      as compras e veja os ganhos, as perdas e o resultado de cada uma, com as operações que formam o
+      valor.
+
+      A etiqueta só organiza: não muda as operações, o preço médio nem o imposto. O resultado é o
+      realizado, sem a posição que você ainda tem e sem os proventos.
+
+      O COIR é um programa gratuito para Windows, de código aberto: https://coir.com.br
+      CPF, conta, quantidades e valores não saem do computador.
+      Manual: https://coir.com.br/docs/manual/telas/operacoes.html
+      Suporte: suporte.coir@gmail.com
+
+      Dados fictícios. Conteúdo informativo: não é recomendação de investimento nem consultoria tributária.
