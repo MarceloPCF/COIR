@@ -1,0 +1,196 @@
+# Semana 21 — Saldos iniciais: começar no COIR sem as notas antigas (custódia e prejuízo em 31/12).
+# Não citar: Fiagro x FII, vendidos a descoberto, derivativos abertos (só no manual). O prejuízo só abate
+# lucro do mesmo tipo: fontes na semana 17. Reconferir em 15/03/2027, como ela.
+# Números: custódia de 31/12/2024 preenchida na própria captura: TAEE11 200 por 7.000,00 (PM 35,00),
+# BBDC4 500 por 6.250,00 (PM 12,50), KNRI11 50 por 7.400,00 (PM 148,00). Prejuízo comum 1.500,00:
+# março, 2.627,49 - 1.500,00 = 1.127,49 x 15% = 169,12. Day trade 300,00: abril, 583,62 - 300,00 =
+# 283,62 x 20% = 56,72. A ordem das capturas importa: "prejuizo" e "gravada" gravam no banco da demonstração.
+titulo: Saldos iniciais
+capturas:
+  custodia:
+    rota: /cadastros
+    altura: 1500
+    acoes:
+      - {esperar: 3000}
+      - {clicar: "=Saldos iniciais"}
+      - {esperar: 1500}
+      - {clicar: 'css:.q-field:has-text("Situação em 31/12 de")'}
+      - {esperar: 800}
+      - {clicar: 'css:.q-menu .q-item:has-text("2024")'}
+      - {esperar: 800}
+      - {preencher: 'css:input[aria-label="Ticker"] >> nth=0', valor: TAEE11}
+      - {preencher: 'css:input[aria-label="Quantidade"] >> nth=0', valor: "200"}
+      - {preencher: 'css:input[aria-label="Custo total (R$)"] >> nth=0', valor: "7.000,00"}
+      - {preencher: 'css:input[aria-label="Ticker"] >> nth=1', valor: BBDC4}
+      - {preencher: 'css:input[aria-label="Quantidade"] >> nth=1', valor: "500"}
+      - {preencher: 'css:input[aria-label="Custo total (R$)"] >> nth=1', valor: "6.250,00"}
+      - {preencher: 'css:input[aria-label="Ticker"] >> nth=2', valor: KNRI11}
+      - {preencher: 'css:input[aria-label="Quantidade"] >> nth=2', valor: "50"}
+      - {preencher: 'css:input[aria-label="Custo total (R$)"] >> nth=2', valor: "7.400,00"}
+    esperar: 1000
+  prejuizo:
+    rota: /cadastros
+    largura: 1100
+    altura: 1500
+    acoes:
+      - {esperar: 3000}
+      - {clicar: "=Saldos iniciais"}
+      - {esperar: 1500}
+      - {clicar: 'css:.q-field:has-text("Situação em 31/12 de")'}
+      - {esperar: 800}
+      - {clicar: 'css:.q-menu .q-item:has-text("2024")'}
+      - {esperar: 800}
+      - {preencher: 'css:input[aria-label="Prejuízo a compensar: operações comuns"]', valor: "1.500,00"}
+      - {preencher: 'css:input[aria-label="Prejuízo a compensar: day trade"]', valor: "300,00"}
+      - {clicar: "=Salvar"}
+    esperar: 2500
+  gravada:
+    rota: /cadastros
+    altura: 1500
+    acoes:
+      - {esperar: 3000}
+      - {clicar: "=Saldos iniciais"}
+      - {esperar: 2000}
+      - {preencher: 'css:input[aria-label="Ticker"] >> nth=0', valor: TAEE11}
+      - {preencher: 'css:input[aria-label="Quantidade"] >> nth=0', valor: "200"}
+      - {preencher: 'css:input[aria-label="Custo total (R$)"] >> nth=0', valor: "7.000,00"}
+      - {preencher: 'css:input[aria-label="Ticker"] >> nth=1', valor: BBDC4}
+      - {preencher: 'css:input[aria-label="Quantidade"] >> nth=1', valor: "500"}
+      - {preencher: 'css:input[aria-label="Custo total (R$)"] >> nth=1', valor: "6.250,00"}
+      - {preencher: 'css:input[aria-label="Ticker"] >> nth=2', valor: KNRI11}
+      - {preencher: 'css:input[aria-label="Quantidade"] >> nth=2', valor: "50"}
+      - {preencher: 'css:input[aria-label="Custo total (R$)"] >> nth=2', valor: "7.400,00"}
+      - {clicar: "=Gravar a custódia"}
+    esperar: 3000
+  carteira: {rota: /carteira, largura: 1100, altura: 1000, esperar: 4000}
+  carteira_reel: {rota: /carteira, largura: 1040, altura: 1000, esperar: 4000}
+  apuracao: {rota: /apuracao, largura: 1100, altura: 1200, esperar: 4000}
+
+reel:
+  - tipo: abertura
+    titulo: "Sem as notas antigas,\n*dá para começar?*"
+    sub: "No controle da bolsa, dá"
+  - tipo: tela
+    dur: 5.2
+    captura: custodia
+    legenda: "Informe o que você tinha em *31/12*"
+    sub: "Ativo, quantidade e custo total"
+    foco: ['css:.q-field:has-text("Ticker") >> nth=0', 'css:.q-field:has-text("Custo total (R$)") >> nth=2']
+  - tipo: tela
+    dur: 4.8
+    captura: carteira_reel
+    legenda: "O *preço médio* já sai pronto"
+    sub: "Depois, importe as notas do ano seguinte"
+    foco: 'css:.ag-root-wrapper'
+  - tipo: tela
+    dur: 4.8
+    captura: prejuizo
+    legenda: "O *prejuízo antigo* também entra"
+    sub: "Ele abate os lucros seguintes do mesmo tipo"
+    foco: ['css:.q-field:has-text("operações comuns")', 'css:.q-field:has-text("compensar: day trade")']
+  - tipo: texto
+    dur: 5.6
+    titulo: "Onde achar\n*esses números*"
+    itens:
+      - "Custo: Bens e Direitos da declaração"
+      - "Prejuízo: renda variável, mês de dezembro"
+  - tipo: final
+    dur: 3.8
+    texto: "Baixe *grátis*"
+    aviso: "Telas com dados fictícios. Não é recomendação de investimento nem consultoria tributária."
+
+tutorial:
+  - tipo: abertura
+    capitulo: Abertura
+    titulo: "Começar\n*sem as notas antigas*"
+    sub: "Saldos iniciais em 31/12"
+  - tipo: texto
+    capitulo: O que separar antes
+    titulo: "O que separar antes"
+    itens:
+      - "A última declaração entregue"
+      - "*Bens e Direitos*: quantidade e custo de cada ativo"
+      - "*Renda variável*, mês de dezembro: prejuízo a compensar"
+      - "As notas a partir de janeiro do ano seguinte"
+      - "Custo é o que você pagou, não o valor de mercado"
+  - tipo: tela
+    capitulo: O que você tinha em 31/12
+    captura: custodia
+    legenda: "Em *Cadastros*, abra *Saldos iniciais*"
+    sub: "Escolha o ano: aqui, a situação em 31/12 de 2024"
+    foco: ["=Saldos iniciais", 'css:.q-field:has-text("Situação em 31/12 de")']
+  - tipo: tela
+    captura: custodia
+    legenda: "Uma linha por ativo: *quantidade e custo total*"
+    sub: "200 TAEE11 que custaram R$ 7.000,00 ao todo"
+    foco: ['css:.q-field:has-text("Conta") >> nth=0', 'css:input[aria-label="Custo total (R$)"] >> nth=2']
+    cursor: "=Gravar a custódia"
+  - tipo: tela
+    capitulo: O preço médio
+    captura: carteira
+    legenda: "O *preço médio* sai da conta: custo ÷ quantidade"
+    sub: "TAEE11: 7.000,00 ÷ 200 = 35,00"
+    foco: 'css:.ag-root-wrapper'
+    destaque: 'css:.ag-row:has-text("TAEE11")'
+  - tipo: tela
+    capitulo: O prejuízo de antes
+    captura: prejuizo
+    legenda: "Informe o *prejuízo a compensar*, por tipo"
+    sub: "Comum, day trade e FII não se misturam"
+    foco: ['css:.q-field:has-text("operações comuns")', 'css:.q-field:has-text("FII e Fiagro")']
+  - tipo: tela
+    captura: apuracao
+    legenda: "Em março, ele *abateu o lucro*"
+    sub: "2.627,49 − 1.500,00 = 1.127,49. Imposto de 15%: R$ 169,12"
+    foco: ['css:.ag-header @ 0,0,0.68,1', 'css:.ag-row:has-text("Maio") @ 0,0,0.68,1']
+    destaque: 'css:.ag-row:has-text("Março")'
+  - tipo: texto
+    capitulo: Para não errar
+    titulo: "Para não errar"
+    itens:
+      - "Use o 31/12 *antes* da primeira nota importada"
+      - "Não lance o que as notas já mostram: contaria em dobro"
+      - "Confira se o saldo bate com a declaração entregue"
+      - "Dá para conseguir as notas antigas? *Melhor ainda*: importe todas"
+  - tipo: final
+    texto: "Baixe *grátis*"
+    aviso: "Telas com dados fictícios. Não é recomendação de investimento nem consultoria tributária."
+
+post:
+  instagram: |
+    Sem as notas antigas, dá para começar? 📂
+
+    No controle da bolsa, dá. No COIR, você informa o que tinha em 31/12: ativo, quantidade e custo total. O preço médio sai pronto, e as notas entram a partir de janeiro seguinte.
+
+    O prejuízo que você ainda não compensou também entra e abate os lucros seguintes do mesmo tipo.
+
+    Os números estão na sua última declaração: o custo em Bens e Direitos e o prejuízo na renda variável, mês de dezembro.
+
+    💻 Programa grátis para Windows. Salve este post e, no computador, acesse coir.com.br
+
+    Telas com dados fictícios. Não é recomendação de investimento nem consultoria tributária.
+  hashtags: ["#impostoderenda", "#bolsadevalores", "#acoes", "#irpf", "#investimentos"]
+  shorts: "Sem as notas antigas, dá para controlar o IR da bolsa?"
+  shorts_descricao: |
+    No COIR, você informa o que tinha em 31/12 (ativo, quantidade e custo total) e o prejuízo a compensar.
+    O preço médio sai pronto, e as notas entram a partir de janeiro seguinte.
+
+    Programa gratuito para Windows. No computador, acesse coir.com.br
+
+    Dados fictícios. Conteúdo informativo: não é recomendação de investimento nem consultoria tributária.
+  youtube:
+    titulo: "Não tem as notas antigas? Como começar o controle do IR da bolsa"
+    descricao: |
+      Como começar o controle da bolsa sem ter todas as notas de corretagem: informe o que você tinha em
+      31/12, com a quantidade e o custo total, e o prejuízo ainda não compensado. O COIR calcula o preço
+      médio, e as notas entram a partir de janeiro seguinte.
+
+      O vídeo mostra onde achar esses números na última declaração, como o prejuízo antigo abate o lucro
+      do mesmo tipo e os cuidados para não contar um ativo em dobro.
+
+      O COIR é um programa gratuito para Windows, de código aberto: https://coir.com.br
+      CPF, conta, quantidades e valores não saem do computador.
+      Manual: https://coir.com.br/docs/manual/telas/cadastros.html
+      Suporte: suporte.coir@gmail.com
+
+      Dados fictícios. Conteúdo informativo: não é recomendação de investimento nem consultoria tributária.

@@ -1,0 +1,148 @@
+# Semana 22 — Relatórios: os números do ano em PDF, Excel e CSV, para o contador ou para guardar.
+# Não dizer que o COIR substitui o contador nem que os arquivos bastam para a declaração inteira (só a
+# renda variável). Os arquivos exportados não têm senha: está no manual e no vídeo.
+# Números da demonstração (2025): comum 3.656,42 (à vista 4.056,54 - opções 400,12), tributável; operações
+# finalizadas 6.551,33 com o isento (1.077,66), o day trade (1.126,76) e o FII (690,49). Bens: ações
+# 12.117,30 (ITSA4 5.715,38 + PETR4 6.401,92) e MXRF11 11.503,46.
+# A contagem de "Operações finalizadas" (13) difere da tela Resultados (11, semana 16): não citar.
+titulo: Relatórios para o contador
+
+capturas:
+  resumo: {rota: /relatorios, largura: 1240, altura: 1300, esperar: 5000}
+  resumo_reel: {rota: /relatorios, largura: 1040, altura: 1300, esperar: 5000}
+  finalizadas: {rota: /relatorios, largura: 1240, altura: 1300, acoes: [{esperar: 3000}, {clicar: "=Operações finalizadas"}], esperar: 4000}
+  bens: {rota: /relatorios, largura: 1100, altura: 1000, acoes: [{esperar: 3000}, {clicar: "=Bens e Direitos"}], esperar: 4000}
+  bens_reel: {rota: /relatorios, largura: 1040, altura: 1000, acoes: [{esperar: 3000}, {clicar: "=Bens e Direitos"}], esperar: 4000}
+  exportar: {rota: /relatorios, largura: 1040, altura: 900, esperar: 5000}
+  exportado: {rota: /relatorios, largura: 1040, altura: 640, acoes: [{esperar: 5000}, {clicar: "=Exportar"}, {esperar: 500}], esperar: 1500}
+
+reel:
+  - tipo: abertura
+    titulo: "Seu contador pediu\n*os números da bolsa?*"
+    sub: "Veja como mandar tudo de uma vez"
+  - tipo: tela
+    dur: 4.8
+    captura: resumo_reel
+    legenda: "O *resultado de cada mês*, já calculado"
+    sub: "A partir das suas notas de corretagem"
+    foco: ['css:.ag-root-wrapper @ 0,0,1,0.9']
+  - tipo: tela
+    dur: 4.8
+    captura: bens_reel
+    legenda: "O *custo de cada ativo* em 31/12"
+    sub: "Para a ficha Bens e Direitos"
+    foco: ['css:.ag-root-wrapper >> nth=0', 'css:.ag-root-wrapper >> nth=1']
+  - tipo: tela
+    dur: 5
+    captura: exportar
+    legenda: "Um clique: *PDF, Excel e CSV*"
+    sub: "Sem precisar ter o Excel"
+    foco: 'css:.coir-folha:has-text("Exportar todos")'
+    cursor: "=Exportar"
+  - tipo: texto
+    dur: 5.2
+    titulo: "Antes *de enviar*"
+    itens:
+      - "Confira os números"
+      - "Os arquivos abrem sem senha: envie com cuidado"
+  - tipo: final
+    dur: 3.8
+    texto: "Baixe *grátis*"
+    aviso: "Telas com dados fictícios. Não é recomendação de investimento nem consultoria tributária."
+
+tutorial:
+  - tipo: abertura
+    capitulo: Abertura
+    titulo: "Os números da bolsa\n*para o seu contador*"
+    sub: "Relatórios em PDF, Excel e CSV"
+  - tipo: texto
+    capitulo: Para que servem
+    titulo: "Para que servem os relatórios"
+    itens:
+      - "Mandar ao *contador* o que ele precisa da renda variável"
+      - "*Guardar* o ano fechado, fora do programa"
+      - "*Conferir* os números com outro controle"
+  - tipo: tela
+    capitulo: Ver na tela
+    captura: resumo
+    legenda: "Em *Relatórios*, escolha um na lista"
+    sub: "O ano é o do topo da janela"
+    foco: 'css:.coir-folha:has-text("Resumo fiscal")'
+  - tipo: tela
+    captura: resumo
+    legenda: "*Resumo fiscal*: o resultado de cada mês"
+    sub: "Operações comuns, day trade e fundos imobiliários, separados"
+    foco: 'css:.ag-root-wrapper @ 0,0,0.95,1'
+  - tipo: tela
+    captura: finalizadas
+    legenda: "*Operações finalizadas*: o resultado de cada tipo"
+    sub: "E, abaixo, cada venda com o custo e o resultado"
+    foco: ["=Resultado por categoria e tipo", 'css:.ag-root-wrapper >> nth=0']
+  - tipo: tela
+    captura: bens
+    legenda: "*Bens e Direitos*: o custo de cada ativo em 31/12"
+    sub: "É o que você pagou, não o valor de mercado"
+    foco: ['css:.ag-root-wrapper >> nth=0', 'css:.ag-root-wrapper >> nth=1']
+  - tipo: tela
+    capitulo: Exportar
+    captura: exportar
+    legenda: "Marque os formatos e clique em *Exportar*"
+    sub: "Não precisa ter o Excel instalado"
+    foco: 'css:.coir-folha:has-text("Exportar todos")'
+    cursor: "=Exportar"
+  - tipo: tela
+    captura: exportado
+    legenda: "Pronto: *todos os relatórios* na pasta do ano"
+    sub: "O botão Abrir a pasta leva até eles"
+    foco: 'css:.coir-folha:has-text("Exportar todos")'
+    destaque: "=Abrir a pasta"
+  - tipo: texto
+    capitulo: Qual formato mandar
+    titulo: "Qual formato mandar"
+    itens:
+      - "*PDF*: para ler e imprimir"
+      - "*Excel*: para filtrar e somar"
+      - "*CSV*: para levar a outro programa"
+      - "Nenhum tem senha: *envie com cuidado*"
+      - "Confira os números antes de mandar"
+  - tipo: final
+    texto: "Baixe *grátis*"
+    aviso: "Telas com dados fictícios. Não é recomendação de investimento nem consultoria tributária."
+
+post:
+  instagram: |
+    Seu contador pediu os números da bolsa? 📊
+
+    O COIR lê as suas notas de corretagem e monta os relatórios do ano: o resultado de cada mês, cada venda com custo e resultado, e o custo de cada ativo em 31/12.
+
+    Um clique exporta tudo em PDF, Excel e CSV, sem precisar ter o Excel.
+
+    ⚠️ Confira os números antes de mandar. Os arquivos abrem sem senha: envie com cuidado.
+
+    💻 Programa grátis para Windows. Salve este post e, no computador, acesse coir.com.br
+
+    Telas com dados fictícios. Não é recomendação de investimento nem consultoria tributária.
+  hashtags: ["#impostoderenda", "#contabilidade", "#bolsadevalores", "#irpf", "#acoes"]
+  shorts: "Seu contador pediu os números da bolsa? Veja como mandar"
+  shorts_descricao: |
+    O COIR lê as suas notas de corretagem e monta os relatórios do ano: resultado de cada mês, operações
+    finalizadas e o custo de cada ativo em 31/12. Um clique exporta tudo em PDF, Excel e CSV.
+
+    Programa gratuito para Windows. No computador, acesse coir.com.br
+
+    Dados fictícios. Conteúdo informativo: não é recomendação de investimento nem consultoria tributária.
+  youtube:
+    titulo: "Números da bolsa para o contador: relatórios em PDF e Excel"
+    descricao: |
+      Como mandar ao contador os números da renda variável: o resultado de cada mês, as operações
+      finalizadas com custo e resultado, e o custo de cada ativo em 31/12, calculados a partir das suas
+      notas de corretagem. O vídeo mostra cada relatório na tela e como exportar todos em PDF, Excel e CSV.
+
+      Os arquivos exportados abrem sem senha: envie com cuidado e confira os números antes.
+
+      O COIR é um programa gratuito para Windows, de código aberto: https://coir.com.br
+      CPF, conta, quantidades e valores não saem do computador: quem decide enviar os relatórios é você.
+      Manual: https://coir.com.br/docs/manual/telas/relatorios.html
+      Suporte: suporte.coir@gmail.com
+
+      Dados fictícios. Conteúdo informativo: não é recomendação de investimento nem consultoria tributária.
